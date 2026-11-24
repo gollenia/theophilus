@@ -1,0 +1,112 @@
+<?php
+
+use App\Models\Article;
+use App\Models\Property;
+use App\Models\User;
+use App\Models\Workspace;
+
+function tableWorkspace(): array
+{
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Tabelle', 'slug' => 'tabelle']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Aufgaben']);
+    $view = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Alle Einträge', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+
+    return [$editor, $workspace, $collection, $view];
+}
+
+test('creates an empty collection entry with its document through an inertia redirect', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+
+    $this->actingAs($editor)->post(route('collections.entries.store', [$workspace, $collection]))->assertRedirect();
+
+    $article = Article::query()->where('collection_id', $collection->id)->sole();
+    expect($article->workspace_id)->toBe($workspace->id)->and($article->title)->toBe('');
+    $this->assertDatabaseHas('article_documents', ['article_id' => $article->id]);
+});
+
+test('creates a property and puts it into every table view', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $secondView = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Zweite', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Status', 'type' => 'select', 'options' => ['Offen', 'Erledigt']])->assertRedirect();
+
+    $property = Property::query()->where('collection_id', $collection->id)->sole();
+    $this->assertDatabaseHas('property_options', ['property_id' => $property->id, 'label' => 'Offen']);
+    $this->assertDatabaseHas('view_columns', ['view_id' => $view->id, 'property_id' => $property->id]);
+    $this->assertDatabaseHas('view_columns', ['view_id' => $secondView->id, 'property_id' => $property->id]);
+});
+
+test('rejects a select property without options', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+
+    $this->actingAs($editor)->from(route('collections.show', [$workspace, $collection]))->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Status', 'type' => 'select', 'options' => []])->assertRedirect(route('collections.show', [$workspace, $collection]))->assertSessionHasErrors('options');
+});
+
+test('stores each collection cell in the property type specific value column', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $number = $collection->properties()->create(['name' => 'Aufwand', 'key' => 'aufwand', 'type' => 'number']);
+    $date = $collection->properties()->create(['name' => 'Termin', 'key' => 'termin', 'type' => 'date']);
+    $boolean = $collection->properties()->create(['name' => 'Erledigt', 'key' => 'erledigt', 'type' => 'boolean']);
+
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $number]), ['value' => 2.5])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $date]), ['value' => '2026-11-02'])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $boolean]), ['value' => true])->assertOk();
+
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $number->id, 'value_number' => 2.5]);
+    expect($article->propertyValues()->where('property_id', $date->id)->sole()->value_date->toDateString())->toBe('2026-11-02');
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $boolean->id, 'value_boolean' => true]);
+});
+
+test('stores a single select cell as one option relationship', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'select']);
+    $option = $property->options()->create(['value' => 'offen', 'label' => 'Offen']);
+
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $property]), ['option_id' => $option->id])->assertOk();
+
+    $valueId = $article->propertyValues()->where('property_id', $property->id)->value('id');
+    $this->assertDatabaseHas('property_value_options', ['property_value_id' => $valueId, 'property_option_id' => $option->id]);
+    $this->assertDatabaseHas('property_values', ['id' => $valueId, 'value_text' => null]);
+});
+
+test('updates only valid table view sorts and column positions', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $first = $collection->properties()->create(['name' => 'A', 'key' => 'a', 'type' => 'text']);
+    $second = $collection->properties()->create(['name' => 'B', 'key' => 'b', 'type' => 'text']);
+    $view->columns()->create(['property_id' => $first->id, 'position' => 0]);
+    $view->columns()->create(['property_id' => $second->id, 'position' => 1]);
+
+    $this->actingAs($editor)->putJson(route('collections.view.update', [$workspace, $collection]), ['sorts' => [['property_id' => $second->id, 'direction' => 'desc']], 'columns' => [$second->id, $first->id]])->assertOk();
+
+    expect($view->fresh()->query_definition)->toBe(['sorts' => [['property_id' => $second->id, 'direction' => 'desc']]]);
+    $this->assertDatabaseHas('view_columns', ['view_id' => $view->id, 'property_id' => $second->id, 'position' => 0]);
+    expect($second->fresh()->position)->toBe(0);
+});
+
+test('stores a selected icon in a collection property configuration', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'select']);
+
+    $this->actingAs($editor)
+        ->putJson(route('collections.properties.icon.update', [$workspace, $collection, $property]), ['icon_type' => 'lucide', 'icon' => 'CircleCheck'])
+        ->assertOk()
+        ->assertJsonPath('configuration.icon', 'CircleCheck');
+
+    expect($property->fresh()->configuration)->toBe(['icon_type' => 'lucide', 'icon' => 'CircleCheck']);
+});
+
+test('renames a collection property', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+
+    $this->actingAs($editor)
+        ->patchJson(route('collections.properties.update', [$workspace, $collection, $property]), ['name' => 'Termin'])
+        ->assertOk()
+        ->assertJsonPath('name', 'Termin');
+
+    expect($property->fresh()->name)->toBe('Termin');
+});

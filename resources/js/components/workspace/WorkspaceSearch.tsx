@@ -1,0 +1,123 @@
+import { router } from '@inertiajs/react';
+import { Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
+import type { WorkspaceSummary } from '@/components/workspace/types';
+import { Button } from '@/components/ui/button';
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { show as articleShow, search as articleSearch } from '@/routes/articles';
+
+interface WorkspaceSearchProps {
+    workspace?: WorkspaceSummary;
+}
+
+interface SearchResult {
+    article_id: number;
+    title: string;
+    heading_path: string | null;
+    excerpt: string;
+}
+
+export function WorkspaceSearch({ workspace }: WorkspaceSearchProps) {
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const [results, setResults] = useState<SearchResult[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
+
+    useEffect(() => {
+        function openSearch(event: KeyboardEvent): void {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                setIsSearchOpen(true);
+            }
+        }
+
+        window.addEventListener('keydown', openSearch);
+
+        return () => window.removeEventListener('keydown', openSearch);
+    }, []);
+
+    useEffect(() => {
+        if (!workspace || query.trim().length < 2) {
+            setResults([]);
+            setIsSearching(false);
+
+            return;
+        }
+
+        const controller = new AbortController();
+        const timeout = window.setTimeout(async () => {
+            setIsSearching(true);
+
+            try {
+                const response = await fetch(articleSearch.url(workspace, { query: { q: query.trim() } }), {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+
+                if (response.ok) {
+                    const data: { data: SearchResult[] } = await response.json();
+                    setResults(data.data);
+                }
+            } catch (error) {
+                if ((error as Error).name !== 'AbortError') {
+                    setResults([]);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setIsSearching(false);
+                }
+            }
+        }, 200);
+
+        return () => {
+            controller.abort();
+            window.clearTimeout(timeout);
+        };
+    }, [query, workspace]);
+
+    return (
+        <>
+            <Button className="mt-4 w-full justify-start bg-transparent text-stone-400 border py-1" onClick={() => setIsSearchOpen(true)} variant="outline">
+                <Search aria-hidden="true" />
+                Suchen
+                <kbd className="ml-auto rounded bg-stone-200 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">⌘ K</kbd>
+            </Button>
+            <CommandDialog description="Durchsuche Dokumente im aktuellen Workspace." onOpenChange={setIsSearchOpen} open={isSearchOpen} title="Dokumente durchsuchen">
+                <Command shouldFilter={false}>
+                    <CommandInput autoFocus onValueChange={setQuery} placeholder={workspace ? 'Dokumente durchsuchen …' : 'Wähle zuerst einen Workspace aus'} value={query} />
+                    <CommandList>
+                        {!workspace ? (
+                            <CommandEmpty>Wähle zuerst einen Workspace aus.</CommandEmpty>
+                        ) : query.trim().length < 2 ? (
+                            <CommandEmpty>Mindestens zwei Zeichen eingeben.</CommandEmpty>
+                        ) : isSearching ? (
+                            <CommandEmpty>Suche läuft …</CommandEmpty>
+                        ) : results.length === 0 ? (
+                            <CommandEmpty>Keine Dokumente gefunden.</CommandEmpty>
+                        ) : (
+                            <CommandGroup heading="Dokumente">
+                                {results.map((result) => (
+                                    <CommandItem
+                                        key={`${result.article_id}-${result.heading_path ?? ''}`}
+                                        onSelect={() => {
+                                            router.visit(articleShow({ workspace, article: result.article_id }));
+                                            setIsSearchOpen(false);
+                                        }}
+                                        value={`${result.title} ${result.heading_path ?? ''} ${result.excerpt}`}
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="truncate font-medium">{result.title}</p>
+                                            {result.heading_path && <p className="truncate text-xs text-muted-foreground">{result.heading_path}</p>}
+                                            <p className="truncate text-xs text-muted-foreground">{result.excerpt}</p>
+                                        </div>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        )}
+                    </CommandList>
+                </Command>
+            </CommandDialog>
+        </>
+    );
+}

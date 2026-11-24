@@ -1,0 +1,18 @@
+export interface WorkspaceSummary {
+    id: number;
+    name: string;
+    slug: string;
+    icon?: string | null;
+    icon_type?: string | null;
+    role?: 'owner' | 'editor' | 'viewer';
+}
+
+export interface ArticleTreeItem {
+    id: number;
+    resource_id: number;
+    type: 'article' | 'collection';
+    title: string;
+    icon?: string | null;
+    icon_type?: string | null;
+    children: ArticleTreeItem[];
+}

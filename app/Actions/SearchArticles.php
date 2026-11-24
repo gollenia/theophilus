@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Actions;
+
+use App\Models\Article;
+use App\Models\ArticleSearchSegment;
+use App\Models\Workspace;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+
+class SearchArticles
+{
+    public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex) {}
+
+    /**
+     * @return Collection<int, array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>
+     */
+    public function handle(Workspace $workspace, string $query): Collection
+    {
+        $terms = $this->terms($query);
+        if ($terms === []) {
+            return collect();
+        }
+
+        $titleMatches = $this->titleMatches($workspace, $terms);
+        $contentMatches = $this->contentMatches($workspace, $terms);
+        $classicalArticleIds = $titleMatches->pluck('id')
+            ->merge($contentMatches->pluck('article_id'))
+            ->map(fn (int $id): int => $id)
+            ->unique()
+            ->values();
+
+        $semanticRanks = $this->syncSemanticSearchIndex->queueReloadIfNeeded()
+            ? $this->syncSemanticSearchIndex->search($query)
+            : [];
+        $semanticMatches = $this->semanticMatches($workspace, array_keys($semanticRanks))
+            ->reject(fn (ArticleSearchSegment $segment): bool => $classicalArticleIds->contains($segment->article_id));
+
+        return $this->rank($titleMatches, $contentMatches, $semanticMatches, $semanticRanks, $terms);
+    }
+
+    /**
+     * @param  array<int, string>  $terms
+     * @return EloquentCollection<int, Article>
+     */
+    private function titleMatches(Workspace $workspace, array $terms): EloquentCollection
+    {
+        return Article::query()
+            ->whereBelongsTo($workspace)
+            ->where(function (Builder $query) use ($terms): void {
+                foreach ($terms as $term) {
+                    $query->whereLike('title', "%{$term}%");
+                }
+            })
+            ->get(['id', 'workspace_id', 'title']);
+    }
+
+    /**
+     * @param  array<int, string>  $terms
+     * @return EloquentCollection<int, ArticleSearchSegment>
+     */
+    private function contentMatches(Workspace $workspace, array $terms): EloquentCollection
+    {
+        return ArticleSearchSegment::query()
+            ->with('article:id,workspace_id,title')
+            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace))
+            ->where(function (Builder $query) use ($terms): void {
+                foreach ($terms as $term) {
+                    $query->where(function (Builder $query) use ($term): void {
+                        $query->whereLike('plain_text', "%{$term}%")
+                            ->orWhereLike('heading_path', "%{$term}%");
+                    });
+                }
+            })
+            ->get()
+            ->sortByDesc(fn (ArticleSearchSegment $segment): int => $this->classicalScore($segment, $terms))
+            ->values();
+    }
+
+    /**
+     * @param  array<int, int>  $segmentIds
+     * @return EloquentCollection<int, ArticleSearchSegment>
+     */
+    private function semanticMatches(Workspace $workspace, array $segmentIds): EloquentCollection
+    {
+        if ($segmentIds === []) {
+            return new EloquentCollection;
+        }
+
+        return ArticleSearchSegment::query()
+            ->with('article:id,workspace_id,title')
+            ->whereKey($segmentIds)
+            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace))
+            ->get();
+    }
+
+    /**
+     * @param  EloquentCollection<int, Article>  $titleMatches
+     * @param  EloquentCollection<int, ArticleSearchSegment>  $contentMatches
+     * @param  EloquentCollection<int, ArticleSearchSegment>  $semanticMatches
+     * @param  array<int, int>  $semanticRanks
+     * @param  array<int, string>  $terms
+     * @return Collection<int, array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>
+     */
+    private function rank(EloquentCollection $titleMatches, EloquentCollection $contentMatches, EloquentCollection $semanticMatches, array $semanticRanks, array $terms): Collection
+    {
+        $results = collect();
+
+        foreach ($titleMatches as $article) {
+            $results->put($article->id, ['score' => 1000, 'result' => $this->titleResult($article)]);
+        }
+
+        foreach ($contentMatches as $segment) {
+            if (! $results->has($segment->article_id)) {
+                $results->put($segment->article_id, [
+                    'score' => 100 + $this->classicalScore($segment, $terms),
+                    'result' => $this->segmentResult($segment, $terms),
+                ]);
+            }
+        }
+
+        foreach ($semanticMatches as $segment) {
+            if (! $results->has($segment->article_id)) {
+                $results->put($segment->article_id, [
+                    'score' => 10 + (1 / ($semanticRanks[$segment->id] ?? 100)),
+                    'result' => $this->segmentResult($segment, $terms),
+                ]);
+            }
+        }
+
+        return $results
+            ->sortByDesc('score')
+            ->pluck('result')
+            ->values();
+    }
+
+    /** @param array<int, string> $terms */
+    private function classicalScore(ArticleSearchSegment $segment, array $terms): int
+    {
+        return collect($terms)->sum(function (string $term) use ($segment): int {
+            return (str_contains(mb_strtolower((string) $segment->heading_path), $term) ? 5 : 0)
+                + (str_contains(mb_strtolower($segment->plain_text), $term) ? 2 : 0);
+        });
+    }
+
+    /**
+     * @return array{article_id: int, title: string, block_id: null, heading_path: null, excerpt: string}
+     */
+    private function titleResult(Article $article): array
+    {
+        return [
+            'article_id' => $article->id,
+            'title' => $article->title,
+            'block_id' => null,
+            'heading_path' => null,
+            'excerpt' => '',
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $terms
+     * @return array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}
+     */
+    private function segmentResult(ArticleSearchSegment $segment, array $terms): array
+    {
+        return [
+            'article_id' => $segment->article_id,
+            'title' => $segment->article->title,
+            'block_id' => $segment->block_id,
+            'heading_path' => $segment->heading_path,
+            'excerpt' => $this->excerpt($segment->plain_text, $terms[0]),
+        ];
+    }
+
+    /** @return array<int, string> */
+    private function terms(string $query): array
+    {
+        return array_values(array_unique(array_filter(explode(' ', trim((string) preg_replace('/\s+/u', ' ', mb_strtolower($query)))))));
+    }
+
+    private function excerpt(string $text, string $term): string
+    {
+        $position = mb_stripos($text, $term);
+        $start = max(0, ($position === false ? 0 : $position) - 60);
+        $excerpt = mb_substr($text, $start, 180);
+
+        return ($start > 0 ? '…' : '').$excerpt.(mb_strlen($text) > $start + 180 ? '…' : '');
+    }
+}

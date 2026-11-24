@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Models;
+
+use App\Actions\UpdateArticleSearchSegments;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['format', 'schema_version', 'content', 'content_version'])]
+class ArticleDocument extends Model
+{
+    protected function casts(): array
+    {
+        return ['content' => 'array'];
+    }
+
+    /** @return BelongsTo<Article, $this> */
+    public function article(): BelongsTo
+    {
+        return $this->belongsTo(Article::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $document): void {
+            app(UpdateArticleSearchSegments::class)->handle($document);
+        });
+    }
+}

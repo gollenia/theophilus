@@ -1,0 +1,14 @@
+import { icons, Plus } from 'lucide-react';
+import { useState } from 'react';
+
+import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
+import { Button } from '@/components/ui/button';
+import type { CollectionProperty } from './types';
+
+export function PropertyIconSelector({ property, onSelect }: { property: CollectionProperty; onSelect: (iconType: 'emoji' | 'lucide', icon: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const icon = property.configuration?.icon;
+    const Icon = property.configuration?.icon_type === 'lucide' && icon && icon in icons ? icons[icon as keyof typeof icons] : null;
+
+    return <IconSelectorDialog description="Wähle ein Emoji oder ein Lucide-Icon für diese Property." onOpenChange={setOpen} onSelectIcon={(iconType, selectedIcon) => { onSelect(iconType, selectedIcon); setOpen(false); }} open={open} title="Property-Icon" trigger={<Button aria-label={`${property.name}-Icon bearbeiten`} className="size-6" size="icon-xs" variant="ghost" onClick={(event) => event.stopPropagation()}>{property.configuration?.icon_type === 'emoji' && icon ? <span>{icon}</span> : Icon ? <Icon /> : <Plus className="text-muted-foreground" />}</Button>} />;
+}

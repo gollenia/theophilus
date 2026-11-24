@@ -1,0 +1,21 @@
+import '../css/app.css';
+
+import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
+import { createRoot } from 'react-dom/client';
+
+const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx');
+
+void createInertiaApp({
+    resolve: (name) => {
+        const page = pages[`./pages/${name}.tsx`];
+
+        if (!page) {
+            return Promise.reject(new Error(`Inertia page not found: ${name}`));
+        }
+
+        return page().then((module) => module.default);
+    },
+    setup({ el, App, props }) {
+        createRoot(el).render(<App {...props} />);
+    },
+});

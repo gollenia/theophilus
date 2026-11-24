@@ -1,0 +1,98 @@
+import { Head, useForm } from '@inertiajs/react';
+import { LoaderCircle } from 'lucide-react';
+import type { FormEvent } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { store as login } from '@/routes/login';
+
+interface LoginForm {
+    email: string;
+    password: string;
+    remember: boolean;
+}
+
+export default function Login() {
+    const { data, errors, processing, post, reset, setData } = useForm<LoginForm>({
+        email: '',
+        password: '',
+        remember: false,
+    });
+
+    function submit(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+
+        post(login.url(), {
+            onFinish: () => reset('password'),
+        });
+    }
+
+    return (
+        <>
+            <Head title="Anmelden" />
+
+            <main className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
+                <Card className="w-full max-w-sm border border-border">
+                    <CardHeader className="gap-1.5 pb-5">
+                        <div className="space-y-1">
+                            <CardTitle>Anmelden</CardTitle>
+                            <CardDescription>Melde dich an, um fortzufahren.</CardDescription>
+                        </div>
+                    </CardHeader>
+
+                    <CardContent>
+                        <form className="grid gap-5" onSubmit={submit}>
+                            <div className="grid gap-2">
+                                <Label htmlFor="email">E-Mail-Adresse</Label>
+                                <Input
+                                    autoComplete="email"
+                                    autoFocus
+                                    id="email"
+                                    name="email"
+                                    onChange={(event) => setData('email', event.target.value)}
+                                    placeholder="name@beispiel.at"
+                                    required
+                                    type="email"
+                                    value={data.email}
+                                />
+                                {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="password">Passwort</Label>
+                                <Input
+                                    autoComplete="current-password"
+                                    id="password"
+                                    name="password"
+                                    onChange={(event) => setData('password', event.target.value)}
+                                    required
+                                    type="password"
+                                    value={data.password}
+                                />
+                                {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
+                            </div>
+
+                            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+                                <input
+                                    checked={data.remember}
+                                    className="size-4 rounded border-input accent-primary"
+                                    name="remember"
+                                    onChange={(event) => setData('remember', event.target.checked)}
+                                    type="checkbox"
+                                />
+                                Angemeldet bleiben
+                            </label>
+
+                            <Button className="h-10 w-full" disabled={processing} type="submit">
+                                {processing && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+                                Anmelden
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+            </main>
+        </>
+    );
+}
