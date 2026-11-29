@@ -10,8 +10,10 @@ use App\Models\Property;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CollectionPropertyController extends Controller
 {
@@ -19,9 +21,37 @@ class CollectionPropertyController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $property->update($request->validated());
+        $data = $request->validated();
+        DB::transaction(function () use ($property, $data): void {
+            $property->update(['name' => $data['name']]);
+            if (! array_key_exists('options', $data)) {
+                return;
+            }
+            abort_unless(in_array($property->type, ['select', 'multi_select'], true), 422);
+            $ids = collect($data['options'])->pluck('id')->filter()->values();
+            abort_unless($property->options()->whereIn('id', $ids)->count() === $ids->count(), 422);
+            $property->options()->whereNotIn('id', $ids)->delete();
+            foreach ($data['options'] as $position => $option) {
+                if (! empty($option['id'])) {
+                    $property->options()->whereKey($option['id'])->update(['label' => $option['label'], 'color' => $option['color'] ?? null, 'position' => $position]);
+                } else {
+                    $property->options()->create(['value' => Str::uuid()->toString(), 'label' => $option['label'], 'color' => $option['color'] ?? null, 'position' => $position]);
+                }
+            }
+        });
 
-        return response()->json($property);
+        return response()->json($property->load('options'));
+    }
+
+    public function storeOption(Request $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
+    {
+        abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        abort_unless($property->type === 'multi_select', 422);
+        $data = $request->validate(['label' => ['required', 'string', 'max:255', Rule::unique('property_options', 'label')->where('property_id', $property->id)]]);
+        $option = $property->options()->create(['label' => $data['label'], 'value' => Str::uuid()->toString(), 'position' => $property->options()->count()]);
+
+        return response()->json($option, 201);
     }
 
     public function updateIcon(UpdateCollectionPropertyIconRequest $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
@@ -53,7 +83,7 @@ class CollectionPropertyController extends Controller
             ]);
 
             foreach ($request->input('options', []) as $position => $label) {
-                $property->options()->create(['value' => Str::slug($label), 'label' => $label, 'position' => $position]);
+                $property->options()->create(['value' => Str::slug($label), 'label' => $label, 'color' => $request->input('option_colors.'.$position), 'position' => $position]);
             }
 
             $collection->views()->where('presentation_type', 'table')->each(function ($view) use ($property): void {

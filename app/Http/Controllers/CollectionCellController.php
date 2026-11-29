@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Models\PropertyValue;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class CollectionCellController extends Controller
 {
@@ -16,9 +17,27 @@ class CollectionCellController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id && $article->collection_id === $collection->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        if ($property->type === 'relation') {
+            $articleIds = $request->input('article_ids', []);
+            abort_unless(Article::query()->where('workspace_id', $workspace->id)->whereIn('id', $articleIds)->count() === count($articleIds), 422);
+            DB::transaction(function () use ($article, $property, $articleIds): void {
+                $article->outgoingRelations()->where('property_id', $property->id)->delete();
+                foreach ($articleIds as $position => $targetId) {
+                    $article->outgoingRelations()->forceCreate(['target_article_id' => $targetId, 'property_id' => $property->id, 'position' => $position]);
+                }
+            });
+
+            return response()->json(['ok' => true]);
+        }
+        if ($property->type === 'multi_select') {
+            $optionIds = $request->input('option_ids', []);
+            abort_unless($property->options()->whereIn('id', $optionIds)->count() === count($optionIds), 422);
+        }
         $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
         $value->article_id = $article->id;
         $value->property_id = $property->id;
+        $value->latitude = null;
+        $value->longitude = null;
         $value->value_text = null;
         $value->value_number = null;
         $value->value_date = null;
@@ -27,12 +46,22 @@ class CollectionCellController extends Controller
             'number' => $value->value_number = $request->input('value'),
             'date' => $value->value_date = $request->input('value'),
             'boolean' => $value->value_boolean = $request->boolean('value'),
+            'multi_select', 'location' => null,
             'select' => $this->storeSelectedOption($request, $property, $value),
             default => $value->value_text = $request->input('value'),
         };
+        if ($property->type === 'location' && $request->input('location') !== null) {
+            $value->value_text = $request->input('location.label');
+            $value->latitude = $request->input('location.latitude');
+            $value->longitude = $request->input('location.longitude');
+        }
         $value->save();
         if ($property->type === 'select') {
             $value->options()->sync($request->input('option_id') ? [$request->integer('option_id')] : []);
+        }
+
+        if ($property->type === 'multi_select') {
+            $value->options()->sync($optionIds);
         }
 
         return response()->json($value->load('options'));

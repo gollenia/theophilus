@@ -4,6 +4,8 @@ use App\Models\Article;
 use App\Models\Property;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 function tableWorkspace(): array
 {
@@ -109,4 +111,95 @@ test('renames a collection property', function () {
         ->assertJsonPath('name', 'Termin');
 
     expect($property->fresh()->name)->toBe('Termin');
+});
+
+test('creates tags on a multi select property and rejects duplicates', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Tags', 'key' => 'tags', 'type' => 'multi_select']);
+    $url = route('collections.properties.options.store', [$workspace, $collection, $property]);
+
+    $this->actingAs($editor)->postJson($url, ['label' => 'Idee'])->assertCreated()->assertJsonPath('label', 'Idee');
+    $this->assertDatabaseHas('property_options', ['property_id' => $property->id, 'label' => 'Idee']);
+    $this->actingAs($editor)->postJson($url, ['label' => 'Idee'])->assertUnprocessable();
+});
+
+test('only editors can create tags and only on multi select properties', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $property = $collection->properties()->create(['name' => 'Tags', 'key' => 'tags', 'type' => 'multi_select']);
+    $select = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'select']);
+
+    $this->actingAs($viewer)->postJson(route('collections.properties.options.store', [$workspace, $collection, $property]), ['label' => 'Idee'])->assertForbidden();
+    $this->actingAs($editor)->postJson(route('collections.properties.options.store', [$workspace, $collection, $select]), ['label' => 'Idee'])->assertUnprocessable();
+});
+
+test('creates multi select properties with no tags or with colored tags', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Leer', 'type' => 'multi_select', 'options' => []])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Tags', 'type' => 'multi_select', 'options' => ['Idee'], 'option_colors' => ['#123456']])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('name', 'Tags')->sole();
+    $this->assertDatabaseHas('property_options', ['property_id' => $property->id, 'label' => 'Idee', 'color' => '#123456']);
+});
+
+test('rejects invalid option colors', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Tags', 'type' => 'multi_select', 'options' => ['Idee'], 'option_colors' => ['invalid']])->assertSessionHasErrors('option_colors.0');
+});
+
+test('stores and removes multiple internal page relations', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $source = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Quelle']);
+    $first = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Erste']);
+    $second = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Zweite']);
+    $property = $collection->properties()->create(['name' => 'Seiten', 'key' => 'seiten', 'type' => 'relation']);
+    $url = route('collections.cells.update', [$workspace, $collection, $source, $property]);
+
+    $this->actingAs($editor)->putJson($url, ['article_ids' => [$first->id, $second->id]])->assertOk();
+    expect($source->outgoingRelations()->where('property_id', $property->id)->count())->toBe(2);
+    $this->actingAs($editor)->putJson($url, ['article_ids' => [$second->id]])->assertOk();
+    $this->assertDatabaseMissing('article_relations', ['source_article_id' => $source->id, 'target_article_id' => $first->id, 'property_id' => $property->id]);
+    $this->assertDatabaseHas('article_relations', ['source_article_id' => $source->id, 'target_article_id' => $second->id, 'property_id' => $property->id]);
+});
+
+test('rejects links to pages outside the workspace', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $source = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Quelle']);
+    $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $target = Article::query()->forceCreate(['workspace_id' => $other->id, 'title' => 'Fremd']);
+    $property = $collection->properties()->create(['name' => 'Seiten', 'key' => 'seiten', 'type' => 'relation']);
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $source, $property]), ['article_ids' => [$target->id]])->assertUnprocessable();
+    $this->assertDatabaseMissing('article_relations', ['source_article_id' => $source->id, 'target_article_id' => $target->id]);
+});
+
+test('validates and stores email property values', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $property = $collection->properties()->create(['name' => 'E-Mail', 'key' => 'email', 'type' => 'email']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $this->actingAs($editor)->putJson($url, ['value' => 'test@example.com'])->assertOk();
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'value_text' => 'test@example.com']);
+    $this->actingAs($editor)->putJson($url, ['value' => 'ungueltig'])->assertUnprocessable();
+});
+
+test('stores and clears a location with coordinates', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $this->actingAs($editor)->putJson($url, ['location' => ['label' => 'Wien', 'latitude' => 48.2082, 'longitude' => 16.3738]])->assertOk();
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'value_text' => 'Wien', 'latitude' => 48.2082, 'longitude' => 16.3738]);
+    $this->actingAs($editor)->putJson($url, ['location' => ['label' => 'Ungültig', 'latitude' => 91, 'longitude' => 16]])->assertUnprocessable();
+    $this->actingAs($editor)->putJson($url, ['location' => null])->assertOk();
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'value_text' => null, 'latitude' => null, 'longitude' => null]);
+});
+
+test('searches locations using nominatim and caches results', function () {
+    [$editor, $workspace] = tableWorkspace();
+    Cache::flush();
+    Http::fake(['*' => Http::response([['display_name' => 'Wien, Österreich', 'lat' => '48.2082', 'lon' => '16.3738']])]);
+    $url = route('locations.search', [$workspace, 'q' => 'Wien']);
+    $this->actingAs($editor)->getJson($url)->assertOk()->assertJsonPath('data.0.label', 'Wien, Österreich')->assertJsonPath('data.0.latitude', 48.2082);
+    $this->actingAs($editor)->getJson($url)->assertOk();
+    Http::assertSentCount(1);
 });

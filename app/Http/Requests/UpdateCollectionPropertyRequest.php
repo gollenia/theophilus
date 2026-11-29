@@ -15,6 +15,12 @@ class UpdateCollectionPropertyRequest extends FormRequest
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {
-        return ['name' => ['required', 'string', 'max:255']];
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'options' => ['sometimes', 'array'],
+            'options.*.id' => ['nullable', 'integer', 'distinct'],
+            'options.*.label' => ['required', 'string', 'max:255', 'distinct'],
+            'options.*.color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ];
     }
 }

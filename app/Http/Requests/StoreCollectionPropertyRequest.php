@@ -25,9 +25,11 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:text,number,date,boolean,select'],
+            'type' => ['required', 'in:text,number,date,boolean,select,multi_select,relation,email,location'],
             'options' => ['nullable', 'array'],
             'options.*' => ['required', 'string', 'max:255', 'distinct'],
+            'option_colors' => ['nullable', 'array'],
+            'option_colors.*' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ];
     }
 

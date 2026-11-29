@@ -35,6 +35,8 @@ return [
         ],
     ],
 
+    'nominatim' => ['url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search')],
+
     'semantic_search' => [
         'url' => env('SEMANTIC_SEARCH_URL', 'http://127.0.0.1:8081'),
         'token' => env('SEMANTIC_SEARCH_TOKEN'),

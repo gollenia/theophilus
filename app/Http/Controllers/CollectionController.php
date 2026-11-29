@@ -22,7 +22,7 @@ class CollectionController extends Controller
 
         $view = $collection->views()->where('presentation_type', 'table')->with(['columns.property.options'])->firstOrFail();
         $sorts = $view->query_definition['sorts'] ?? [];
-        $entries = $collection->articles()->with(['propertyValues.options']);
+        $entries = $collection->articles()->with(['propertyValues.options', 'outgoingRelations.targetArticle']);
 
         foreach ($sorts as $sort) {
             $property = $collection->properties()->find($sort['property_id'] ?? null);
