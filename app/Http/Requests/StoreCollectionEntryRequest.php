@@ -22,6 +22,6 @@ class StoreCollectionEntryRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return ['open_after_create' => ['sometimes', 'boolean']];
     }
 }

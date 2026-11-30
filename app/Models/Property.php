@@ -41,6 +41,11 @@ class Property extends Model
         return $this->hasOne(PropertyFormula::class);
     }
 
+    public function dependencies(): HasMany
+    {
+        return $this->hasMany(PropertyDependency::class);
+    }
+
     public function rollup(): HasOne
     {
         return $this->hasOne(PropertyRollup::class);

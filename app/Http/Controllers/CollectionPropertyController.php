@@ -8,22 +8,33 @@ use App\Http\Requests\UpdateCollectionPropertyRequest;
 use App\Models\Collection;
 use App\Models\Property;
 use App\Models\Workspace;
+use App\Services\FormulaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 class CollectionPropertyController extends Controller
 {
-    public function update(UpdateCollectionPropertyRequest $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
+    public function update(UpdateCollectionPropertyRequest $request, Workspace $workspace, Collection $collection, Property $property, FormulaService $formulaService): JsonResponse
     {
         abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validated();
-        DB::transaction(function () use ($property, $data): void {
-            $property->update(['name' => $data['name']]);
+        $dependencies = $property->type === 'formula' ? $this->validateFormula($formulaService, $data['expression'], $collection) : [];
+        DB::transaction(function () use ($property, $data, $dependencies): void {
+            if ($property->type === 'formula') {
+                $this->saveFormula($property, $data['expression'], $dependencies);
+            }
+            $attributes = ['name' => $data['name']];
+            if (array_key_exists('decimal_places', $data)) {
+                $attributes['configuration'] = [...($property->configuration ?? []), 'decimal_places' => (int) $data['decimal_places']];
+            }
+            $property->update($attributes);
             if (! array_key_exists('options', $data)) {
                 return;
             }
@@ -40,7 +51,49 @@ class CollectionPropertyController extends Controller
             }
         });
 
-        return response()->json($property->load('options'));
+        return response()->json($property->load(['options', 'formula']));
+    }
+
+    public function deletion(Request $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
+    {
+        $this->authorizeDeletion($request, $workspace, $collection, $property);
+
+        return response()->json(['formulas' => $this->dependentFormulas($collection, $property)]);
+    }
+
+    public function destroy(Request $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
+    {
+        $this->authorizeDeletion($request, $workspace, $collection, $property);
+        $data = $request->validate(['formula_ids' => ['present', 'array'], 'formula_ids.*' => ['required', 'integer', 'distinct']]);
+        DB::transaction(function () use ($collection, $property, $data): void {
+            $property = $collection->properties()->lockForUpdate()->findOrFail($property->id);
+            $currentIds = $this->dependentFormulas($collection, $property)->pluck('id')->sort()->values()->all();
+            $confirmedIds = collect($data['formula_ids'])->map(fn ($id) => (int) $id)->sort()->values()->all();
+            abort_unless($currentIds === $confirmedIds, 409, 'Die abhängigen Formeln haben sich geändert. Bitte überprüfe die Löschung erneut.');
+            foreach ($collection->views()->lockForUpdate()->get() as $view) {
+                $definition = $view->query_definition ?? [];
+                if (isset($definition['sorts'])) {
+                    $definition['sorts'] = collect($definition['sorts'])->reject(fn ($sort) => (int) ($sort['property_id'] ?? 0) === $property->id)->values()->all();
+                    $view->update(['query_definition' => $definition]);
+                }
+            }
+            $property->delete();
+        });
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function authorizeDeletion(Request $request, Workspace $workspace, Collection $collection, Property $property): void
+    {
+        abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+    }
+
+    private function dependentFormulas(Collection $collection, Property $property): \Illuminate\Support\Collection
+    {
+        return $collection->properties()->where('type', 'formula')
+            ->whereHas('dependencies', fn ($query) => $query->where('depends_on_property_id', $property->id)->where('dependency_kind', 'formula'))
+            ->orderBy('name')->get(['id', 'name']);
     }
 
     public function storeOption(Request $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
@@ -70,17 +123,23 @@ class CollectionPropertyController extends Controller
         return response()->json($property);
     }
 
-    public function store(StoreCollectionPropertyRequest $request, Workspace $workspace, Collection $collection): RedirectResponse
+    public function store(StoreCollectionPropertyRequest $request, Workspace $workspace, Collection $collection, FormulaService $formulaService): RedirectResponse
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        DB::transaction(function () use ($collection, $request): void {
+        $dependencies = $request->input('type') === 'formula' ? $this->validateFormula($formulaService, $request->string('expression')->toString(), $collection) : [];
+        DB::transaction(function () use ($collection, $request, $dependencies): void {
             $property = $collection->properties()->create([
                 'name' => $request->string('name')->toString(),
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
                 'type' => $request->string('type')->toString(),
+                'configuration' => $request->input('type') === 'number' ? ['decimal_places' => $request->integer('decimal_places', 0)] : null,
                 'position' => $collection->properties()->count(),
             ]);
+
+            if ($property->type === 'formula') {
+                $this->saveFormula($property, $request->string('expression')->toString(), $dependencies);
+            }
 
             foreach ($request->input('options', []) as $position => $label) {
                 $property->options()->create(['value' => Str::slug($label), 'label' => $label, 'color' => $request->input('option_colors.'.$position), 'position' => $position]);
@@ -92,5 +151,36 @@ class CollectionPropertyController extends Controller
         });
 
         return back();
+    }
+
+    /** @return list<int> */
+    private function validateFormula(FormulaService $service, string $expression, Collection $collection): array
+    {
+        try {
+            return $service->validate($expression, $collection);
+        } catch (InvalidArgumentException $exception) {
+            $message = $exception->getMessage();
+            $detail = match (true) {
+                str_contains($message, 'referenced property is invalid') => 'Eine referenzierte Eigenschaft existiert nicht in dieser Collection oder ist selbst eine Formel.',
+                str_contains($message, 'literal positive ID') => 'Eigenschaften müssen mit einer festen ID angegeben werden, zum Beispiel prop(12).',
+                str_contains($message, 'Unsupported operator') => 'Dieser Operator wird nicht unterstützt.',
+                str_contains($message, 'Unsupported expression') => 'Dieser Ausdruck wird nicht unterstützt.',
+                str_contains($message, 'too long') => 'Die Formel darf höchstens 4096 Zeichen enthalten.',
+                default => 'Prüfe Klammern, Operatoren und Funktionsnamen im Ausdruck.',
+            };
+            throw ValidationException::withMessages(['expression' => 'Die Formel ist ungültig. '.$detail]);
+        }
+    }
+
+    /** @param list<int> $dependencies */
+    private function saveFormula(Property $property, string $expression, array $dependencies): void
+    {
+        $formula = $property->formula()->firstOrNew();
+        $formula->forceFill(['expression' => $expression, 'result_type' => 'auto', 'expression_version' => 1]);
+        $formula->save();
+        $property->dependencies()->where('dependency_kind', 'formula')->delete();
+        foreach ($dependencies as $id) {
+            $property->dependencies()->forceCreate(['depends_on_property_id' => $id, 'dependency_kind' => 'formula']);
+        }
     }
 }

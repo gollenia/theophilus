@@ -28,6 +28,24 @@ test('creates an empty collection entry with its document through an inertia red
     $this->assertDatabaseHas('article_documents', ['article_id' => $article->id]);
 });
 
+test('can create an entry and redirect directly to that entry', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Vorhanden']);
+
+    $response = $this->actingAs($editor)->post(route('collections.entries.store', [$workspace, $collection]), ['open_after_create' => true]);
+
+    $created = $collection->articles()->where('title', '')->sole();
+    $response->assertRedirect(route('articles.show', [$workspace, $created]));
+    $this->assertDatabaseHas('article_documents', ['article_id' => $created->id]);
+});
+
+test('rejects an invalid open after creation flag', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+
+    $this->actingAs($editor)->postJson(route('collections.entries.store', [$workspace, $collection]), ['open_after_create' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('open_after_create');
+    expect($collection->articles()->count())->toBe(0);
+});
+
 test('creates a property and puts it into every table view', function () {
     [$editor, $workspace, $collection, $view] = tableWorkspace();
     $secondView = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Zweite', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
@@ -202,4 +220,35 @@ test('searches locations using nominatim and caches results', function () {
     $this->actingAs($editor)->getJson($url)->assertOk()->assertJsonPath('data.0.label', 'Wien, Österreich')->assertJsonPath('data.0.latitude', 48.2082);
     $this->actingAs($editor)->getJson($url)->assertOk();
     Http::assertSentCount(1);
+});
+
+test('stores and updates the number of displayed decimal places without changing other configuration or values', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Preis', 'type' => 'number', 'decimal_places' => 2])->assertRedirect();
+    $property = $collection->properties()->where('name', 'Preis')->sole();
+    expect($property->configuration['decimal_places'])->toBe(2);
+    $property->update(['configuration' => ['decimal_places' => 2, 'icon' => 'Hash', 'icon_type' => 'lucide']]);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $article->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => 12.345678]);
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $property]), ['name' => 'Preis', 'decimal_places' => 0])->assertOk()->assertJsonPath('configuration.decimal_places', 0)->assertJsonPath('configuration.icon', 'Hash');
+    expect((float) $article->propertyValues()->sole()->value_number)->toBe(12.345678);
+});
+
+test('defaults number properties to zero decimal places', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Zahl', 'type' => 'number'])->assertRedirect();
+    expect($collection->properties()->sole()->configuration['decimal_places'])->toBe(0);
+});
+
+test('rejects invalid decimal place settings', function (mixed $digits) {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Zahl', 'key' => 'zahl', 'type' => 'number']);
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $property]), ['name' => 'Zahl', 'decimal_places' => $digits])->assertUnprocessable()->assertJsonValidationErrors('decimal_places');
+    expect($property->fresh()->configuration)->toBeNull();
+})->with([-1, 7, 1.5, 'invalid']);
+
+test('rejects decimal place settings on other property types', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $property]), ['name' => 'Text', 'decimal_places' => 2])->assertUnprocessable()->assertJsonValidationErrors('decimal_places');
 });

@@ -9,6 +9,7 @@ import { LucideIconSelector } from './LucideIconSelector';
 
 interface IconSelectorDialogProps {
     description: string;
+    error?: string;
     onOpenChange: (open: boolean) => void;
     onSelectIcon: (iconType: 'emoji' | 'lucide', icon: string) => void;
     onUploadIcon?: (file: File) => void;
@@ -20,6 +21,7 @@ interface IconSelectorDialogProps {
 
 export function IconSelectorDialog({
     description,
+    error,
     onOpenChange,
     onSelectIcon,
     onUploadIcon,
@@ -36,6 +38,7 @@ export function IconSelectorDialog({
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 {preview}
                 <Tabs defaultValue="emoji">
                     <TabsList className="w-full">

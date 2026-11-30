@@ -10,6 +10,7 @@ import type { ArticleTreeItem, WorkspaceSummary } from './types';
 
 interface WorkspaceSidebarProps {
     activeArticleId?: number;
+    activeCollectionId?: number;
     activeWorkspace?: WorkspaceSummary;
     articles: ArticleTreeItem[];
     isCollapsed: boolean;
@@ -28,6 +29,7 @@ interface WorkspaceSidebarProps {
 
 export function WorkspaceSidebar({
     activeArticleId,
+    activeCollectionId,
     activeWorkspace,
     articles,
     isCollapsed,
@@ -79,7 +81,7 @@ export function WorkspaceSidebar({
                         <p className="px-2.5 text-xs font-medium text-stone-500">Dokumente</p>
                         {workspace ? (
                             <nav aria-label="Dokumente" className="mt-2">
-                                <DocumentTree activeArticleId={activeArticleId} articles={articles} onCreateChild={onCreateChild} onCreateChildCollection={onCreateChildCollection} workspace={workspace} />
+                                <DocumentTree key={workspace.id} activeArticleId={activeArticleId} activeCollectionId={activeCollectionId} articles={articles} onCreateChild={onCreateChild} onCreateChildCollection={onCreateChildCollection} workspace={workspace} />
                             </nav>
                         ) : (
                             <p className="px-2.5 pt-2 text-sm text-stone-500">Wähle einen Workspace aus.</p>

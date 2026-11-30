@@ -6,23 +6,56 @@ use App\Http\Requests\StoreArticleRequest;
 use App\Http\Requests\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\Workspace;
+use App\Services\DuplicateTreeItem;
+use App\Services\FormulaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class ArticleController extends Controller
 {
-    public function show(Workspace $workspace, Article $article): Response
+    public function show(Workspace $workspace, Article $article, FormulaService $formulaService): Response
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
 
+        $inspector = null;
+        if ($article->collection_id && request()->user()->workspaces()->whereKey($workspace->id)->exists()) {
+            $collection = $article->collection()->with(['properties.options', 'properties.formula'])->first();
+            if ($collection && $collection->workspace_id === $workspace->id) {
+                $article->load(['propertyValues.options', 'outgoingRelations.targetArticle']);
+                $results = [];
+                foreach ($collection->properties->where('type', 'formula') as $property) {
+                    try {
+                        if (! $property->formula) {
+                            throw new InvalidArgumentException;
+                        }
+                        $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $article), 'error' => null];
+                    } catch (InvalidArgumentException $exception) {
+                        $results[$property->id] = ['value' => null, 'error' => true];
+                    }
+                }
+                $article->setAttribute('formula_results', $results);
+                $inspector = [
+                    'collection' => $collection->only(['id', 'name']),
+                    'properties' => $collection->properties->sortBy('position')->values(),
+                    'entry' => $article,
+                    'canEdit' => request()->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(),
+                ];
+            }
+        }
+
         return Inertia::render('articles/show', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article,
+            'propertyInspector' => $inspector,
             'document' => $article->document,
+            'canEditCoverImage' => $article->collection_id !== null && Gate::allows('update', $article),
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()
                 ->orderBy('name')
@@ -80,13 +113,29 @@ class ArticleController extends Controller
         return back();
     }
 
+    public function duplicate(Request $request, Workspace $workspace, Article $article, DuplicateTreeItem $duplicator): RedirectResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && $article->collection_id === null, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        try {
+            $copy = $duplicator->page($article, $request->user());
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['duplicate' => $exception->getMessage()]);
+        } catch (\Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['duplicate' => 'Das Element konnte nicht vollständig dupliziert werden.']);
+        }
+
+        return redirect()->route('articles.show', [$workspace, $copy]);
+    }
+
     public function destroy(Workspace $workspace, Article $article): RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('delete', $article);
         $article->delete();
 
-        return redirect()->route('workspaces.show', $workspace);
+        return redirect()->route('workspaces.show', $workspace, 303);
     }
 
     /** @return array{id: int, name: string, slug: string, icon: string|null, role: string} */

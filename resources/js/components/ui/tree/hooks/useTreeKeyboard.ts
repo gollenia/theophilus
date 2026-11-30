@@ -30,6 +30,11 @@ export function useTreeKeyboard<T extends TreeNodeData>(
   const typeAheadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const onKeyDown: React.KeyboardEventHandler = useCallback((e) => {
+    const target = e.target;
+    if (!(target instanceof Element) || !e.currentTarget.contains(target) || target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) {
+      return;
+    }
+
     const {
       visibleNodes,
       flatNodes,

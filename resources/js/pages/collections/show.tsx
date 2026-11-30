@@ -1,13 +1,30 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { Columns3, LayoutGrid, ListTree, Map, Plus, Table2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { store as storeEntry } from '@/routes/collections/entries';
+import { AddCollectionView } from '@/components/views/AddCollectionView';
+import { jsonRequest } from '@/components/views/table/propertyValueApi';
+import { destroy as destroyView, icon as updateViewIcon, rename as renameView, store as storeView } from '@/routes/collections/view';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
+import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
+import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
+import { CollectionViewTab } from '@/components/views/CollectionViewTab';
+import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
+import { availableViewPresentation, readViewPresentation, saveViewPresentation, type ViewPresentation } from '@/components/views/viewPresentation';
 
 import { WorkspaceShell, type ArticleTreeItem, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { CollectionTableView } from '@/components/views/table/CollectionTableView';
 import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
 
+const CollectionMapView = lazy(() => import('@/components/views/map/CollectionMapView'));
+
 interface Collection {
     id: number;
     name: string;
     description?: string | null;
+    icon?: string | null;
+    icon_type?: string | null;
 }
 
 interface CollectionShowProps {
@@ -17,19 +34,89 @@ interface CollectionShowProps {
     collection: Collection;
     entries: CollectionEntry[];
     properties: CollectionProperty[];
+    formulaProperties: CollectionProperty[];
+    cardProperties: CollectionProperty[];
+    availableViews: ViewPresentation[];
+    viewNames: Partial<Record<ViewPresentation, string>>;
+    viewIcons: Partial<Record<ViewPresentation, { icon: string | null; icon_type: 'emoji' | 'lucide' | null }>>;
+    mapView: { settings: { property_id?: number } | null } | null;
+    timelineView: { settings: { property_id?: number } | null } | null;
+    boardView: { settings: { property_id?: number; order?: number[] } | null } | null;
     view: { query_definition: { sorts?: SortRule[] } | null };
 }
 
-export default function CollectionShow({ articles, collection, entries, properties, view, workspace, workspaces }: CollectionShowProps) {
+export default function CollectionShow(props: CollectionShowProps) {
+    return <CollectionShowContent key={`${props.workspace.slug}:${props.collection.id}`} {...props} />;
+}
+
+function CollectionShowContent({ articles, collection, entries, properties, formulaProperties, cardProperties, availableViews, viewNames, viewIcons, boardView, timelineView, mapView, view, workspace, workspaces }: CollectionShowProps) {
+    const storageKey = `collection-presentation:${workspace.slug}:${collection.id}`;
+    const [presentation, setCurrentPresentation] = useState<ViewPresentation>(() => {
+        try { return readViewPresentation(window.localStorage, storageKey); } catch { return 'table'; }
+    });
+    function setPresentation(next: ViewPresentation) {
+        setCurrentPresentation(next);
+        try { saveViewPresentation(window.localStorage, storageKey, next); } catch { /* Keep the selection for the current visit. */ }
+    }
+    const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
+    const creatingEntry = useRef(false);
+    const [creating, setCreating] = useState(false);
+    const [entryError, setEntryError] = useState('');
+    function createAndOpenEntry() {
+        if (creatingEntry.current) return;
+        creatingEntry.current = true; setCreating(true); setEntryError('');
+        router.post(storeEntry.url({ workspace, collection }), { open_after_create: true }, {
+            onError: () => setEntryError('Der Eintrag konnte nicht erstellt werden.'),
+            onFinish: () => { creatingEntry.current = false; setCreating(false); },
+        });
+    }
+    const [addingView, setAddingView] = useState(false);
+    const [viewError, setViewError] = useState('');
+    const hasCards = availableViews.includes('cards');
+    const hasBoard = availableViews.includes('board');
+    const hasTimeline = availableViews.includes('timeline');
+    const hasMap = availableViews.includes('map');
+    const activePresentation = availableViewPresentation(presentation, availableViews);
+    async function addView(type: 'cards' | 'board' | 'timeline' | 'map') {
+        if (addingView) return;
+        setAddingView(true); setViewError('');
+        try {
+            await jsonRequest(storeView.url({ workspace, collection }), { presentation_type: type }, 'POST');
+            router.reload({ only: ['availableViews', 'viewNames', 'viewIcons', 'entries', 'boardView', 'timelineView', 'mapView'], onSuccess: () => setPresentation(type) });
+        } catch { setViewError('Die Ansicht konnte nicht hinzugefügt werden.'); }
+        finally { setAddingView(false); }
+    }
+    async function renamePresentation(type: ViewPresentation, name: string) {
+        await jsonRequest(renameView.url({ workspace, collection }), { presentation_type: type, name }, 'PATCH');
+        router.reload({ only: ['viewNames'] });
+    }
+    async function changeViewIcon(type: ViewPresentation, iconType: 'emoji' | 'lucide', icon: string) {
+        await jsonRequest(updateViewIcon.url({ workspace, collection }), { presentation_type: type, icon_type: iconType, icon }, 'PATCH');
+        router.reload({ only: ['viewIcons'] });
+    }
+    async function deleteView(type: ViewPresentation) {
+        await jsonRequest(destroyView.url({ workspace, collection }), { presentation_type: type }, 'DELETE');
+        if (type === activePresentation) setPresentation('table');
+        router.reload({ only: ['availableViews', 'viewNames', 'viewIcons', 'entries', 'boardView', 'timelineView', 'mapView'] });
+    }
+    const canEditViews = workspace.role === 'owner' || workspace.role === 'editor';
+    const tabs = [
+        { type: 'table', icon: Table2, fallback: 'Tabelle' },
+        { type: 'cards', icon: LayoutGrid, fallback: 'Karten' },
+        { type: 'board', icon: Columns3, fallback: 'Board' },
+        { type: 'timeline', icon: ListTree, fallback: 'Timeline' },
+        { type: 'map', icon: Map, fallback: 'Karte' },
+    ] as const;
     return (
         <>
             <Head title={collection.name} />
-            <WorkspaceShell activeArticleTitle={collection.name} articles={articles} workspace={workspace} workspaces={workspaces}>
+            <WorkspaceShell inspector={<section><h3 className="text-sm font-semibold">Collection</h3><p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>{collection.description && <p className="mt-2 text-sm">{collection.description}</p>}</section>} activeCollectionId={collection.id} activeArticleTitle={collection.name} articles={articles} workspace={workspace} workspaces={workspaces}>
                 <section className="w-full px-10 py-12">
+                    <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
                     <p className="text-sm text-muted-foreground">Collection</p>
                     <h1 className="mt-1 text-3xl font-semibold tracking-tight">{collection.name}</h1>
                     {collection.description && <p className="mt-3 text-muted-foreground">{collection.description}</p>}
-                    <div className="mt-8"><CollectionTableView collection={collection} entries={entries} properties={properties} view={view} workspace={workspace} /></div>
+                    <div className="mt-8 space-y-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-1" role="group" aria-label="Ansicht auswählen">{tabs.filter(({ type }) => type === 'table' || availableViews.includes(type)).map(({ type, icon, fallback }) => <CollectionViewTab key={type} presentation={type} name={viewNames[type] ?? fallback} icon={icon} customIcon={viewIcons[type]} active={activePresentation === type} canEdit={canEditViews} onSelect={() => setPresentation(type)} onRename={(name) => renamePresentation(type, name)} onIconChange={(iconType, icon) => changeViewIcon(type, iconType, icon)} onDelete={() => deleteView(type)} />)}{(workspace.role === 'owner' || workspace.role === 'editor') && <AddCollectionView hasMap={hasMap} onAddMap={() => void addView('map')} hasTimeline={hasTimeline} onAddTimeline={() => void addView('timeline')} hasBoard={hasBoard} onAddBoard={() => void addView('board')} hasCards={hasCards} pending={addingView} onAddCards={() => void addView('cards')} />}</div><div className="ml-auto flex items-center gap-2"><div ref={setToolbarTarget} className="flex items-center gap-1" role="group" aria-label="Ansichtseinstellungen" />{canEditViews && <Button type="button" size="sm" onClick={createAndOpenEntry} disabled={creating}><Plus />Neu</Button>}</div></div>{entryError && <p role="alert" className="text-sm text-destructive">{entryError}</p>}{viewError && <p role="alert" className="text-sm text-red-600">{viewError}</p>}{activePresentation === 'table' ? <CollectionTableView toolbarTarget={toolbarTarget} formulaProperties={formulaProperties} collection={collection} entries={entries} properties={properties} view={view} workspace={workspace} /> : activePresentation === 'board' ? <CollectionBoardView toolbarTarget={toolbarTarget} workspace={workspace} collection={collection} entries={entries} properties={cardProperties} board={boardView} /> : activePresentation === 'timeline' ? <CollectionTimelineView toolbarTarget={toolbarTarget} workspace={workspace} collection={collection} entries={entries} properties={cardProperties} timeline={timelineView} /> : activePresentation === 'map' ? <Suspense fallback={<p className="text-sm text-muted-foreground">Karte wird geladen …</p>}><CollectionMapView toolbarTarget={toolbarTarget} workspace={workspace} collection={collection} entries={entries} properties={cardProperties} mapView={mapView} /></Suspense> : <CollectionCardView toolbarTarget={toolbarTarget} key={`${workspace.slug}:${collection.id}`} collection={collection} entries={entries} properties={cardProperties} workspace={workspace} />}</div>
                 </section>
             </WorkspaceShell>
         </>

@@ -1,0 +1,62 @@
+import { router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { BooleanCell } from './cells/BooleanCell';
+import { DateEditor } from './cells/DateCell';
+import { NumberEditor } from './cells/NumberCell';
+import { TextEditor } from './cells/TextCell';
+import { SelectEditor } from './cells/SelectCell';
+import { MultiSelectEditor } from './cells/MultiSelectEditor';
+import { RelationEditor } from './cells/RelationEditor';
+import { LocationEditor } from './cells/LocationEditor';
+import { formatDate, formatNumber } from './propertyFormatting';
+import { PropertyOptionBadge } from './PropertyOptionBadge';
+import { createPropertyOption, savePropertyLocation, savePropertyRelations, savePropertyValue } from './propertyValueApi';
+import type { CollectionEntry, CollectionProperty, LocationValue } from './types';
+
+interface Props { workspace: { slug: string }; data: { collection: { id: number; name: string }; entry: CollectionEntry; properties: CollectionProperty[]; canEdit: boolean } }
+
+export function PropertyInspector({ workspace, data }: Props) {
+    const [editing, setEditing] = useState<number | null>(null);
+    const [error, setError] = useState('');
+    const [pending, setPending] = useState(false);
+    const [properties, setProperties] = useState(data.properties);
+    useEffect(() => setProperties(data.properties), [data.properties]);
+    const context = { workspace, collection: data.collection };
+    async function save(action: () => Promise<unknown>) {
+        if (pending) return;
+        setPending(true); setError('');
+        try { await action(); setEditing(null); router.reload({ only: ['propertyInspector'] }); }
+        catch { setError('Die Änderung konnte nicht gespeichert werden.'); }
+        finally { setPending(false); }
+    }
+    function valueSave(property: CollectionProperty, value: string | number | boolean | null, optionId?: number | null, optionIds?: number[]) {
+        void save(() => savePropertyValue(context, data.entry, property, value, optionId, optionIds));
+    }
+    return <section className="space-y-3"><h3 className="text-sm font-semibold">Properties · {data.collection.name}</h3>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}{properties.length === 0 && <p className="text-sm text-muted-foreground">Keine Properties vorhanden.</p>}{properties.map((property) => {
+        const value = data.entry.property_values.find((item) => item.property_id === property.id);
+        const relations = data.entry.outgoing_relations.filter((item) => item.property_id === property.id);
+        const formula = data.entry.formula_results?.[property.id];
+        let display: string = '';
+        if (property.type === 'formula') display = formula?.error || formula?.value == null ? '' : typeof formula.value === 'boolean' ? (formula.value ? 'Ja' : 'Nein') : String(formula.value);
+        else if (property.type === 'number') display = formatNumber(value?.value_number, property.configuration?.decimal_places ?? 0);
+        else if (property.type === 'date') display = formatDate(value?.value_date);
+        else if (property.type === 'boolean') display = value?.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
+        else if (property.type === 'select' || property.type === 'multi_select') display = value?.options.map((option) => option.label).join(', ') ?? '';
+        else if (property.type === 'relation') display = relations.map((relation) => relation.target_article?.title).filter(Boolean).join(', ');
+        else display = value?.value_text ?? '';
+        const displayContent = (property.type === 'select' || property.type === 'multi_select') && value?.options.length ? <span className="flex flex-wrap gap-1">{value.options.map((option) => <PropertyOptionBadge key={option.id} option={option} />)}</span> : display;
+        const close = () => setEditing(null);
+        let editor = null;
+        if (editing === property.id) {
+            if (property.type === 'date') editor = <DateEditor value={value?.value_date ?? null} onSave={(next) => valueSave(property, next)} onClose={close} />;
+            else if (property.type === 'number') editor = <NumberEditor value={value?.value_number ?? null} onSave={(next) => valueSave(property, next)} onClose={close} />;
+            else if (property.type === 'select') editor = <SelectEditor options={property.options} selectedId={value?.options[0]?.id} onSave={(next) => valueSave(property, null, next)} onClose={close} />;
+            else if (property.type === 'multi_select') editor = <MultiSelectEditor options={property.options} selectedIds={value?.options.map((option) => option.id) ?? []} onClose={close} onSave={(ids) => valueSave(property, null, null, ids)} onCreate={async (label) => { const option = await createPropertyOption(context, property, label); setProperties((items) => items.map((item) => item.id === property.id ? { ...item, options: [...item.options, option] } : item)); return option; }} />;
+            else if (property.type === 'relation') editor = <RelationEditor workspace={workspace} relations={relations} onClose={close} onSave={(ids) => void save(() => savePropertyRelations(context, data.entry, property, ids))} />;
+            else if (property.type === 'location') editor = <LocationEditor workspace={workspace} value={value} onClose={close} onSave={(location: LocationValue | null) => void save(() => savePropertyLocation(context, data.entry, property, location))} />;
+            else editor = <TextEditor value={value?.value_text ?? ''} onSave={(next) => valueSave(property, next)} onClose={close} />;
+        }
+        return <div key={property.id} className="grid gap-1 border-b pb-3"><span className="text-sm text-muted-foreground">{property.name}</span>{property.type === 'boolean' && data.canEdit ? <BooleanCell value={value?.value_boolean ?? null} onChange={(next) => valueSave(property, next)} /> : editor ?? (data.canEdit && property.type !== 'formula' ? <Button type="button" variant="ghost" className="h-auto min-h-8 justify-start whitespace-normal px-2 text-left font-normal" disabled={pending} onClick={() => setEditing(property.id)}>{displayContent || 'Leer'}</Button> : <span className="min-h-8 px-2 py-1 text-sm">{property.type === 'formula' ? display : displayContent || '—'}</span>)}</div>;
+    })}</section>;
+}

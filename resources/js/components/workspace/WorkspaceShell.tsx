@@ -8,6 +8,7 @@ import {
     RenameWorkspaceDialog,
 } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
+import { findNavigationPath } from '@/components/workspace/navigationPath';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 
@@ -21,14 +22,17 @@ const WorkspaceIconSelector = lazy(async () => {
 
 interface WorkspaceShellProps {
     activeArticleId?: number;
+    activeCollectionId?: number;
     activeArticleTitle?: string;
     articles?: ArticleTreeItem[];
     children: ReactNode;
+    inspector?: ReactNode;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }
 
-export function WorkspaceShell({ activeArticleId, activeArticleTitle, articles = [], children, workspace, workspaces }: WorkspaceShellProps) {
+export function WorkspaceShell({ activeArticleId, activeCollectionId, activeArticleTitle, articles = [], children, inspector, workspace, workspaces }: WorkspaceShellProps) {
+    const [inspectorOpen, setInspectorOpen] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isCreateWorkspaceOpen, setIsCreateWorkspaceOpen] = useState(false);
     const [isCreateArticleOpen, setIsCreateArticleOpen] = useState(false);
@@ -40,6 +44,7 @@ export function WorkspaceShell({ activeArticleId, activeArticleTitle, articles =
     const [isDeleteWorkspaceOpen, setIsDeleteWorkspaceOpen] = useState(false);
     const [workspaceToManage, setWorkspaceToManage] = useState<WorkspaceSummary>();
     const workspaceDialogOpenedAt = useRef(0);
+    const navigationPath = activeCollectionId ? findNavigationPath(articles, 'collection', activeCollectionId) : activeArticleId ? findNavigationPath(articles, 'article', activeArticleId) : null;
     const activeWorkspace = workspace ? workspaces.find((item) => item.id === workspace.id) ?? workspace : undefined;
 
     function openWorkspaceDialog(setOpen: (open: boolean) => void): void {
@@ -64,6 +69,7 @@ export function WorkspaceShell({ activeArticleId, activeArticleTitle, articles =
         <div className="flex min-h-svh bg-background text-foreground">
             <WorkspaceSidebar
                 activeArticleId={activeArticleId}
+                activeCollectionId={activeCollectionId}
                 activeWorkspace={activeWorkspace}
                 articles={articles}
                 isCollapsed={isCollapsed}
@@ -93,9 +99,11 @@ export function WorkspaceShell({ activeArticleId, activeArticleTitle, articles =
             />
 
             <div className="min-w-0 flex-1">
-                <WorkspaceTopbar articleTitle={activeArticleTitle} workspace={workspace} />
+                <WorkspaceTopbar navigationPath={navigationPath ?? []} isCollectionPage={!!activeCollectionId && !activeArticleId} articleTitle={activeArticleTitle} workspace={workspace} onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined} inspectorOpen={inspectorOpen} />
                 <main>{children}</main>
             </div>
+
+            {inspector && inspectorOpen && <><button type="button" aria-label="Inspector schließen" className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setInspectorOpen(false)} /><aside aria-label="Inspector" className="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Inspector</h2><button type="button" aria-label="Inspector schließen" onClick={() => setInspectorOpen(false)}>✕</button></div>{inspector}</aside></>}
 
             <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />
             <CreateRootArticleDialog

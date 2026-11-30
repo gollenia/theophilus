@@ -4,7 +4,7 @@ import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showWorkspaceIcon } from '@/routes/workspaces/icon';
 
 interface WorkspaceIconProps {
-    workspace: Pick<WorkspaceSummary, 'icon' | 'icon_type'>;
+    workspace: Pick<WorkspaceSummary, 'slug' | 'icon' | 'icon_type'>;
     className?: string;
 }
 

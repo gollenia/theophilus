@@ -6,6 +6,8 @@ import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/t
 import { toArticleTreeNodes, toArticleTreePositions } from '@/lib/articleTree';
 import type { TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
 import { update as articleTreeUpdate } from '@/routes/articles/tree';
+import { findNavigationPath } from '@/components/workspace/navigationPath';
+import { expandNavigationPath, readExpandedTree } from './treeExpansion';
 import TreeNode from './TreeNode';
 
 
@@ -16,12 +18,25 @@ interface DocumentTreeProps {
     workspace: WorkspaceSummary;
     articles: ArticleTreeItem[];
     activeArticleId?: number;
+    activeCollectionId?: number;
     onCreateChild: (article: ArticleTreeItem) => void;
     onCreateChildCollection: (article: ArticleTreeItem) => void;
 }
 
-export function DocumentTree({ workspace, articles, activeArticleId, onCreateChild, onCreateChildCollection }: DocumentTreeProps) {
+export function DocumentTree({ workspace, articles, activeArticleId, activeCollectionId, onCreateChild, onCreateChildCollection }: DocumentTreeProps) {
     const treeNodes = useMemo(() => toArticleTreeNodes(articles), [articles]);
+    const storageKey = `document-tree-expanded:${workspace.id}`;
+    const path = (activeArticleId && findNavigationPath(articles, 'article', activeArticleId)) || (activeCollectionId && findNavigationPath(articles, 'collection', activeCollectionId)) || [];
+    const activePathIds = path.filter((node) => node.children.length > 0).map((node) => String(node.id));
+    const activePathKey = activePathIds.join(',');
+    const selectedId = path.at(-1)?.id;
+    const [expandedIds, setExpandedIds] = useState<string[]>(() => {
+        try { return expandNavigationPath(readExpandedTree(window.localStorage, storageKey), path); } catch { return expandNavigationPath([], path); }
+    });
+    function updateExpandedIds(ids: string[]) {
+        setExpandedIds(ids);
+        try { window.localStorage.setItem(storageKey, JSON.stringify(ids)); } catch { /* Keep the expansion state for this visit. */ }
+    }
     const [items, setItems] = useState(treeNodes);
     const itemsRef = useRef(items);
 
@@ -31,6 +46,16 @@ export function DocumentTree({ workspace, articles, activeArticleId, onCreateChi
         itemsRef.current = treeNodes;
         setItems(treeNodes);
     }, [treeNodes]);
+
+    useEffect(() => {
+        if (!activePathKey) return;
+        setExpandedIds((current) => {
+            const next = [...new Set([...current, ...activePathKey.split(',')])];
+            if (next.length === current.length) return current;
+            try { window.localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Keep the expansion state for this visit. */ }
+            return next;
+        });
+    }, [activePathKey, activeArticleId, activeCollectionId, storageKey]);
 
     if (articles.length === 0) {
         return <p className="px-2.5 py-1.5 text-sm text-stone-500">Noch keine Dokumente</p>;
@@ -45,6 +70,9 @@ export function DocumentTree({ workspace, articles, activeArticleId, onCreateChi
             droppable
             dndGroup={SHARED_DND_GROUP}
             items={items}
+			expandedIds={expandedIds}
+            onExpandedIdsChange={updateExpandedIds}
+			selectedIds={selectedId === undefined ? [] : [String(selectedId)]}
 			indentationWidth={INDENT_WIDTH}
             onDragEnd={() => persistTree(itemsRef.current, workspace)}
             onItemsChange={(nextItems) => {

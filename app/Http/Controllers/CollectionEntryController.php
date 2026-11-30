@@ -7,6 +7,9 @@ use App\Models\Article;
 use App\Models\Collection;
 use App\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class CollectionEntryController extends Controller
 {
@@ -21,6 +24,23 @@ class CollectionEntryController extends Controller
         $collection->articles()->save($article);
         $article->document()->create(['content' => []]);
 
+        if ($request->boolean('open_after_create')) {
+            return redirect()->route('articles.show', [$workspace, $article]);
+        }
+
         return back();
+    }
+
+    public function destroy(Request $request, Workspace $workspace, Collection $collection, Article $article): Response|RedirectResponse
+    {
+        abort_unless($collection->workspace_id === $workspace->id && $article->workspace_id === $workspace->id && $article->collection_id === $collection->id, 404);
+        Gate::authorize('delete', $article);
+        $article->delete();
+
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return back(303);
     }
 }

@@ -3,30 +3,44 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCollectionRequest;
+use App\Http\Requests\UpdateCollectionRequest;
 use App\Models\Article;
 use App\Models\Collection;
 use App\Models\Property;
 use App\Models\PropertyOption;
 use App\Models\PropertyValue;
 use App\Models\Workspace;
+use App\Services\DuplicateTreeItem;
+use App\Services\FormulaService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class CollectionController extends Controller
 {
-    public function show(Workspace $workspace, Collection $collection): Response
+    public function show(Workspace $workspace, Collection $collection, FormulaService $formulaService): Response
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
-        $view = $collection->views()->where('presentation_type', 'table')->with(['columns.property.options'])->firstOrFail();
+        $view = $collection->views()->where('presentation_type', 'table')->with(['columns.property.options', 'columns.property.formula'])->firstOrFail();
+        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
+        $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
+        $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         $sorts = $view->query_definition['sorts'] ?? [];
         $entries = $collection->articles()->with(['propertyValues.options', 'outgoingRelations.targetArticle']);
 
         foreach ($sorts as $sort) {
             $property = $collection->properties()->find($sort['property_id'] ?? null);
             if (! $property instanceof Property) {
+                continue;
+            }
+
+            if ($property->type === 'formula') {
                 continue;
             }
 
@@ -63,12 +77,38 @@ class CollectionController extends Controller
             $entries->orderBy('articles.created_at')->orderBy('articles.id');
         }
 
+        $collection->load(['properties.options', 'properties.formula']);
+        $formulas = $collection->properties->where('type', 'formula');
+        $rows = $entries->get();
+        foreach ($rows as $entry) {
+            $results = [];
+            foreach ($formulas as $property) {
+                try {
+                    if (! $property->formula) {
+                        throw new InvalidArgumentException;
+                    }
+                    $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $entry), 'error' => null];
+                } catch (InvalidArgumentException $exception) {
+                    $results[$property->id] = ['value' => null, 'error' => 'Die Formel konnte für diesen Eintrag nicht berechnet werden. Prüfe die Werte und den Ausdruck.'];
+                }
+            }
+            $entry->setAttribute('formula_results', $results);
+        }
+
         return Inertia::render('collections/show', [
             'workspace' => $this->workspaceSummary($workspace),
             'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type']),
             'view' => $view,
+            'boardView' => $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->first(['id', 'settings']),
+            'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),
+            'mapView' => $collection->views()->where('presentation_type', 'map')->whereNull('archived_at')->first(['id', 'settings']),
+            'availableViews' => $availableViews,
+            'viewNames' => $viewNames,
+            'viewIcons' => $viewIcons,
             'properties' => $view->columns->sortBy('position')->pluck('property')->filter()->values(),
-            'entries' => $entries->get(),
+            'cardProperties' => $collection->properties->sortBy('position')->values(),
+            'formulaProperties' => $collection->properties->whereNotIn('type', ['formula', 'rollup'])->values(),
+            'entries' => $rows,
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()->orderBy('name')
                 ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type'])
@@ -96,6 +136,47 @@ class CollectionController extends Controller
         ]);
 
         return redirect()->route('collections.show', [$workspace, $collection]);
+    }
+
+    public function duplicate(Request $request, Workspace $workspace, Collection $collection, DuplicateTreeItem $duplicator): RedirectResponse
+    {
+        abort_unless($collection->workspace_id === $workspace->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        try {
+            $copy = $duplicator->collection($collection, $request->user());
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['duplicate' => $exception->getMessage()]);
+        } catch (\Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['duplicate' => 'Das Element konnte nicht vollständig dupliziert werden.']);
+        }
+
+        return redirect()->route('collections.show', [$workspace, $copy]);
+    }
+
+    public function update(UpdateCollectionRequest $request, Workspace $workspace, Collection $collection): RedirectResponse
+    {
+        abort_unless($collection->workspace_id === $workspace->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $collection->update($request->validated());
+
+        return back();
+    }
+
+    public function destroy(Request $request, Workspace $workspace, Collection $collection): RedirectResponse
+    {
+        abort_unless($collection->workspace_id === $workspace->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivot('role', 'owner')->exists(), 403);
+        DB::transaction(function () use ($collection): void {
+            $collection->articles()->each(function (Article $article): void {
+                $article->delete();
+            });
+            Article::withTrashed()->where('collection_id', $collection->id)->update(['collection_id' => null]);
+            $collection->navigationNode()->delete();
+            $collection->delete();
+        });
+
+        return redirect()->route('workspaces.show', $workspace, 303);
     }
 
     /** @return array{id: int, name: string, slug: string, icon: string|null, icon_type: string|null, role: string} */

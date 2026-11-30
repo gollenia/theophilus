@@ -1,0 +1,224 @@
+<?php
+
+use App\Models\Article;
+use App\Models\User;
+use App\Models\Workspace;
+use Inertia\Testing\AssertableInertia as Assert;
+
+function availableViewsFixture(string $role = 'editor'): array
+{
+    $user = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Test', 'slug' => 'test']);
+    $workspace->members()->attach($user, ['role' => $role]);
+    $collection = $workspace->collections()->create(['name' => 'Test']);
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Tabelle', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+
+    return [$user, $workspace, $collection];
+}
+
+test('only the table is available until cards are added to the collection', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table']));
+    $url = route('collections.view.store', [$workspace, $collection]);
+    $this->actingAs($user)->postJson($url, ['presentation_type' => 'cards'])->assertOk()->assertJsonPath('presentation_type', 'cards');
+    $this->actingAs($user)->postJson($url, ['presentation_type' => 'cards'])->assertOk();
+    expect($collection->views()->where('presentation_type', 'cards')->count())->toBe(1);
+    $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table', 'cards']));
+});
+
+test('viewers and outsiders cannot add a collection view', function (bool $outsider) {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    if ($outsider) {
+        $user = User::factory()->create();
+    }
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'cards'])->assertForbidden();
+    expect($collection->views()->where('presentation_type', 'cards')->count())->toBe(0);
+})->with([false, true]);
+
+test('rejects unsupported view types and collections from other workspaces', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'unknown'])->assertUnprocessable()->assertJsonValidationErrors('presentation_type');
+    $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $this->actingAs($user)->postJson(route('collections.view.store', [$other, $collection]), ['presentation_type' => 'cards'])->assertNotFound();
+});
+
+test('reuses an archived card view', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $cards = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Karten', 'presentation_type' => 'cards', 'archived_at' => now()]);
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'cards'])->assertOk()->assertJsonPath('id', $cards->id);
+    expect($cards->fresh()->archived_at)->toBeNull();
+});
+
+test('previously stored feeds are hidden without exposing or changing entry content', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $feed = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Feed', 'presentation_type' => 'feed']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $document = $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Inhalt']]]]]);
+
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'feed'])->assertUnprocessable()->assertJsonValidationErrors('presentation_type');
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table'])->missing('entries.0.feed_excerpt')->missing('entries.0.document')->missing('viewNames.feed')->missing('viewIcons.feed'));
+    $this->assertModelExists($feed);
+    $this->assertModelExists($document);
+});
+
+test('viewers cannot add a board', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'board'])->assertForbidden();
+});
+
+test('removes an additional view without deleting entries and can restore its settings', function (string $type) {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $view = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => $type, 'presentation_type' => $type, 'settings' => ['example' => 'preserved']]);
+    $entry = $collection->articles()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Eintrag']);
+
+    $this->actingAs($user)->deleteJson(route('collections.view.destroy', [$workspace, $collection]), ['presentation_type' => $type])->assertOk();
+    expect($view->fresh()->archived_at)->not->toBeNull();
+    $this->assertModelExists($entry);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table']));
+    $this->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => $type])->assertOk()->assertJsonPath('id', $view->id);
+    expect($view->fresh()->settings)->toBe(['example' => 'preserved']);
+})->with(['cards', 'board', 'timeline', 'map']);
+
+test('rejects deleting the table and unsupported or missing view types', function (?string $type) {
+    [$user, $workspace, $collection] = availableViewsFixture();
+
+    $this->actingAs($user)->deleteJson(route('collections.view.destroy', [$workspace, $collection]), ['presentation_type' => $type])->assertUnprocessable()->assertJsonValidationErrors('presentation_type');
+    expect($collection->views()->where('presentation_type', 'table')->whereNull('archived_at')->exists())->toBeTrue();
+})->with(['table', 'invalid', null]);
+
+test('viewers and outsiders cannot remove a view', function (bool $outsider) {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $view = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Board', 'presentation_type' => 'board']);
+    if ($outsider) {
+        $user = User::factory()->create();
+    }
+
+    $this->actingAs($user)->deleteJson(route('collections.view.destroy', [$workspace, $collection]), ['presentation_type' => 'board'])->assertForbidden();
+    expect($view->fresh()->archived_at)->toBeNull();
+})->with([false, true]);
+
+test('cannot remove a view through another workspace or remove a missing view', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
+
+    $this->actingAs($user)->deleteJson(route('collections.view.destroy', [$other, $collection]), ['presentation_type' => 'board'])->assertNotFound();
+    $this->deleteJson(route('collections.view.destroy', [$workspace, $collection]), ['presentation_type' => 'board'])->assertNotFound();
+});
+
+test('renames a view and exposes the saved name on the collection', function (string $type) {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    if ($type !== 'table') {
+        $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Vorher', 'presentation_type' => $type]);
+    }
+
+    $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), ['presentation_type' => $type, 'name' => 'Meine Ansicht'])->assertOk()->assertJsonPath('name', 'Meine Ansicht');
+    expect($collection->views()->where('presentation_type', $type)->firstOrFail()->name)->toBe('Meine Ansicht');
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewNames.$type", 'Meine Ansicht'));
+})->with(['table', 'cards', 'board', 'timeline', 'map']);
+
+test('rejects invalid view names and types', function (array $data, string $field) {
+    [$user, $workspace, $collection] = availableViewsFixture();
+
+    $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), $data)->assertUnprocessable()->assertJsonValidationErrors($field);
+    expect($collection->views()->where('presentation_type', 'table')->firstOrFail()->name)->toBe('Tabelle');
+})->with([
+    [['presentation_type' => 'table', 'name' => ''], 'name'],
+    [['presentation_type' => 'table', 'name' => str_repeat('a', 256)], 'name'],
+    [['presentation_type' => 'unknown', 'name' => 'Name'], 'presentation_type'],
+]);
+
+test('rejects unauthorized or invalid collection view renames', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $url = route('collections.view.rename', [$workspace, $collection]);
+
+    $this->actingAs($user)->patchJson($url, ['presentation_type' => 'table', 'name' => 'Name'])->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->patchJson(route('collections.view.rename', [$other, $collection]), ['presentation_type' => 'table', 'name' => 'Name'])->assertNotFound();
+    $this->patchJson($url, ['presentation_type' => 'cards', 'name' => 'Name'])->assertNotFound();
+    expect($collection->views()->where('presentation_type', 'table')->firstOrFail()->name)->toBe('Tabelle');
+});
+
+test('cannot rename an archived view and retains its name when restored', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $view = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Mein Board', 'presentation_type' => 'board', 'archived_at' => now()]);
+
+    $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), ['presentation_type' => 'board', 'name' => 'Anders'])->assertNotFound();
+    $this->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'board'])->assertOk()->assertJsonPath('name', 'Mein Board');
+    expect($view->fresh()->archived_at)->toBeNull();
+});
+
+test('saves a view icon and exposes it to the collection', function (string $type, string $iconType, string $icon) {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    if ($type !== 'table') {
+        $collection->views()->create(['workspace_id' => $workspace->id, 'name' => $type, 'presentation_type' => $type]);
+    }
+
+    $this->actingAs($user)->patchJson(route('collections.view.icon', [$workspace, $collection]), ['presentation_type' => $type, 'icon_type' => $iconType, 'icon' => $icon])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewIcons.$type.icon", $icon)->where("viewIcons.$type.icon_type", $iconType));
+})->with([['table', 'lucide', 'Star'], ['cards', 'emoji', '🗂️'], ['board', 'emoji', '📌'], ['timeline', 'lucide', 'Calendar'], ['map', 'lucide', 'Map']]);
+
+test('configures a map with a location property while preserving its icon', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $map = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Karte', 'presentation_type' => 'map', 'settings' => ['icon' => 'Map', 'icon_type' => 'lucide']]);
+    $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+
+    $this->actingAs($user)->putJson(route('collections.map.configure', [$workspace, $collection]), ['property_id' => $property->id])->assertOk();
+    expect($map->fresh()->settings)->toBe(['icon' => 'Map', 'icon_type' => 'lucide', 'property_id' => $property->id]);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('mapView.settings.property_id', $property->id));
+});
+
+test('rejects invalid or unauthorized map configuration', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $map = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Karte', 'presentation_type' => 'map']);
+    $property = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $url = route('collections.map.configure', [$workspace, $collection]);
+
+    $this->actingAs($user)->putJson($url, ['property_id' => $property->id])->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->putJson($url, ['property_id' => $property->id])->assertUnprocessable();
+    $this->putJson($url, ['property_id' => $foreign->id])->assertUnprocessable();
+    $this->putJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('property_id');
+    expect($map->fresh()->settings)->toBeNull();
+});
+
+test('configures the timeline with a date or number property and preserves other settings', function (string $type) {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $timeline = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Timeline', 'presentation_type' => 'timeline', 'settings' => ['icon' => 'Star', 'icon_type' => 'lucide']]);
+    $property = $collection->properties()->create(['name' => 'Sortierung', 'key' => 'sortierung', 'type' => $type]);
+
+    $this->actingAs($user)->putJson(route('collections.timeline.configure', [$workspace, $collection]), ['property_id' => $property->id])->assertOk();
+    expect($timeline->fresh()->settings)->toBe(['icon' => 'Star', 'icon_type' => 'lucide', 'property_id' => $property->id]);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('timelineView.settings.property_id', $property->id));
+})->with(['date', 'number']);
+
+test('rejects timeline configuration for viewers, foreign properties and unsupported types', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Timeline', 'presentation_type' => 'timeline']);
+    $property = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+    $url = route('collections.timeline.configure', [$workspace, $collection]);
+
+    $this->actingAs($user)->putJson($url, ['property_id' => $property->id])->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->putJson($url, ['property_id' => $property->id])->assertUnprocessable();
+    $this->putJson($url, ['property_id' => $foreign->id])->assertUnprocessable();
+    $this->putJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('property_id');
+    expect($collection->views()->where('presentation_type', 'timeline')->firstOrFail()->settings)->toBeNull();
+});
+
+test('rejects invalid or unauthorized view icon changes', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $url = route('collections.view.icon', [$workspace, $collection]);
+    $this->actingAs($user)->patchJson($url, ['presentation_type' => 'table', 'icon_type' => 'lucide', 'icon' => 'Star'])->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->patchJson($url, ['presentation_type' => 'table', 'icon_type' => 'upload', 'icon' => 'test'])->assertUnprocessable()->assertJsonValidationErrors('icon_type');
+    $this->patchJson($url, ['presentation_type' => 'table', 'icon_type' => 'emoji'])->assertUnprocessable()->assertJsonValidationErrors('icon');
+    $this->patchJson($url, ['presentation_type' => 'cards', 'icon_type' => 'emoji', 'icon' => '📌'])->assertNotFound();
+    $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $this->patchJson(route('collections.view.icon', [$other, $collection]), ['presentation_type' => 'table', 'icon_type' => 'emoji', 'icon' => '📌'])->assertNotFound();
+    expect($collection->views()->where('presentation_type', 'table')->firstOrFail()->settings)->toBeNull();
+});

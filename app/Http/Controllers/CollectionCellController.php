@@ -17,6 +17,7 @@ class CollectionCellController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id && $article->collection_id === $collection->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        abort_if($property->type === 'formula', 422, 'Formelzellen können nicht direkt bearbeitet werden.');
         if ($property->type === 'relation') {
             $articleIds = $request->input('article_ids', []);
             abort_unless(Article::query()->where('workspace_id', $workspace->id)->whereIn('id', $articleIds)->count() === count($articleIds), 422);

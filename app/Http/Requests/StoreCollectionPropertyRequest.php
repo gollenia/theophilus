@@ -25,7 +25,9 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:text,number,date,boolean,select,multi_select,relation,email,location'],
+            'type' => ['required', 'in:text,number,date,boolean,select,multi_select,relation,email,location,formula'],
+            'decimal_places' => ['sometimes', $this->input('type') === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],
+            'expression' => ['required_if:type,formula', 'nullable', 'string', 'max:4096'],
             'options' => ['nullable', 'array'],
             'options.*' => ['required', 'string', 'max:255', 'distinct'],
             'option_colors' => ['nullable', 'array'],
