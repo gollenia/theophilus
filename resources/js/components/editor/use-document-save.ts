@@ -1,0 +1,109 @@
+import { router } from '@inertiajs/react';
+import { KEYS, type Value } from 'platejs';
+import type { PlateEditor } from 'platejs/react';
+import { useEffect, useRef, useState } from 'react';
+
+import type { WorkspaceSummary } from '@/components/workspace/types';
+import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import { update as updateArticle } from '@/routes/articles';
+
+export function useDocumentSave(
+    editor: PlateEditor,
+    workspace: WorkspaceSummary,
+    article: { id: number },
+    initialVersion: number,
+) {
+    const version = useRef(initialVersion);
+    const latest = useRef<Value | null>(null);
+    const saving = useRef(false);
+    const stopped = useRef(false);
+    const conflict = useRef(false);
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const waiters = useRef<Array<(success: boolean) => void>>([]);
+    const [status, setStatus] = useState('');
+
+    useEffect(() => {
+        const beforeUnload = (event: BeforeUnloadEvent) => {
+            if (latest.current || saving.current) event.preventDefault();
+        };
+        window.addEventListener('beforeunload', beforeUnload);
+        const removeListener = router.on('before', (event) => {
+            if (
+                (latest.current || saving.current) &&
+                !window.confirm('Es gibt ungespeicherte Änderungen. Möchtest du die Seite trotzdem verlassen?')
+            )
+                event.preventDefault();
+        });
+        return () => {
+            removeListener();
+            window.removeEventListener('beforeunload', beforeUnload);
+            if (timer.current) clearTimeout(timer.current);
+        };
+    }, []);
+
+    async function save(): Promise<void> {
+        if (saving.current || stopped.current || !latest.current) return;
+        if (editor.api.some({ at: [], match: { type: KEYS.slashInput } })) {
+            timer.current = setTimeout(() => void save(), 700);
+            return;
+        }
+        const value = latest.current;
+        latest.current = null;
+        saving.current = true;
+        setStatus('Speichern …');
+        try {
+            const response = await fetch(updateArticle.url({ workspace, article }), {
+                method: 'PATCH',
+                headers: csrfHeaders(),
+                body: JSON.stringify({ content: value, content_version: version.current }),
+            });
+            if (response.status === 409) {
+                latest.current ??= value;
+                stopped.current = true;
+                conflict.current = true;
+                setStatus(
+                    'Dieses Dokument wurde anderswo geändert. Deine Änderungen bleiben hier erhalten. Kopiere sie, bevor du die Seite neu lädst.',
+                );
+                return;
+            }
+            if (!response.ok) throw new Error();
+            version.current = (await response.json()).content_version;
+            setStatus('Gespeichert');
+        } catch {
+            latest.current ??= value;
+            stopped.current = true;
+            setStatus('Speichern fehlgeschlagen. Deine Änderungen bleiben hier erhalten.');
+        } finally {
+            saving.current = false;
+            if (latest.current && !stopped.current) void save();
+            else if (!saving.current && (!latest.current || stopped.current)) {
+                const pending = waiters.current.splice(0);
+                pending.forEach((resolve) => resolve(!stopped.current && !latest.current));
+            }
+        }
+    }
+
+    function scheduleSave(value: Value): void {
+        latest.current = structuredClone(value);
+        setStatus('Ungespeicherte Änderungen');
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => void save(), 700);
+    }
+
+    function retrySave(): void {
+        stopped.current = false;
+        void save();
+    }
+
+    function saveNow(value: Value): Promise<boolean> {
+        if (stopped.current) return Promise.resolve(false);
+        latest.current = structuredClone(value);
+        if (timer.current) clearTimeout(timer.current);
+        return new Promise((resolve) => {
+            waiters.current.push(resolve);
+            void save();
+        });
+    }
+
+    return { status, canRetry: stopped.current && !conflict.current, scheduleSave, retrySave, saveNow };
+}

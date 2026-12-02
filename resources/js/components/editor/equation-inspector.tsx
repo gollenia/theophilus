@@ -1,0 +1,28 @@
+import type { TElement } from 'platejs';
+import { useId } from 'react';
+
+import type { SelectedTable } from '@/components/editor/table-inspector';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Textarea } from '@/components/ui/textarea';
+
+export function EquationInspector({ equation, canEdit, onChange }: { equation: SelectedTable; canEdit: boolean; onChange: (equation: SelectedTable | null) => void }) {
+    const inputId = useId();
+    const { editor, element } = equation;
+    function update(value: string) {
+        const path = editor.api.findPath(element) ?? (typeof element.id === 'string' ? editor.api.node<TElement>({ at: [], match: { id: element.id } })?.[1] : undefined);
+        if (!path) return;
+        editor.tf.setNodes({ texExpression: value }, { at: path });
+        const updated = editor.api.node<TElement>(path);
+        if (updated) onChange({ editor, element: updated[0] });
+    }
+    return (
+        <section className="space-y-4">
+            <h3 className="text-sm font-semibold">Formel</h3>
+            <Field className="gap-2">
+                <FieldLabel htmlFor={inputId}>Formel (LaTeX)</FieldLabel>
+                <Textarea id={inputId} value={String(element.texExpression ?? '')} disabled={!canEdit} placeholder="E = mc^2" onChange={(event) => update(event.target.value)} />
+                <FieldDescription>Die Vorschau im Dokument wird beim Schreiben aktualisiert.</FieldDescription>
+            </Field>
+        </section>
+    );
+}

@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Article;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class CopyTemplateDocument
+{
+    public function copy(Article $source, Article $target): void
+    {
+        $source->loadMissing('document');
+        foreach (['icon', 'icon_type', 'cover_media_id'] as $field) {
+            $target->setAttribute($field, $source->getAttribute($field));
+        }
+        $target->icon_path = $this->copyFile($source->icon_path);
+        $target->cover_image_path = $source->cover_media_id ? $source->cover_image_path : $this->copyFile($source->cover_image_path);
+        $target->save();
+        $document = $source->document;
+        $target->document()->create([
+            'format' => $document?->format ?? 'plate',
+            'schema_version' => $document?->schema_version ?? 1,
+            'content' => $this->freshIds($document?->content ?? []),
+            'content_version' => 1,
+            'full_width' => $document?->full_width ?? false,
+            'header_layout' => $document?->header_layout ?? 'standard',
+        ]);
+    }
+
+    private function freshIds(array $nodes): array
+    {
+        foreach ($nodes as &$node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (isset($node['id'])) {
+                $node['id'] = (string) Str::uuid();
+            }
+            if (isset($node['children']) && is_array($node['children'])) {
+                $node['children'] = $this->freshIds($node['children']);
+            }
+        }
+
+        return $nodes;
+    }
+
+    private function copyFile(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+        $copy = dirname($path).'/'.Str::uuid().'.'.pathinfo($path, PATHINFO_EXTENSION);
+        if (! Storage::disk('local')->copy($path, $copy)) {
+            throw new RuntimeException('Die Bilddatei konnte nicht kopiert werden.');
+        }
+
+        return $copy;
+    }
+}

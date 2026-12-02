@@ -13,7 +13,13 @@ import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { EntryPropertyList } from '../EntryPropertyList';
 import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
 
-interface Props { toolbarTarget: HTMLElement | null; workspace: { slug: string; role?: string }; collection: { id: number }; entries: CollectionEntry[]; properties: CollectionProperty[] }
+interface Props {
+    toolbarTarget: HTMLElement | null;
+    workspace: { slug: string; role?: string };
+    collection: { id: number };
+    entries: CollectionEntry[];
+    properties: CollectionProperty[];
+}
 
 export function CollectionCardView({ toolbarTarget, workspace, collection, entries, properties }: Props) {
     const storageKey = `collection-card-hidden-properties:${workspace.slug}:${collection.id}`;
@@ -21,49 +27,112 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
         try {
             const stored: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]');
             return Array.isArray(stored) ? stored.filter((id): id is number => Number.isSafeInteger(id) && id > 0) : [];
-        } catch { return []; }
+        } catch {
+            return [];
+        }
     });
     function updateHiddenIds(ids: number[]) {
         setHiddenIds(ids);
-        try { window.localStorage.setItem(storageKey, JSON.stringify(ids)); } catch { /* The current selection remains available for this visit. */ }
+        try {
+            window.localStorage.setItem(storageKey, JSON.stringify(ids));
+        } catch {
+            /* The current selection remains available for this visit. */
+        }
     }
     const coverStorageKey = `collection-card-show-cover:${workspace.slug}:${collection.id}`;
     const [showCover, setShowCover] = useState(() => {
-        try { return window.localStorage.getItem(coverStorageKey) !== 'false'; } catch { return true; }
+        try {
+            return window.localStorage.getItem(coverStorageKey) !== 'false';
+        } catch {
+            return true;
+        }
     });
     function updateShowCover(show: boolean) {
         setShowCover(show);
-        try { window.localStorage.setItem(coverStorageKey, String(show)); } catch { /* The current selection remains available for this visit. */ }
+        try {
+            window.localStorage.setItem(coverStorageKey, String(show));
+        } catch {
+            /* The current selection remains available for this visit. */
+        }
     }
     const sortStorageKey = `collection-card-sorts:${workspace.slug}:${collection.id}`;
     const [sorts, setSorts] = useState<SortRule[]>(() => {
         try {
             const stored: unknown = JSON.parse(window.localStorage.getItem(sortStorageKey) ?? '[]');
-            return Array.isArray(stored) ? stored.filter((rule): rule is SortRule => rule && Number.isSafeInteger(rule.property_id) && (rule.direction === 'asc' || rule.direction === 'desc')) : [];
-        } catch { return []; }
+            return Array.isArray(stored)
+                ? stored.filter(
+                      (rule): rule is SortRule =>
+                          rule &&
+                          Number.isSafeInteger(rule.property_id) &&
+                          (rule.direction === 'asc' || rule.direction === 'desc'),
+                  )
+                : [];
+        } catch {
+            return [];
+        }
     });
     const sortableProperties = properties.filter((property) => cardSortableTypes.includes(property.type));
     const activeSorts = sorts.filter((rule) => sortableProperties.some((property) => property.id === rule.property_id));
     function updateSorts(next: SortRule[]) {
         setSorts(next);
-        try { window.localStorage.setItem(sortStorageKey, JSON.stringify(next)); } catch { /* The current selection remains available for this visit. */ }
+        try {
+            window.localStorage.setItem(sortStorageKey, JSON.stringify(next));
+        } catch {
+            /* The current selection remains available for this visit. */
+        }
     }
     const sortedEntries = sortCardEntries(entries, sortableProperties, activeSorts);
     const visibleProperties = properties.filter((property) => !hiddenIds.includes(property.id));
     return (
         <div className="space-y-4">
-            <ViewToolbarSlot target={toolbarTarget}><SortRulesPopover properties={sortableProperties} sorts={activeSorts} onChange={updateSorts} /><CardPropertySelector properties={properties} hiddenIds={hiddenIds} showCover={showCover} onChange={updateHiddenIds} onCoverChange={updateShowCover} /></ViewToolbarSlot>
-            {entries.length === 0 ? <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">Noch keine Einträge vorhanden.</p> : (
+            <ViewToolbarSlot target={toolbarTarget}>
+                <SortRulesPopover properties={sortableProperties} sorts={activeSorts} onChange={updateSorts} />
+                <CardPropertySelector
+                    properties={properties}
+                    hiddenIds={hiddenIds}
+                    showCover={showCover}
+                    onChange={updateHiddenIds}
+                    onCoverChange={updateShowCover}
+                />
+            </ViewToolbarSlot>
+            {entries.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                    Noch keine Einträge vorhanden.
+                </p>
+            ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {sortedEntries.map((entry) => (
-                        <Link key={entry.id} href={showArticle.url({ workspace, article: entry })} className="rounded-xl focus-visible:outline-2 focus-visible:outline-ring">
+                        <Link
+                            key={entry.id}
+                            href={showArticle.url({ workspace, article: entry })}
+                            className="rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+                        >
                             <Card className="h-full w-full p-0 transition-colors hover:bg-accent/40">
                                 <CardContent className="flex h-full flex-col gap-5 p-0">
-                                    {showCover && entry.cover_image_path && <div className="relative h-48 w-full overflow-hidden"><img className="h-full w-full object-cover" src={showCoverImage.url({ workspace, article: entry }, { query: { v: entry.updated_at ?? '' } })} alt="" loading="lazy" /></div>}
-                                    <div className={`flex flex-col items-center gap-4 p-6 ${showCover && entry.cover_image_path ? 'pt-0' : ''}`}>
+                                    {showCover && entry.cover_image_path && (
+                                        <div className="relative h-48 w-full overflow-hidden">
+                                            <img
+                                                className="h-full w-full object-cover"
+                                                src={showCoverImage.url(
+                                                    { workspace, article: entry },
+                                                    { query: { v: entry.updated_at ?? '' } },
+                                                )}
+                                                alt=""
+                                                loading="lazy"
+                                            />
+                                        </div>
+                                    )}
+                                    <div
+                                        className={`flex flex-col items-center gap-4 p-6 ${showCover && entry.cover_image_path ? 'pt-0' : ''}`}
+                                    >
                                         <div className="flex w-full min-w-0 items-center gap-2">
-                                            <ArticleIcon article={entry} uploadUrl={showIcon.url({ workspace, article: entry })} />
-                                            <h2 className="min-w-0 truncate text-lg font-semibold">{entry.title || 'Unbenannt'}</h2>
+                                            <ArticleIcon
+                                                article={entry}
+                                                uploadUrl={showIcon.url({ workspace, article: entry })}
+                                            />
+                                            <h2 className="min-w-0 truncate text-lg font-semibold">
+                                                {entry.title || 'Unbenannt'}
+                                            </h2>
                                         </div>
                                         <EntryPropertyList entry={entry} properties={visibleProperties} />
                                     </div>

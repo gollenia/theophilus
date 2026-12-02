@@ -1,0 +1,94 @@
+<?php
+
+use App\Models\Article;
+use App\Models\User;
+use App\Models\Workspace;
+
+test('copies a document to a template and creates an independent page', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $source = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Original']);
+    $source->document()->create(['content' => [['id' => 'original-id', 'type' => 'p', 'children' => [['text' => 'Inhalt']]]], 'full_width' => true]);
+
+    $this->actingAs($user)->post(route('templates.store', $workspace), ['source_id' => $source->id])->assertRedirect();
+    $template = $workspace->articles()->where('is_template', true)->firstOrFail();
+    expect($template->document->full_width)->toBeTrue()
+        ->and($template->document->content[0]['children'][0]['text'])->toBe('Inhalt')
+        ->and($template->document->content[0]['id'])->not->toBe('original-id');
+
+    $this->post(route('articles.store', $workspace), ['title' => 'Neu', 'template_id' => $template->id])->assertRedirect();
+    $page = $workspace->articles()->where('title', 'Neu')->firstOrFail();
+    expect($page->document->content[0]['children'][0]['text'])->toBe('Inhalt')
+        ->and($page->document->content[0]['id'])->not->toBe($template->document->content[0]['id'])
+        ->and($page->navigationNode)->not->toBeNull();
+});
+
+test('rejects templates from another workspace and blocks viewers', function () {
+    $workspace = Workspace::factory()->create(['name' => 'One', 'slug' => 'one']);
+    $other = Workspace::factory()->create(['name' => 'Two', 'slug' => 'two']);
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $foreign = Article::factory()->create(['workspace_id' => $other->id, 'title' => 'Fremd', 'is_template' => true]);
+
+    $this->actingAs($editor)->post(route('articles.store', $workspace), ['title' => 'Test', 'template_id' => $foreign->id])->assertNotFound();
+    $this->actingAs($viewer)->post(route('templates.store', $workspace))->assertForbidden();
+});
+
+test('creates a collection entry from a template and preserves its map position', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Orte']);
+    $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorlage', 'is_template' => true]);
+    $template->document()->create(['content' => [['id' => 'block', 'type' => 'p', 'children' => [['text' => 'Text']]]]]);
+
+    $this->actingAs($user)->postJson(route('collections.entries.store', [$workspace, $collection]), [
+        'template_id' => $template->id,
+        'location' => ['property_id' => $property->id, 'latitude' => 48.2, 'longitude' => 16.3],
+    ])->assertCreated();
+    $entry = $collection->articles()->sole();
+    expect($entry->title)->toBe('Vorlage')->and($entry->document->content[0]['children'][0]['text'])->toBe('Text');
+    $this->assertDatabaseHas('property_values', ['article_id' => $entry->id, 'property_id' => $property->id, 'latitude' => 48.2, 'longitude' => 16.3]);
+});
+
+test('excludes templates from workspace search and document tree', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'GeheimesSuchwort', 'is_template' => true]);
+    $template->document()->create(['content' => [['id' => 'block', 'type' => 'p', 'children' => [['text' => 'GeheimesSuchwort']]]]]);
+
+    $this->actingAs($user)->getJson(route('articles.search', $workspace).'?q=GeheimesSuchwort')->assertOk()->assertJsonMissing(['article_id' => $template->id]);
+    expect($workspace->navigationTree())->toBeEmpty();
+});
+
+test('creates a nested template and moves children to root when its parent is deleted', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $owner = User::factory()->create();
+    $workspace->members()->attach($owner, ['role' => 'owner']);
+    $parent = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Oben', 'is_template' => true]);
+
+    $this->actingAs($owner)->post(route('templates.store', $workspace), ['parent_id' => $parent->id])->assertRedirect();
+    $child = $workspace->articles()->where('template_parent_id', $parent->id)->sole();
+    expect((bool) $child->is_template)->toBeTrue();
+
+    $this->delete(route('articles.destroy', [$workspace, $parent]))->assertRedirect(route('templates.index', $workspace));
+    expect($child->fresh()->template_parent_id)->toBeNull();
+});
+
+test('rejects a parent that is not a template in the current workspace', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $other = Workspace::factory()->create(['name' => 'Other', 'slug' => 'other']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $foreign = Article::factory()->create(['workspace_id' => $other->id, 'title' => 'Foreign', 'is_template' => true]);
+    $normal = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Normal']);
+
+    $this->actingAs($editor)->post(route('templates.store', $workspace), ['parent_id' => $foreign->id])->assertNotFound();
+    $this->post(route('templates.store', $workspace), ['parent_id' => $normal->id])->assertNotFound();
+    expect($workspace->articles()->where('is_template', true)->count())->toBe(0);
+});

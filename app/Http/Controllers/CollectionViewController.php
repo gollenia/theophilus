@@ -17,7 +17,7 @@ class CollectionViewController extends Controller
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validate([
-            'presentation_type' => ['required', 'in:table,cards,board,timeline,map'],
+            'presentation_type' => ['required', 'in:table,cards,board,timeline,map,calendar'],
             'icon_type' => ['nullable', 'in:emoji,lucide', 'required_with:icon'],
             'icon' => ['nullable', 'string', 'max:255', 'required_with:icon_type'],
         ]);
@@ -40,7 +40,7 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['presentation_type' => ['required', 'in:table,cards,board,timeline,map'], 'name' => ['required', 'string', 'max:255']]);
+        $data = $request->validate(['presentation_type' => ['required', 'in:table,cards,board,timeline,map,calendar'], 'name' => ['required', 'string', 'max:255']]);
         $view = $collection->views()->where('presentation_type', $data['presentation_type'])->whereNull('archived_at')->firstOrFail();
         $view->update(['name' => $data['name']]);
 
@@ -51,7 +51,7 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map']]);
+        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map,calendar']]);
 
         DB::transaction(function () use ($collection, $data): void {
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
@@ -66,14 +66,14 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map']]);
+        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map,calendar']]);
         $view = DB::transaction(function () use ($collection, $workspace, $data) {
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
 
             $view = $collection->views()->firstOrCreate(
                 ['presentation_type' => $data['presentation_type']],
                 ['workspace_id' => $workspace->id, 'name' => match ($data['presentation_type']) {
-                    'board' => 'Board', 'timeline' => 'Timeline', 'map' => 'Karte', default => 'Karten'
+                    'board' => 'Board', 'timeline' => 'Timeline', 'map' => 'Karte', 'calendar' => 'Kalender', default => 'Karten'
                 }, 'query_definition' => ['sorts' => []]],
             );
             if ($view->archived_at !== null) {
@@ -95,6 +95,25 @@ class CollectionViewController extends Controller
 
         $view = DB::transaction(function () use ($collection, $data) {
             $view = $collection->views()->where('presentation_type', 'map')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
+            $settings = $view->settings ?? [];
+            $settings['property_id'] = (int) $data['property_id'];
+            $view->update(['settings' => $settings]);
+
+            return $view;
+        });
+
+        return response()->json($view);
+    }
+
+    public function calendar(Request $request, Workspace $workspace, Collection $collection): JsonResponse
+    {
+        abort_unless($collection->workspace_id === $workspace->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $data = $request->validate(['property_id' => ['required', 'integer']]);
+        abort_unless($collection->properties()->whereKey($data['property_id'])->where('type', 'date')->exists(), 422);
+
+        $view = DB::transaction(function () use ($collection, $data) {
+            $view = $collection->views()->where('presentation_type', 'calendar')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
             $settings = $view->settings ?? [];
             $settings['property_id'] = (int) $data['property_id'];
             $view->update(['settings' => $settings]);
@@ -127,13 +146,25 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['property_id' => ['required', 'integer']]);
-        abort_unless($collection->properties()->whereKey($data['property_id'])->where('type', 'select')->exists(), 422);
+        $data = $request->validate(['property_id' => ['required', 'integer'], 'column_order' => ['sometimes', 'array'], 'column_order.*' => ['required', 'string', 'distinct']]);
+        $property = $collection->properties()->whereKey($data['property_id'])->where('type', 'select')->first();
+        abort_unless($property, 422);
+        if (array_key_exists('column_order', $data)) {
+            $expected = $property->options()->pluck('id')->map(fn ($id) => 'option-'.$id)->push('unassigned')->sort()->values()->all();
+            $actual = collect($data['column_order'])->sort()->values()->all();
+            abort_unless($actual === $expected, 422);
+        }
         $view = DB::transaction(function () use ($collection, $data) {
             $view = $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
             $settings = $view->settings ?? [];
-            $settings['property_id'] = (int) $data['property_id'];
-            $settings['order'] = [];
+            if (array_key_exists('column_order', $data)) {
+                abort_unless(($settings['property_id'] ?? null) === (int) $data['property_id'], 409);
+                $settings['column_order'] = $data['column_order'];
+            } else {
+                $settings['property_id'] = (int) $data['property_id'];
+                $settings['order'] = [];
+                unset($settings['column_order']);
+            }
             $view->update(['settings' => $settings]);
 
             return $view;

@@ -4,6 +4,56 @@ use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
 
+test('stores the header layout independently of document width and content', function (bool $collectionEntry) {
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $collection = $collectionEntry ? $workspace->collections()->create(['name' => 'Sammlung']) : null;
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection?->id, 'title' => 'Notiz']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Inhalt']]]];
+    $article->document()->create(['content' => $content, 'content_version' => 3, 'full_width' => true]);
+
+    $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'cover'])
+        ->assertOk()->assertJsonPath('header_layout', 'cover')->assertJsonPath('full_width', true);
+    expect($article->document->fresh()->content)->toBe($content)->and($article->document->fresh()->content_version)->toBe(3);
+    $this->actingAs($viewer)->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('document.header_layout', 'cover')->where('document.full_width', true));
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'standard'])->assertForbidden();
+    $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'invalid'])->assertUnprocessable();
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'standard'])->assertOk()->assertJsonPath('header_layout', 'standard');
+})->with([false, true]);
+
+test('stores the document width independently of content and shows it to viewers', function () {
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Inhalt']]]];
+    $article->document()->create(['content' => $content, 'content_version' => 3]);
+
+    $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['full_width' => true])->assertOk()->assertJsonPath('full_width', true);
+    expect($article->document->fresh()->content)->toBe($content)->and($article->document->fresh()->content_version)->toBe(3);
+    $this->actingAs($viewer)->get(route('articles.show', [$workspace, $article]))->assertOk()->assertInertia(fn ($page) => $page->where('document.full_width', true));
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['full_width' => false])->assertForbidden();
+    $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['full_width' => 'ungültig'])->assertUnprocessable();
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['full_width' => false])->assertOk()->assertJsonPath('full_width', false);
+});
+
+test('layout settings create a missing document without changing its initial content version', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz']);
+
+    $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['full_width' => true])->assertOk();
+    expect($article->document->content)->toBe([])->and($article->document->content_version)->toBe(1);
+    $this->patchJson(route('articles.update', [$workspace, $article]), ['content' => [], 'content_version' => 1])->assertOk()->assertJsonPath('content_version', 2);
+});
+
 test('stores a document update with an incremented version for an editor', function () {
     $editor = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
@@ -17,4 +67,139 @@ test('stores a document update with an incremented version for an editor', funct
         ->assertJsonPath('content_version', 2);
 
     expect($article->document->fresh()->content)->toBe([['type' => 'p', 'children' => [['text' => 'Hallo']]]]);
+});
+
+test('preserves an excalidraw drawing and its embedded image when saving a document', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Zeichnungen', 'slug' => 'zeichnungen']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Skizze']);
+    $article->document()->create(['content' => []]);
+    $content = [[
+        'id' => 'drawing',
+        'type' => 'excalidraw',
+        'children' => [['text' => '']],
+        'data' => [
+            'elements' => [['id' => 'image', 'type' => 'image', 'fileId' => 'file-1']],
+            'state' => ['viewBackgroundColor' => '#ffffff'],
+            'files' => ['file-1' => ['id' => 'file-1', 'mimeType' => 'image/png', 'dataURL' => 'data:image/png;base64,AA==', 'created' => 1]],
+        ],
+    ]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), [
+        'content' => $content,
+        'content_version' => 1,
+    ])->assertOk()->assertJsonPath('content_version', 2);
+
+    expect($article->document->fresh()->content)->toBe($content);
+});
+
+test('rejects stale document updates without overwriting saved content', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz', 'created_by' => $editor->id, 'updated_by' => $editor->id]);
+    $content = [['type' => 'p', 'children' => [['text' => 'Gespeichert']]]];
+    $article->document()->create(['content' => $content, 'content_version' => 2]);
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => [], 'content_version' => 1])
+        ->assertStatus(409)->assertJsonPath('document.content_version', 2);
+
+    expect($article->document->fresh()->content)->toBe($content);
+});
+
+test('exposes the document and edit permission to workspace viewers', function () {
+    $viewer = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz', 'created_by' => $viewer->id, 'updated_by' => $viewer->id]);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Hallo']]]]]);
+
+    $this->actingAs($viewer)->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('canEditDocument', false)->where('document.content.0.children.0.text', 'Hallo'));
+    $this->patchJson(route('articles.update', [$workspace, $article]), ['content' => [], 'content_version' => 1])->assertForbidden();
+});
+
+test('loads and saves a collection entry document', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Sammlung']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $article->document()->create(['content' => []]);
+    $content = [['type' => 'h1', 'children' => [['text' => 'Eintragstext']]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('canEditDocument', true)->where('document.content.0.children.0.text', 'Eintragstext')->where('propertyInspector.canEdit', true));
+});
+
+test('preserves empty text and spaces in document nodes', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz']);
+    $article->document()->create(['content' => []]);
+    $content = [['type' => 'p', 'children' => [['text' => 'Vorher '], ['type' => 'a', 'url' => '/test', 'children' => [['text' => 'Link']]], ['text' => ' danach'], ['text' => '']]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+
+    expect($article->document->fresh()->content)->toBe($content);
+});
+
+test('loads legacy null text nodes as empty strings without changing stored content', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz']);
+    $content = [['type' => 'p', 'children' => [['text' => null, 'bold' => true], ['text' => ' Inhalt ']]]];
+    $article->document()->create(['content' => $content]);
+
+    $this->actingAs($editor)->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('document.content.0.children.0.text', '')->where('document.content.0.children.0.bold', true)->where('document.content.0.children.1.text', ' Inhalt '));
+
+    expect($article->document->fresh()->content)->toBe($content);
+});
+
+test('saves and reloads text color in a document', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz']);
+    $article->document()->create(['content' => []]);
+    $content = [['type' => 'p', 'children' => [['text' => 'Normal '], ['text' => 'Rot', 'color' => '#dc2626', 'bold' => true]]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+
+    expect($article->document->fresh()->content)->toBe($content);
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('document.content.0.children.1.color', '#dc2626')->where('document.content.0.children.1.bold', true));
+});
+
+test('creates a missing document when saving an existing article', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Notiz']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Erster Inhalt']]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])
+        ->assertOk()->assertJsonPath('content_version', 2);
+
+    expect($article->document()->firstOrFail()->content)->toBe($content);
+    $this->patchJson(route('articles.update', [$workspace, $article]), ['content' => [], 'content_version' => 1])
+        ->assertStatus(409);
+    expect($article->document()->firstOrFail()->content)->toBe($content);
+});
+
+test('does not create a missing document for an unexpected version', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Notiz']);
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => [], 'content_version' => 2])
+        ->assertStatus(409);
+
+    expect($article->document()->exists())->toBeFalse();
 });

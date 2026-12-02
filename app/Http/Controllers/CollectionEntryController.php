@@ -6,23 +6,51 @@ use App\Http\Requests\StoreCollectionEntryRequest;
 use App\Models\Article;
 use App\Models\Collection;
 use App\Models\Workspace;
+use App\Services\CopyTemplateDocument;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class CollectionEntryController extends Controller
 {
-    public function store(StoreCollectionEntryRequest $request, Workspace $workspace, Collection $collection): RedirectResponse
+    public function store(StoreCollectionEntryRequest $request, Workspace $workspace, Collection $collection, CopyTemplateDocument $copier): RedirectResponse|JsonResponse
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $article = new Article(['title' => '']);
-        $article->workspace_id = $workspace->id;
-        $article->created_by = $request->user()->id;
-        $article->updated_by = $request->user()->id;
-        $collection->articles()->save($article);
-        $article->document()->create(['content' => []]);
+        $location = $request->validated('location');
+        if ($location !== null) {
+            abort_unless($collection->properties()->whereKey($location['property_id'])->where('type', 'location')->exists(), 422);
+        }
+
+        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->findOrFail($request->validated('template_id')) : null;
+        $article = DB::transaction(function () use ($request, $workspace, $collection, $location, $template, $copier): Article {
+            $article = new Article(['title' => $request->validated('title') ?? $template?->title ?? '']);
+            $article->workspace_id = $workspace->id;
+            $article->created_by = $request->user()->id;
+            $article->updated_by = $request->user()->id;
+            $collection->articles()->save($article);
+            if ($template) {
+                $copier->copy($template, $article);
+            } else {
+                $article->document()->create(['content' => []]);
+            }
+            if ($location !== null) {
+                $article->propertyValues()->forceCreate([
+                    'property_id' => $location['property_id'],
+                    'latitude' => $location['latitude'],
+                    'longitude' => $location['longitude'],
+                ]);
+            }
+
+            return $article;
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $article->id], 201);
+        }
 
         if ($request->boolean('open_after_create')) {
             return redirect()->route('articles.show', [$workspace, $article]);

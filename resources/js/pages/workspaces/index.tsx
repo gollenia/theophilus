@@ -20,8 +20,13 @@ export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
                         {workspaces.length > 0 ? (
                             <div className="flex flex-wrap gap-2 pt-2">
                                 {workspaces.map((workspace) => (
-                                    <Button asChild key={workspace.id} variant="outline">
-                                        <Link href={workspaceShow(workspace)}>{workspace.name}</Link>
+                                    <Button
+                                        key={workspace.id}
+                                        variant="outline"
+                                        nativeButton={false}
+                                        render={<Link href={workspaceShow(workspace)} />}
+                                    >
+                                        {workspace.name}
                                     </Button>
                                 ))}
                             </div>

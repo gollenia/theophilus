@@ -15,18 +15,26 @@ export function WorkspaceIconSelector({ onOpenChange, open, workspace }: Workspa
     const workspaceIconRoute = updateWorkspaceIcon(workspace);
 
     function selectIcon(iconType: 'emoji' | 'lucide', icon: string): void {
-        router.put(workspaceIconRoute, { icon_type: iconType, icon }, {
-            onSuccess: () => onOpenChange(false),
-            preserveScroll: true,
-        });
+        router.put(
+            workspaceIconRoute,
+            { icon_type: iconType, icon },
+            {
+                onSuccess: () => onOpenChange(false),
+                preserveScroll: true,
+            },
+        );
     }
 
     function uploadIcon(file: File): void {
-        router.put(workspaceIconRoute, { icon_type: 'upload', icon_file: file }, {
-            forceFormData: true,
-            onSuccess: () => onOpenChange(false),
-            preserveScroll: true,
-        });
+        router.put(
+            workspaceIconRoute,
+            { icon_type: 'upload', icon_file: file },
+            {
+                forceFormData: true,
+                onSuccess: () => onOpenChange(false),
+                preserveScroll: true,
+            },
+        );
     }
 
     return (

@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\MediaAsset;
+use App\Models\MediaFolder;
+use App\Models\Workspace;
+use App\Services\MediaAssetUsage;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class MediaAssetController extends Controller
+{
+    public function options(Request $request, Workspace $workspace): JsonResponse
+    {
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+
+        return response()->json(['folders' => MediaFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']), 'assets' => MediaAsset::query()->where('workspace_id', $workspace->id)
+            ->latest()->get(['id', 'original_name', 'folder_id'])->map(fn (MediaAsset $asset): array => [
+                'id' => $asset->id,
+                'name' => $asset->original_name,
+                'folder_id' => $asset->folder_id,
+            ])]);
+    }
+
+    public function index(Request $request, Workspace $workspace, MediaAssetUsage $usage): Response
+    {
+        $memberships = $request->user()->workspaces()
+            ->orderBy('name')
+            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']);
+        $activeWorkspace = $memberships->firstWhere('id', $workspace->id);
+        abort_unless($activeWorkspace, 403);
+
+        $summaries = $memberships->map(fn (Workspace $item): array => [
+            'id' => $item->id,
+            'name' => $item->name,
+            'slug' => $item->slug,
+            'icon' => $item->icon,
+            'icon_type' => $item->icon_type,
+            'role' => $item->pivot->role,
+        ]);
+
+        $articles = Article::withTrashed()->where('workspace_id', $workspace->id)->with('document')->get();
+        $assets = MediaAsset::query()->where('workspace_id', $workspace->id)
+            ->latest()->get()
+            ->map(fn (MediaAsset $asset): array => [
+                'kind' => 'asset',
+                'id' => $asset->id,
+                'name' => $asset->original_name,
+                'folder_id' => $asset->folder_id,
+                'mime_type' => $asset->mime_type,
+                'size' => $asset->size,
+                'created_at' => $asset->created_at,
+                'usages' => $usage->articles($asset, $articles),
+            ]);
+
+        $assets = $assets->values();
+
+        return Inertia::render('media/index', [
+            'workspace' => $summaries->firstWhere('id', $workspace->id),
+            'workspaces' => $summaries,
+            'articles' => $workspace->navigationTree(),
+            'assets' => $assets,
+            'folders' => MediaFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']),
+        ]);
+    }
+
+    public function move(Request $request, Workspace $workspace, MediaAsset $mediaAsset): RedirectResponse
+    {
+        abort_unless($workspace->id === $mediaAsset->workspace_id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $data = $request->validate(['folder_id' => ['present', 'nullable', 'integer']]);
+        DB::transaction(function () use ($workspace, $mediaAsset, $data): void {
+            Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
+            if ($data['folder_id'] !== null) {
+                MediaFolder::query()->where('workspace_id', $workspace->id)->findOrFail($data['folder_id']);
+            }
+            $mediaAsset->update(['folder_id' => $data['folder_id']]);
+        });
+
+        return back();
+    }
+
+    public function destroy(Request $request, Workspace $workspace, MediaAsset $mediaAsset, MediaAssetUsage $usage): RedirectResponse
+    {
+        abort_unless($workspace->id === $mediaAsset->workspace_id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+
+        return DB::transaction(function () use ($workspace, $mediaAsset, $usage): RedirectResponse {
+            Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
+            $asset = MediaAsset::query()->whereKey($mediaAsset->id)->lockForUpdate()->firstOrFail();
+            if ($usage->articles($asset)->isNotEmpty()) {
+                return back()->withErrors(['media' => 'Dieses Medium wird noch in Artikeln verwendet.']);
+            }
+            $path = $asset->path;
+            $asset->delete();
+            DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+
+            return back();
+        });
+    }
+
+    public function upload(Request $request, Workspace $workspace): RedirectResponse
+    {
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $data = $request->validate(['folder_id' => ['nullable', 'integer']]);
+        $asset = null;
+        try {
+            DB::transaction(function () use ($request, $workspace, $data, &$asset): void {
+                Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
+                if (($data['folder_id'] ?? null) !== null) {
+                    MediaFolder::query()->where('workspace_id', $workspace->id)->findOrFail($data['folder_id']);
+                }
+                $asset = $this->saveImage($request, $workspace, $data['folder_id'] ?? null);
+            });
+        } catch (\Throwable $exception) {
+            if ($asset) {
+                Storage::disk('local')->delete($asset->path);
+            }
+            throw $exception;
+        }
+
+        return back();
+    }
+
+    public function preview(Request $request, Workspace $workspace, MediaAsset $mediaAsset): StreamedResponse
+    {
+        abort_unless($mediaAsset->workspace_id === $workspace->id, 404);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+        abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
+
+        return Storage::disk('local')->response($mediaAsset->path, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function store(Request $request, Workspace $workspace, Article $article): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('update', $article);
+        $asset = $this->saveImage($request, $workspace);
+
+        return response()->json(['id' => $asset->id], 201);
+    }
+
+    private function saveImage(Request $request, Workspace $workspace, ?int $folderId = null): MediaAsset
+    {
+        $request->validate(['image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240']]);
+        $image = $request->file('image');
+        $path = $image->store('media-assets', 'local');
+        if ($path === false) {
+            throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
+        }
+        try {
+            $asset = MediaAsset::query()->create(['workspace_id' => $workspace->id, 'folder_id' => $folderId, 'uploaded_by' => $request->user()->id, 'path' => $path, 'original_name' => $image->getClientOriginalName(), 'mime_type' => $image->getMimeType(), 'size' => $image->getSize()]);
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
+
+        return $asset;
+    }
+
+    public function show(Request $request, Workspace $workspace, Article $article, MediaAsset $mediaAsset): StreamedResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && $mediaAsset->workspace_id === $workspace->id, 404);
+        Gate::authorize('view', $article);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists()
+            || $mediaAsset->uploaded_by === $request->user()->id
+            || $this->containsAsset($article->document?->content ?? [], $mediaAsset->id), 404);
+        abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
+
+        return Storage::disk('local')->response($mediaAsset->path, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** @param array<mixed> $nodes */
+    private function containsAsset(array $nodes, int $id): bool
+    {
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? null) === 'img' && is_numeric($node['asset_id'] ?? null) && (int) $node['asset_id'] === $id) {
+                return true;
+            }
+            if (isset($node['children']) && is_array($node['children']) && $this->containsAsset($node['children'], $id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

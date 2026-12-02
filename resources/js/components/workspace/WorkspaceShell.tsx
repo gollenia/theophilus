@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
     CreateRootArticleDialog,
@@ -27,12 +27,26 @@ interface WorkspaceShellProps {
     articles?: ArticleTreeItem[];
     children: ReactNode;
     inspector?: ReactNode;
+    inspectorOpenRequest?: number;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }
 
-export function WorkspaceShell({ activeArticleId, activeCollectionId, activeArticleTitle, articles = [], children, inspector, workspace, workspaces }: WorkspaceShellProps) {
+export function WorkspaceShell({
+    activeArticleId,
+    activeCollectionId,
+    activeArticleTitle,
+    articles = [],
+    children,
+    inspector,
+    inspectorOpenRequest,
+    workspace,
+    workspaces,
+}: WorkspaceShellProps) {
     const [inspectorOpen, setInspectorOpen] = useState(false);
+    useEffect(() => {
+        if (inspectorOpenRequest) setInspectorOpen(true);
+    }, [inspectorOpenRequest]);
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isCreateWorkspaceOpen, setIsCreateWorkspaceOpen] = useState(false);
     const [isCreateArticleOpen, setIsCreateArticleOpen] = useState(false);
@@ -44,8 +58,12 @@ export function WorkspaceShell({ activeArticleId, activeCollectionId, activeArti
     const [isDeleteWorkspaceOpen, setIsDeleteWorkspaceOpen] = useState(false);
     const [workspaceToManage, setWorkspaceToManage] = useState<WorkspaceSummary>();
     const workspaceDialogOpenedAt = useRef(0);
-    const navigationPath = activeCollectionId ? findNavigationPath(articles, 'collection', activeCollectionId) : activeArticleId ? findNavigationPath(articles, 'article', activeArticleId) : null;
-    const activeWorkspace = workspace ? workspaces.find((item) => item.id === workspace.id) ?? workspace : undefined;
+    const navigationPath = activeCollectionId
+        ? findNavigationPath(articles, 'collection', activeCollectionId)
+        : activeArticleId
+          ? findNavigationPath(articles, 'article', activeArticleId)
+          : null;
+    const activeWorkspace = workspace ? (workspaces.find((item) => item.id === workspace.id) ?? workspace) : undefined;
 
     function openWorkspaceDialog(setOpen: (open: boolean) => void): void {
         workspaceDialogOpenedAt.current = Date.now();
@@ -99,11 +117,43 @@ export function WorkspaceShell({ activeArticleId, activeCollectionId, activeArti
             />
 
             <div className="min-w-0 flex-1">
-                <WorkspaceTopbar navigationPath={navigationPath ?? []} isCollectionPage={!!activeCollectionId && !activeArticleId} articleTitle={activeArticleTitle} workspace={workspace} onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined} inspectorOpen={inspectorOpen} />
+                <WorkspaceTopbar
+                    navigationPath={navigationPath ?? []}
+                    isCollectionPage={!!activeCollectionId && !activeArticleId}
+                    articleTitle={activeArticleTitle}
+                    workspace={workspace}
+                    onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined}
+                    inspectorOpen={inspectorOpen}
+                />
                 <main>{children}</main>
             </div>
 
-            {inspector && inspectorOpen && <><button type="button" aria-label="Inspector schließen" className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setInspectorOpen(false)} /><aside aria-label="Inspector" className="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none"><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Inspector</h2><button type="button" aria-label="Inspector schließen" onClick={() => setInspectorOpen(false)}>✕</button></div>{inspector}</aside></>}
+            {inspector && inspectorOpen && (
+                <>
+                    <button
+                        type="button"
+                        aria-label="Inspector schließen"
+                        className="fixed inset-0 z-30 bg-black/30 md:hidden"
+                        onClick={() => setInspectorOpen(false)}
+                    />
+                    <aside
+                        aria-label="Inspector"
+                        className="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none"
+                    >
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 className="font-semibold">Inspector</h2>
+                            <button
+                                type="button"
+                                aria-label="Inspector schließen"
+                                onClick={() => setInspectorOpen(false)}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        {inspector}
+                    </aside>
+                </>
+            )}
 
             <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />
             <CreateRootArticleDialog
@@ -140,15 +190,17 @@ export function WorkspaceShell({ activeArticleId, activeCollectionId, activeArti
                         open={isDeleteWorkspaceOpen}
                         workspace={workspaceToManage}
                     />
-                {isWorkspaceIconSelectorOpen && (
-                    <Suspense fallback={null}>
-                        <WorkspaceIconSelector
-                            onOpenChange={(open) => handleWorkspaceDialogChange(open, setIsWorkspaceIconSelectorOpen)}
-                            open={isWorkspaceIconSelectorOpen}
-                            workspace={workspaceToManage}
-                        />
-                    </Suspense>
-                )}
+                    {isWorkspaceIconSelectorOpen && (
+                        <Suspense fallback={null}>
+                            <WorkspaceIconSelector
+                                onOpenChange={(open) =>
+                                    handleWorkspaceDialogChange(open, setIsWorkspaceIconSelectorOpen)
+                                }
+                                open={isWorkspaceIconSelectorOpen}
+                                workspace={workspaceToManage}
+                            />
+                        </Suspense>
+                    )}
                 </>
             )}
         </div>

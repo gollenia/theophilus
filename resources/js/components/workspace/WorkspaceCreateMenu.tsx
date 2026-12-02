@@ -1,7 +1,12 @@
 import { Database, FilePlus2, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface WorkspaceCreateMenuProps {
     hasWorkspace: boolean;
@@ -10,24 +15,31 @@ interface WorkspaceCreateMenuProps {
     onCreateWorkspace: () => void;
 }
 
-export function WorkspaceCreateMenu({ hasWorkspace, onCreateArticle, onCreateCollection, onCreateWorkspace }: WorkspaceCreateMenuProps) {
+export function WorkspaceCreateMenu({
+    hasWorkspace,
+    onCreateArticle,
+    onCreateCollection,
+    onCreateWorkspace,
+}: WorkspaceCreateMenuProps) {
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button aria-label="Neu erstellen" size="icon-sm" title="Neu erstellen" variant="ghost">
-                    <Plus aria-hidden="true" />
-                </Button>
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger
+                render={
+                    <Button aria-label="Neu erstellen" size="icon-sm" title="Neu erstellen" variant="ghost">
+                        <Plus aria-hidden="true" />
+                    </Button>
+                }
+            />
             <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onSelect={onCreateWorkspace}>
+                <DropdownMenuItem onClick={onCreateWorkspace}>
                     <Plus />
                     Neuer Workspace
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled={!hasWorkspace} onSelect={onCreateArticle}>
+                <DropdownMenuItem disabled={!hasWorkspace} onClick={onCreateArticle}>
                     <FilePlus2 />
                     Neue Seite
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled={!hasWorkspace} onSelect={onCreateCollection}>
+                <DropdownMenuItem disabled={!hasWorkspace} onClick={onCreateCollection}>
                     <Database />
                     Neue Collection
                 </DropdownMenuItem>

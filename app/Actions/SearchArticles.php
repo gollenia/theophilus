@@ -48,6 +48,7 @@ class SearchArticles
     {
         return Article::query()
             ->whereBelongsTo($workspace)
+            ->where('is_template', false)
             ->where(function (Builder $query) use ($terms): void {
                 foreach ($terms as $term) {
                     $query->whereLike('title', "%{$term}%");
@@ -64,7 +65,7 @@ class SearchArticles
     {
         return ArticleSearchSegment::query()
             ->with('article:id,workspace_id,title')
-            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace))
+            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace)->where('is_template', false))
             ->where(function (Builder $query) use ($terms): void {
                 foreach ($terms as $term) {
                     $query->where(function (Builder $query) use ($term): void {
@@ -91,7 +92,7 @@ class SearchArticles
         return ArticleSearchSegment::query()
             ->with('article:id,workspace_id,title')
             ->whereKey($segmentIds)
-            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace))
+            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace)->where('is_template', false))
             ->get();
     }
 

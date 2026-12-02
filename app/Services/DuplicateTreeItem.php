@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\Collection;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class DuplicateTreeItem
     {
         try {
             return DB::transaction(function () use ($source, $user): Collection {
+                Workspace::query()->whereKey($source->workspace_id)->lockForUpdate()->firstOrFail();
                 $source->load(['properties.options', 'properties.formula', 'properties.dependencies', 'properties.rollup', 'views.columns', 'articles.document', 'articles.propertyValues.options', 'articles.outgoingRelations', 'articles.outgoingLinks', 'navigationNode']);
                 $copy = $source->replicate();
                 $copy->setRelations([]);
@@ -124,6 +126,7 @@ class DuplicateTreeItem
     {
         try {
             return DB::transaction(function () use ($source, $user): Article {
+                Workspace::query()->whereKey($source->workspace_id)->lockForUpdate()->firstOrFail();
                 $source->load(['document', 'navigationNode']);
                 $copy = $this->copyArticle($source, $user, null);
                 $copy->update(['title' => mb_substr($source->title, 0, 247).' (Kopie)']);
@@ -163,7 +166,7 @@ class DuplicateTreeItem
         $copy->created_by = $user->id;
         $copy->updated_by = $user->id;
         $copy->icon_path = $this->copyFile($article->icon_path);
-        $copy->cover_image_path = $this->copyFile($article->cover_image_path);
+        $copy->cover_image_path = $article->cover_media_id ? $article->cover_image_path : $this->copyFile($article->cover_image_path);
         $copy->save();
         if ($article->document) {
             $document = $article->document->replicate();

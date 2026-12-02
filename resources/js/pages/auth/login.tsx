@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { usePasskeyVerify } from '@laravel/passkeys/react';
 import { LoaderCircle } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -7,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store as login } from '@/routes/login';
+import { loginOptions, login as passkeyLogin } from '@/routes/passkey';
 
 interface LoginForm {
     email: string;
@@ -15,14 +17,29 @@ interface LoginForm {
 }
 
 export default function Login() {
-    const { data, errors, processing, post, reset, setData } = useForm<LoginForm>({
+    const { data, errors, processing, post, reset, setData, transform } = useForm<LoginForm>({
         email: '',
         password: '',
         remember: false,
     });
+    const passkey = usePasskeyVerify({
+        autofill: true,
+        remember: data.remember,
+        routes: { options: loginOptions.url(), submit: passkeyLogin.url() },
+        onSuccess: (response) => {
+            if (response.redirect) window.location.assign(response.redirect);
+        },
+    });
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
+
+        const formData = new FormData(event.currentTarget);
+        transform(() => ({
+            email: String(formData.get('email') ?? ''),
+            password: String(formData.get('password') ?? ''),
+            remember: formData.has('remember'),
+        }));
 
         post(login.url(), {
             onFinish: () => reset('password'),
@@ -43,11 +60,11 @@ export default function Login() {
                     </CardHeader>
 
                     <CardContent>
-                        <form className="grid gap-5" onSubmit={submit}>
+                        <form action={login.url()} className="grid gap-5" method="post" onSubmit={submit}>
                             <div className="grid gap-2">
                                 <Label htmlFor="email">E-Mail-Adresse</Label>
                                 <Input
-                                    autoComplete="email"
+                                    autoComplete="username webauthn"
                                     autoFocus
                                     id="email"
                                     name="email"
@@ -74,7 +91,7 @@ export default function Login() {
                                 {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
                             </div>
 
-                            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+                            <Label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
                                 <input
                                     checked={data.remember}
                                     className="size-4 rounded border-input accent-primary"
@@ -83,13 +100,29 @@ export default function Login() {
                                     type="checkbox"
                                 />
                                 Angemeldet bleiben
-                            </label>
+                            </Label>
 
                             <Button className="h-10 w-full" disabled={processing} type="submit">
                                 {processing && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
                                 Anmelden
                             </Button>
                         </form>
+                        <div className="mt-4 grid gap-2">
+                            <Button
+                                className="w-full"
+                                disabled={!passkey.isSupported || passkey.isLoading}
+                                onClick={() => void passkey.verify()}
+                                type="button"
+                                variant="outline"
+                            >
+                                {passkey.isLoading ? 'Passkey wird geprüft …' : 'Mit Passkey anmelden'}
+                            </Button>
+                            {passkey.error && (
+                                <p className="text-sm text-destructive" role="alert">
+                                    Die Anmeldung mit Passkey war nicht möglich. Bitte versuche es erneut.
+                                </p>
+                            )}
+                        </div>
                     </CardContent>
                 </Card>
             </main>

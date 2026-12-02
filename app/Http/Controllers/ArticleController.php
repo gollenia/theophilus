@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreArticleRequest;
 use App\Http\Requests\UpdateArticleRequest;
 use App\Models\Article;
+use App\Models\ArticleDocument;
+use App\Models\MediaAsset;
 use App\Models\Workspace;
+use App\Services\CopyTemplateDocument;
 use App\Services\DuplicateTreeItem;
 use App\Services\FormulaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -50,12 +54,18 @@ class ArticleController extends Controller
             }
         }
 
+        $document = $article->document?->toArray();
+        if ($document !== null) {
+            $document['content'] = $this->normalizeDocumentText($document['content']);
+        }
+
         return Inertia::render('articles/show', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article,
             'propertyInspector' => $inspector,
-            'document' => $article->document,
-            'canEditCoverImage' => $article->collection_id !== null && Gate::allows('update', $article),
+            'document' => $document,
+            'canEditDocument' => Gate::allows('update', $article),
+            'canEditCoverImage' => Gate::allows('update', $article),
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()
                 ->orderBy('name')
@@ -64,7 +74,7 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function store(StoreArticleRequest $request, Workspace $workspace): RedirectResponse
+    public function store(StoreArticleRequest $request, Workspace $workspace, CopyTemplateDocument $copier): RedirectResponse
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $parentId = $request->integer('parent_id') ?: null;
@@ -73,19 +83,51 @@ class ArticleController extends Controller
             abort_unless($parent->navigable_type === Article::class, 422);
         }
 
-        $article = new Article(['title' => $request->string('title')->toString()]);
-        $article->created_by = $request->user()->id;
-        $article->updated_by = $request->user()->id;
-        $workspace->articles()->save($article);
-        $article->document()->create(['content' => []]);
-        $workspace->navigationNodes()->create([
-            'navigable_type' => Article::class,
-            'navigable_id' => $article->id,
-            'parent_id' => $parentId,
-            'position' => $workspace->navigationNodes()->where('parent_id', $parentId)->count(),
-        ]);
+        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->findOrFail($request->validated('template_id')) : null;
+        $article = DB::transaction(function () use ($request, $workspace, $parentId, $template, $copier): Article {
+            $article = new Article(['title' => $request->string('title')->toString()]);
+            $article->created_by = $request->user()->id;
+            $article->updated_by = $request->user()->id;
+            $workspace->articles()->save($article);
+            if ($template) {
+                $copier->copy($template, $article);
+            } else {
+                $article->document()->create(['content' => []]);
+            }
+            $workspace->navigationNodes()->create([
+                'navigable_type' => Article::class,
+                'navigable_id' => $article->id,
+                'parent_id' => $parentId,
+                'position' => $workspace->navigationNodes()->where('parent_id', $parentId)->count(),
+            ]);
+
+            return $article;
+        });
 
         return redirect()->route('articles.show', [$workspace, $article]);
+    }
+
+    public function updateLayout(Request $request, Workspace $workspace, Article $article): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('update', $article);
+        $data = $request->validate([
+            'full_width' => ['sometimes', 'required_without:header_layout', 'boolean'],
+            'header_layout' => ['sometimes', 'required_without:full_width', 'string', 'in:standard,cover'],
+        ]);
+        if ($data === []) {
+            throw ValidationException::withMessages(['layout' => 'Bitte wähle eine Layouteinstellung.']);
+        }
+
+        $document = DB::transaction(function () use ($article, $data): ArticleDocument {
+            Article::query()->whereKey($article->getKey())->lockForUpdate()->firstOrFail();
+            $document = $article->document()->firstOrCreate([], ['content' => []]);
+            $document->update($data);
+
+            return $document;
+        });
+
+        return response()->json(['full_width' => $document->full_width, 'header_layout' => $document->header_layout]);
     }
 
     public function update(UpdateArticleRequest $request, Workspace $workspace, Article $article): JsonResponse|RedirectResponse
@@ -94,13 +136,34 @@ class ArticleController extends Controller
         Gate::authorize('update', $article);
         $data = $request->validated();
         if (array_key_exists('content', $data)) {
-            $document = $article->document;
-            if ($document->content_version !== $data['content_version']) {
-                return response()->json(['message' => 'Document was updated elsewhere.', 'document' => $document], 409);
-            }
-            $document->update(['content' => $data['content'], 'content_version' => $document->content_version + 1]);
+            return DB::transaction(function () use ($article, $data): JsonResponse {
+                Workspace::query()->whereKey($article->workspace_id)->lockForUpdate()->firstOrFail();
+                $assetIds = $this->documentMediaIds($data['content']);
+                if (MediaAsset::query()->where('workspace_id', $article->workspace_id)->whereIn('id', $assetIds)->count() !== count($assetIds)) {
+                    throw ValidationException::withMessages(['content' => 'Ein verwendetes Medium ist nicht mehr verfügbar.']);
+                }
+                Article::query()->whereKey($article->getKey())->lockForUpdate()->firstOrFail();
+                $document = $article->document()->lockForUpdate()->first();
+                if ($document === null) {
+                    if ($data['content_version'] !== 1) {
+                        return response()->json(['message' => 'Document was updated elsewhere.', 'document' => null], 409);
+                    }
 
-            return response()->json(['content_version' => $document->content_version]);
+                    $document = $article->document()->create([
+                        'content' => $this->normalizeDocumentText($data['content']),
+                        'content_version' => 2,
+                    ]);
+
+                    return response()->json(['content_version' => $document->content_version]);
+                }
+                if ($document->content_version !== $data['content_version']) {
+                    return response()->json(['message' => 'Document was updated elsewhere.', 'document' => $document], 409);
+                }
+
+                $document->update(['content' => $this->normalizeDocumentText($data['content']), 'content_version' => $document->content_version + 1]);
+
+                return response()->json(['content_version' => $document->content_version]);
+            });
         }
         $article->fill($data);
         $article->updated_by = $request->user()->id;
@@ -111,6 +174,48 @@ class ArticleController extends Controller
         }
 
         return back();
+    }
+
+    /**
+     * @param  array<mixed>  $nodes
+     * @return array<mixed>
+     */
+    private function normalizeDocumentText(array $nodes): array
+    {
+        foreach ($nodes as &$node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (array_key_exists('text', $node) && $node['text'] === null) {
+                $node['text'] = '';
+            }
+            if (isset($node['children']) && is_array($node['children'])) {
+                $node['children'] = $this->normalizeDocumentText($node['children']);
+            }
+        }
+
+        return $nodes;
+    }
+
+    /** @param array<mixed> $nodes
+     * @return list<int>
+     */
+    private function documentMediaIds(array $nodes): array
+    {
+        $ids = [];
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? null) === 'img' && is_numeric($node['asset_id'] ?? null)) {
+                $ids[] = (int) $node['asset_id'];
+            }
+            if (is_array($node['children'] ?? null)) {
+                $ids = [...$ids, ...$this->documentMediaIds($node['children'])];
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     public function duplicate(Request $request, Workspace $workspace, Article $article, DuplicateTreeItem $duplicator): RedirectResponse
@@ -133,9 +238,15 @@ class ArticleController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('delete', $article);
-        $article->delete();
+        $isTemplate = (bool) $article->is_template;
+        DB::transaction(function () use ($article, $isTemplate): void {
+            if ($isTemplate) {
+                Article::query()->where('workspace_id', $article->workspace_id)->where('is_template', true)->where('template_parent_id', $article->id)->update(['template_parent_id' => null]);
+            }
+            $article->delete();
+        });
 
-        return redirect()->route('workspaces.show', $workspace, 303);
+        return redirect()->route($isTemplate ? 'templates.index' : 'workspaces.show', $workspace, 303);
     }
 
     /** @return array{id: int, name: string, slug: string, icon: string|null, role: string} */

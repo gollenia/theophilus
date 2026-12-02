@@ -10,8 +10,7 @@ import { findNavigationPath } from '@/components/workspace/navigationPath';
 import { expandNavigationPath, readExpandedTree } from './treeExpansion';
 import TreeNode from './TreeNode';
 
-
-const SHARED_DND_GROUP = "cross-tree";
+const SHARED_DND_GROUP = 'cross-tree';
 const INDENT_WIDTH = 20;
 
 interface DocumentTreeProps {
@@ -23,19 +22,37 @@ interface DocumentTreeProps {
     onCreateChildCollection: (article: ArticleTreeItem) => void;
 }
 
-export function DocumentTree({ workspace, articles, activeArticleId, activeCollectionId, onCreateChild, onCreateChildCollection }: DocumentTreeProps) {
+export function DocumentTree({
+    workspace,
+    articles,
+    activeArticleId,
+    activeCollectionId,
+    onCreateChild,
+    onCreateChildCollection,
+}: DocumentTreeProps) {
     const treeNodes = useMemo(() => toArticleTreeNodes(articles), [articles]);
     const storageKey = `document-tree-expanded:${workspace.id}`;
-    const path = (activeArticleId && findNavigationPath(articles, 'article', activeArticleId)) || (activeCollectionId && findNavigationPath(articles, 'collection', activeCollectionId)) || [];
+    const path =
+        (activeArticleId && findNavigationPath(articles, 'article', activeArticleId)) ||
+        (activeCollectionId && findNavigationPath(articles, 'collection', activeCollectionId)) ||
+        [];
     const activePathIds = path.filter((node) => node.children.length > 0).map((node) => String(node.id));
     const activePathKey = activePathIds.join(',');
     const selectedId = path.at(-1)?.id;
     const [expandedIds, setExpandedIds] = useState<string[]>(() => {
-        try { return expandNavigationPath(readExpandedTree(window.localStorage, storageKey), path); } catch { return expandNavigationPath([], path); }
+        try {
+            return expandNavigationPath(readExpandedTree(window.localStorage, storageKey), path);
+        } catch {
+            return expandNavigationPath([], path);
+        }
     });
     function updateExpandedIds(ids: string[]) {
         setExpandedIds(ids);
-        try { window.localStorage.setItem(storageKey, JSON.stringify(ids)); } catch { /* Keep the expansion state for this visit. */ }
+        try {
+            window.localStorage.setItem(storageKey, JSON.stringify(ids));
+        } catch {
+            /* Keep the expansion state for this visit. */
+        }
     }
     const [items, setItems] = useState(treeNodes);
     const itemsRef = useRef(items);
@@ -52,7 +69,11 @@ export function DocumentTree({ workspace, articles, activeArticleId, activeColle
         setExpandedIds((current) => {
             const next = [...new Set([...current, ...activePathKey.split(',')])];
             if (next.length === current.length) return current;
-            try { window.localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Keep the expansion state for this visit. */ }
+            try {
+                window.localStorage.setItem(storageKey, JSON.stringify(next));
+            } catch {
+                /* Keep the expansion state for this visit. */
+            }
             return next;
         });
     }, [activePathKey, activeArticleId, activeCollectionId, storageKey]);
@@ -64,37 +85,45 @@ export function DocumentTree({ workspace, articles, activeArticleId, activeColle
     return (
         <TreeView
             aria-label="Dokumente"
+            showGuideLines={false}
             className="space-y-0.5"
             renderDragOverlay={(props) => <TreeNode {...props} workspace={workspace} />}
             draggable
             droppable
             dndGroup={SHARED_DND_GROUP}
             items={items}
-			expandedIds={expandedIds}
+            expandedIds={expandedIds}
             onExpandedIdsChange={updateExpandedIds}
-			selectedIds={selectedId === undefined ? [] : [String(selectedId)]}
-			indentationWidth={INDENT_WIDTH}
+            selectedIds={selectedId === undefined ? [] : [String(selectedId)]}
+            indentationWidth={INDENT_WIDTH}
             onDragEnd={() => persistTree(itemsRef.current, workspace)}
             onItemsChange={(nextItems) => {
                 itemsRef.current = nextItems;
                 setItems(nextItems);
             }}
-            renderNode={(props) => <TreeNode {...props} onCreateChild={onCreateChild} onCreateChildCollection={onCreateChildCollection} workspace={workspace} />}
+            renderNode={(props) => (
+                <TreeNode
+                    {...props}
+                    onCreateChild={onCreateChild}
+                    onCreateChildCollection={onCreateChildCollection}
+                    workspace={workspace}
+                />
+            )}
             selectionMode="single"
         />
     );
 }
 
-
-function persistTree(
-    items: TreeNodeNested<ArticleTreeItem>[],
-    workspace: WorkspaceSummary,
-) {
+function persistTree(items: TreeNodeNested<ArticleTreeItem>[], workspace: WorkspaceSummary) {
     queueMicrotask(() => {
-        router.put(articleTreeUpdate(workspace), { items: toArticleTreePositions(items) }, {
-            onError: () => router.reload({ only: ['articles'] }),
-            preserveScroll: true,
-            preserveState: true,
-        });
+        router.put(
+            articleTreeUpdate(workspace),
+            { items: toArticleTreePositions(items) },
+            {
+                onError: () => router.reload({ only: ['articles'] }),
+                preserveScroll: true,
+                preserveState: true,
+            },
+        );
     });
 }

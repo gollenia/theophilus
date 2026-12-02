@@ -28,7 +28,7 @@ class CollectionController extends Controller
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
         $view = $collection->views()->where('presentation_type', 'table')->with(['columns.property.options', 'columns.property.formula'])->firstOrFail();
-        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
+        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
         $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
         $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         $sorts = $view->query_definition['sorts'] ?? [];
@@ -102,6 +102,7 @@ class CollectionController extends Controller
             'boardView' => $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->first(['id', 'settings']),
             'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),
             'mapView' => $collection->views()->where('presentation_type', 'map')->whereNull('archived_at')->first(['id', 'settings']),
+            'calendarView' => $collection->views()->where('presentation_type', 'calendar')->whereNull('archived_at')->first(['id', 'settings']),
             'availableViews' => $availableViews,
             'viewNames' => $viewNames,
             'viewIcons' => $viewIcons,

@@ -2,9 +2,15 @@ import type { CollectionEntry, CollectionProperty, SortRule } from '../table/typ
 
 export const cardSortableTypes = ['text', 'email', 'number', 'date', 'boolean', 'select'];
 
-export function sortCardEntries(entries: CollectionEntry[], properties: CollectionProperty[], rules: SortRule[]): CollectionEntry[] {
+export function sortCardEntries(
+    entries: CollectionEntry[],
+    properties: CollectionProperty[],
+    rules: SortRule[],
+): CollectionEntry[] {
     const activeRules = rules.flatMap((rule) => {
-        const property = properties.find((item) => item.id === rule.property_id && cardSortableTypes.includes(item.type));
+        const property = properties.find(
+            (item) => item.id === rule.property_id && cardSortableTypes.includes(item.type),
+        );
         return property ? [{ rule, property }] : [];
     });
     if (!activeRules.length) return entries;
@@ -30,7 +36,10 @@ export function sortCardEntries(entries: CollectionEntry[], properties: Collecti
                 if (left !== right) return left === null ? 1 : -1;
                 continue;
             }
-            const comparison = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' });
+            const comparison =
+                typeof left === 'number' && typeof right === 'number'
+                    ? left - right
+                    : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: 'base' });
             if (comparison) return rule.direction === 'desc' ? -comparison : comparison;
         }
         return 0;

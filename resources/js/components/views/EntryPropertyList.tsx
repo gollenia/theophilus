@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from './table/propertyFormatting';
+import { formatDate, formatFormulaValue, formatNumber } from './table/propertyFormatting';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
@@ -7,21 +7,66 @@ function displayValue(entry: CollectionEntry, property: CollectionProperty): str
     if (property.type === 'formula') {
         const result = entry.formula_results?.[property.id];
         if (result?.error || result?.value == null) return '';
-        return typeof result.value === 'boolean' ? (result.value ? 'Ja' : 'Nein') : String(result.value);
+        return formatFormulaValue(result.value, property.configuration?.unit);
     }
-    if (property.type === 'relation') return entry.outgoing_relations.filter((relation) => relation.property_id === property.id && relation.target_article).map((relation) => relation.target_article?.title || 'Unbenannt').join(', ');
+    if (property.type === 'relation')
+        return entry.outgoing_relations
+            .filter((relation) => relation.property_id === property.id && relation.target_article)
+            .map((relation) => relation.target_article?.title || 'Unbenannt')
+            .join(', ');
     if (!value) return '';
-    if (property.type === 'number') return formatNumber(value.value_number, property.configuration?.decimal_places ?? 0);
+    if (property.type === 'number')
+        return formatNumber(value.value_number, property.configuration?.decimal_places ?? 0, property.configuration?.unit);
     if (property.type === 'date') return formatDate(value.value_date);
     if (property.type === 'boolean') return value.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
-    if (property.type === 'select' || property.type === 'multi_select') return value.options.map((option) => option.label).join(', ');
+    if (property.type === 'select' || property.type === 'multi_select')
+        return value.options.map((option) => option.label).join(', ');
     return value.value_text ?? '';
 }
 
-export function EntryPropertyList({ entry, properties, className, showLabels = true }: { entry: CollectionEntry; properties: CollectionProperty[]; className?: string; showLabels?: boolean }) {
-    return <dl className={className ?? 'w-full space-y-1.5'}>{properties.map((property) => {
-        const value = displayValue(entry, property);
-        const options = (property.type === 'select' || property.type === 'multi_select') ? entry.property_values.find((item) => item.property_id === property.id)?.options : undefined;
-        return value === '' ? null : <div key={property.id} className={showLabels ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm' : 'min-w-0 text-sm text-muted-foreground'}><dt className={showLabels ? 'truncate text-muted-foreground' : 'sr-only'}>{property.name}</dt><dd className={showLabels ? 'min-w-0 text-right' : 'min-w-0'}>{options ? <span className={`flex flex-wrap gap-1 ${showLabels ? 'justify-end' : ''}`}>{options.map((option) => <PropertyOptionBadge key={option.id} option={option} />)}</span> : <span className="block truncate">{value}</span>}</dd></div>;
-    })}</dl>;
+export function EntryPropertyList({
+    entry,
+    properties,
+    className,
+    showLabels = true,
+}: {
+    entry: CollectionEntry;
+    properties: CollectionProperty[];
+    className?: string;
+    showLabels?: boolean;
+}) {
+    return (
+        <dl className={className ?? 'w-full space-y-1.5'}>
+            {properties.map((property) => {
+                const value = displayValue(entry, property);
+                const options =
+                    property.type === 'select' || property.type === 'multi_select'
+                        ? entry.property_values.find((item) => item.property_id === property.id)?.options
+                        : undefined;
+                return value === '' ? null : (
+                    <div
+                        key={property.id}
+                        className={
+                            showLabels
+                                ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm'
+                                : 'min-w-0 text-sm text-muted-foreground'
+                        }
+                    >
+                        <dt className={showLabels ? 'truncate text-muted-foreground' : 'sr-only'}>{property.name}</dt>
+                        <dd className={showLabels ? 'min-w-0 text-right' : 'min-w-0'}>
+                            {options ? (
+                                <span className={`flex flex-wrap gap-1 ${showLabels ? 'justify-end' : ''}`}>
+                                    {options.map((option) => (
+                                        <PropertyOptionBadge key={option.id} option={option} />
+                                    ))}
+                                </span>
+                            ) : (
+                                <span className="block truncate">{value}</span>
+                            )}
+                        </dd>
+                    </div>
+                );
+            })}
+        </dl>
+    );
 }

@@ -1,0 +1,13 @@
+.collection-calendar .sx-react-calendar-wrapper {
+    height: min(760px, 75vh);
+    min-height: 480px;
+}
+
+.collection-calendar {
+    --sx-color-primary: var(--primary);
+    --sx-color-on-primary: var(--primary-foreground);
+    --sx-color-background: var(--background);
+    --sx-color-on-background: var(--foreground);
+    --sx-color-outline-variant: var(--border);
+    --sx-internal-color-text: var(--foreground);
+}

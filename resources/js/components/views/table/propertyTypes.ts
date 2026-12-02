@@ -1,4 +1,16 @@
-import { CalendarDays, Calculator, CheckSquare, Hash, Link2, List, Mail, MapPin, Tags, Type, type LucideIcon } from 'lucide-react';
+import {
+    CalendarDays,
+    Calculator,
+    CheckSquare,
+    Hash,
+    Link2,
+    List,
+    Mail,
+    MapPin,
+    Tags,
+    Type,
+    type LucideIcon,
+} from 'lucide-react';
 import type { PropertyType } from './types';
 
 export const propertyTypes: Record<PropertyType, { label: string; icon: LucideIcon }> = {

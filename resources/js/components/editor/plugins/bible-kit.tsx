@@ -1,0 +1,105 @@
+import { createPlatePlugin, PlateElement, useReadOnly, type PlateEditor, type PlateElementProps } from 'platejs/react';
+import type { TElement } from 'platejs';
+import { Pencil } from 'lucide-react';
+import { createContext, useContext, useEffect, useId, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { show } from '@/routes/bible';
+
+export type Reference = TElement & { translation: string; book: string; chapter: number; start: number; end: number; label: string };
+type Schema = { id: string; name: string; order: number; verses: Record<string, number> };
+type Verse = { chapter: number; verse: number; text: string };
+export const BibleContext = createContext<{ edit: (element: Reference) => void }>({ edit: () => {} });
+
+async function request(query: Record<string, string | number>) {
+    const response = await fetch(show.url({ query }), { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Bibelstelle konnte nicht geladen werden.');
+    return response.json();
+}
+
+function BibleElement(props: PlateElementProps<Reference>) {
+    const { element } = props;
+    const { edit } = useContext(BibleContext);
+    const readOnly = useReadOnly();
+    const [open, setOpen] = useState(false);
+    const [verses, setVerses] = useState<Verse[] | null>(null);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        if (!open) return;
+        setVerses(null); setError('');
+        let active = true;
+        request({ kind: 'verses', translation: element.translation, book: element.book, chapter: element.chapter, start: element.start, end: element.end })
+            .then((data) => { if (active) setVerses(data.verses ?? []); })
+            .catch(() => { if (active) setError('Bibelstelle konnte nicht geladen werden.'); });
+        return () => { active = false; };
+    }, [open, element.translation, element.book, element.chapter, element.start, element.end]);
+    return <PlateElement {...props} as="span">
+        <span contentEditable={false}>
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger openOnHover delay={200} closeDelay={300} render={<button type="button" className="rounded text-primary underline decoration-dotted underline-offset-2" aria-label={`Bibelstelle ${element.label} anzeigen`}>{element.label}</button>} />
+                <PopoverContent className="max-h-80 w-80 max-w-[85vw] overflow-y-auto" align="start">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold">{element.label} <span className="text-xs font-normal text-muted-foreground">({element.translation.toUpperCase()})</span></p>
+                        {!readOnly && <Button type="button" size="icon-xs" variant="ghost" aria-label="Bibelstelle bearbeiten" title="Bibelstelle bearbeiten" onClick={() => { setOpen(false); edit(element); }}><Pencil /></Button>}
+                    </div>
+                    {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : verses === null ? <p className="text-sm text-muted-foreground">Wird geladen …</p> : verses.length ? <div className="space-y-2">{verses.map((verse) => <p key={`${verse.chapter}-${verse.verse}`} className="text-sm"><sup>{verse.verse}</sup> {verse.text}</p>)}</div> : <p className="text-sm text-muted-foreground">Keine Verse gefunden.</p>}
+                </PopoverContent>
+            </Popover>
+        </span>{props.children}
+    </PlateElement>;
+}
+
+export const BibleKit = [createPlatePlugin({ key: 'bible_reference', node: { isElement: true, isInline: true, isVoid: true } }).withComponent(BibleElement)];
+
+export function BibleDialog({ editor, selection, initial, onClose }: { editor: PlateEditor; selection: PlateEditor['selection']; initial: Reference | null; onClose: () => void }) {
+    const uid = useId();
+    const [translation, setTranslation] = useState(initial?.translation ?? 'de');
+    const [schema, setSchema] = useState<Schema[]>([]);
+    const [book, setBook] = useState(initial?.book ?? '');
+    const [chapter, setChapter] = useState(initial?.chapter ?? 1);
+    const [start, setStart] = useState(initial?.start ?? 1);
+    const [end, setEnd] = useState(initial?.end ?? 1);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
+    useEffect(() => {
+        let active = true; setLoading(true); setError('');
+        request({ kind: 'schema', translation }).then((data) => { if (active) { const list: Schema[] = data.schema ?? []; setSchema(list); setBook((current) => list.some((item) => item.id === current) ? current : (list[0]?.id ?? '')); } }).catch(() => { if (active) setError('Bibelbücher konnten nicht geladen werden.'); }).finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [translation]);
+    const selected = schema.find((item) => item.id === book);
+    const chapters = selected ? Object.keys(selected.verses).map(Number).sort((a, b) => a - b) : [];
+    const maxVerse = selected?.verses[String(chapter)] ?? 0;
+    async function submit(event: React.FormEvent) {
+        event.preventDefault();
+        if (!selected || !maxVerse || start < 1 || end < start || end > maxVerse) { setError('Bitte einen gültigen Versbereich wählen.'); return; }
+        setSaving(true); setError('');
+        try {
+            const data = await request({ kind: 'verses', translation, book, chapter, start, end });
+            if (!data.verses?.length) throw new Error();
+            const label = `${selected.name} ${chapter},${start}${end === start ? '' : `–${end}`}`;
+            const values = { translation, book, chapter, start, end, label };
+            if (initial) {
+                const path = editor.api.findPath(initial) ?? (typeof initial.id === 'string' ? editor.api.node<TElement>({ at: [], match: { id: initial.id } })?.[1] : undefined);
+                if (!path) throw new Error();
+                editor.tf.setNodes(values, { at: path });
+            } else {
+                if (selection) editor.tf.select(selection);
+                editor.tf.insertNodes({ type: 'bible_reference', ...values, children: [{ text: '' }] });
+            }
+            onClose();
+        } catch { setError('Die Bibelstelle konnte nicht geladen oder eingefügt werden.'); } finally { setSaving(false); }
+    }
+    return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Bibelstelle</DialogTitle><DialogDescription>Wähle die gewünschte Stelle aus.</DialogDescription></DialogHeader><form onSubmit={submit} className="space-y-4">
+        <Field className="gap-2"><FieldLabel htmlFor={`${uid}-translation`}>Übersetzung</FieldLabel><Select items={{ de: 'Deutsch', en: 'Englisch', fr: 'Französisch' }} value={translation} onValueChange={(v) => { if (v) { setTranslation(v); setChapter(1); setStart(1); setEnd(1); } }}><SelectTrigger id={`${uid}-translation`} className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="de">Deutsch</SelectItem><SelectItem value="en">Englisch</SelectItem><SelectItem value="fr">Französisch</SelectItem></SelectContent></Select></Field>
+        <Field className="gap-2"><FieldLabel htmlFor={`${uid}-book`}>Buch</FieldLabel><Select items={Object.fromEntries(schema.map((item) => [item.id, item.name]))} value={book || null} disabled={loading} onValueChange={(v) => { if (v) { setBook(v); setChapter(1); setStart(1); setEnd(1); } }}><SelectTrigger id={`${uid}-book`} className="w-full"><SelectValue placeholder="Buch auswählen" /></SelectTrigger><SelectContent>{schema.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select></Field>
+        <Field className="gap-2"><FieldLabel htmlFor={`${uid}-chapter`}>Kapitel</FieldLabel><Select items={Object.fromEntries(chapters.map((n) => [String(n), String(n)]))} value={String(chapter)} disabled={loading || !chapters.length} onValueChange={(v) => { if (v) { setChapter(Number(v)); setStart(1); setEnd(1); } }}><SelectTrigger id={`${uid}-chapter`} className="w-full"><SelectValue /></SelectTrigger><SelectContent>{chapters.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent></Select></Field>
+        <div className="flex gap-3"><Field className="gap-2"><FieldLabel htmlFor={`${uid}-start`}>Vers von</FieldLabel><Input id={`${uid}-start`} type="number" min={1} max={maxVerse} value={start} onChange={(e) => { const next = Number(e.target.value); setStart(next); setEnd((current) => Math.max(current, next)); }} /></Field><Field className="gap-2"><FieldLabel htmlFor={`${uid}-end`}>Vers bis</FieldLabel><Input id={`${uid}-end`} type="number" min={start} max={maxVerse} value={end} onChange={(e) => setEnd(Number(e.target.value))} /></Field></div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}<Button type="submit" disabled={saving || loading || !book}>{initial ? 'Übernehmen' : 'Einfügen'}</Button>
+    </form></DialogContent></Dialog>;
+}

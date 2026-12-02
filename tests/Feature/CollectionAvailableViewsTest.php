@@ -77,7 +77,7 @@ test('removes an additional view without deleting entries and can restore its se
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table']));
     $this->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => $type])->assertOk()->assertJsonPath('id', $view->id);
     expect($view->fresh()->settings)->toBe(['example' => 'preserved']);
-})->with(['cards', 'board', 'timeline', 'map']);
+})->with(['cards', 'board', 'timeline', 'map', 'calendar']);
 
 test('rejects deleting the table and unsupported or missing view types', function (?string $type) {
     [$user, $workspace, $collection] = availableViewsFixture();
@@ -114,7 +114,7 @@ test('renames a view and exposes the saved name on the collection', function (st
     $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), ['presentation_type' => $type, 'name' => 'Meine Ansicht'])->assertOk()->assertJsonPath('name', 'Meine Ansicht');
     expect($collection->views()->where('presentation_type', $type)->firstOrFail()->name)->toBe('Meine Ansicht');
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewNames.$type", 'Meine Ansicht'));
-})->with(['table', 'cards', 'board', 'timeline', 'map']);
+})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar']);
 
 test('rejects invalid view names and types', function (array $data, string $field) {
     [$user, $workspace, $collection] = availableViewsFixture();
@@ -156,7 +156,36 @@ test('saves a view icon and exposes it to the collection', function (string $typ
 
     $this->actingAs($user)->patchJson(route('collections.view.icon', [$workspace, $collection]), ['presentation_type' => $type, 'icon_type' => $iconType, 'icon' => $icon])->assertOk();
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewIcons.$type.icon", $icon)->where("viewIcons.$type.icon_type", $iconType));
-})->with([['table', 'lucide', 'Star'], ['cards', 'emoji', '🗂️'], ['board', 'emoji', '📌'], ['timeline', 'lucide', 'Calendar'], ['map', 'lucide', 'Map']]);
+})->with([['table', 'lucide', 'Star'], ['cards', 'emoji', '🗂️'], ['board', 'emoji', '📌'], ['timeline', 'lucide', 'Calendar'], ['map', 'lucide', 'Map'], ['calendar', 'lucide', 'CalendarDays']]);
+
+test('creates and configures a calendar with a date property while preserving other settings', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'calendar'])->assertOk()->assertJsonPath('name', 'Kalender');
+    $calendar = $collection->views()->where('presentation_type', 'calendar')->sole();
+    $calendar->update(['settings' => ['icon' => 'Star', 'icon_type' => 'lucide']]);
+    $property = $collection->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+
+    $this->putJson(route('collections.calendar.configure', [$workspace, $collection]), ['property_id' => $property->id])->assertOk();
+    expect($calendar->fresh()->settings)->toBe(['icon' => 'Star', 'icon_type' => 'lucide', 'property_id' => $property->id]);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table', 'calendar'])->where('calendarView.settings.property_id', $property->id));
+});
+
+test('rejects unauthorized and invalid calendar configuration', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $calendar = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Kalender', 'presentation_type' => 'calendar']);
+    $date = $collection->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+    $text = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+    $url = route('collections.calendar.configure', [$workspace, $collection]);
+
+    $this->actingAs($user)->putJson($url, ['property_id' => $date->id])->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->putJson($url, ['property_id' => $text->id])->assertUnprocessable();
+    $this->putJson($url, ['property_id' => $foreign->id])->assertUnprocessable();
+    $this->putJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('property_id');
+    expect($calendar->fresh()->settings)->toBeNull();
+});
 
 test('configures a map with a location property while preserving its icon', function () {
     [$user, $workspace, $collection] = availableViewsFixture();

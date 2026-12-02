@@ -72,3 +72,34 @@ test('board grouping and moves preserve the chosen icon', function () {
     $this->putJson(route('collections.board.move', [$workspace, $collection]), ['property_id' => $property->id, 'article_id' => $first->id, 'option_id' => $option->id, 'order' => [$second->id, $first->id]])->assertOk();
     expect($board->fresh()->settings)->toBe(['property_id' => $property->id, 'order' => [$second->id, $first->id], 'icon' => 'Star', 'icon_type' => 'lucide']);
 });
+
+test('persists board column order without changing card order', function () {
+    [$user, $workspace, $collection, $board, $property, $option, $first, $second] = boardFixture();
+    $board->update(['settings' => ['property_id' => $property->id, 'order' => [$second->id, $first->id]]]);
+    $order = ['option-'.$option->id, 'unassigned'];
+
+    $this->actingAs($user)->putJson(route('collections.board.configure', [$workspace, $collection]), ['property_id' => $property->id, 'column_order' => $order])->assertOk();
+
+    expect($board->fresh()->settings['column_order'])->toBe($order)
+        ->and($board->fresh()->settings['order'])->toBe([$second->id, $first->id]);
+});
+
+test('rejects invalid board column orders and preserves settings', function () {
+    [$user, $workspace, $collection, $board, $property, $option] = boardFixture();
+    $settings = ['property_id' => $property->id, 'order' => []];
+    $board->update(['settings' => $settings]);
+
+    $this->actingAs($user)->putJson(route('collections.board.configure', [$workspace, $collection]), ['property_id' => $property->id, 'column_order' => ['unassigned', 'option-999999']])->assertUnprocessable();
+
+    expect($board->fresh()->settings)->toBe($settings);
+});
+
+test('rejects column order for a board configured with another property', function () {
+    [$user, $workspace, $collection, $board, $property, $option] = boardFixture();
+    $settings = ['property_id' => 999, 'order' => []];
+    $board->update(['settings' => $settings]);
+
+    $this->actingAs($user)->putJson(route('collections.board.configure', [$workspace, $collection]), ['property_id' => $property->id, 'column_order' => ['unassigned', 'option-'.$option->id]])->assertStatus(409);
+
+    expect($board->fresh()->settings)->toBe($settings);
+});

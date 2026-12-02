@@ -8,13 +8,22 @@ export function parseDate(value: string | null): Date | undefined {
 
 export function formatDate(value: string | null | undefined): string {
     const date = parseDate(value ?? null);
-    return date ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date) : '';
+    return date
+        ? new Intl.DateTimeFormat(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+        : '';
 }
 
-export function formatNumber(value: number | string | null | undefined, decimalPlaces: number): string {
+export function formatNumber(value: number | string | null | undefined, decimalPlaces: number, unit?: string | null): string {
     if (value == null || value === '') return '';
     const parsed = Number(value);
     if (!Number.isFinite(parsed)) return '';
     const digits = Number.isInteger(decimalPlaces) && decimalPlaces >= 0 && decimalPlaces <= 6 ? decimalPlaces : 0;
-    return new Intl.NumberFormat(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value as number);
+    const formatted = new Intl.NumberFormat(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(parsed);
+    return unit ? `${formatted} ${unit}` : formatted;
+}
+
+export function formatFormulaValue(value: string | number | boolean | null | undefined, unit?: string | null): string {
+    if (value == null) return '';
+    if (typeof value === 'boolean') return value ? 'Ja' : 'Nein';
+    return typeof value === 'number' && unit ? `${value} ${unit}` : String(value);
 }

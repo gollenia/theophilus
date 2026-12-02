@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\Workspace;
+use App\Services\CopyTemplateDocument;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TemplateController extends Controller
+{
+    public function index(Request $request, Workspace $workspace): Response
+    {
+        $memberships = $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']);
+        abort_unless($memberships->contains('id', $workspace->id), 403);
+        $summaries = $memberships->map(fn (Workspace $item): array => [
+            'id' => $item->id, 'name' => $item->name, 'slug' => $item->slug,
+            'icon' => $item->icon, 'icon_type' => $item->icon_type, 'role' => $item->pivot->role,
+        ]);
+
+        return Inertia::render('templates/index', [
+            'workspace' => $summaries->firstWhere('id', $workspace->id),
+            'workspaces' => $summaries,
+            'articles' => $workspace->navigationTree(),
+            'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id']),
+        ]);
+    }
+
+    public function store(Request $request, Workspace $workspace, CopyTemplateDocument $copier): RedirectResponse
+    {
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $data = $request->validate(['source_id' => ['nullable', 'integer'], 'parent_id' => ['nullable', 'integer']]);
+        $parent = isset($data['parent_id']) ? $workspace->articles()->where('is_template', true)->findOrFail($data['parent_id']) : null;
+        $source = isset($data['source_id']) ? $workspace->articles()->where('is_template', false)->findOrFail($data['source_id']) : null;
+        if ($source) {
+            Gate::authorize('view', $source);
+        }
+        $template = DB::transaction(function () use ($workspace, $request, $source, $copier, $parent): Article {
+            $template = new Article(['title' => $source?->title ?? 'Neue Vorlage']);
+            $template->is_template = true;
+            $template->template_parent_id = $parent?->id;
+            $template->created_by = $request->user()->id;
+            $template->updated_by = $request->user()->id;
+            $workspace->articles()->save($template);
+            if ($source) {
+                $copier->copy($source, $template);
+            } else {
+                $template->document()->create(['content' => []]);
+            }
+
+            return $template;
+        });
+
+        return redirect()->route('articles.show', [$workspace, $template]);
+    }
+}

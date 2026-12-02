@@ -46,6 +46,56 @@ test('rejects an invalid open after creation flag', function () {
     expect($collection->articles()->count())->toBe(0);
 });
 
+test('creates a collection entry with its map location', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+
+    $response = $this->actingAs($editor)->postJson(route('collections.entries.store', [$workspace, $collection]), [
+        'title' => 'Wien',
+        'location' => ['property_id' => $property->id, 'latitude' => 48.2082, 'longitude' => 16.3738],
+    ])->assertCreated();
+
+    $article = $collection->articles()->sole();
+    $response->assertJsonPath('id', $article->id);
+    expect($article->title)->toBe('Wien');
+    $this->assertDatabaseHas('article_documents', ['article_id' => $article->id]);
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'latitude' => 48.2082, 'longitude' => 16.3738]);
+});
+
+test('creates an untitled map entry directly at the selected coordinates', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+
+    $response = $this->actingAs($editor)->postJson(route('collections.entries.store', [$workspace, $collection]), [
+        'location' => ['property_id' => $property->id, 'latitude' => 48.2082, 'longitude' => 16.3738],
+    ])->assertCreated();
+
+    $article = $collection->articles()->sole();
+    $response->assertJsonPath('id', $article->id);
+    expect($article->title)->toBe('');
+    $this->assertDatabaseHas('article_documents', ['article_id' => $article->id]);
+    $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'latitude' => 48.2082, 'longitude' => 16.3738]);
+});
+
+test('rejects invalid map entry data and unauthorized creation', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $text = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $url = route('collections.entries.store', [$workspace, $collection]);
+    $data = ['title' => 'Wien', 'location' => ['property_id' => $property->id, 'latitude' => 48.2, 'longitude' => 16.3]];
+
+    $this->actingAs($viewer)->postJson($url, $data)->assertForbidden();
+    $this->actingAs($editor)->postJson($url, array_replace_recursive($data, ['location' => ['property_id' => $foreign->id]]))->assertUnprocessable();
+    $this->actingAs($editor)->postJson($url, array_replace_recursive($data, ['location' => ['property_id' => $text->id]]))->assertUnprocessable();
+    $this->actingAs($editor)->postJson($url, array_replace_recursive($data, ['location' => ['latitude' => 91]]))->assertUnprocessable()->assertJsonValidationErrors('location.latitude');
+    $this->actingAs($editor)->postJson($url, array_replace_recursive($data, ['title' => str_repeat('x', 256)]))->assertUnprocessable()->assertJsonValidationErrors('title');
+    expect($collection->articles()->count())->toBe(0);
+});
+
 test('creates a property and puts it into every table view', function () {
     [$editor, $workspace, $collection, $view] = tableWorkspace();
     $secondView = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Zweite', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
@@ -251,4 +301,29 @@ test('rejects decimal place settings on other property types', function () {
     [$editor, $workspace, $collection] = tableWorkspace();
     $property = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
     $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $property]), ['name' => 'Text', 'decimal_places' => 2])->assertUnprocessable()->assertJsonValidationErrors('decimal_places');
+});
+
+test('stores changes and removes units for number and formula properties without changing values', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Gewicht', 'type' => 'number', 'unit' => 'kg'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Gesamt', 'type' => 'formula', 'expression' => '1 + 1', 'unit' => 'km'])->assertRedirect()->assertSessionHasNoErrors();
+    $number = $collection->properties()->where('name', 'Gewicht')->sole();
+    $formula = $collection->properties()->where('name', 'Gesamt')->sole();
+    expect($number->configuration['unit'])->toBe('kg')->and($formula->configuration['unit'])->toBe('km');
+
+    $number->update(['configuration' => ['decimal_places' => 2, 'icon' => 'Hash', 'unit' => 'kg']]);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $article->propertyValues()->forceCreate(['property_id' => $number->id, 'value_number' => 12.5]);
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $number]), ['name' => 'Gewicht', 'unit' => null])->assertOk()->assertJsonPath('configuration.unit', null)->assertJsonPath('configuration.decimal_places', 2)->assertJsonPath('configuration.icon', 'Hash');
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $formula]), ['name' => 'Gesamt', 'expression' => '1 + 1', 'unit' => 'm'])->assertOk()->assertJsonPath('configuration.unit', 'm');
+    expect((float) $article->propertyValues()->sole()->value_number)->toBe(12.5);
+});
+
+test('rejects invalid units and units on other property types', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $number = $collection->properties()->create(['name' => 'Zahl', 'key' => 'zahl', 'type' => 'number']);
+    $text = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $number]), ['name' => 'Zahl', 'unit' => str_repeat('x', 51)])->assertUnprocessable()->assertJsonValidationErrors('unit');
+    $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $text]), ['name' => 'Text', 'unit' => 'kg'])->assertUnprocessable()->assertJsonValidationErrors('unit');
+    $this->actingAs($editor)->postJson(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Text', 'type' => 'text', 'unit' => 'kg'])->assertUnprocessable()->assertJsonValidationErrors('unit');
 });

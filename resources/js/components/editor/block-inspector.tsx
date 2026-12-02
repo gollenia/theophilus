@@ -1,0 +1,211 @@
+import type { TElement } from 'platejs';
+import type { PlateEditor } from 'platejs/react';
+import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react';
+import { showCaption } from '@platejs/caption/react';
+import { useId, useRef, useState } from 'react';
+
+import { imageLinkUrl } from '@/components/editor/image-link';
+import { MediaPicker } from '@/components/media/MediaPicker';
+import { TableInspector, type SelectedTable } from '@/components/editor/table-inspector';
+import { ColumnInspector } from '@/components/editor/column-inspector';
+import { CalloutInspector } from '@/components/editor/callout-inspector';
+import { EquationInspector } from '@/components/editor/equation-inspector';
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { show as showMedia, store as storeMedia } from '@/routes/articles/media';
+
+export type SelectedBlock = { type: string; path: number[] };
+type SelectedImage = { editor: PlateEditor; element: TElement };
+
+type Props = {
+    block: SelectedBlock | null;
+    image: SelectedImage | null;
+    table: SelectedTable | null;
+    columns: SelectedTable | null;
+    callout: SelectedTable | null;
+    equation: SelectedTable | null;
+    workspace: { slug: string };
+    article: { id: number };
+    canEdit: boolean;
+    onImageChange: (image: SelectedImage | null) => void;
+    onTableChange: (table: SelectedTable | null) => void;
+    onColumnsChange: (columns: SelectedTable | null) => void;
+    onCalloutChange: (callout: SelectedTable | null) => void;
+    onEquationChange: (equation: SelectedTable | null) => void;
+};
+
+export function BlockInspector({ block, image, table, columns, callout, equation, workspace, article, canEdit, onImageChange, onTableChange, onColumnsChange, onCalloutChange, onEquationChange }: Props) {
+    const altId = useId();
+    const borderId = useId();
+    const radiusId = useId();
+    const linkId = useId();
+    const linkErrorId = useId();
+    const input = useRef<HTMLInputElement>(null);
+    const currentImage = useRef(image);
+    currentImage.current = image;
+    const [uploading, setUploading] = useState(false);
+    const [error, setError] = useState('');
+    const [mediaOpen, setMediaOpen] = useState(false);
+
+    if (equation) return <EquationInspector equation={equation} canEdit={canEdit} onChange={onEquationChange} />;
+    if (table) return <TableInspector table={table} canEdit={canEdit} onChange={onTableChange} />;
+    if (!image && callout) return <CalloutInspector callout={callout} canEdit={canEdit} onChange={onCalloutChange} />;
+    if (!image && columns) return <ColumnInspector columns={columns} canEdit={canEdit} onChange={onColumnsChange} />;
+    if (!image) {
+        return (
+            <p className="text-sm text-muted-foreground">
+                {block ? 'Für diesen Block sind noch keine Eigenschaften verfügbar.' : 'Wähle einen Block aus.'}
+            </p>
+        );
+    }
+
+    const { editor, element } = image;
+    const assetId = Number(element.asset_id);
+    const align = element.align === 'center' || element.align === 'right' ? element.align : 'left';
+    const radius = typeof element.borderRadius === 'number' && Number.isFinite(element.borderRadius) ? Math.min(100, Math.max(0, element.borderRadius)) : 4;
+    const link = typeof element.linkUrl === 'string' ? element.linkUrl : '';
+    const invalidLink = link.trim() !== '' && !imageLinkUrl(link);
+    function currentImageEntry() {
+        const path = editor.api.findPath(element);
+        const entry = path ? editor.api.node<TElement>(path) : typeof element.id === 'string'
+            ? editor.api.node<TElement>({ at: [], match: { id: element.id } })
+            : undefined;
+        return entry?.[0].type === 'img' ? entry : undefined;
+    }
+    function updateImage(properties: { align?: 'left' | 'center' | 'right'; borderWidth?: number; borderRadius?: number; linkUrl?: string; alt?: string; asset_id?: number; url?: string }) {
+        const entry = currentImageEntry();
+        if (!entry) return;
+        editor.tf.setNodes(properties, { at: entry[1] });
+        const updated = editor.api.node<TElement>(entry[1]);
+        if (updated) onImageChange({ editor, element: updated[0] });
+    }
+    function updateAlt(alt: string) {
+        updateImage({ alt });
+    }
+    function removeImage() {
+        const entry = currentImageEntry();
+        if (!entry) return;
+        editor.tf.removeNodes({ at: entry[1] });
+        onImageChange(null);
+        editor.tf.focus();
+    }
+    async function replaceImage(file: File) {
+        setUploading(true);
+        setError('');
+        const data = new FormData();
+        data.append('image', file);
+        try {
+            const response = await fetch(storeMedia.url({ workspace, article }), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: data,
+            });
+            if (!response.ok) throw new Error();
+            const asset: { id: number } = await response.json();
+            if (currentImage.current?.element !== element) return;
+            const path = currentImageEntry()?.[1];
+            if (!path) throw new Error();
+            editor.tf.setNodes({ asset_id: asset.id, url: '' }, { at: path });
+            const updated = editor.api.node<TElement>(path);
+            if (updated) onImageChange({ editor, element: updated[0] });
+        } catch {
+            setError('Das Bild konnte nicht ersetzt werden. Erlaubt sind JPG, PNG und WebP bis 10 MB.');
+        } finally {
+            setUploading(false);
+        }
+    }
+    return (
+        <section className="space-y-4">
+            <h3 className="text-sm font-semibold">Bild</h3>
+            {Number.isInteger(assetId) && assetId > 0 && (
+                <img
+                    src={showMedia.url({ workspace, article, mediaAsset: assetId })}
+                    alt={String(element.alt ?? '')}
+                    className="max-h-48 w-full rounded-md bg-muted object-contain"
+                />
+            )}
+            {canEdit && (
+                <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" disabled={uploading} onClick={() => setMediaOpen(true)}>
+                        {uploading ? 'Wird hochgeladen …' : 'Bild ersetzen'}
+                    </Button>
+                    <Button type="button" variant="destructive" disabled={uploading} onClick={removeImage}>
+                        Bild entfernen
+                    </Button>
+                    <Button type="button" variant="outline" disabled={uploading} onClick={() => {
+                        const entry = currentImageEntry();
+                        if (entry) showCaption(editor, entry[0]);
+                    }}>
+                        Bildunterschrift bearbeiten
+                    </Button>
+                    <input
+                        ref={input}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        aria-label="Ersatzbild auswählen"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (file) void replaceImage(file);
+                        }}
+                    />
+                    <MediaPicker workspace={workspace} open={mediaOpen} onOpenChange={setMediaOpen} onUpload={() => { setMediaOpen(false); input.current?.click(); }} onSelect={(asset) => { setMediaOpen(false); updateImage({ asset_id: asset.id, url: '' }); }} />
+                </div>
+            )}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+            <FieldSet className="gap-2">
+                <FieldLegend variant="label" className="mb-0">Ausrichtung</FieldLegend>
+                <div className="inline-flex w-fit gap-1 rounded-md border p-1">
+                    {([
+                        { value: 'left', label: 'Links ausrichten', Icon: AlignLeft },
+                        { value: 'center', label: 'Zentrieren', Icon: AlignCenter },
+                        { value: 'right', label: 'Rechts ausrichten', Icon: AlignRight },
+                    ] as const).map(({ value, label, Icon }) => (
+                        <Button key={value} type="button" size="icon-sm" variant={align === value ? 'secondary' : 'ghost'} aria-label={label} aria-pressed={align === value} disabled={!canEdit || uploading} onClick={() => updateImage({ align: value })}>
+                            <Icon />
+                        </Button>
+                    ))}
+                </div>
+            </FieldSet>
+            <Field className="gap-2">
+                <FieldLabel htmlFor={borderId}>Rahmen</FieldLabel>
+                <Select items={{ '0': 'Keiner', '1': 'Dünn', '2': 'Mittel', '4': 'Breit' }} value={String([0, 1, 2, 4].includes(Number(element.borderWidth)) ? Number(element.borderWidth) : 0)} disabled={!canEdit || uploading} onValueChange={(value) => { if (value !== null) updateImage({ borderWidth: Number(value) }); }}>
+                    <SelectTrigger id={borderId} className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="0">Keiner</SelectItem><SelectItem value="1">Dünn</SelectItem><SelectItem value="2">Mittel</SelectItem><SelectItem value="4">Breit</SelectItem>
+                    </SelectContent>
+                </Select>
+            </Field>
+            <Field className="gap-2">
+                <FieldLabel htmlFor={radiusId}>Eckenradius</FieldLabel>
+                <Slider id={radiusId} min={0} max={100} step={1} value={radius} disabled={!canEdit || uploading} aria-valuetext={radius === 100 ? 'Vollständig rund' : `${radius} Pixel`} onValueChange={(value) => updateImage({ borderRadius: Array.isArray(value) ? value[0] : value })} />
+                <p className="text-xs text-muted-foreground">{radius === 100 ? 'Vollständig rund' : `${radius} px`}</p>
+            </Field>
+            <Field className="gap-2">
+                <FieldLabel htmlFor={altId}>Alternativtext</FieldLabel>
+                <Input
+                    id={altId}
+                    value={String(element.alt ?? '')}
+                    disabled={!canEdit || uploading}
+                    onChange={(event) => updateAlt(event.target.value)}
+                />
+            </Field>
+            <Field className="gap-2">
+                <FieldLabel htmlFor={linkId}>Linkziel</FieldLabel>
+                <Input id={linkId} type="text" inputMode="url" placeholder="https://…" value={link} disabled={!canEdit || uploading} aria-invalid={invalidLink} aria-describedby={invalidLink ? linkErrorId : undefined} onChange={(event) => updateImage({ linkUrl: event.target.value })} />
+                {invalidLink && <p id={linkErrorId} className="text-xs text-destructive">Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.</p>}
+            </Field>
+        </section>
+    );
+}

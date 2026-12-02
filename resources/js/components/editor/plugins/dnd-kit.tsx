@@ -1,0 +1,400 @@
+import { DndPlugin, useDraggable, useDropLine } from '@platejs/dnd';
+import { TogglePlugin } from '@platejs/toggle/react';
+import { ArrowDown, ArrowUp, Clipboard, Copy, GripVertical, Link2, MessageSquare, Plus, Scissors, Trash2 } from 'lucide-react';
+import { KEYS, type TElement } from 'platejs';
+import { MemoizedChildren, type PlateEditor, type PlateElementProps, type RenderNodeWrapper } from 'platejs/react';
+import { createContext, useContext, useLayoutEffect, useState } from 'react';
+import { adjacentBlockGroup, blockGroupEnd, moveBlockGroup, toggleContentIndent } from '@/components/editor/toggle-structure';
+import { DndProvider } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+export type CommentSummary = { total: number; open: number };
+export const BlockCommentContext = createContext<{
+    openComments: (blockId: string) => void;
+    summaries: Record<string, CommentSummary>;
+    copyBlockLink: (blockId: string) => Promise<void>;
+}>({ openComments: () => {}, summaries: {}, copyBlockLink: async () => {} });
+
+function useToolbarTop(editor: PlateEditor, element: TElement) {
+    const [top, setTop] = useState(0);
+    function align() {
+        const node = editor.api.toDOMNode(element);
+        if (!node) return;
+        const styles = window.getComputedStyle(node);
+        const marginTop = Number.parseFloat(styles.marginTop) || 0;
+        const paddingTop = Number.parseFloat(styles.paddingTop) || 0;
+        const lineHeight = Number.parseFloat(styles.lineHeight) || 28;
+        setTop(marginTop + paddingTop + Math.max(0, (lineHeight - 28) / 2));
+    }
+    useLayoutEffect(() => {
+        align();
+    }, [editor, element]);
+    return { top, align };
+}
+
+function CommentMarker({ element, top }: { element: TElement; top: number }) {
+    const { openComments, summaries } = useContext(BlockCommentContext);
+    const id = typeof element.id === 'string' ? element.id : '';
+    const summary = summaries[id];
+    if (!summary?.total) return null;
+    const label = `${summary.total} ${summary.total === 1 ? 'Kommentar' : 'Kommentare'}${summary.open ? `, ${summary.open} offen` : ', erledigt'}`;
+    return (
+        <button
+            type="button"
+            contentEditable={false}
+            aria-label={`${label} anzeigen`}
+            title={label}
+            style={{ top }}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => openComments(id)}
+            className={`absolute right-full z-10 flex size-6 -translate-x-12 items-center justify-center rounded hover:bg-muted ${summary.open ? 'text-primary' : 'text-muted-foreground'}`}
+        >
+            <MessageSquare className="size-4" />
+        </button>
+    );
+}
+
+const BlockDraggable: RenderNodeWrapper = ({ editor, path }) => {
+    if (path.length !== 1) return;
+    if (editor.dom.readOnly) return (props) => <ReadOnlyBlock {...props} />;
+
+    return (props) => <DraggableBlock {...props} />;
+};
+
+function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
+    const { top } = useToolbarTop(editor, element);
+    return (
+        <div className="group/block relative">
+            <CommentMarker element={element} top={top} />
+            <MemoizedChildren>{children}</MemoizedChildren>
+        </div>
+    );
+}
+
+function DraggableBlock({ children, editor, element }: PlateElementProps) {
+    const { openComments, copyBlockLink } = useContext(BlockCommentContext);
+    const { nodeRef, handleRef, isDragging } = useDraggable({ element });
+    const { dropLine } = useDropLine();
+    const { top: toolbarTop, align: alignToolbar } = useToolbarTop(editor, element);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [clipboardError, setClipboardError] = useState('');
+
+    function currentPath() {
+        return (
+            editor.api.findPath(element) ??
+            (typeof element.id === 'string'
+                ? editor.api.node<TElement>({ at: [], match: { id: element.id } })?.[1]
+                : undefined)
+        );
+    }
+
+    function cloneBlock(node: TElement): TElement {
+        const copy = structuredClone(node);
+        const clearIds = (value: TElement) => {
+            delete value.id;
+            for (const child of value.children)
+                if ('children' in child && Array.isArray(child.children)) clearIds(child as TElement);
+        };
+        clearIds(copy);
+        return copy;
+    }
+
+    function duplicateBlock() {
+        const path = currentPath();
+        if (!path) return;
+        const end = blockGroupEnd(editor.children, path[0]);
+        const copies = editor.children.slice(path[0], end).map((node) => cloneBlock(node as TElement));
+        editor.tf.insertNodes(copies, { at: [end], select: true });
+        editor.tf.focus();
+    }
+
+    async function copyBlock(cut = false) {
+        const path = currentPath();
+        if (!path) return;
+        setClipboardError('');
+        try {
+            const end = blockGroupEnd(editor.children, path[0]);
+            if (end === path[0] + 1) editor.tf.select(path);
+            else {
+                const anchor = editor.api.start(path);
+                const focus = editor.api.end([end - 1]);
+                if (!anchor || !focus) throw new Error('Der Block konnte nicht ausgewählt werden.');
+                editor.tf.select({ anchor, focus });
+            }
+            editor.tf.focus();
+            const data = new DataTransfer();
+            editor.tf.setFragmentData(data);
+            const html = data.getData('text/html');
+            const text = data.getData('text/plain');
+            if (!html || !navigator.clipboard?.write) throw new Error();
+            await navigator.clipboard.write([
+                new ClipboardItem({
+                    'text/html': new Blob([html], { type: 'text/html' }),
+                    'text/plain': new Blob([text], { type: 'text/plain' }),
+                }),
+            ]);
+            if (cut) {
+                const nextPath = currentPath();
+                if (nextPath) {
+                    const groupEnd = blockGroupEnd(editor.children, nextPath[0]);
+                    editor.tf.withoutNormalizing(() => {
+                        for (let index = groupEnd - 1; index >= nextPath[0]; index--) {
+                            editor.tf.removeNodes({ at: [index] });
+                        }
+                    });
+                }
+            }
+        } catch {
+            setClipboardError('Kopieren nicht möglich. Bitte die Zwischenablage im Browser freigeben.');
+        }
+    }
+
+    function moveBlock(offset: -1 | 1) {
+        const path = currentPath();
+        if (!path) return;
+        if (usesToggleMove(path[0], offset)) {
+            if (!moveBlockGroup(editor, path[0], offset)) return;
+        } else {
+            const target = path[0] + offset;
+            if (target < 0 || target >= editor.children.length) return;
+            editor.tf.moveNodes({ at: path, to: [target] });
+        }
+        editor.tf.focus();
+    }
+
+    function usesToggleMove(index: number, direction: -1 | 1): boolean {
+        const neighbor = index + direction;
+        return element.type === KEYS.toggle || toggleContentIndent(editor.children, index) !== undefined ||
+            (neighbor >= 0 && neighbor < editor.children.length && (
+                editor.children[neighbor].type === KEYS.toggle || toggleContentIndent(editor.children, neighbor) !== undefined
+            ));
+    }
+
+    function cannotMove(direction: -1 | 1): boolean {
+        const index = currentPath()?.[0];
+        if (index === undefined) return true;
+        if (usesToggleMove(index, direction)) return adjacentBlockGroup(editor.children, index, direction) === null;
+        return index + direction < 0 || index + direction >= editor.children.length;
+    }
+
+    const convertible = [KEYS.p, ...KEYS.heading, KEYS.blockquote].includes(String(element.type));
+    function convertBlock(type: string) {
+        const foundPath = currentPath();
+        if (!foundPath) return;
+        let path = foundPath;
+        editor.tf.withoutNormalizing(() => {
+            if (element.type === KEYS.blockquote) {
+                if (type === KEYS.blockquote) return;
+                editor.tf.unwrapNodes({ at: path, match: { type: KEYS.blockquote } });
+                path = [path[0]];
+            }
+            const insideToggle = toggleContentIndent(editor.children, path[0]) !== undefined;
+            if (type === KEYS.blockquote) {
+                editor.tf.unsetNodes(insideToggle ? ['listStyleType'] : ['indent', 'listStyleType'], { at: path });
+                editor.tf.setNodes({ type: KEYS.p }, { at: path });
+                const indent = insideToggle ? Number(element.indent ?? 0) : 0;
+                editor.tf.wrapNodes({ type: KEYS.blockquote, ...(indent ? { indent } : {}), children: [] }, { at: path });
+            } else if (type === KEYS.ul || type === KEYS.ol || type === KEYS.listTodo) {
+                const indent = insideToggle ? Number(element.indent ?? 0) + (element.listStyleType ? 0 : 1) : 1;
+                editor.tf.setNodes({ type: KEYS.p, indent: Math.max(1, indent), listStyleType: type }, { at: path });
+            } else {
+                if (!insideToggle) {
+                    editor.tf.unsetNodes('indent', { at: path });
+                } else if (element.listStyleType && Number(element.indent ?? 0) > 1) {
+                    editor.tf.setNodes({ indent: Number(element.indent) - 1 }, { at: path });
+                } else if (element.listStyleType) {
+                    editor.tf.unsetNodes('indent', { at: path });
+                }
+                editor.tf.unsetNodes('listStyleType', { at: path });
+                editor.tf.setNodes({ type }, { at: path });
+            }
+        });
+        editor.tf.focus();
+    }
+
+    function insertBlock() {
+        const currentPath = editor.api.findPath(element);
+        if (!currentPath) return;
+        const nextPath = [currentPath[0] + 1];
+        const insideToggle = toggleContentIndent(editor.children, currentPath[0]) !== undefined;
+        const indent = element.type === KEYS.toggle || insideToggle
+            ? Number(element.indent ?? 0) + (element.type === KEYS.toggle ? 1 : element.listStyleType ? -1 : 0)
+            : 0;
+        if (element.type === KEYS.toggle && typeof element.id === 'string') {
+            editor.getApi(TogglePlugin).toggle.toggleIds([element.id], true);
+        }
+        editor.tf.insertNodes(editor.api.create.block({ type: KEYS.p, ...(indent > 0 ? { indent } : {}) }), { at: nextPath, select: true });
+        editor.tf.focus();
+        editor.tf.insertText('/');
+    }
+
+    return (
+        <div
+            className={`group/block relative ${isDragging ? 'opacity-50' : ''}`}
+            onMouseEnter={alignToolbar}
+            onFocus={alignToolbar}
+            onContextMenu={(event) => {
+                const selection = window.getSelection();
+                if (
+                    (event.target as HTMLElement).closest('td, th, input, textarea, a') ||
+                    (selection && !selection.isCollapsed)
+                )
+                    return;
+                event.preventDefault();
+                alignToolbar();
+                setMenuOpen(true);
+            }}
+        >
+            <CommentMarker element={element} top={toolbarTop} />
+            <div
+                contentEditable={false}
+                style={{ top: toolbarTop }}
+                className="absolute right-full flex h-7 items-center opacity-0 group-hover/block:opacity-100 focus-within:opacity-100"
+            >
+                <button
+                    type="button"
+                    aria-label="Block hinzufügen"
+                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={insertBlock}
+                >
+                    <Plus className="size-4" />
+                </button>
+                <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                    <DropdownMenuTrigger
+                        render={
+                            <button
+                                ref={handleRef}
+                                type="button"
+                                aria-label="Blockmenü öffnen oder Block verschieben"
+                                className="flex size-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                            >
+                                <GripVertical className="size-4" />
+                            </button>
+                        }
+                    />
+                    <DropdownMenuContent align="start" side="bottom" className="w-56">
+                        {convertible && (
+                            <DropdownMenuSub>
+                                <DropdownMenuSubTrigger>Umwandeln in</DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent>
+                                    {[
+                                        { label: 'Text', type: KEYS.p },
+                                        ...KEYS.heading.map((type, index) => ({
+                                            label: `Überschrift ${index + 1}`,
+                                            type,
+                                        })),
+                                        { label: 'Aufzählung', type: KEYS.ul },
+                                        { label: 'Nummerierte Liste', type: KEYS.ol },
+                                        { label: 'Aufgabenliste', type: KEYS.listTodo },
+                                        { label: 'Zitat', type: KEYS.blockquote },
+                                    ].map(({ label, type }) => (
+                                        <DropdownMenuItem key={type} onClick={() => convertBlock(type)}>
+                                            {label}
+                                        </DropdownMenuItem>
+                                    ))}
+                                </DropdownMenuSubContent>
+                            </DropdownMenuSub>
+                        )}
+                        <DropdownMenuItem
+                            disabled={typeof element.id !== 'string'}
+                            onClick={() => {
+                                if (typeof element.id === 'string') openComments(element.id);
+                            }}
+                        >
+                            <MessageSquare /> Kommentieren
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={typeof element.id !== 'string'}
+                            onClick={() => {
+                                if (typeof element.id !== 'string') return;
+                                setClipboardError('');
+                                void copyBlockLink(element.id).catch((error: unknown) => {
+                                    setClipboardError(error instanceof Error ? error.message : 'Der Blocklink konnte nicht kopiert werden.');
+                                });
+                            }}
+                        >
+                            <Link2 /> Blocklink kopieren
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={duplicateBlock}>
+                            <Copy /> Duplizieren
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void copyBlock()}>
+                            <Clipboard /> Kopieren
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void copyBlock(true)}>
+                            <Scissors /> Ausschneiden
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem disabled={cannotMove(-1)} onClick={() => moveBlock(-1)}>
+                            <ArrowUp /> Nach oben verschieben
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={cannotMove(1)}
+                            onClick={() => moveBlock(1)}
+                        >
+                            <ArrowDown /> Nach unten verschieben
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => {
+                                const path = currentPath();
+                                if (path) {
+                                    const start = path[0];
+                                    const end = blockGroupEnd(editor.children, start);
+                                    editor.tf.withoutNormalizing(() => {
+                                        if (element.type === KEYS.toggle) {
+                                            for (let index = start + 1; index < end; index++) {
+                                                const indent = Number(editor.children[index].indent ?? 0) - 1;
+                                                if (indent > 0) editor.tf.setNodes({ indent }, { at: [index] });
+                                                else editor.tf.unsetNodes('indent', { at: [index] });
+                                            }
+                                        }
+                                        editor.tf.removeNodes({ at: path });
+                                    });
+                                }
+                                editor.tf.focus();
+                            }}
+                        >
+                            <Trash2 /> Löschen
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+            {clipboardError && (
+                <p role="alert" contentEditable={false} className="text-xs text-destructive">
+                    {clipboardError}
+                </p>
+            )}
+            <div ref={nodeRef} className="relative flow-root">
+                <MemoizedChildren>{children}</MemoizedChildren>
+                {dropLine && (
+                    <div
+                        className={`pointer-events-none absolute inset-x-0 h-0.5 bg-ring ${dropLine === 'top' ? 'top-0' : 'bottom-0'}`}
+                    />
+                )}
+            </div>
+        </div>
+    );
+}
+
+export const DndKit = [
+    DndPlugin.configure({
+        options: { enableScroller: true },
+        render: {
+            aboveNodes: BlockDraggable,
+            aboveSlate: ({ children }) => <DndProvider backend={HTML5Backend}>{children}</DndProvider>,
+        },
+    }),
+];

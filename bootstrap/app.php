@@ -15,6 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $isDocumentUpdate = fn (Request $request): bool => in_array($request->method(), ['PATCH', 'PUT'], true)
+            && $request->is('workspaces/*/articles/*')
+            && $request->exists('content');
+
+        $middleware->trimStrings(except: [$isDocumentUpdate]);
+        $middleware->convertEmptyStringsToNull(except: [$isDocumentUpdate]);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

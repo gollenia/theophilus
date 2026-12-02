@@ -1,4 +1,17 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { TElement, Value } from 'platejs';
+import type { PlateEditor as EditorInstance } from 'platejs/react';
+
+import { BlockInspector, type SelectedBlock } from '@/components/editor/block-inspector';
+import { PlateEditor } from '@/components/editor/plate-editor';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FieldLabel } from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
+import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import { update as updateLayout } from '@/routes/articles/layout';
+import { store as storeTemplate } from '@/routes/templates';
+import { Button } from '@/components/ui/button';
 
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
@@ -15,6 +28,7 @@ interface Article {
     collection_id?: number | null;
     cover_image_path?: string | null;
     updated_at?: string | null;
+    is_template?: boolean;
 }
 
 interface ArticleShowProps {
@@ -23,16 +37,174 @@ interface ArticleShowProps {
     articles: ArticleTreeItem[];
     article: Article;
     canEditCoverImage: boolean;
-    propertyInspector: { collection: { id: number; name: string }; entry: CollectionEntry; properties: CollectionProperty[]; canEdit: boolean } | null;
+    canEditDocument: boolean;
+    document: { content: Value; content_version: number; full_width: boolean; header_layout: 'standard' | 'cover' } | null;
+    propertyInspector: {
+        collection: { id: number; name: string };
+        entry: CollectionEntry;
+        properties: CollectionProperty[];
+        canEdit: boolean;
+    } | null;
 }
 
-export default function ArticleShow({ article, articles, workspace, workspaces, canEditCoverImage, propertyInspector }: ArticleShowProps) {
+export default function ArticleShow({
+    article,
+    articles,
+    workspace,
+    workspaces,
+    canEditCoverImage,
+    canEditDocument,
+    document,
+    propertyInspector,
+}: ArticleShowProps) {
+    const fullWidthId = useId();
+    const activeArticleId = useRef(article.id);
+    activeArticleId.current = article.id;
+    const [fullWidth, setFullWidth] = useState(document?.full_width ?? false);
+    const [headerLayout, setHeaderLayout] = useState<'standard' | 'cover'>(document?.header_layout ?? 'standard');
+    const [savingLayout, setSavingLayout] = useState(false);
+    const [layoutError, setLayoutError] = useState('');
+    const [selectedImage, setSelectedImage] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedTable, setSelectedTable] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedColumns, setSelectedColumns] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedCallout, setSelectedCallout] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedEquation, setSelectedEquation] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [inspectorTab, setInspectorTab] = useState('document');
+    const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
+    const [block, setBlock] = useState<SelectedBlock | null>(null);
+    useEffect(() => {
+        setFullWidth(document?.full_width ?? false);
+        setHeaderLayout(document?.header_layout ?? 'standard');
+        setSavingLayout(false);
+        setLayoutError('');
+    }, [article.id, document?.full_width, document?.header_layout]);
+
+    async function changeFullWidth(next: boolean) {
+        const requestArticleId = article.id;
+        const previous = fullWidth;
+        setFullWidth(next);
+        setSavingLayout(true);
+        setLayoutError('');
+        try {
+            const response = await fetch(updateLayout.url({ workspace, article }), {
+                method: 'PATCH',
+                headers: csrfHeaders(),
+                body: JSON.stringify({ full_width: next }),
+            });
+            if (!response.ok) throw new Error();
+        } catch {
+            if (activeArticleId.current === requestArticleId) {
+                setFullWidth(previous);
+                setLayoutError('Die Dokumentbreite konnte nicht gespeichert werden.');
+            }
+        } finally {
+            if (activeArticleId.current === requestArticleId) setSavingLayout(false);
+        }
+    }
+
+    async function changeHeaderLayout(next: 'standard' | 'cover') {
+        if (next === headerLayout) return;
+        const requestArticleId = article.id;
+        const previous = headerLayout;
+        setHeaderLayout(next);
+        setSavingLayout(true);
+        setLayoutError('');
+        try {
+            const response = await fetch(updateLayout.url({ workspace, article }), {
+                method: 'PATCH',
+                headers: csrfHeaders(),
+                body: JSON.stringify({ header_layout: next }),
+            });
+            if (!response.ok) throw new Error();
+        } catch {
+            if (activeArticleId.current === requestArticleId) {
+                setHeaderLayout(previous);
+                setLayoutError('Das Header-Layout konnte nicht gespeichert werden.');
+            }
+        } finally {
+            if (activeArticleId.current === requestArticleId) setSavingLayout(false);
+        }
+    }
     return (
         <>
             <Head title={article.title} />
 
             <WorkspaceShell
-                inspector={<div className="space-y-6"><section><h3 className="text-sm font-semibold">Dokument</h3><p className="mt-2 text-sm text-muted-foreground">{article.title || 'Unbenannt'}</p></section>{propertyInspector && <PropertyInspector key={article.id} workspace={workspace} data={propertyInspector} />}</div>}
+                inspector={
+                    <Tabs
+                        key={article.id}
+                        value={inspectorTab}
+                        onValueChange={(value) => {
+                            if (value) setInspectorTab(value);
+                        }}
+                    >
+                        <TabsList variant="line" className="mb-3.5 w-full">
+                            <TabsTrigger value="document">Dokument</TabsTrigger>
+                            <TabsTrigger value="block">Block</TabsTrigger>
+                            {propertyInspector && <TabsTrigger value="properties">Properties</TabsTrigger>}
+                        </TabsList>
+                        <TabsContent value="document">
+                            <h3 className="text-sm font-semibold">Dokument</h3>
+                            <p className="mt-2 text-sm text-muted-foreground">{article.title || 'Unbenannt'}</p>
+                            <fieldset className="mt-5" disabled={!canEditDocument || savingLayout}>
+                                <legend className="text-sm font-medium">Header-Layout</legend>
+                                <div className="mt-2 grid grid-cols-2 gap-2">
+                                    {([
+                                        ['standard', 'Standard'],
+                                        ['cover', 'Titelbild'],
+                                    ] as const).map(([value, label]) => (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            aria-pressed={headerLayout === value}
+                                            onClick={() => void changeHeaderLayout(value)}
+                                            className={`grid gap-2 rounded-lg border p-2 text-left text-xs transition-colors disabled:opacity-50 ${headerLayout === value ? 'border-primary bg-accent ring-1 ring-primary' : 'border-border hover:bg-accent'}`}
+                                        >
+                                            <span aria-hidden="true" className="overflow-hidden rounded border bg-background p-1.5">
+                                                <span className={value === 'cover' ? 'flex h-12 items-end rounded-sm bg-muted-foreground/30 p-1' : 'flex h-12 flex-col gap-1'}>
+                                                    {value === 'standard' && <span className="h-5 rounded-sm bg-muted-foreground/30" />}
+                                                    <span className={value === 'cover' ? 'h-1.5 w-2/3 rounded bg-foreground/70' : 'h-1.5 w-2/3 rounded bg-foreground/50'} />
+                                                </span>
+                                                <span className="mt-1 block h-1 w-full rounded bg-muted-foreground/25" />
+                                                <span className="mt-1 block h-1 w-4/5 rounded bg-muted-foreground/25" />
+                                            </span>
+                                            <span>{label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            <div className="mt-5 flex items-center justify-between gap-3">
+                                <FieldLabel htmlFor={fullWidthId}>Ganze Breite</FieldLabel>
+                                <Switch id={fullWidthId} checked={fullWidth} disabled={!canEditDocument || savingLayout} onCheckedChange={(checked) => void changeFullWidth(checked)} />
+                            </div>
+                            {layoutError && <p role="alert" className="mt-2 text-sm text-destructive">{layoutError}</p>}
+                        </TabsContent>
+                        <TabsContent value="block">
+                            <BlockInspector
+                                block={block}
+                                image={selectedImage}
+                                table={selectedTable}
+                                columns={selectedColumns}
+                                callout={selectedCallout}
+                                equation={selectedEquation}
+                                workspace={workspace}
+                                article={article}
+                                canEdit={canEditDocument}
+                                onImageChange={setSelectedImage}
+                                onTableChange={setSelectedTable}
+                                onColumnsChange={setSelectedColumns}
+                                onCalloutChange={setSelectedCallout}
+                                onEquationChange={setSelectedEquation}
+                            />
+                        </TabsContent>
+                        {propertyInspector && (
+                            <TabsContent value="properties">
+                                <PropertyInspector key={article.id} workspace={workspace} data={propertyInspector} />
+                            </TabsContent>
+                        )}
+                    </Tabs>
+                }
+                inspectorOpenRequest={inspectorOpenRequest}
                 activeCollectionId={article.collection_id ?? undefined}
                 activeArticleId={article.id}
                 activeArticleTitle={article.title}
@@ -40,10 +212,71 @@ export default function ArticleShow({ article, articles, workspace, workspaces, 
                 workspace={workspace}
                 workspaces={workspaces}
             >
-                <section className="mx-auto max-w-3xl px-10 py-12">
-                    {article.collection_id && <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} />}
-                    <IconSelector article={article} workspace={workspace} />
-                    <ArticleTitleEditor article={article} workspace={workspace} />
+                {headerLayout === 'cover' && (
+                    <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} variant="cover">
+                        <div className="px-6 pt-20 pb-5 sm:px-10">
+                            <IconSelector article={article} workspace={workspace} cover />
+                            <ArticleTitleEditor article={article} workspace={workspace} className="text-white" />
+                        </div>
+                    </ArticleCoverImage>
+                )}
+                <section className={fullWidth ? 'mx-auto w-full px-10 py-12 sm:px-24' : 'mx-auto max-w-3xl px-10 py-12'}>
+                    {canEditDocument && !article.is_template && (
+                        <Button variant="ghost" onClick={() => router.post(storeTemplate.url({ workspace }), { source_id: article.id })}>
+                            Aus dieser Seite Vorlage machen
+                        </Button>
+                    )}
+                    {headerLayout === 'standard' && (
+                        <>
+                            <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} />
+                            <IconSelector article={article} workspace={workspace} />
+                            <ArticleTitleEditor article={article} workspace={workspace} />
+                        </>
+                    )}
+                    <PlateEditor
+                        key={article.id}
+                        article={article}
+                        workspace={workspace}
+                        document={document}
+                        canEdit={canEditDocument}
+                        onBlockChange={(next) => {
+                            setBlock(next);
+                            if (next?.type !== 'img') setSelectedImage(null);
+                        }}
+                        onSelectImage={(editor, element) => {
+                            setSelectedImage({ editor, element });
+                            setInspectorTab('block');
+                            setInspectorOpenRequest((value) => value + 1);
+                        }}
+                        onSelectTable={(editor, element) => {
+                            setSelectedTable(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
+                        onSelectColumns={(editor, element) => {
+                            setSelectedColumns(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
+                        onSelectCallout={(editor, element) => {
+                            setSelectedCallout(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
+                        onSelectEquation={(editor, element) => {
+                            setSelectedEquation(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
+                    />
                 </section>
             </WorkspaceShell>
         </>

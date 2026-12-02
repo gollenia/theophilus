@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { DataGrid, SelectColumn, type Column, type DataGridHandle } from 'react-data-grid';
+import { DataGrid, SelectColumn, type Column, type DataGridHandle, type RenderCheckboxProps } from 'react-data-grid';
 import { Plus } from 'lucide-react';
 import 'react-data-grid/lib/styles.css';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { MultiSelectEditor } from './cells/MultiSelectEditor';
@@ -17,19 +18,85 @@ import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
 import { TitleEditor } from './cells/TitleEditor';
-import { formatDate, formatNumber } from './propertyFormatting';
+import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
 import type { CollectionEntry, CollectionProperty, PropertyValue } from './types';
 
-interface Props { onDeleteEntry?: (entry: CollectionEntry) => void; onCreateEntry: () => void; newEntryId: number | null; onNewEntryFocused: () => void; onLocationSave: (entry: CollectionEntry, property: CollectionProperty, location: import('./types').LocationValue | null) => void;  onRelationsSave: (entry: CollectionEntry, property: CollectionProperty, ids: number[]) => void;  onCreateOption: (property: CollectionProperty, label: string) => Promise<import('./types').PropertyOption>;  workspace: { slug: string }; entries: CollectionEntry[]; properties: CollectionProperty[]; onTitleSave: (entry: CollectionEntry, title: string) => void; onValueSave: (entry: CollectionEntry, property: CollectionProperty, value: string | number | boolean | null, optionId?: number | null, optionIds?: number[]) => void; onColumnsReorder: (source: string, target: string) => void; onAddProperty: () => void; onIconChange: (property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string) => void; onEditProperty: (property: CollectionProperty) => void; onEditTitleProperty: () => void }
+interface Props {
+    onDeleteEntry?: (entry: CollectionEntry) => void;
+    onCreateEntry: () => void;
+    newEntryId: number | null;
+    onNewEntryFocused: () => void;
+    onLocationSave: (
+        entry: CollectionEntry,
+        property: CollectionProperty,
+        location: import('./types').LocationValue | null,
+    ) => void;
+    onRelationsSave: (entry: CollectionEntry, property: CollectionProperty, ids: number[]) => void;
+    onCreateOption: (property: CollectionProperty, label: string) => Promise<import('./types').PropertyOption>;
+    workspace: { slug: string };
+    entries: CollectionEntry[];
+    properties: CollectionProperty[];
+    onTitleSave: (entry: CollectionEntry, title: string) => void;
+    onValueSave: (
+        entry: CollectionEntry,
+        property: CollectionProperty,
+        value: string | number | boolean | null,
+        optionId?: number | null,
+        optionIds?: number[],
+    ) => void;
+    onColumnsReorder: (source: string, target: string) => void;
+    onAddProperty: () => void;
+    onIconChange: (property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string) => void;
+    onEditProperty: (property: CollectionProperty) => void;
+    onEditTitleProperty: () => void;
+}
 
-function propertyValue(entry: CollectionEntry, propertyId: number): PropertyValue | undefined { return entry.property_values.find((value) => value.property_id === propertyId); }
+function propertyValue(entry: CollectionEntry, propertyId: number): PropertyValue | undefined {
+    return entry.property_values.find((value) => value.property_id === propertyId);
+}
 
-export function CollectionTableGrid({ onDeleteEntry, onCreateEntry, newEntryId, onNewEntryFocused, workspace, entries, properties, onTitleSave, onValueSave, onColumnsReorder, onAddProperty, onIconChange, onEditProperty, onEditTitleProperty, onCreateOption, onRelationsSave, onLocationSave }: Props) {
+function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
+    return (
+        <Checkbox
+            {...props}
+            className="mx-auto cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50"
+            onCheckedChange={(checked, details) => onChange(checked, 'shiftKey' in details.event && details.event.shiftKey === true)}
+        />
+    );
+}
+
+const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
+
+export function CollectionTableGrid({
+    onDeleteEntry,
+    onCreateEntry,
+    newEntryId,
+    onNewEntryFocused,
+    workspace,
+    entries,
+    properties,
+    onTitleSave,
+    onValueSave,
+    onColumnsReorder,
+    onAddProperty,
+    onIconChange,
+    onEditProperty,
+    onEditTitleProperty,
+    onCreateOption,
+    onRelationsSave,
+    onLocationSave,
+}: Props) {
     const grid = useRef<DataGridHandle>(null);
     const [selectedRows, setSelectedRows] = useState<ReadonlySet<number>>(new Set());
-    useEffect(() => { const ids = new Set(entries.map((entry) => entry.id)); setSelectedRows((selected) => { const next = new Set([...selected].filter((id) => ids.has(id))); return next.size === selected.size ? selected : next; }); }, [entries]);
+    useEffect(() => {
+        const ids = new Set(entries.map((entry) => entry.id));
+        setSelectedRows((selected) => {
+            const next = new Set([...selected].filter((id) => ids.has(id)));
+            return next.size === selected.size ? selected : next;
+        });
+    }, [entries]);
     useEffect(() => {
         if (newEntryId === null) return;
         const rowIdx = entries.findIndex((entry) => entry.id === newEntryId);
@@ -38,9 +105,239 @@ export function CollectionTableGrid({ onDeleteEntry, onCreateEntry, newEntryId, 
         grid.current?.setActivePosition({ rowIdx, idx: 1 }, { enableEditor: true, shouldFocus: true });
         onNewEntryFocused();
     }, [entries, newEntryId, onNewEntryFocused]);
-    const columns: readonly Column<CollectionEntry>[] = [{ ...SelectColumn, frozen: true }, { key: 'title', name: 'Titel', frozen: true, width: 300, resizable: true, renderHeaderCell: () => <Button size="sm" variant="ghost" onClick={onEditTitleProperty}>Titel</Button>, editorOptions: { commitOnOutsideClick: false }, renderCell: ({ row }) => row.id === 0 ? <span className="text-muted-foreground">+ Neuer Eintrag</span> : <TitleCell entry={row} articleUrl={showArticle.url({ workspace, article: row })} iconUrl={showArticleIcon.url({ workspace, article: row })} onDelete={onDeleteEntry ? () => onDeleteEntry(row) : undefined} />, renderEditCell: ({ row, onClose }) => <TitleEditor title={row.title} onClose={onClose} onSave={(title) => onTitleSave(row, title)} /> }, ...properties.map((property): Column<CollectionEntry> => ({ key: `property-${property.id}`, name: property.name, width: 200, resizable: true, draggable: true, renderHeaderCell: () => <div className="flex w-full items-center gap-1"><PropertyIconSelector property={property} onSelect={(iconType, icon) => onIconChange(property, iconType, icon)} /><button type="button" className="min-w-0 flex-1 truncate text-left" onClick={() => onEditProperty(property)}>{property.name}</button></div>, editorOptions: { commitOnOutsideClick: false, closeOnExternalRowChange: false }, renderCell: ({ row }) => { if (row.id === 0) return null; const value = propertyValue(row, property.id); if (property.type === 'formula') { const result = row.formula_results?.[property.id]; return result?.error ? '' : typeof result?.value === 'boolean' ? (result.value ? 'Ja' : 'Nein') : result?.value?.toString() ?? ''; } if (property.type === 'email' && value?.value_text) return <a href={`mailto:${encodeURIComponent(value.value_text)}`} onClick={(event) => event.stopPropagation()} className="underline">{value.value_text}</a>; if (property.type === 'relation') return <div className="flex gap-2 overflow-hidden">{row.outgoing_relations?.filter((relation) => relation.property_id === property.id && relation.target_article).map((relation) => <Link className="truncate underline" key={relation.target_article_id} href={showArticle.url({ workspace, article: relation.target_article! })} onClick={(event) => event.stopPropagation()}>{relation.target_article?.title || 'Ohne Titel'}</Link>)}</div>; if (property.type === 'date') return formatDate(value?.value_date); if (property.type === 'number') return formatNumber(value?.value_number, property.configuration?.decimal_places ?? 0); if (property.type === 'boolean') return <BooleanCell value={value?.value_boolean ?? null} onChange={(next) => onValueSave(row, property, next)} />; if (property.type === 'select' || property.type === 'multi_select') return <div className="flex items-center gap-1 overflow-hidden">{value?.options.map((option) => <PropertyOptionBadge key={option.id} option={option} />)}</div>; return value?.value_text ?? value?.value_number?.toString() ?? value?.value_date ?? ''; }, renderEditCell: property.type === 'formula' ? undefined : ({ row, onClose }) => { const value = propertyValue(row, property.id); if (property.type === 'location') return <LocationEditor workspace={workspace} value={value} onClose={onClose} onSave={(location) => onLocationSave(row, property, location)} />; if (property.type === 'relation') return <RelationEditor workspace={workspace} relations={(row.outgoing_relations ?? []).filter((relation) => relation.property_id === property.id)} onClose={onClose} onSave={(ids) => onRelationsSave(row, property, ids)} />; if (property.type === 'number') return <NumberEditor value={value?.value_number ?? null} onClose={onClose} onSave={(next) => onValueSave(row, property, next)} />; if (property.type === 'date') return <DateEditor value={value?.value_date ?? null} onClose={onClose} onSave={(next) => onValueSave(row, property, next)} />; if (property.type === 'multi_select') return <MultiSelectEditor onCreate={(label) => onCreateOption(property, label)} options={property.options} selectedIds={value?.options.map((option) => option.id) ?? []} onClose={onClose} onSave={(ids) => onValueSave(row, property, null, null, ids)} />; if (property.type === 'select') return <SelectEditor options={property.options} selectedId={value?.options[0]?.id} onClose={onClose} onSave={(next) => onValueSave(row, property, null, next)} />; return <TextEditor value={value?.value_text ?? ''} onClose={onClose} onSave={(next) => onValueSave(row, property, next)} />; } })), { key: 'add-property', name: '', width: 200, renderHeaderCell: () => <Button className="text-muted-foreground" size="sm" variant="ghost" onClick={onAddProperty}><Plus />Eigenschaft hinzufügen</Button>, renderCell: () => null }];
+    const columns: readonly Column<CollectionEntry>[] = [
+        { ...SelectColumn, frozen: true },
+        {
+            key: 'title',
+            name: 'Titel',
+            frozen: true,
+            width: 300,
+            resizable: true,
+            renderHeaderCell: () => (
+                <Button size="sm" variant="ghost" onClick={onEditTitleProperty}>
+                    Titel
+                </Button>
+            ),
+            editorOptions: { commitOnOutsideClick: false },
+            renderCell: ({ row }) =>
+                row.id === 0 ? (
+                    <span className="text-muted-foreground">+ Neuer Eintrag</span>
+                ) : (
+                    <TitleCell
+                        entry={row}
+                        articleUrl={showArticle.url({ workspace, article: row })}
+                        iconUrl={showArticleIcon.url({ workspace, article: row })}
+                        onDelete={onDeleteEntry ? () => onDeleteEntry(row) : undefined}
+                    />
+                ),
+            renderEditCell: ({ row, onClose }) => (
+                <TitleEditor title={row.title} onClose={onClose} onSave={(title) => onTitleSave(row, title)} />
+            ),
+        },
+        ...properties.map(
+            (property): Column<CollectionEntry> => ({
+                key: `property-${property.id}`,
+                name: property.name,
+                width: 200,
+                resizable: true,
+                draggable: true,
+                renderHeaderCell: () => (
+                    <div className="flex w-full items-center gap-1">
+                        <PropertyIconSelector
+                            property={property}
+                            onSelect={(iconType, icon) => onIconChange(property, iconType, icon)}
+                        />
+                        <button
+                            type="button"
+                            className="min-w-0 flex-1 truncate text-left text-sm font-medium"
+                            onClick={() => onEditProperty(property)}
+                        >
+                            {property.name}
+                        </button>
+                    </div>
+                ),
+                editorOptions: { commitOnOutsideClick: false, closeOnExternalRowChange: false },
+                renderCell: ({ row }) => {
+                    if (row.id === 0) return null;
+                    const value = propertyValue(row, property.id);
+                    if (property.type === 'formula') {
+                        const result = row.formula_results?.[property.id];
+                        return result?.error ? '' : formatFormulaValue(result?.value, property.configuration?.unit);
+                    }
+                    if (property.type === 'email' && value?.value_text)
+                        return (
+                            <a
+                                href={`mailto:${encodeURIComponent(value.value_text)}`}
+                                onClick={(event) => event.stopPropagation()}
+                                className="underline"
+                            >
+                                {value.value_text}
+                            </a>
+                        );
+                    if (property.type === 'relation')
+                        return (
+                            <div className="flex gap-2 overflow-hidden">
+                                {row.outgoing_relations
+                                    ?.filter(
+                                        (relation) => relation.property_id === property.id && relation.target_article,
+                                    )
+                                    .map((relation) => (
+                                        <Link
+                                            className="truncate underline"
+                                            key={relation.target_article_id}
+                                            href={showArticle.url({ workspace, article: relation.target_article! })}
+                                            onClick={(event) => event.stopPropagation()}
+                                        >
+                                            {relation.target_article?.title || 'Ohne Titel'}
+                                        </Link>
+                                    ))}
+                            </div>
+                        );
+                    if (property.type === 'date') return formatDate(value?.value_date);
+                    if (property.type === 'number')
+                        return formatNumber(value?.value_number, property.configuration?.decimal_places ?? 0, property.configuration?.unit);
+                    if (property.type === 'boolean')
+                        return (
+                            <BooleanCell
+                                value={value?.value_boolean ?? null}
+                                onChange={(next) => onValueSave(row, property, next)}
+                            />
+                        );
+                    if (property.type === 'select' || property.type === 'multi_select')
+                        return (
+                            <div className="flex items-center gap-1 overflow-hidden">
+                                {value?.options.map((option) => (
+                                    <PropertyOptionBadge key={option.id} option={option} />
+                                ))}
+                            </div>
+                        );
+                    return value?.value_text ?? value?.value_number?.toString() ?? value?.value_date ?? '';
+                },
+                renderEditCell:
+                    property.type === 'formula'
+                        ? undefined
+                        : ({ row, onClose }) => {
+                              const value = propertyValue(row, property.id);
+                              if (property.type === 'location')
+                                  return (
+                                      <LocationEditor
+                                          workspace={workspace}
+                                          value={value}
+                                          onClose={onClose}
+                                          onSave={(location) => onLocationSave(row, property, location)}
+                                      />
+                                  );
+                              if (property.type === 'relation')
+                                  return (
+                                      <RelationEditor
+                                          workspace={workspace}
+                                          relations={(row.outgoing_relations ?? []).filter(
+                                              (relation) => relation.property_id === property.id,
+                                          )}
+                                          onClose={onClose}
+                                          onSave={(ids) => onRelationsSave(row, property, ids)}
+                                      />
+                                  );
+                              if (property.type === 'number')
+                                  return (
+                                      <NumberEditor
+                                          value={value?.value_number ?? null}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                      />
+                                  );
+                              if (property.type === 'date')
+                                  return (
+                                      <DateEditor
+                                          value={value?.value_date ?? null}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                      />
+                                  );
+                              if (property.type === 'multi_select')
+                                  return (
+                                      <MultiSelectEditor
+                                          onCreate={(label) => onCreateOption(property, label)}
+                                          options={property.options}
+                                          selectedIds={value?.options.map((option) => option.id) ?? []}
+                                          onClose={onClose}
+                                          onSave={(ids) => onValueSave(row, property, null, null, ids)}
+                                      />
+                                  );
+                              if (property.type === 'select')
+                                  return (
+                                      <SelectEditor
+                                          options={property.options}
+                                          selectedId={value?.options[0]?.id}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, null, next)}
+                                      />
+                                  );
+                              return (
+                                  <TextEditor
+                                      value={value?.value_text ?? ''}
+                                      onClose={onClose}
+                                      onSave={(next) => onValueSave(row, property, next)}
+                                  />
+                              );
+                          },
+            }),
+        ),
+        {
+            key: 'add-property',
+            name: '',
+            width: 200,
+            renderHeaderCell: () => (
+                <Button className="text-muted-foreground" size="sm" variant="ghost" onClick={onAddProperty}>
+                    <Plus />
+                    Eigenschaft hinzufügen
+                </Button>
+            ),
+            renderCell: () => null,
+        },
+    ];
     const emptyRow: CollectionEntry = { id: 0, title: '', property_values: [], outgoing_relations: [] };
     const rows = [...entries, emptyRow];
     const height = 36 + rows.length * 36;
-    return <DataGrid ref={grid} rowKeyGetter={(row) => row.id} selectedRows={selectedRows} onSelectedRowsChange={setSelectedRows} isRowSelectionDisabled={(row) => row.id === 0} className="rdg-light w-full rounded-lg border !overflow-x-auto !overflow-y-hidden" columns={columns} rows={rows} rowHeight={36} headerRowHeight={36} style={{ height }} onColumnsReorder={onColumnsReorder} onCellClick={(args, event) => { if (args.row.id === 0) { event.preventGridDefault(); onCreateEntry(); } }} onCellDoubleClick={(args, event) => { if (args.row.id === 0) event.preventGridDefault(); }} onCellKeyDown={(args, event) => { if (args.row.id !== 0) return; if (event.key === 'Enter' || event.key === ' ') { event.preventGridDefault(); event.preventDefault(); onCreateEntry(); } else if (event.key.length === 1 || event.key === 'F2' || event.key === 'Backspace' || event.key === 'Delete') { event.preventGridDefault(); } }} />;
+    return (
+        <DataGrid
+            ref={grid}
+            rowKeyGetter={(row) => row.id}
+            renderers={gridRenderers}
+            selectedRows={selectedRows}
+            onSelectedRowsChange={setSelectedRows}
+            isRowSelectionDisabled={(row) => row.id === 0}
+            className="rdg-light w-full rounded-lg border !overflow-x-auto !overflow-y-hidden"
+            columns={columns}
+            rows={rows}
+            rowHeight={36}
+            headerRowHeight={36}
+            style={{ height }}
+            onColumnsReorder={onColumnsReorder}
+            onCellClick={(args, event) => {
+                if (args.row.id === 0) {
+                    event.preventGridDefault();
+                    onCreateEntry();
+                }
+            }}
+            onCellDoubleClick={(args, event) => {
+                if (args.row.id === 0) event.preventGridDefault();
+            }}
+            onCellKeyDown={(args, event) => {
+                if (args.row.id !== 0) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventGridDefault();
+                    event.preventDefault();
+                    onCreateEntry();
+                } else if (
+                    event.key.length === 1 ||
+                    event.key === 'F2' ||
+                    event.key === 'Backspace' ||
+                    event.key === 'Delete'
+                ) {
+                    event.preventGridDefault();
+                }
+            }}
+        />
+    );
 }

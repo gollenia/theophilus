@@ -1,0 +1,46 @@
+import { MediaEmbedPlugin } from '@platejs/media/react';
+import { PlateElement, useReadOnly, type PlateElementProps } from 'platejs/react';
+import { useId, useState } from 'react';
+
+import { youtubeVideoId } from '@/components/editor/youtube-url';
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+
+function YoutubeEmbed(props: PlateElementProps) {
+    const readOnly = useReadOnly();
+    const inputId = useId();
+    const [url, setUrl] = useState(String(props.element.url ?? ''));
+    const [editing, setEditing] = useState(!youtubeVideoId(props.element.url));
+    const [error, setError] = useState('');
+    const videoId = youtubeVideoId(props.element.url);
+
+    function save(event: React.FormEvent) {
+        event.preventDefault();
+        const id = youtubeVideoId(url);
+        if (!id) { setError('Bitte einen gültigen YouTube-Videolink eingeben.'); return; }
+        const path = props.editor.api.findPath(props.element);
+        if (!path) return;
+        props.editor.tf.setNodes({ url: `https://www.youtube.com/watch?v=${id}` }, { at: path });
+        setError('');
+        setEditing(false);
+    }
+
+    return (
+        <PlateElement {...props} className="my-3">
+            <div contentEditable={false} className="space-y-2">
+                {videoId && <iframe className="aspect-video w-full rounded-md" src={`https://www.youtube-nocookie.com/embed/${videoId}`} title="YouTube-Video" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
+                {!readOnly && editing && <form onSubmit={save} className="space-y-2 rounded-md border p-3">
+                    <Field className="gap-2"><FieldLabel htmlFor={inputId}>YouTube-Link</FieldLabel><Input id={inputId} type="url" value={url} placeholder="https://www.youtube.com/watch?v=…" onChange={(event) => setUrl(event.target.value)} aria-invalid={!!error} /></Field>
+                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                    <div className="flex gap-2"><Button type="submit" size="sm">Einbetten</Button>{videoId && <Button type="button" size="sm" variant="ghost" onClick={() => { setUrl(String(props.element.url ?? '')); setError(''); setEditing(false); }}>Abbrechen</Button>}</div>
+                </form>}
+                {!readOnly && !editing && <Button type="button" size="sm" variant="ghost" onClick={() => { setUrl(String(props.element.url ?? '')); setEditing(true); }}>YouTube-Link ändern</Button>}
+                {readOnly && !videoId && <p className="text-sm text-muted-foreground">Kein gültiges YouTube-Video vorhanden.</p>}
+            </div>
+            {props.children}
+        </PlateElement>
+    );
+}
+
+export const YoutubeKit = [MediaEmbedPlugin.withComponent(YoutubeEmbed)];

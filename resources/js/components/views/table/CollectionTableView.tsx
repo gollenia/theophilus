@@ -2,12 +2,23 @@ import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { destroy as destroyEntry, store as storeEntry } from '@/routes/collections/entries';
-import { deletion as deletionProperty, destroy as destroyProperty, store as storeProperty } from '@/routes/collections/properties';
+import {
+    deletion as deletionProperty,
+    destroy as destroyProperty,
+    store as storeProperty,
+} from '@/routes/collections/properties';
 import { update as updateView } from '@/routes/collections/view';
 import { update as updatePropertyIcon } from '@/routes/collections/properties/icon';
 import { update as updateProperty } from '@/routes/collections/properties';
 import { update as updateArticle } from '@/routes/articles';
-import { csrfHeaders, jsonRequest, savePropertyValue, savePropertyRelations, savePropertyLocation, createPropertyOption } from './propertyValueApi';
+import {
+    csrfHeaders,
+    jsonRequest,
+    savePropertyValue,
+    savePropertyRelations,
+    savePropertyLocation,
+    createPropertyOption,
+} from './propertyValueApi';
 import { DeletePropertyDialog } from './DeletePropertyDialog';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { AddPropertyDialog } from './AddPropertyDialog';
@@ -16,15 +27,43 @@ import { EditPropertyDialog } from './EditPropertyDialog';
 import { TableToolbar } from './TableToolbar';
 import { SortRulesPopover } from './SortRulesPopover';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
+import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
 
-interface Props { toolbarTarget: HTMLElement | null; formulaProperties: CollectionProperty[]; collection: { id: number }; workspace: { slug: string; role?: string }; entries: CollectionEntry[]; properties: CollectionProperty[]; view: { query_definition: { sorts?: SortRule[] } | null } }
+interface Props {
+    toolbarTarget: HTMLElement | null;
+    formulaProperties: CollectionProperty[];
+    collection: { id: number };
+    workspace: { slug: string; role?: string };
+    entries: CollectionEntry[];
+    properties: CollectionProperty[];
+    view: { query_definition: { sorts?: SortRule[] } | null };
+}
 
-export function CollectionTableView({ toolbarTarget, formulaProperties, collection, workspace, entries: initialEntries, properties: initialProperties, view }: Props) {
-    const [propertyToDelete, setPropertyToDelete] = useState<CollectionProperty | null>(null); const [dependentFormulas, setDependentFormulas] = useState<{ id: number; name: string }[] | null>(null); const [deletePropertyError, setDeletePropertyError] = useState(''); const [deletingProperty, setDeletingProperty] = useState(false);
-    const [entryToDelete, setEntryToDelete] = useState<CollectionEntry | null>(null); const [isDeleting, setIsDeleting] = useState(false);
-    const creatingEntry = useRef(false); const [newEntryId, setNewEntryId] = useState<number | null>(null);
-    const [formulaError, setFormulaError] = useState<string | null>(null); const [entries, setEntries] = useState(initialEntries); const [properties, setProperties] = useState(initialProperties); const [sorts, setSorts] = useState<SortRule[]>(view.query_definition?.sorts ?? []); const [isPropertyDialogOpen, setIsPropertyDialogOpen] = useState(false); const [editingProperty, setEditingProperty] = useState<CollectionProperty | null>(null); const [error, setError] = useState<string | null>(null);
+export function CollectionTableView({
+    toolbarTarget,
+    formulaProperties,
+    collection,
+    workspace,
+    entries: initialEntries,
+    properties: initialProperties,
+    view,
+}: Props) {
+    const [propertyToDelete, setPropertyToDelete] = useState<CollectionProperty | null>(null);
+    const [dependentFormulas, setDependentFormulas] = useState<{ id: number; name: string }[] | null>(null);
+    const [deletePropertyError, setDeletePropertyError] = useState('');
+    const [deletingProperty, setDeletingProperty] = useState(false);
+    const [entryToDelete, setEntryToDelete] = useState<CollectionEntry | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const creatingEntry = useRef(false);
+    const [newEntryId, setNewEntryId] = useState<number | null>(null);
+    const [formulaError, setFormulaError] = useState<string | null>(null);
+    const [entries, setEntries] = useState(initialEntries);
+    const [properties, setProperties] = useState(initialProperties);
+    const [sorts, setSorts] = useState<SortRule[]>(view.query_definition?.sorts ?? []);
+    const [isPropertyDialogOpen, setIsPropertyDialogOpen] = useState(false);
+    const [editingProperty, setEditingProperty] = useState<CollectionProperty | null>(null);
+    const [error, setError] = useState<string | null>(null);
     useEffect(() => setEntries(initialEntries), [initialEntries]);
     useEffect(() => setProperties(initialProperties), [initialProperties]);
     useEffect(() => setSorts(view.query_definition?.sorts ?? []), [view.query_definition]);
@@ -35,7 +74,13 @@ export function CollectionTableView({ toolbarTarget, formulaProperties, collecti
         if (state.pending > 0 || state.reloading || !state.dirty) return;
         state.dirty = false;
         state.reloading = true;
-        router.reload({ only: ['entries'], onFinish: () => { state.reloading = false; refreshEntries(); } });
+        router.reload({
+            only: ['entries'],
+            onFinish: () => {
+                state.reloading = false;
+                refreshEntries();
+            },
+        });
     }
     async function saveAndRefresh(action: () => Promise<unknown>): Promise<void> {
         const state = refreshState.current;
@@ -48,27 +93,40 @@ export function CollectionTableView({ toolbarTarget, formulaProperties, collecti
             refreshEntries();
         }
     }
-    function createEntry(): void {
+    const [choosingTemplate, setChoosingTemplate] = useState(false);
+    function createEntry(templateId: number | null): void {
+        setChoosingTemplate(false);
         if (creatingEntry.current) return;
         creatingEntry.current = true;
         setError(null);
         const existingIds = new Set(entries.map((entry) => entry.id));
-        router.post(storeEntry.url({ workspace, collection }), {}, {
-            preserveScroll: true,
-            onError: () => setError('Der Eintrag konnte nicht erstellt werden.'),
-            onSuccess: (page) => {
-                const newEntry = (page.props.entries as CollectionEntry[] | undefined)?.find((entry) => !existingIds.has(entry.id));
-                if (newEntry) setNewEntryId(newEntry.id);
+        router.post(
+            storeEntry.url({ workspace, collection }),
+            { template_id: templateId },
+            {
+                preserveScroll: true,
+                onError: () => setError('Der Eintrag konnte nicht erstellt werden.'),
+                onSuccess: (page) => {
+                    const newEntry = (page.props.entries as CollectionEntry[] | undefined)?.find(
+                        (entry) => !existingIds.has(entry.id),
+                    );
+                    if (newEntry) setNewEntryId(newEntry.id);
+                },
+                onFinish: () => {
+                    creatingEntry.current = false;
+                },
             },
-            onFinish: () => { creatingEntry.current = false; },
-        });
+        );
     }
     async function deleteEntry(): Promise<void> {
         if (!entryToDelete || isDeleting) return;
         setIsDeleting(true);
         setError(null);
         try {
-            const response = await fetch(destroyEntry.url({ workspace, collection, article: entryToDelete }), { method: 'DELETE', headers: csrfHeaders() });
+            const response = await fetch(destroyEntry.url({ workspace, collection, article: entryToDelete }), {
+                method: 'DELETE',
+                headers: csrfHeaders(),
+            });
             if (!response.ok) throw new Error();
             setEntryToDelete(null);
             router.reload({ only: ['entries', 'articles'] });
@@ -80,36 +138,318 @@ export function CollectionTableView({ toolbarTarget, formulaProperties, collecti
         }
     }
     async function preparePropertyDeletion(property: CollectionProperty): Promise<void> {
-        setEditingProperty(null); setPropertyToDelete(property); setDependentFormulas(null); setDeletePropertyError('');
+        setEditingProperty(null);
+        setPropertyToDelete(property);
+        setDependentFormulas(null);
+        setDeletePropertyError('');
         try {
-            const response = await fetch(deletionProperty.url({ workspace, collection, property }), { headers: { Accept: 'application/json' } });
+            const response = await fetch(deletionProperty.url({ workspace, collection, property }), {
+                headers: { Accept: 'application/json' },
+            });
             if (!response.ok) throw new Error();
             const data = await response.json();
             setDependentFormulas(data.formulas);
-        } catch { setDeletePropertyError('Die abhängigen Formeln konnten nicht geladen werden.'); }
+        } catch {
+            setDeletePropertyError('Die abhängigen Formeln konnten nicht geladen werden.');
+        }
     }
     async function deleteProperty(): Promise<void> {
         if (!propertyToDelete || !dependentFormulas || deletingProperty) return;
-        setDeletingProperty(true); setDeletePropertyError('');
+        setDeletingProperty(true);
+        setDeletePropertyError('');
         try {
-            const response = await fetch(destroyProperty.url({ workspace, collection, property: propertyToDelete }), { method: 'DELETE', headers: csrfHeaders(), body: JSON.stringify({ formula_ids: dependentFormulas.map((formula) => formula.id) }) });
-            if (response.status === 409) { await preparePropertyDeletion(propertyToDelete); setDeletePropertyError('Die Abhängigkeiten haben sich geändert. Bitte überprüfe die Löschung erneut.'); return; }
+            const response = await fetch(destroyProperty.url({ workspace, collection, property: propertyToDelete }), {
+                method: 'DELETE',
+                headers: csrfHeaders(),
+                body: JSON.stringify({ formula_ids: dependentFormulas.map((formula) => formula.id) }),
+            });
+            if (response.status === 409) {
+                await preparePropertyDeletion(propertyToDelete);
+                setDeletePropertyError('Die Abhängigkeiten haben sich geändert. Bitte überprüfe die Löschung erneut.');
+                return;
+            }
             if (!response.ok) throw new Error();
             setPropertyToDelete(null);
             router.reload({ only: ['entries', 'properties', 'formulaProperties', 'view'] });
-        } catch { setDeletePropertyError('Die Property konnte nicht gelöscht werden.'); }
-        finally { setDeletingProperty(false); }
+        } catch {
+            setDeletePropertyError('Die Property konnte nicht gelöscht werden.');
+        } finally {
+            setDeletingProperty(false);
+        }
     }
-    function createProperty(data: { name: string; type: CollectionProperty['type']; options: string[]; option_colors: (string | null)[]; expression?: string; decimal_places?: number }): void { router.post(storeProperty.url({ workspace, collection }), data, { preserveScroll: true, onError: (errors) => setFormulaError(errors.expression ?? errors.decimal_places ?? errors.name ?? errors.options ?? 'Die Property konnte nicht erstellt werden.'), onSuccess: () => { setFormulaError(null); setIsPropertyDialogOpen(false); } }); }
-    async function saveTitle(entry: CollectionEntry, title: string): Promise<void> { if (title === entry.title) return; const previous = entries; setEntries((items) => items.map((item) => item.id === entry.id ? { ...item, title } : item)); try { await jsonRequest(updateArticle.url({ workspace, article: entry }), { title }); } catch { setEntries(previous); setError('Der Titel konnte nicht gespeichert werden.'); } }
-    async function saveValue(entry: CollectionEntry, property: CollectionProperty, value: string | number | boolean | null, optionId?: number | null, optionIds?: number[]): Promise<void> { const previous = entries; const nextValue: PropertyValue = { property_id: property.id, value_text: (property.type === 'text' || property.type === 'email') ? value as string | null : null, value_number: property.type === 'number' ? value as number | null : null, value_date: property.type === 'date' ? value as string | null : null, value_boolean: property.type === 'boolean' ? value as boolean : null, options: property.type === 'select' && optionId ? property.options.filter((option) => option.id === optionId) : property.type === 'multi_select' ? property.options.filter((option) => optionIds?.includes(option.id)) : [] }; setEntries((items) => items.map((item) => item.id === entry.id ? { ...item, property_values: [...item.property_values.filter((itemValue) => itemValue.property_id !== property.id), nextValue] } : item)); try { await saveAndRefresh(() => savePropertyValue({ workspace, collection }, entry, property, value, optionId, optionIds)); } catch { setEntries(previous); setError('Der Zellwert konnte nicht gespeichert werden.'); } }
-    async function createOption(property: CollectionProperty, label: string): Promise<import('./types').PropertyOption> { const option = await createPropertyOption({ workspace, collection }, property, label); setProperties((items) => items.map((item) => item.id === property.id ? { ...item, options: [...item.options, option] } : item)); return option; }
-    async function saveRelations(entry: CollectionEntry, property: CollectionProperty, articleIds: number[]): Promise<void> { try { await saveAndRefresh(() => savePropertyRelations({ workspace, collection }, entry, property, articleIds)); } catch { setError('Die Verknüpfungen konnten nicht gespeichert werden.'); } }
-    async function saveLocation(entry: CollectionEntry, property: CollectionProperty, location: import('./types').LocationValue | null): Promise<void> { try { await saveAndRefresh(() => savePropertyLocation({ workspace, collection }, entry, property, location)); } catch { setError('Der Ort konnte nicht gespeichert werden.'); } }
-    async function saveSorts(nextSorts: SortRule[]): Promise<void> { const previous = sorts; setSorts(nextSorts); try { await jsonRequest(updateView.url({ workspace, collection }), { sorts: nextSorts }); router.reload({ only: ['entries', 'view'] }); } catch { setSorts(previous); setError('Die Sortierung konnte nicht gespeichert werden.'); } }
-    async function reorderColumns(source: string, target: string): Promise<void> { const sourceId = Number(source.replace('property-', '')); const targetIndex = properties.findIndex((property) => property.id === Number(target.replace('property-', ''))); if (targetIndex < 0) return; const next = [...properties]; const from = next.findIndex((property) => property.id === sourceId); const [moved] = next.splice(from, 1); next.splice(targetIndex, 0, moved); const previous = properties; setProperties(next); try { await jsonRequest(updateView.url({ workspace, collection }), { columns: next.map((property) => property.id) }); } catch { setProperties(previous); setError('Die Spaltenreihenfolge konnte nicht gespeichert werden.'); } }
-    async function savePropertyIcon(property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string): Promise<void> { const previous = properties; setProperties((items) => items.map((item) => item.id === property.id ? { ...item, configuration: { ...item.configuration, icon_type: iconType, icon } } : item)); try { await jsonRequest(updatePropertyIcon.url({ workspace, collection, property }), { icon_type: iconType, icon }); } catch { setProperties(previous); setError('Das Property-Icon konnte nicht gespeichert werden.'); } }
-    async function savePropertyName(property: CollectionProperty, name: string, options?: { id?: number; label: string; color: string | null }[], expression?: string, decimalPlaces?: number): Promise<void> { if (property.id === 0) { setEditingProperty(null); return; } const previous = properties; setProperties((items) => items.map((item) => item.id === property.id ? { ...item, name } : item)); try { await jsonRequest(updateProperty.url({ workspace, collection, property }), { name, options, expression, decimal_places: decimalPlaces }, 'PATCH'); setEditingProperty(null); setFormulaError(null); router.reload({ only: ['entries', 'properties', 'formulaProperties'] }); } catch (exception) { setProperties(previous); setFormulaError(exception instanceof Error ? exception.message : 'Die Property konnte nicht gespeichert werden.'); } }
+    function createProperty(data: {
+        name: string;
+        type: CollectionProperty['type'];
+        options: string[];
+        option_colors: (string | null)[];
+        expression?: string;
+        decimal_places?: number;
+        unit?: string | null;
+    }): void {
+        router.post(storeProperty.url({ workspace, collection }), data, {
+            preserveScroll: true,
+            onError: (errors) =>
+                setFormulaError(
+                    errors.expression ??
+                        errors.decimal_places ??
+                        errors.unit ??
+                        errors.name ??
+                        errors.options ??
+                        'Die Property konnte nicht erstellt werden.',
+                ),
+            onSuccess: () => {
+                setFormulaError(null);
+                setIsPropertyDialogOpen(false);
+            },
+        });
+    }
+    async function saveTitle(entry: CollectionEntry, title: string): Promise<void> {
+        if (title === entry.title) return;
+        const previous = entries;
+        setEntries((items) => items.map((item) => (item.id === entry.id ? { ...item, title } : item)));
+        try {
+            await jsonRequest(updateArticle.url({ workspace, article: entry }), { title });
+        } catch {
+            setEntries(previous);
+            setError('Der Titel konnte nicht gespeichert werden.');
+        }
+    }
+    async function saveValue(
+        entry: CollectionEntry,
+        property: CollectionProperty,
+        value: string | number | boolean | null,
+        optionId?: number | null,
+        optionIds?: number[],
+    ): Promise<void> {
+        const previous = entries;
+        const nextValue: PropertyValue = {
+            property_id: property.id,
+            value_text: property.type === 'text' || property.type === 'email' ? (value as string | null) : null,
+            value_number: property.type === 'number' ? (value as number | null) : null,
+            value_date: property.type === 'date' ? (value as string | null) : null,
+            value_boolean: property.type === 'boolean' ? (value as boolean) : null,
+            options:
+                property.type === 'select' && optionId
+                    ? property.options.filter((option) => option.id === optionId)
+                    : property.type === 'multi_select'
+                      ? property.options.filter((option) => optionIds?.includes(option.id))
+                      : [],
+        };
+        setEntries((items) =>
+            items.map((item) =>
+                item.id === entry.id
+                    ? {
+                          ...item,
+                          property_values: [
+                              ...item.property_values.filter((itemValue) => itemValue.property_id !== property.id),
+                              nextValue,
+                          ],
+                      }
+                    : item,
+            ),
+        );
+        try {
+            await saveAndRefresh(() =>
+                savePropertyValue({ workspace, collection }, entry, property, value, optionId, optionIds),
+            );
+        } catch {
+            setEntries(previous);
+            setError('Der Zellwert konnte nicht gespeichert werden.');
+        }
+    }
+    async function createOption(
+        property: CollectionProperty,
+        label: string,
+    ): Promise<import('./types').PropertyOption> {
+        const option = await createPropertyOption({ workspace, collection }, property, label);
+        setProperties((items) =>
+            items.map((item) => (item.id === property.id ? { ...item, options: [...item.options, option] } : item)),
+        );
+        return option;
+    }
+    async function saveRelations(
+        entry: CollectionEntry,
+        property: CollectionProperty,
+        articleIds: number[],
+    ): Promise<void> {
+        try {
+            await saveAndRefresh(() => savePropertyRelations({ workspace, collection }, entry, property, articleIds));
+        } catch {
+            setError('Die Verknüpfungen konnten nicht gespeichert werden.');
+        }
+    }
+    async function saveLocation(
+        entry: CollectionEntry,
+        property: CollectionProperty,
+        location: import('./types').LocationValue | null,
+    ): Promise<void> {
+        try {
+            await saveAndRefresh(() => savePropertyLocation({ workspace, collection }, entry, property, location));
+        } catch {
+            setError('Der Ort konnte nicht gespeichert werden.');
+        }
+    }
+    async function saveSorts(nextSorts: SortRule[]): Promise<void> {
+        const previous = sorts;
+        setSorts(nextSorts);
+        try {
+            await jsonRequest(updateView.url({ workspace, collection }), { sorts: nextSorts });
+            router.reload({ only: ['entries', 'view'] });
+        } catch {
+            setSorts(previous);
+            setError('Die Sortierung konnte nicht gespeichert werden.');
+        }
+    }
+    async function reorderColumns(source: string, target: string): Promise<void> {
+        const sourceId = Number(source.replace('property-', ''));
+        const targetIndex = properties.findIndex((property) => property.id === Number(target.replace('property-', '')));
+        if (targetIndex < 0) return;
+        const next = [...properties];
+        const from = next.findIndex((property) => property.id === sourceId);
+        const [moved] = next.splice(from, 1);
+        next.splice(targetIndex, 0, moved);
+        const previous = properties;
+        setProperties(next);
+        try {
+            await jsonRequest(updateView.url({ workspace, collection }), {
+                columns: next.map((property) => property.id),
+            });
+        } catch {
+            setProperties(previous);
+            setError('Die Spaltenreihenfolge konnte nicht gespeichert werden.');
+        }
+    }
+    async function savePropertyIcon(
+        property: CollectionProperty,
+        iconType: 'emoji' | 'lucide',
+        icon: string,
+    ): Promise<void> {
+        const previous = properties;
+        setProperties((items) =>
+            items.map((item) =>
+                item.id === property.id
+                    ? { ...item, configuration: { ...item.configuration, icon_type: iconType, icon } }
+                    : item,
+            ),
+        );
+        try {
+            await jsonRequest(updatePropertyIcon.url({ workspace, collection, property }), {
+                icon_type: iconType,
+                icon,
+            });
+        } catch {
+            setProperties(previous);
+            setError('Das Property-Icon konnte nicht gespeichert werden.');
+        }
+    }
+    async function savePropertyName(
+        property: CollectionProperty,
+        name: string,
+        options?: { id?: number; label: string; color: string | null }[],
+        expression?: string,
+        decimalPlaces?: number,
+        unit?: string | null,
+    ): Promise<void> {
+        if (property.id === 0) {
+            setEditingProperty(null);
+            return;
+        }
+        const previous = properties;
+        setProperties((items) => items.map((item) => (item.id === property.id ? { ...item, name } : item)));
+        try {
+            await jsonRequest(
+                updateProperty.url({ workspace, collection, property }),
+                { name, options, expression, decimal_places: decimalPlaces, unit },
+                'PATCH',
+            );
+            setEditingProperty(null);
+            setFormulaError(null);
+            router.reload({ only: ['entries', 'properties', 'formulaProperties'] });
+        } catch (exception) {
+            setProperties(previous);
+            setFormulaError(
+                exception instanceof Error ? exception.message : 'Die Property konnte nicht gespeichert werden.',
+            );
+        }
+    }
 
-    return <div className="space-y-3"><ViewToolbarSlot target={toolbarTarget}><SortRulesPopover properties={properties.filter((property) => property.type !== 'formula')} sorts={sorts} onChange={saveSorts} /></ViewToolbarSlot><TableToolbar onAddProperty={() => setIsPropertyDialogOpen(true)} />{error && <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}<CollectionTableGrid onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined} onCreateEntry={createEntry} newEntryId={newEntryId} onNewEntryFocused={() => setNewEntryId(null)} workspace={workspace} entries={entries} properties={properties} onAddProperty={() => setIsPropertyDialogOpen(true)} onColumnsReorder={reorderColumns} onEditProperty={setEditingProperty} onEditTitleProperty={() => setEditingProperty({ id: 0, name: 'Titel', type: 'text', options: [] })} onIconChange={savePropertyIcon} onTitleSave={saveTitle} onValueSave={saveValue} onCreateOption={createOption} onRelationsSave={saveRelations} onLocationSave={saveLocation} /><DeletePropertyDialog property={propertyToDelete} formulas={dependentFormulas} error={deletePropertyError} pending={deletingProperty} onClose={() => setPropertyToDelete(null)} onConfirm={() => void deleteProperty()} onRetry={() => propertyToDelete && void preparePropertyDeletion(propertyToDelete)} /><DeleteEntryDialog entry={entryToDelete} isDeleting={isDeleting} onClose={() => setEntryToDelete(null)} onDelete={() => void deleteEntry()} /><AddPropertyDialog properties={formulaProperties} error={formulaError} open={isPropertyDialogOpen} onOpenChange={(open) => { setFormulaError(null); setIsPropertyDialogOpen(open); }} onSubmit={createProperty} /><EditPropertyDialog onDelete={(property) => void preparePropertyDeletion(property)} properties={formulaProperties} error={formulaError} open={editingProperty !== null} property={editingProperty} onOpenChange={(open) => { if (!open) { setFormulaError(null); setEditingProperty(null); } }} onSave={savePropertyName} /></div>;
+    return (
+        <div className="space-y-3">
+            <ViewToolbarSlot target={toolbarTarget}>
+                <SortRulesPopover
+                    properties={properties.filter((property) => property.type !== 'formula')}
+                    sorts={sorts}
+                    onChange={saveSorts}
+                />
+            </ViewToolbarSlot>
+            <TableToolbar onAddProperty={() => setIsPropertyDialogOpen(true)} />
+            {error && (
+                <p
+                    className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                    role="alert"
+                >
+                    {error}
+                </p>
+            )}
+            <CollectionTableGrid
+                onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
+                onCreateEntry={() => setChoosingTemplate(true)}
+                newEntryId={newEntryId}
+                onNewEntryFocused={() => setNewEntryId(null)}
+                workspace={workspace}
+                entries={entries}
+                properties={properties}
+                onAddProperty={() => setIsPropertyDialogOpen(true)}
+                onColumnsReorder={reorderColumns}
+                onEditProperty={setEditingProperty}
+                onEditTitleProperty={() => setEditingProperty({ id: 0, name: 'Titel', type: 'text', options: [] })}
+                onIconChange={savePropertyIcon}
+                onTitleSave={saveTitle}
+                onValueSave={saveValue}
+                onCreateOption={createOption}
+                onRelationsSave={saveRelations}
+                onLocationSave={saveLocation}
+            />
+            <TemplateChoiceDialog open={choosingTemplate} onOpenChange={setChoosingTemplate} onChoose={createEntry} />
+            <DeletePropertyDialog
+                property={propertyToDelete}
+                formulas={dependentFormulas}
+                error={deletePropertyError}
+                pending={deletingProperty}
+                onClose={() => setPropertyToDelete(null)}
+                onConfirm={() => void deleteProperty()}
+                onRetry={() => propertyToDelete && void preparePropertyDeletion(propertyToDelete)}
+            />
+            <DeleteEntryDialog
+                entry={entryToDelete}
+                isDeleting={isDeleting}
+                onClose={() => setEntryToDelete(null)}
+                onDelete={() => void deleteEntry()}
+            />
+            <AddPropertyDialog
+                properties={formulaProperties}
+                error={formulaError}
+                open={isPropertyDialogOpen}
+                onOpenChange={(open) => {
+                    setFormulaError(null);
+                    setIsPropertyDialogOpen(open);
+                }}
+                onSubmit={createProperty}
+            />
+            <EditPropertyDialog
+                onDelete={(property) => void preparePropertyDeletion(property)}
+                properties={formulaProperties}
+                error={formulaError}
+                open={editingProperty !== null}
+                property={editingProperty}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setFormulaError(null);
+                        setEditingProperty(null);
+                    }
+                }}
+                onSave={savePropertyName}
+            />
+        </div>
+    );
 }

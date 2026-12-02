@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['format', 'schema_version', 'content', 'content_version'])]
+#[Fillable(['format', 'schema_version', 'content', 'content_version', 'full_width', 'header_layout'])]
 class ArticleDocument extends Model
 {
     protected function casts(): array
     {
-        return ['content' => 'array'];
+        return ['content' => 'array', 'full_width' => 'boolean'];
     }
 
     /** @return BelongsTo<Article, $this> */

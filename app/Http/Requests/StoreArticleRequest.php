@@ -25,6 +25,7 @@ class StoreArticleRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'parent_id' => ['nullable', 'integer', 'exists:navigation_nodes,id'],
+            'template_id' => ['nullable', 'integer'],
         ];
     }
 }

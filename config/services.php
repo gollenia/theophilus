@@ -36,6 +36,7 @@ return [
     ],
 
     'nominatim' => ['url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search')],
+    'bible' => ['url' => env('BIBLE_API_URL', 'http://127.0.0.1:8080')],
 
     'semantic_search' => [
         'url' => env('SEMANTIC_SEARCH_URL', 'http://127.0.0.1:8081'),

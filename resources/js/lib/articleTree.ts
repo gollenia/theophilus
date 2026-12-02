@@ -17,7 +17,10 @@ export function toArticleTreeNodes(articles: ArticleTreeItem[]): TreeNodeNested<
     }));
 }
 
-export function toArticleTreePositions(items: TreeNodeNested<ArticleTreeItem>[], parentId: number | null = null): ArticleTreePosition[] {
+export function toArticleTreePositions(
+    items: TreeNodeNested<ArticleTreeItem>[],
+    parentId: number | null = null,
+): ArticleTreePosition[] {
     return items.flatMap((item, position) => [
         { id: Number(item.id), parent_id: parentId, position },
         ...toArticleTreePositions(item.children ?? [], Number(item.id)),

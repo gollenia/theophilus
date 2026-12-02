@@ -10,6 +10,8 @@ test('restores the last selected view independently for each collection', () => 
 
     assert.equal(readViewPresentation(storage, 'workspace:1'), 'board');
     assert.equal(readViewPresentation(storage, 'workspace:2'), 'cards');
+    saveViewPresentation(storage, 'workspace:calendar', 'calendar');
+    assert.equal(readViewPresentation(storage, 'workspace:calendar'), 'calendar');
     assert.equal(readViewPresentation(storage, 'workspace:3'), 'table');
     saveViewPresentation(storage, 'workspace:1', 'table');
     assert.equal(readViewPresentation(storage, 'workspace:1'), 'table');

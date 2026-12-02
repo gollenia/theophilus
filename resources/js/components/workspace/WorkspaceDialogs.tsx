@@ -1,10 +1,17 @@
-import { useForm } from '@inertiajs/react';
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
-
-import type { WorkspaceSummary } from '@/components/workspace/types';
+import { useForm, usePage } from '@inertiajs/react';
+import { type FormEvent, lazy, Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { store as articleStore } from '@/routes/articles';
 import { store as collectionStore } from '@/routes/collections';
 import { destroy as workspaceDestroy, store as workspaceStore, update as workspaceUpdate } from '@/routes/workspaces';
@@ -55,7 +62,9 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDia
                         onToggleEmojiPicker={() => setIsEmojiPickerOpen((isOpen) => !isOpen)}
                     />
                     <DialogFooter>
-                        <Button disabled={form.processing} type="submit">Workspace erstellen</Button>
+                        <Button disabled={form.processing} type="submit">
+                            Workspace erstellen
+                        </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -70,8 +79,14 @@ interface CreateRootArticleDialogProps {
     onOpenChange: (open: boolean) => void;
 }
 
-export function CreateRootArticleDialog({ parentArticle, workspace, open, onOpenChange }: CreateRootArticleDialogProps) {
-    const form = useForm({ title: '', parent_id: null as number | null });
+export function CreateRootArticleDialog({
+    parentArticle,
+    workspace,
+    open,
+    onOpenChange,
+}: CreateRootArticleDialogProps) {
+    const form = useForm({ title: '', parent_id: null as number | null, template_id: null as number | null });
+    const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
 
     useEffect(() => {
         if (!open) {
@@ -106,8 +121,33 @@ export function CreateRootArticleDialog({ parentArticle, workspace, open, onOpen
                     </DialogDescription>
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
+                    <label className="grid gap-2 text-sm font-medium">
+                        Vorlage
+                        <select
+                            className="h-9 rounded-md border bg-background px-3"
+                            value={form.data.template_id ?? ''}
+                            onChange={(event) => {
+                                const id = event.target.value ? Number(event.target.value) : null;
+                                const selected = templates.find((item) => item.id === id);
+                                form.setData((current) => ({
+                                    ...current,
+                                    template_id: id,
+                                    title: current.title || selected?.title || '',
+                                }));
+                            }}
+                        >
+                            <option value="">Leeres Dokument</option>
+                            {templates.map((template) => (
+                                <option key={template.id} value={template.id}>
+                                    {template.title || 'Unbenannt'}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                     <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="article-title">Titel</label>
+                        <Label className="text-sm font-medium" htmlFor="article-title">
+                            Titel
+                        </Label>
                         <Input
                             autoFocus
                             id="article-title"
@@ -118,7 +158,9 @@ export function CreateRootArticleDialog({ parentArticle, workspace, open, onOpen
                         {form.errors.title && <p className="text-sm text-destructive">{form.errors.title}</p>}
                     </div>
                     <DialogFooter>
-                        <Button disabled={form.processing || !workspace} type="submit">Seite erstellen</Button>
+                        <Button disabled={form.processing || !workspace} type="submit">
+                            Seite erstellen
+                        </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -167,12 +209,22 @@ export function CreateCollectionDialog({ parentArticle, workspace, open, onOpenC
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
                     <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="collection-name">Name</label>
-                        <Input autoFocus id="collection-name" onChange={(event) => form.setData('name', event.target.value)} placeholder="Zum Beispiel: Projekte" value={form.data.name} />
+                        <Label className="text-sm font-medium" htmlFor="collection-name">
+                            Name
+                        </Label>
+                        <Input
+                            autoFocus
+                            id="collection-name"
+                            onChange={(event) => form.setData('name', event.target.value)}
+                            placeholder="Zum Beispiel: Projekte"
+                            value={form.data.name}
+                        />
                         {form.errors.name && <p className="text-sm text-destructive">{form.errors.name}</p>}
                     </div>
                     <DialogFooter>
-                        <Button disabled={form.processing || !workspace} type="submit">Collection erstellen</Button>
+                        <Button disabled={form.processing || !workspace} type="submit">
+                            Collection erstellen
+                        </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -208,12 +260,21 @@ export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameW
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
                     <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="workspace-name">Name</label>
-                        <Input autoFocus id="workspace-name" onChange={(event) => form.setData('name', event.target.value)} value={form.data.name} />
+                        <Label className="text-sm font-medium" htmlFor="workspace-name">
+                            Name
+                        </Label>
+                        <Input
+                            autoFocus
+                            id="workspace-name"
+                            onChange={(event) => form.setData('name', event.target.value)}
+                            value={form.data.name}
+                        />
                         {form.errors.name && <p className="text-sm text-destructive">{form.errors.name}</p>}
                     </div>
                     <DialogFooter>
-                        <Button disabled={form.processing} type="submit">Umbenennen</Button>
+                        <Button disabled={form.processing} type="submit">
+                            Umbenennen
+                        </Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -240,12 +301,17 @@ export function DeleteWorkspaceDialog({ workspace, open, onOpenChange }: DeleteW
                 <DialogHeader>
                     <DialogTitle>Workspace endgültig löschen?</DialogTitle>
                     <DialogDescription>
-                        „{workspace.name}“ und alle enthaltenen Seiten, Dokumente und Daten werden endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
+                        „{workspace.name}“ und alle enthaltenen Seiten, Dokumente und Daten werden endgültig gelöscht.
+                        Diese Aktion kann nicht rückgängig gemacht werden.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
-                    <Button onClick={() => onOpenChange(false)} type="button" variant="outline">Abbrechen</Button>
-                    <Button disabled={form.processing} onClick={destroyWorkspace} type="button" variant="destructive">Endgültig löschen</Button>
+                    <Button onClick={() => onOpenChange(false)} type="button" variant="outline">
+                        Abbrechen
+                    </Button>
+                    <Button disabled={form.processing} onClick={destroyWorkspace} type="button" variant="destructive">
+                        Endgültig löschen
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -262,26 +328,54 @@ interface WorkspaceFormFieldsProps {
     onToggleEmojiPicker: () => void;
 }
 
-function WorkspaceFormFields({ error, icon, isEmojiPickerOpen, name, onIconChange, onNameChange, onToggleEmojiPicker }: WorkspaceFormFieldsProps) {
+function WorkspaceFormFields({
+    error,
+    icon,
+    isEmojiPickerOpen,
+    name,
+    onIconChange,
+    onNameChange,
+    onToggleEmojiPicker,
+}: WorkspaceFormFieldsProps) {
     return (
         <>
             <div className="grid gap-2">
-                <label className="text-sm font-medium" htmlFor="workspace-name">Name</label>
-                <Input autoFocus id="workspace-name" onChange={(event) => onNameChange(event.target.value)} placeholder="Zum Beispiel: Theologie" value={name} />
+                <Label className="text-sm font-medium" htmlFor="workspace-name">
+                    Name
+                </Label>
+                <Input
+                    autoFocus
+                    id="workspace-name"
+                    onChange={(event) => onNameChange(event.target.value)}
+                    placeholder="Zum Beispiel: Theologie"
+                    value={name}
+                />
                 {error && <p className="text-sm text-destructive">{error}</p>}
             </div>
             <div className="grid gap-2">
-                <label className="text-sm font-medium" htmlFor="workspace-icon">Icon</label>
+                <Label className="text-sm font-medium" htmlFor="workspace-icon">
+                    Icon
+                </Label>
                 <div className="flex gap-2">
-                    <Input id="workspace-icon" maxLength={16} onChange={(event) => onIconChange(event.target.value)} placeholder="📚" value={icon} />
-                    <Button onClick={onToggleEmojiPicker} type="button" variant="outline">Auswählen</Button>
+                    <Input
+                        id="workspace-icon"
+                        maxLength={16}
+                        onChange={(event) => onIconChange(event.target.value)}
+                        placeholder="📚"
+                        value={icon}
+                    />
+                    <Button onClick={onToggleEmojiPicker} type="button" variant="outline">
+                        Auswählen
+                    </Button>
                 </div>
                 {isEmojiPickerOpen && (
                     <Suspense fallback={<p className="text-sm text-muted-foreground">Emoji-Auswahl wird geladen …</p>}>
-                        <EmojiSelector onSelect={(emoji) => {
-                            onIconChange(emoji);
-                            onToggleEmojiPicker();
-                        }} />
+                        <EmojiSelector
+                            onSelect={(emoji) => {
+                                onIconChange(emoji);
+                                onToggleEmojiPicker();
+                            }}
+                        />
                     </Suspense>
                 )}
             </div>

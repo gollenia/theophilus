@@ -1,0 +1,94 @@
+import { router, Link } from '@inertiajs/react';
+import { createViewDay, createViewMonthAgenda, createViewMonthGrid, createViewWeek, type CalendarEvent } from '@schedule-x/calendar';
+import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
+import { CalendarDays } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import 'temporal-polyfill/global';
+import '@schedule-x/theme-default/dist/index.css';
+import './calendar.css';
+import ArticleIcon from '@/components/tree/ArticleIcon';
+import { show as showArticle } from '@/routes/articles';
+import { show as showIcon } from '@/routes/articles/icon';
+import { configure } from '@/routes/collections/calendar';
+import { PropertyChoicePopover } from '../PropertyChoicePopover';
+import { ViewToolbarSlot } from '../ViewToolbarSlot';
+import { jsonRequest } from '../table/propertyValueApi';
+import type { CollectionEntry, CollectionProperty } from '../table/types';
+import { getCalendarEntries } from './calendarEntries';
+
+type Props = {
+    toolbarTarget: HTMLElement | null;
+    workspace: { slug: string; role?: string };
+    collection: { id: number };
+    entries: CollectionEntry[];
+    properties: CollectionProperty[];
+    calendarView: { settings: { property_id?: number } | null } | null;
+};
+
+function Calendar({ events, workspace }: { events: CalendarEvent[]; workspace: { slug: string } }) {
+    const calendar = useCalendarApp({
+        views: [createViewMonthGrid(), createViewMonthAgenda(), createViewWeek(), createViewDay()],
+        defaultView: 'month-grid',
+        locale: 'de-DE',
+        firstDayOfWeek: 1,
+        events,
+        callbacks: {
+            onEventClick(event) {
+                router.visit(showArticle.url({ workspace, article: { id: Number(event.id) } }));
+            },
+        },
+    });
+    useEffect(() => {
+        calendar?.events.set(events);
+    }, [calendar, events]);
+
+    return <div className="collection-calendar"><ScheduleXCalendar calendarApp={calendar} /></div>;
+}
+
+export default function CollectionCalendarView({ toolbarTarget, workspace, collection, entries, properties, calendarView }: Props) {
+    const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
+    const dateProperties = properties.filter((property) => property.type === 'date');
+    const property = dateProperties.find((item) => item.id === calendarView?.settings?.property_id);
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const { events, missing } = useMemo(() => getCalendarEntries(entries, property?.id), [entries, property?.id]);
+
+    async function configureProperty(id: string) {
+        setPending(true);
+        setError('');
+        try {
+            await jsonRequest(configure.url({ workspace, collection }), { property_id: Number(id) });
+            router.reload({ only: ['calendarView'], onFinish: () => setPending(false) });
+        } catch {
+            setError('Die Kalender-Einstellung konnte nicht gespeichert werden.');
+            setPending(false);
+        }
+    }
+
+    return (
+        <div className="space-y-5">
+            {canEdit && <ViewToolbarSlot target={toolbarTarget}>
+                <PropertyChoicePopover icon={CalendarDays} label="Datum aus Property" placeholder="Datums-Property auswählen" emptyMessage="Keine Datums-Property vorhanden." properties={dateProperties} selectedId={property?.id} pending={pending} onChange={(id) => void configureProperty(id)} />
+            </ViewToolbarSlot>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {!property ? (
+                <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                    {dateProperties.length ? (canEdit ? 'Wähle eine Datums-Property für den Kalender.' : 'Für den Kalender wurde noch keine Datums-Property ausgewählt.') : 'Für den Kalender wird eine Datums-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                </p>
+            ) : (
+                <>
+                    <Calendar events={events} workspace={workspace} />
+                    {missing.length > 0 && <section className="space-y-2 border-t pt-4">
+                        <h3 className="text-sm font-medium text-muted-foreground">Ohne Datum · {missing.length}</h3>
+                        <ul className="space-y-2">{missing.map((entry) => <li key={entry.id}>
+                            <Link className="flex w-fit items-center gap-2 rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring" href={showArticle.url({ workspace, article: entry })}>
+                                <ArticleIcon article={entry} uploadUrl={showIcon.url({ workspace, article: entry })} />
+                                {entry.title || 'Unbenannt'}
+                            </Link>
+                        </li>)}</ul>
+                    </section>}
+                </>
+            )}
+        </div>
+    );
+}

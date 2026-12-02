@@ -1,3 +1,7 @@
 .leaflet-simple-tiles {
     filter: grayscale(1) contrast(0.75) brightness(1.1);
 }
+
+.leaflet-crosshair .leaflet-marker-icon {
+    pointer-events: none;
+}

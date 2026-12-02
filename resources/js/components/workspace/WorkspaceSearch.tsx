@@ -4,11 +4,22 @@ import { useEffect, useState } from 'react';
 
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { Button } from '@/components/ui/button';
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import {
+    Command,
+    CommandDialog,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from '@/components/ui/command';
 import { show as articleShow, search as articleSearch } from '@/routes/articles';
 
 interface WorkspaceSearchProps {
     workspace?: WorkspaceSummary;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    onSelect?: (result: SearchResult) => void;
 }
 
 interface SearchResult {
@@ -18,8 +29,10 @@ interface SearchResult {
     excerpt: string;
 }
 
-export function WorkspaceSearch({ workspace }: WorkspaceSearchProps) {
-    const [isSearchOpen, setIsSearchOpen] = useState(false);
+export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: WorkspaceSearchProps) {
+    const [internalOpen, setInternalOpen] = useState(false);
+    const isSearchOpen = open ?? internalOpen;
+    const setIsSearchOpen = onOpenChange ?? setInternalOpen;
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
@@ -32,10 +45,11 @@ export function WorkspaceSearch({ workspace }: WorkspaceSearchProps) {
             }
         }
 
+        if (onSelect) return;
         window.addEventListener('keydown', openSearch);
 
         return () => window.removeEventListener('keydown', openSearch);
-    }, []);
+    }, [onSelect]);
 
     useEffect(() => {
         if (!workspace || query.trim().length < 2) {
@@ -78,14 +92,32 @@ export function WorkspaceSearch({ workspace }: WorkspaceSearchProps) {
 
     return (
         <>
-            <Button className="mt-4 w-full justify-start bg-transparent text-stone-400 border py-1" onClick={() => setIsSearchOpen(true)} variant="outline">
-                <Search aria-hidden="true" />
-                Suchen
-                <kbd className="ml-auto rounded bg-stone-200 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">⌘ K</kbd>
-            </Button>
-            <CommandDialog description="Durchsuche Dokumente im aktuellen Workspace." onOpenChange={setIsSearchOpen} open={isSearchOpen} title="Dokumente durchsuchen">
+            {!onSelect && (
+                <Button
+                    className="mt-4 w-full justify-start bg-transparent text-stone-400 border py-1"
+                    onClick={() => setIsSearchOpen(true)}
+                    variant="outline"
+                >
+                    <Search aria-hidden="true" />
+                    Suchen
+                    <kbd className="ml-auto rounded bg-stone-200 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        ⌘ K
+                    </kbd>
+                </Button>
+            )}
+            <CommandDialog
+                description="Durchsuche Dokumente im aktuellen Workspace."
+                onOpenChange={setIsSearchOpen}
+                open={isSearchOpen}
+                title="Dokumente durchsuchen"
+            >
                 <Command shouldFilter={false}>
-                    <CommandInput autoFocus onValueChange={setQuery} placeholder={workspace ? 'Dokumente durchsuchen …' : 'Wähle zuerst einen Workspace aus'} value={query} />
+                    <CommandInput
+                        autoFocus
+                        onValueChange={setQuery}
+                        placeholder={workspace ? 'Dokumente durchsuchen …' : 'Wähle zuerst einen Workspace aus'}
+                        value={query}
+                    />
                     <CommandList>
                         {!workspace ? (
                             <CommandEmpty>Wähle zuerst einen Workspace aus.</CommandEmpty>
@@ -101,14 +133,19 @@ export function WorkspaceSearch({ workspace }: WorkspaceSearchProps) {
                                     <CommandItem
                                         key={`${result.article_id}-${result.heading_path ?? ''}`}
                                         onSelect={() => {
-                                            router.visit(articleShow({ workspace, article: result.article_id }));
+                                            if (onSelect) onSelect(result);
+                                            else router.visit(articleShow({ workspace, article: result.article_id }));
                                             setIsSearchOpen(false);
                                         }}
                                         value={`${result.title} ${result.heading_path ?? ''} ${result.excerpt}`}
                                     >
                                         <div className="min-w-0">
                                             <p className="truncate font-medium">{result.title}</p>
-                                            {result.heading_path && <p className="truncate text-xs text-muted-foreground">{result.heading_path}</p>}
+                                            {result.heading_path && (
+                                                <p className="truncate text-xs text-muted-foreground">
+                                                    {result.heading_path}
+                                                </p>
+                                            )}
                                             <p className="truncate text-xs text-muted-foreground">{result.excerpt}</p>
                                         </div>
                                     </CommandItem>

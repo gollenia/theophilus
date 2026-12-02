@@ -28,11 +28,11 @@ test('an editor can upload replace view and remove a collection entry image', fu
     $this->actingAs($user)->post(route('articles.cover-image.store', [$workspace, $article]), ['image' => UploadedFile::fake()->image('second.png')])->assertRedirect();
     $second = $article->fresh()->cover_image_path;
     expect($second)->not->toBe($first);
-    Storage::disk('local')->assertMissing($first);
+    Storage::disk('local')->assertExists($first);
     Storage::disk('local')->assertExists($second);
     $this->actingAs($user)->delete(route('articles.cover-image.destroy', [$workspace, $article]))->assertRedirect();
     expect($article->fresh()->cover_image_path)->toBeNull();
-    Storage::disk('local')->assertMissing($second);
+    Storage::disk('local')->assertExists($second);
     $this->actingAs($user)->get(route('articles.cover-image.show', [$workspace, $article]))->assertNotFound();
 });
 
@@ -67,9 +67,32 @@ test('users outside the workspace cannot view or change the image', function () 
     Storage::disk('local')->assertExists($path);
 });
 
-test('a regular article cannot receive a collection entry image', function () {
+test('an editor can upload view and remove a regular article image', function () {
     Storage::fake('local');
     [$user, $workspace, $article] = coverImageFixture();
     $article->forceFill(['collection_id' => null])->save();
-    $this->actingAs($user)->post(route('articles.cover-image.store', [$workspace, $article]), ['image' => UploadedFile::fake()->image('cover.png')])->assertNotFound();
+    $this->actingAs($user)->get(route('articles.show', [$workspace, $article]))
+        ->assertOk()->assertInertia(fn ($page) => $page->where('canEditCoverImage', true));
+    $this->post(route('articles.cover-image.store', [$workspace, $article]), ['image' => UploadedFile::fake()->image('cover.png')])->assertRedirect();
+    $path = $article->fresh()->cover_image_path;
+    Storage::disk('local')->assertExists($path);
+    $this->get(route('articles.cover-image.show', [$workspace, $article]))->assertOk();
+    $this->delete(route('articles.cover-image.destroy', [$workspace, $article]))->assertRedirect();
+    expect($article->fresh()->cover_image_path)->toBeNull();
+    Storage::disk('local')->assertExists($path);
+});
+
+test('a viewer cannot change a regular article image', function () {
+    Storage::fake('local');
+    [$user, $workspace, $article] = coverImageFixture('viewer');
+    $article->forceFill(['collection_id' => null])->save();
+    $path = UploadedFile::fake()->image('cover.png')->store('article-cover-images', 'local');
+    $article->forceFill(['cover_image_path' => $path])->save();
+
+    $this->actingAs($user)->get(route('articles.show', [$workspace, $article]))
+        ->assertOk()->assertInertia(fn ($page) => $page->where('canEditCoverImage', false));
+    $this->get(route('articles.cover-image.show', [$workspace, $article]))->assertOk();
+    $this->post(route('articles.cover-image.store', [$workspace, $article]), ['image' => UploadedFile::fake()->image('other.png')])->assertForbidden();
+    $this->delete(route('articles.cover-image.destroy', [$workspace, $article]))->assertForbidden();
+    Storage::disk('local')->assertExists($path);
 });
