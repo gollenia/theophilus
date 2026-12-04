@@ -3,6 +3,7 @@
 # Required environment variables: APP_KEY, APP_URL, DB_PASSWORD,
 # DB_ROOT_PASSWORD and SEMANTIC_SEARCH_TOKEN.
 # Generate APP_KEY once as "base64:" followed by `openssl rand -base64 32`.
+# Set SETUP_TOKEN to a random secret of at least 32 characters for initial setup.
 # Keep APP_KEY and the database credentials unchanged across deployments.
 # Back up the database, app-private and app-public volumes together.
 # In Dokploy, attach the public domain to service "web" on port 8080.
@@ -14,6 +15,7 @@ x-app-environment: &app-environment
   APP_DEBUG: "false"
   APP_KEY: ${APP_KEY:?Set a persistent Laravel APP_KEY}
   APP_URL: ${APP_URL:?Set the public application URL}
+  SETUP_TOKEN: ${SETUP_TOKEN:-}
   TRUST_FORWARDED_PROTO: "true"
   TRUSTED_PROXY: local
   LOG_CHANNEL: stderr

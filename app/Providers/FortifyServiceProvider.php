@@ -6,8 +6,11 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -30,8 +33,14 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Fortify::loginView(fn () => Inertia::render('auth/login'));
-        Fortify::registerView(fn () => Inertia::render('auth/register'));
+        Fortify::loginView(fn () => Inertia::render('auth/login', [
+            'setupAvailable' => ! DB::table('installation_state')->where('id', 1)->value('setup_completed'),
+        ]));
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $user = User::query()->where('email', $request->input('email'))->first();
+
+            return $user && $user->is_active && Hash::check($request->input('password', ''), $user->password) ? $user : null;
+        });
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password'));
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
             'email' => $request->query('email'),

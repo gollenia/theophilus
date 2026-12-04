@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { usePasskeyVerify } from '@laravel/passkeys/react';
 import { LoaderCircle } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store as login } from '@/routes/login';
 import { loginOptions, login as passkeyLogin } from '@/routes/passkey';
+import { show as setupShow } from '@/routes/setup';
 
 interface LoginForm {
     email: string;
@@ -16,7 +17,7 @@ interface LoginForm {
     remember: boolean;
 }
 
-export default function Login() {
+export default function Login({ setupAvailable }: { setupAvailable: boolean }) {
     const { data, errors, processing, post, reset, setData, transform } = useForm<LoginForm>({
         email: '',
         password: '',
@@ -108,6 +109,14 @@ export default function Login() {
                             </Button>
                         </form>
                         <div className="mt-4 grid gap-2">
+                            {setupAvailable && (
+                                <Link
+                                    className="text-center text-sm text-muted-foreground underline"
+                                    href={setupShow()}
+                                >
+                                    Ersteinrichtung
+                                </Link>
+                            )}
                             <Button
                                 className="w-full"
                                 disabled={!passkey.isSupported || passkey.isLoading}

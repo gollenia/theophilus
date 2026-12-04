@@ -19,51 +19,61 @@ class Article extends Model
     /** @use HasFactory<ArticleFactory> */
     use HasFactory, SoftDeletes;
 
+    /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
     }
 
+    /** @return BelongsTo<Collection, $this> */
     public function collection(): BelongsTo
     {
         return $this->belongsTo(Collection::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasOne<ArticleDocument, $this> */
     public function document(): HasOne
     {
         return $this->hasOne(ArticleDocument::class);
     }
 
+    /** @return HasMany<ArticleLink, $this> */
     public function incomingLinks(): HasMany
     {
         return $this->hasMany(ArticleLink::class, 'target_article_id');
     }
 
+    /** @return HasMany<ArticleRelation, $this> */
     public function incomingRelations(): HasMany
     {
         return $this->hasMany(ArticleRelation::class, 'target_article_id');
     }
 
+    /** @return HasMany<ArticleLink, $this> */
     public function outgoingLinks(): HasMany
     {
         return $this->hasMany(ArticleLink::class, 'source_article_id');
     }
 
+    /** @return HasMany<ArticleRelation, $this> */
     public function outgoingRelations(): HasMany
     {
         return $this->hasMany(ArticleRelation::class, 'source_article_id');
     }
 
+    /** @return MorphOne<NavigationNode, $this> */
     public function navigationNode(): MorphOne
     {
         return $this->morphOne(NavigationNode::class, 'navigable');
     }
 
+    /** @return HasMany<PropertyValue, $this> */
     public function propertyValues(): HasMany
     {
         return $this->hasMany(PropertyValue::class);
@@ -75,16 +85,19 @@ class Article extends Model
         return $this->hasMany(ArticleSearchSegment::class);
     }
 
+    /** @return HasMany<ArticleShare, $this> */
     public function shares(): HasMany
     {
         return $this->hasMany(ArticleShare::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    /** @return BelongsTo<Workspace, $this> */
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);

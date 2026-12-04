@@ -14,10 +14,12 @@ use App\Http\Controllers\CollectionEntryController;
 use App\Http\Controllers\CollectionIconController;
 use App\Http\Controllers\CollectionPropertyController;
 use App\Http\Controllers\CollectionViewController;
+use App\Http\Controllers\InitialSetupController;
 use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\UserAdministrationController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceIconController;
 use Illuminate\Support\Facades\Route;
@@ -25,7 +27,15 @@ use Inertia\Inertia;
 
 Route::redirect('/', '/workspaces');
 
+Route::middleware('guest')->group(function () {
+    Route::get('setup', [InitialSetupController::class, 'show'])->name('setup.show');
+    Route::post('setup', [InitialSetupController::class, 'store'])->middleware('throttle:5,1')->name('setup.store');
+});
+
 Route::middleware('auth')->group(function () {
+    Route::get('administration/users', [UserAdministrationController::class, 'index'])->name('administration.users.index');
+    Route::post('administration/users', [UserAdministrationController::class, 'store'])->name('administration.users.store');
+    Route::patch('administration/users/{user}', [UserAdministrationController::class, 'update'])->name('administration.users.update');
     Route::get('bible', [BibleController::class, 'show'])->name('bible.show');
     Route::get('profile', fn () => Inertia::render('profile/edit', [
         'workspaces' => request()->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug']),

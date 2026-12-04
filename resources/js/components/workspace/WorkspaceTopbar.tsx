@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, LogOut, Moon, PanelRight, Sun, UserRound } from 'lucide-react';
+import { ChevronRight, LogOut, Moon, PanelRight, Settings, Sun } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,7 @@ interface WorkspaceTopbarProps {
 interface AuthUser {
     name: string;
     email: string;
+    is_admin: boolean;
 }
 
 type PageProps = {
@@ -221,8 +222,8 @@ export function WorkspaceTopbar({
                             <DropdownMenuItem
                                 render={
                                     <Link href={profileEdit()}>
-                                        <UserRound />
-                                        Profil
+                                        <Settings />
+                                        Einstellungen
                                     </Link>
                                 }
                             />
