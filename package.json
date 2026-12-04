@@ -4,7 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "check": "biome check resources/js",
+        "types:check": "tsc --noEmit"
     },
     "dependencies": {
         "@ariakit/react": "^0.4.44",
