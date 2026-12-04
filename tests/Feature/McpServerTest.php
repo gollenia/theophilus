@@ -2,8 +2,10 @@
 
 use App\Mcp\Servers\TheophilusServer;
 use App\Mcp\Support\ResourceAccessToken;
+use App\Mcp\Tools\ListCollections;
 use App\Mcp\Tools\ListDocuments;
 use App\Mcp\Tools\ListWorkspaces;
+use App\Mcp\Tools\ReadCollection;
 use App\Mcp\Tools\ReadDocument;
 use App\Mcp\Tools\SearchDocuments;
 use App\Models\Article;
@@ -79,6 +81,42 @@ test('long documents can be read in successive block pages', function () {
         ->assertOk()->assertSee('block-50')->assertSee('"next_offset":null');
 });
 
+test('collections expose their entries and stored properties only to workspace members', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    [, $foreignWorkspace] = mcpUser();
+    $collection = $workspace->collections()->create(['name' => 'Predigten', 'description' => 'Meine Sammlung']);
+    $foreign = $foreignWorkspace->collections()->create(['name' => 'Fremde Sammlung']);
+    $archived = $workspace->collections()->create(['name' => 'Archiv', 'archived_at' => now()]);
+    $property = $collection->properties()->create(['key' => 'status', 'name' => 'Status', 'type' => 'select']);
+    $option = $property->options()->create(['value' => 'ready', 'label' => 'Fertig']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Mein Eintrag']);
+    $value = $article->propertyValues()->forceCreate(['property_id' => $property->id]);
+    $value->options()->attach($option);
+
+    TheophilusServer::actingAs($oauthUser)->tool(ListCollections::class, ['workspace_id' => $workspace->id])
+        ->assertOk()->assertSee('Predigten')->assertDontSee('Fremde Sammlung')->assertDontSee('Archiv');
+    TheophilusServer::actingAs($oauthUser)->tool(ListCollections::class, ['workspace_id' => $foreignWorkspace->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(ReadCollection::class, ['collection_id' => $foreign->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(ReadCollection::class, ['collection_id' => $collection->id])
+        ->assertOk()->assertSee('Predigten')->assertSee('Mein Eintrag')->assertSee('Status')->assertSee('Fertig');
+    TheophilusServer::actingAs($oauthUser)->tool(ReadCollection::class, ['collection_id' => $archived->id])->assertOk()->assertSee('Archiv');
+});
+
+test('collection entries are paginated and omit deleted entries', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    $collection = $workspace->collections()->create(['name' => 'Sammlung']);
+    foreach (range(0, 50) as $number) {
+        Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => "Eintrag-{$number}"]);
+    }
+    $deleted = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Gelöscht']);
+    $deleted->delete();
+
+    TheophilusServer::actingAs($oauthUser)->tool(ReadCollection::class, ['collection_id' => $collection->id])
+        ->assertOk()->assertSee('Eintrag-49')->assertDontSee('Eintrag-50')->assertDontSee('Gelöscht')->assertSee('"next_page":2');
+    TheophilusServer::actingAs($oauthUser)->tool(ReadCollection::class, ['collection_id' => $collection->id, 'page' => 2])
+        ->assertOk()->assertSee('Eintrag-50')->assertSee('"next_page":null');
+});
+
 test('OAuth discovery and client registration use the expected ChatGPT redirect', function () {
     $this->getJson('/.well-known/oauth-authorization-server')->assertOk()->assertJsonPath('code_challenge_methods_supported.0', 'S256');
     $this->getJson('/.well-known/oauth-protected-resource/mcp')->assertOk()->assertJsonPath('scopes_supported.0', 'mcp:use');
@@ -107,6 +145,7 @@ test('an accepted document share follows the existing view policy', function () 
 
 test('a registered OAuth client can authorize and call the MCP server over HTTP', function () {
     [$user, $workspace] = mcpUser();
+    $collection = $workspace->collections()->create(['name' => 'HTTP-Sammlung']);
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'HTTP-Dokument']);
     $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Inhalt über MCP']]]]]);
     $callback = 'https://chatgpt.com/connector/oauth/example';
@@ -135,7 +174,7 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
 
     $tools = $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list',
-    ])->assertOk()->assertJsonCount(4, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
+    ])->assertOk()->assertJsonCount(6, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
     $readTool = collect($tools->json('result.tools'))->firstWhere('name', 'read_document');
     $listTool = collect($tools->json('result.tools'))->firstWhere('name', 'list_documents');
     expect($readTool)->not->toHaveKey('outputSchema');
@@ -151,6 +190,13 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
     expect($readResponse->json('result'))->not->toHaveKey('structuredContent');
     expect(json_decode($readResponse->json('result.content.0.text'), true))
         ->toHaveKey('blocks.0.children.0.text', 'Inhalt über MCP')
+        ->not->toHaveKey('content');
+    $collectionResponse = $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 5, 'method' => 'tools/call',
+        'params' => ['name' => 'read_collection', 'arguments' => ['collection_id' => $collection->id]],
+    ])->assertOk()->assertJsonPath('result.content.0.type', 'text');
+    expect(json_decode($collectionResponse->json('result.content.0.text'), true))
+        ->toHaveKey('collection.name', 'HTTP-Sammlung')
         ->not->toHaveKey('content');
 
     $renewed = $this->postJson(route('passport.token'), [

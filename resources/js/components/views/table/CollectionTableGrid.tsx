@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
@@ -23,10 +23,13 @@ import { TitleEditor } from './cells/TitleEditor';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
 import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
-import type { CollectionEntry, CollectionProperty, PropertyValue } from './types';
+import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
 
 interface Props {
     canEdit: boolean;
+    sorts: SortRule[];
+    sorting: boolean;
+    onSort: (propertyId: number) => void;
     onDeleteEntry?: (entry: CollectionEntry) => void;
     onCreateEntry: () => void;
     newEntryId: number | null;
@@ -76,6 +79,9 @@ const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
 export function CollectionTableGrid({
     canEdit,
+    sorts,
+    sorting,
+    onSort,
     onDeleteEntry,
     onCreateEntry,
     newEntryId,
@@ -120,12 +126,36 @@ export function CollectionTableGrid({
             width: 300,
             resizable: true,
             renderHeaderCell: () => (
-                <Button size="sm" variant="ghost" onClick={onEditTitleProperty}>
-                    Titel
-                </Button>
+                <div className="flex w-full items-center gap-1">
+                    <button
+                        type="button"
+                        aria-label={`Titel sortieren${sorts.some((sort) => sort.property_id === 0) ? (sorts.find((sort) => sort.property_id === 0)?.direction === 'desc' ? ', absteigend' : ', aufsteigend') : ''}`}
+                        className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
+                        disabled={!canEdit || sorting}
+                        onClick={() => onSort(0)}
+                    >
+                        <span className="flex-1 truncate">Titel</span>
+                        {sorts.find((sort) => sort.property_id === 0)?.direction === 'desc' ? (
+                            <ArrowDown className="size-4" />
+                        ) : sorts.some((sort) => sort.property_id === 0) ? (
+                            <ArrowUp className="size-4" />
+                        ) : null}
+                    </button>
+                    {canEdit && (
+                        <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label="Titel bearbeiten"
+                            onClick={onEditTitleProperty}
+                        >
+                            <Settings2 />
+                        </Button>
+                    )}
+                </div>
             ),
             editorOptions: { commitOnOutsideClick: false },
-            renderCell: ({ row }) =>
+            renderCell: ({ row, rowIdx }) =>
                 row.id === 0 ? (
                     <span className="text-muted-foreground">+ Neuer Eintrag</span>
                 ) : (
@@ -133,6 +163,15 @@ export function CollectionTableGrid({
                         entry={row}
                         articleUrl={showArticle.url({ workspace, article: row })}
                         iconUrl={showArticleIcon.url({ workspace, article: row })}
+                        onEdit={
+                            canEdit
+                                ? () =>
+                                      grid.current?.setActivePosition(
+                                          { rowIdx, idx: 1 },
+                                          { enableEditor: true, shouldFocus: true },
+                                      )
+                                : undefined
+                        }
                         onDelete={onDeleteEntry ? () => onDeleteEntry(row) : undefined}
                     />
                 ),
@@ -155,11 +194,29 @@ export function CollectionTableGrid({
                         />
                         <button
                             type="button"
-                            className="min-w-0 flex-1 truncate text-left text-sm font-medium"
-                            onClick={() => onEditProperty(property)}
+                            aria-label={`${property.name} sortieren${sorts.some((sort) => sort.property_id === property.id) ? (sorts.find((sort) => sort.property_id === property.id)?.direction === 'desc' ? ', absteigend' : ', aufsteigend') : ''}`}
+                            className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
+                            disabled={!canEdit || sorting || property.type === 'formula'}
+                            onClick={() => onSort(property.id)}
                         >
-                            {property.name}
+                            <span className="flex-1 truncate">{property.name}</span>
+                            {sorts.find((sort) => sort.property_id === property.id)?.direction === 'desc' ? (
+                                <ArrowDown className="size-4" />
+                            ) : sorts.some((sort) => sort.property_id === property.id) ? (
+                                <ArrowUp className="size-4" />
+                            ) : null}
                         </button>
+                        {canEdit && (
+                            <Button
+                                type="button"
+                                size="icon-xs"
+                                variant="ghost"
+                                aria-label={`${property.name} bearbeiten`}
+                                onClick={() => onEditProperty(property)}
+                            >
+                                <Settings2 />
+                            </Button>
+                        )}
                     </div>
                 ),
                 editorOptions: { commitOnOutsideClick: false, closeOnExternalRowChange: false },
@@ -338,7 +395,7 @@ export function CollectionTableGrid({
             selectedRows={selectedRows}
             onSelectedRowsChange={setSelectedRows}
             isRowSelectionDisabled={(row) => row.id === 0}
-            className="rdg-light w-full rounded-lg border !overflow-x-auto !overflow-y-hidden [scrollbar-width:thin]"
+            className="w-full rounded-lg border scheme-light !overflow-x-auto !overflow-y-hidden [scrollbar-width:thin] dark:scheme-dark"
             columns={columns}
             rows={rows}
             rowHeight={36}

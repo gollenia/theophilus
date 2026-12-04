@@ -25,7 +25,9 @@ class CollectionEntryController extends Controller
             abort_unless($collection->properties()->whereKey($location['property_id'])->where('type', 'location')->exists(), 422);
         }
 
-        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->findOrFail($request->validated('template_id')) : null;
+        $validated = $request->validated();
+        $templateId = array_key_exists('template_id', $validated) ? $validated['template_id'] : $collection->default_template_id;
+        $template = $templateId ? $workspace->articles()->where('is_template', true)->whereKey($templateId)->firstOrFail() : null;
         $article = DB::transaction(function () use ($request, $workspace, $collection, $location, $template, $copier): Article {
             $article = new Article(['title' => $request->validated('title') ?? $template?->title ?? '']);
             $article->workspace_id = $workspace->id;

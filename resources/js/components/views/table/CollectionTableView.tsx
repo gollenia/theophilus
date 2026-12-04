@@ -32,7 +32,7 @@ import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } fro
 interface Props {
     toolbarTarget: HTMLElement | null;
     formulaProperties: CollectionProperty[];
-    collection: { id: number };
+    collection: { id: number; default_template_id?: number | null };
     workspace: { slug: string; role?: string };
     entries: CollectionEntry[];
     properties: CollectionProperty[];
@@ -60,6 +60,8 @@ export function CollectionTableView({
     const [entries, setEntries] = useState(initialEntries);
     const [properties, setProperties] = useState(initialProperties);
     const [sorts, setSorts] = useState<SortRule[]>(view.query_definition?.sorts ?? []);
+    const [sorting, setSorting] = useState(false);
+    const sortingRef = useRef(false);
     const [isPropertyDialogOpen, setIsPropertyDialogOpen] = useState(false);
     const [editingProperty, setEditingProperty] = useState<CollectionProperty | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -292,15 +294,30 @@ export function CollectionTableView({
         }
     }
     async function saveSorts(nextSorts: SortRule[]): Promise<void> {
+        if (sortingRef.current) return;
+        sortingRef.current = true;
+        setSorting(true);
         const previous = sorts;
         setSorts(nextSorts);
         try {
             await jsonRequest(updateView.url({ workspace, collection }), { sorts: nextSorts });
-            router.reload({ only: ['entries', 'view'] });
+            router.reload({
+                only: ['entries', 'view'],
+                onFinish: () => {
+                    sortingRef.current = false;
+                    setSorting(false);
+                },
+            });
         } catch {
             setSorts(previous);
             setError('Die Sortierung konnte nicht gespeichert werden.');
+            sortingRef.current = false;
+            setSorting(false);
         }
+    }
+    function sortColumn(propertyId: number): void {
+        const current = sorts.find((sort) => sort.property_id === propertyId);
+        void saveSorts([{ property_id: propertyId, direction: current?.direction === 'desc' ? 'asc' : 'desc' }]);
     }
     async function reorderColumns(source: string, target: string): Promise<void> {
         const sourceId = Number(source.replace('property-', ''));
@@ -379,7 +396,10 @@ export function CollectionTableView({
         <div className="space-y-3">
             <ViewToolbarSlot target={toolbarTarget}>
                 <SortRulesPopover
-                    properties={properties.filter((property) => property.type !== 'formula')}
+                    properties={[
+                        { id: 0, name: 'Titel', type: 'text', options: [] },
+                        ...properties.filter((property) => property.type !== 'formula'),
+                    ]}
                     sorts={sorts}
                     onChange={saveSorts}
                 />
@@ -395,8 +415,15 @@ export function CollectionTableView({
             )}
             <CollectionTableGrid
                 canEdit={workspace.role === 'owner' || workspace.role === 'editor'}
+                sorts={sorts}
+                sorting={sorting}
+                onSort={sortColumn}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
-                onCreateEntry={() => setChoosingTemplate(true)}
+                onCreateEntry={() =>
+                    collection.default_template_id
+                        ? createEntry(collection.default_template_id)
+                        : setChoosingTemplate(true)
+                }
                 newEntryId={newEntryId}
                 onNewEntryFocused={() => setNewEntryId(null)}
                 workspace={workspace}
@@ -413,6 +440,9 @@ export function CollectionTableView({
                 onRelationsSave={saveRelations}
                 onLocationSave={saveLocation}
             />
+            <p className="text-sm text-muted-foreground">
+                {entries.length} {entries.length === 1 ? 'Eintrag' : 'Einträge'}
+            </p>
             <TemplateChoiceDialog open={choosingTemplate} onOpenChange={setChoosingTemplate} onChoose={createEntry} />
             <DeletePropertyDialog
                 property={propertyToDelete}

@@ -17,7 +17,7 @@ class UpdateCollectionViewRequest extends FormRequest
     {
         return [
             'sorts' => ['sometimes', 'array'],
-            'sorts.*.property_id' => ['required', 'integer', 'distinct'],
+            'sorts.*.property_id' => ['required', 'integer', 'min:0', 'distinct'],
             'sorts.*.direction' => ['required', 'in:asc,desc'],
             'columns' => ['sometimes', 'array'],
             'columns.*' => ['required', 'integer', 'distinct'],

@@ -55,6 +55,62 @@ test('creates a collection entry from a template and preserves its map position'
     $this->assertDatabaseHas('property_values', ['article_id' => $entry->id, 'property_id' => $property->id, 'latitude' => 48.2, 'longitude' => 16.3]);
 });
 
+test('a collection default applies only to new entries and supports explicit overrides', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Sammlung']);
+    $existing = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Alt']);
+    $existing->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Vorhanden']]]]]);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorlage', 'is_template' => true]);
+    $template->document()->create(['content' => [['id' => 'vorlage', 'type' => 'p', 'children' => [['text' => 'Vorlagentext']]]]]);
+    $alternative = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Alternative', 'is_template' => true]);
+    $alternative->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Anders']]]]]);
+    $location = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+
+    $this->actingAs($user)->put(route('collections.update', [$workspace, $collection]), ['default_template_id' => $template->id])->assertRedirect();
+    $this->postJson(route('collections.entries.store', [$workspace, $collection]), [])->assertCreated();
+    $this->postJson(route('collections.entries.store', [$workspace, $collection]), ['template_id' => $alternative->id])->assertCreated();
+    $this->postJson(route('collections.entries.store', [$workspace, $collection]), ['template_id' => null])->assertCreated();
+    $this->postJson(route('collections.entries.store', [$workspace, $collection]), [
+        'title' => 'Karte', 'location' => ['property_id' => $location->id, 'latitude' => 48.2, 'longitude' => 16.3],
+    ])->assertCreated();
+
+    $entry = $collection->articles()->where('title', 'Vorlage')->sole();
+    expect($entry->document->content[0]['children'][0]['text'])->toBe('Vorlagentext')
+        ->and($entry->document->content[0]['id'])->not->toBe('vorlage')
+        ->and($existing->fresh()->document->content[0]['children'][0]['text'])->toBe('Vorhanden')
+        ->and($collection->articles()->where('title', 'Alternative')->sole()->document->content[0]['children'][0]['text'])->toBe('Anders')
+        ->and($collection->articles()->where('title', '')->sole()->document->content)->toBe([])
+        ->and($collection->articles()->where('title', 'Karte')->sole()->document->content[0]['children'][0]['text'])->toBe('Vorlagentext');
+    $this->assertDatabaseHas('property_values', ['article_id' => $collection->articles()->where('title', 'Karte')->sole()->id, 'property_id' => $location->id, 'latitude' => 48.2, 'longitude' => 16.3]);
+
+    $this->put(route('collections.update', [$workspace, $collection]), ['default_template_id' => null])->assertRedirect();
+    expect($collection->fresh()->default_template_id)->toBeNull();
+});
+
+test('collection defaults reject unavailable templates and changes by viewers', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $other = Workspace::factory()->create(['name' => 'Other', 'slug' => 'other']);
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $collection = $workspace->collections()->create(['name' => 'Sammlung']);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorlage', 'is_template' => true]);
+    $foreign = Article::factory()->create(['workspace_id' => $other->id, 'title' => 'Fremd', 'is_template' => true]);
+    $normal = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument']);
+
+    $url = route('collections.update', [$workspace, $collection]);
+    $this->actingAs($editor)->putJson($url, ['default_template_id' => $foreign->id])->assertUnprocessable()->assertJsonValidationErrors('default_template_id');
+    $this->putJson($url, ['default_template_id' => $normal->id])->assertUnprocessable()->assertJsonValidationErrors('default_template_id');
+    $this->actingAs($viewer)->putJson($url, ['default_template_id' => $template->id])->assertForbidden();
+    $this->actingAs($editor)->put($url, ['default_template_id' => $template->id])->assertRedirect();
+    $template->delete();
+    expect($collection->fresh()->default_template_id)->toBeNull();
+    $this->putJson($url, ['default_template_id' => $template->id])->assertUnprocessable()->assertJsonValidationErrors('default_template_id');
+});
+
 test('excludes templates from workspace search and document tree', function () {
     $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
     $user = User::factory()->create();

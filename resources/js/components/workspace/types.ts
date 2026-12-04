@@ -15,4 +15,5 @@ export interface ArticleTreeItem {
     icon?: string | null;
     icon_type?: string | null;
     children: ArticleTreeItem[];
+    default_template_id?: number | null;
 }

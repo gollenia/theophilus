@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCollectionRequest;
 use App\Http\Requests\UpdateCollectionRequest;
 use App\Models\Article;
+use App\Models\ArticleRelation;
 use App\Models\Collection;
 use App\Models\Property;
 use App\Models\PropertyOption;
@@ -36,6 +37,11 @@ class CollectionController extends Controller
         $entries = $collection->articles()->with(['propertyValues.options', 'outgoingRelations.targetArticle']);
 
         foreach ($sorts as $sort) {
+            if (isset($sort['property_id']) && (int) $sort['property_id'] === 0) {
+                $entries->orderBy('articles.title', $sort['direction'] === 'desc' ? 'desc' : 'asc');
+
+                continue;
+            }
             $property = $collection->properties()->find($sort['property_id'] ?? null);
             if (! $property instanceof Property) {
                 continue;
@@ -45,14 +51,29 @@ class CollectionController extends Controller
                 continue;
             }
 
-            if ($property->type === 'select') {
+            if ($property->type === 'select' || $property->type === 'multi_select') {
                 $entries->orderBy(
                     PropertyOption::query()
                         ->select('property_options.position')
                         ->join('property_value_options', 'property_value_options.property_option_id', '=', 'property_options.id')
                         ->join('property_values', 'property_values.id', '=', 'property_value_options.property_value_id')
                         ->whereColumn('property_values.article_id', 'articles.id')
-                        ->where('property_options.property_id', $property->id),
+                        ->where('property_options.property_id', $property->id)
+                        ->orderBy('property_options.position')->limit(1),
+                    $sort['direction'] === 'desc' ? 'desc' : 'asc',
+                );
+
+                continue;
+            }
+
+            if ($property->type === 'relation') {
+                $entries->orderBy(
+                    ArticleRelation::query()->select('targets.title')
+                        ->join('articles as targets', 'targets.id', '=', 'article_relations.target_article_id')
+                        ->whereColumn('article_relations.source_article_id', 'articles.id')
+                        ->where('article_relations.property_id', $property->id)
+                        ->where('targets.workspace_id', $workspace->id)->whereNull('targets.deleted_at')
+                        ->orderBy('targets.title')->limit(1),
                     $sort['direction'] === 'desc' ? 'desc' : 'asc',
                 );
 
@@ -98,7 +119,7 @@ class CollectionController extends Controller
 
         return Inertia::render('collections/show', [
             'workspace' => $this->workspaceSummary($workspace),
-            'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type']),
+            'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type', 'default_template_id']),
             'view' => $view,
             'boardView' => $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->first(['id', 'settings']),
             'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),

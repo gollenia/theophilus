@@ -1,7 +1,8 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
@@ -19,6 +20,7 @@ import {
 } from '@/components/views/viewPresentation';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { update as updateCollection } from '@/routes/collections';
 import { store as storeEntry } from '@/routes/collections/entries';
 import {
     destroy as destroyView,
@@ -36,6 +38,7 @@ interface Collection {
     description?: string | null;
     icon?: string | null;
     icon_type?: string | null;
+    default_template_id: number | null;
 }
 
 interface CollectionShowProps {
@@ -100,6 +103,23 @@ function CollectionShowContent({
     const [creating, setCreating] = useState(false);
     const [entryError, setEntryError] = useState('');
     const [choosingTemplate, setChoosingTemplate] = useState(false);
+    const [savingTemplate, setSavingTemplate] = useState(false);
+    const [templateError, setTemplateError] = useState('');
+    const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
+    function updateDefaultTemplate(value: string | null) {
+        if (value === null) return;
+        setTemplateError('');
+        setSavingTemplate(true);
+        router.put(
+            updateCollection.url({ workspace, collection }),
+            { default_template_id: value === 'none' ? null : Number(value) },
+            {
+                preserveScroll: true,
+                onError: () => setTemplateError('Die Standardvorlage konnte nicht gespeichert werden.'),
+                onFinish: () => setSavingTemplate(false),
+            },
+        );
+    }
     function createAndOpenEntry(templateId: number | null) {
         setChoosingTemplate(false);
         if (creatingEntry.current) return;
@@ -197,6 +217,36 @@ function CollectionShowContent({
                         <h3 className="text-sm font-semibold">Collection</h3>
                         <p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>
                         {collection.description && <p className="mt-2 text-sm">{collection.description}</p>}
+                        {canEditViews && (
+                            <div className="mt-5 space-y-2">
+                                <label htmlFor="collection-template" className="text-sm font-medium">
+                                    Standardvorlage
+                                </label>
+                                <Select
+                                    value={collection.default_template_id?.toString() ?? 'none'}
+                                    onValueChange={updateDefaultTemplate}
+                                    disabled={savingTemplate}
+                                >
+                                    <SelectTrigger id="collection-template">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">Keine Standardvorlage</SelectItem>
+                                        {templates.map((template) => (
+                                            <SelectItem key={template.id} value={template.id.toString()}>
+                                                {template.title || 'Unbenannt'}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-xs text-muted-foreground">Gilt für neue Einträge.</p>
+                                {templateError && (
+                                    <p role="alert" className="text-sm text-destructive">
+                                        {templateError}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </section>
                 }
                 activeCollectionId={collection.id}
@@ -268,7 +318,11 @@ function CollectionShowContent({
                                     <Button
                                         type="button"
                                         size="sm"
-                                        onClick={() => setChoosingTemplate(true)}
+                                        onClick={() =>
+                                            collection.default_template_id
+                                                ? createAndOpenEntry(collection.default_template_id)
+                                                : setChoosingTemplate(true)
+                                        }
                                         disabled={creating}
                                     >
                                         <Plus />

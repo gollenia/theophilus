@@ -12,6 +12,7 @@ export function TitleEditor({
 }) {
     const [value, setValue] = useState(title);
     const input = useRef<HTMLInputElement>(null);
+    const saved = useRef(false);
     useEffect(() => input.current?.focus(), []);
 
     return (
@@ -19,19 +20,28 @@ export function TitleEditor({
             ref={input}
             className="h-full w-full rounded-none border-0 shadow-none focus-visible:ring-0"
             value={value}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => {
+                saved.current = false;
+                setValue(event.target.value);
+            }}
             onBlur={() => {
-                onSave(value);
+                if (!saved.current) onSave(value);
                 onClose();
             }}
             onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                     event.preventDefault();
+                    saved.current = true;
                     onSave(value);
                     onClose();
                 }
+                if (event.key === 'Tab') {
+                    saved.current = true;
+                    onSave(value);
+                }
                 if (event.key === 'Escape') {
                     event.preventDefault();
+                    saved.current = true;
                     onClose(false);
                 }
             }}

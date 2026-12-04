@@ -42,6 +42,7 @@ class Workspace extends Model
                     'title' => $navigable instanceof Article ? $navigable->title : $navigable->name,
                     'icon' => $navigable->icon,
                     'icon_type' => $navigable->icon_type,
+                    'default_template_id' => $navigable instanceof Collection ? $navigable->default_template_id : null,
                     'children' => $buildTree($node->id)->values()->all(),
                 ];
             })->values();

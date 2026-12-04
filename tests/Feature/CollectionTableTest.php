@@ -174,6 +174,65 @@ test('updates only valid table view sorts and column positions', function () {
     expect($second->fresh()->position)->toBe(0);
 });
 
+test('persists title sorting in both directions and keeps other view settings', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $view->update(['query_definition' => ['sorts' => [], 'other' => 'keep']]);
+    Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Alpha']);
+    Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Zulu']);
+    $url = route('collections.view.update', [$workspace, $collection]);
+
+    $this->actingAs($editor)->putJson($url, ['sorts' => [['property_id' => 0, 'direction' => 'desc']]])->assertOk();
+    expect($view->fresh()->query_definition)->toBe(['sorts' => [['property_id' => 0, 'direction' => 'desc']], 'other' => 'keep']);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.title', 'Zulu')->where('entries.1.title', 'Alpha'));
+
+    $this->putJson($url, ['sorts' => [['property_id' => 0, 'direction' => 'asc']]])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.title', 'Alpha')->where('entries.1.title', 'Zulu'));
+    $this->putJson($url, ['sorts' => [['property_id' => 0, 'direction' => 'asc'], ['property_id' => 0, 'direction' => 'desc']]])->assertUnprocessable();
+});
+
+test('sorts collection entries by a saved numeric property', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Zahl', 'key' => 'zahl', 'type' => 'number']);
+    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Klein']);
+    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Groß']);
+    $first->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => 1]);
+    $second->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => 9]);
+    $url = route('collections.view.update', [$workspace, $collection]);
+
+    $this->actingAs($editor)->putJson($url, ['sorts' => [['property_id' => $property->id, 'direction' => 'desc']]])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.title', 'Groß')->where('entries.1.title', 'Klein'));
+    $this->putJson($url, ['sorts' => [['property_id' => $property->id, 'direction' => 'asc']]])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.title', 'Klein')->where('entries.1.title', 'Groß'));
+});
+
+test('sorts entries by the first selected option in a multi select property', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Tags', 'key' => 'tags', 'type' => 'multi_select']);
+    $early = $property->options()->create(['value' => 'a', 'label' => 'A', 'position' => 0]);
+    $late = $property->options()->create(['value' => 'b', 'label' => 'B', 'position' => 1]);
+    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Erster']);
+    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Zweiter']);
+    $first->propertyValues()->forceCreate(['property_id' => $property->id])->options()->attach([$late->id, $early->id]);
+    $second->propertyValues()->forceCreate(['property_id' => $property->id])->options()->attach($late);
+
+    $this->actingAs($editor)->putJson(route('collections.view.update', [$workspace, $collection]), ['sorts' => [['property_id' => $property->id, 'direction' => 'asc']]])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.title', 'Erster')->where('entries.1.title', 'Zweiter'));
+});
+
+test('sorts relation properties by the first accessible target title', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Bezug', 'key' => 'bezug', 'type' => 'relation']);
+    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Erster']);
+    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Zweiter']);
+    $alpha = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Alpha']);
+    $zulu = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zulu']);
+    $first->outgoingRelations()->forceCreate(['property_id' => $property->id, 'target_article_id' => $alpha->id]);
+    $second->outgoingRelations()->forceCreate(['property_id' => $property->id, 'target_article_id' => $zulu->id]);
+
+    $this->actingAs($editor)->putJson(route('collections.view.update', [$workspace, $collection]), ['sorts' => [['property_id' => $property->id, 'direction' => 'desc']]])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.title', 'Zweiter')->where('entries.1.title', 'Erster'));
+});
+
 test('stores a selected icon in a collection property configuration', function () {
     [$editor, $workspace, $collection] = tableWorkspace();
     $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'select']);

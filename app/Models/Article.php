@@ -106,6 +106,7 @@ class Article extends Model
     protected static function booted(): void
     {
         static::deleted(function (self $article): void {
+            Collection::query()->where('default_template_id', $article->id)->update(['default_template_id' => null]);
             $article->navigationNode()->delete();
             GenerateArticleEmbeddings::dispatch($article->id)
                 ->onConnection('database')

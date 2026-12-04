@@ -1,4 +1,5 @@
-import { ExternalLink, Trash2 } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
@@ -8,27 +9,42 @@ export function TitleCell({
     entry,
     articleUrl,
     iconUrl,
+    onEdit,
     onDelete,
 }: {
     entry: CollectionEntry;
     articleUrl: string;
     iconUrl: string;
+    onEdit?: () => void;
     onDelete?: () => void;
 }) {
     const title = entry.title;
     return (
         <div className="flex h-full items-center gap-1">
             <ArticleIcon article={entry} uploadUrl={iconUrl} />
-            <span className="min-w-0 flex-1 truncate">{title || 'Unbenannt'}</span>
-            <Button
-                aria-label="Eintrag öffnen"
-                nativeButton={false}
-                render={<a href={articleUrl} />}
-                size="icon-xs"
-                variant="ghost"
+            <Link
+                href={articleUrl}
+                className="min-w-0 flex-1 truncate hover:underline"
+                onClick={(event) => event.stopPropagation()}
             >
-                <ExternalLink />
-            </Button>
+                {title || 'Unbenannt'}
+            </Link>
+            {onEdit && (
+                <Button
+                    type="button"
+                    aria-label={`${title || 'Unbenannt'} umbenennen`}
+                    title="Titel bearbeiten"
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        onEdit();
+                    }}
+                    onDoubleClick={(event) => event.stopPropagation()}
+                >
+                    <Pencil />
+                </Button>
+            )}
             {onDelete && (
                 <Button
                     type="button"

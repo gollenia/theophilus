@@ -2,8 +2,10 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\ListCollections;
 use App\Mcp\Tools\ListDocuments;
 use App\Mcp\Tools\ListWorkspaces;
+use App\Mcp\Tools\ReadCollection;
 use App\Mcp\Tools\ReadDocument;
 use App\Mcp\Tools\SearchDocuments;
 use Laravel\Mcp\Server;
@@ -18,6 +20,8 @@ class TheophilusServer extends Server
 {
     protected array $tools = [
         ListWorkspaces::class,
+        ListCollections::class,
+        ReadCollection::class,
         ListDocuments::class,
         SearchDocuments::class,
         ReadDocument::class,

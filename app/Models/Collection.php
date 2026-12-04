@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
-#[Fillable(['name', 'description', 'icon', 'icon_type', 'archived_at'])]
+#[Fillable(['name', 'description', 'icon', 'icon_type', 'archived_at', 'default_template_id'])]
 class Collection extends Model
 {
     /** @use HasFactory<CollectionFactory> */

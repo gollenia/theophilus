@@ -91,7 +91,7 @@ function FitMapHeight() {
 type Props = {
     toolbarTarget: HTMLElement | null;
     workspace: { slug: string; role?: string };
-    collection: { id: number };
+    collection: { id: number; default_template_id?: number | null };
     entries: CollectionEntry[];
     properties: CollectionProperty[];
     mapView: { settings: { property_id?: number } | null } | null;
@@ -127,8 +127,7 @@ export default function CollectionMapView({
         window.addEventListener('keydown', cancelPlacement);
         return () => window.removeEventListener('keydown', cancelPlacement);
     }, [placing]);
-    async function createAtPosition(templateId: number | null) {
-        const position = pendingPosition;
+    async function createAtPosition(templateId: number | null, position = pendingPosition) {
         setPendingPosition(null);
         if (!position) return;
         if (!property || creatingRef.current) return;
@@ -296,7 +295,11 @@ export default function CollectionMapView({
                             {canEdit && (
                                 <MapPlacement
                                     active={placing && pendingPosition === null}
-                                    onPlace={setPendingPosition}
+                                    onPlace={(position) =>
+                                        collection.default_template_id
+                                            ? void createAtPosition(collection.default_template_id, position)
+                                            : setPendingPosition(position)
+                                    }
                                 />
                             )}
                             {grouped.locations.map((location) => (

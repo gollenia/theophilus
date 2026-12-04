@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
@@ -71,6 +71,25 @@ export function WorkspaceShell({
           : null;
     const activeWorkspace = workspace ? (workspaces.find((item) => item.id === workspace.id) ?? workspace) : undefined;
 
+    const createShortcutCollectionEntry = useCallback(
+        (templateId: number | null, collectionId: number | null) => {
+            if (!workspace || collectionId === null || creatingShortcutEntry.current) return;
+            setShortcutCollection(null);
+            creatingShortcutEntry.current = true;
+            router.post(
+                storeCollectionEntry.url({ workspace, collection: collectionId }),
+                { open_after_create: true, template_id: templateId },
+                {
+                    onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
+                    onFinish: () => {
+                        creatingShortcutEntry.current = false;
+                    },
+                },
+            );
+        },
+        [workspace],
+    );
+
     useEffect(() => {
         function toggleInspector(event: KeyboardEvent) {
             if (!inspector || !isWorkspaceShortcut(event, 'i')) return;
@@ -105,6 +124,13 @@ export function WorkspaceShell({
             event.preventDefault();
             setShortcutError('');
             if (target.type === 'collection') {
+                const defaultTemplate = findNavigationPath(articles, 'collection', target.id)?.at(
+                    -1,
+                )?.default_template_id;
+                if (defaultTemplate) {
+                    createShortcutCollectionEntry(defaultTemplate, target.id);
+                    return;
+                }
                 setShortcutCollection(target.id);
                 return;
             }
@@ -121,24 +147,8 @@ export function WorkspaceShell({
         articles,
         isCreateArticleOpen,
         shortcutCollection,
+        createShortcutCollectionEntry,
     ]);
-
-    function createShortcutCollectionEntry(templateId: number | null) {
-        if (!workspace || shortcutCollection === null || creatingShortcutEntry.current) return;
-        const collection = shortcutCollection;
-        setShortcutCollection(null);
-        creatingShortcutEntry.current = true;
-        router.post(
-            storeCollectionEntry.url({ workspace, collection }),
-            { open_after_create: true, template_id: templateId },
-            {
-                onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
-                onFinish: () => {
-                    creatingShortcutEntry.current = false;
-                },
-            },
-        );
-    }
 
     function openWorkspaceDialog(setOpen: (open: boolean) => void): void {
         workspaceDialogOpenedAt.current = Date.now();
@@ -243,7 +253,7 @@ export function WorkspaceShell({
                 onOpenChange={(open) => {
                     if (!open) setShortcutCollection(null);
                 }}
-                onChoose={createShortcutCollectionEntry}
+                onChoose={(templateId) => createShortcutCollectionEntry(templateId, shortcutCollection)}
             />
             <CreateRootArticleDialog
                 onOpenChange={(open) => {
