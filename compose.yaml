@@ -8,7 +8,7 @@
 # Back up the database, app-private and app-public volumes together.
 # In Dokploy, attach the public domain to service "web" on port 8080.
 # For local HTTP-only use, set SESSION_SECURE_COOKIE=false.
-# The upstream Bible image currently provides linux/amd64 only.
+# The upstream Bible image currently requires amd64 emulation on ARM hosts.
 x-app-environment: &app-environment
   APP_NAME: Theophilus
   APP_ENV: production
@@ -119,6 +119,7 @@ services:
 
   bible-api:
     image: ${BIBLE_IMAGE:-ghcr.io/gollenia/bibleapi:latest}
+    platform: linux/amd64
     expose:
       - "8080"
     restart: unless-stopped
