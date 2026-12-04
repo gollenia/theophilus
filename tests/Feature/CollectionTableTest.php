@@ -174,6 +174,45 @@ test('updates only valid table view sorts and column positions', function () {
     expect($second->fresh()->position)->toBe(0);
 });
 
+test('creates properties on either side of a column and saves order across table views', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $otherView = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Zweite', 'presentation_type' => 'table']);
+    $first = $collection->properties()->create(['name' => 'A', 'key' => 'a', 'type' => 'text', 'position' => 0]);
+    $second = $collection->properties()->create(['name' => 'B', 'key' => 'b', 'type' => 'text', 'position' => 1]);
+    foreach ([$view, $otherView] as $table) {
+        $table->columns()->create(['property_id' => $first->id, 'position' => 0]);
+        $table->columns()->create(['property_id' => $second->id, 'position' => 1]);
+    }
+    $url = route('collections.properties.store', [$workspace, $collection]);
+
+    $this->actingAs($editor)->post($url, ['name' => 'Links', 'type' => 'text', 'insert_relative_to' => $second->id, 'insert_side' => 'left'])->assertRedirect();
+    $left = $collection->properties()->where('name', 'Links')->sole();
+    $this->post($url, ['name' => 'Rechts', 'type' => 'text', 'insert_relative_to' => $first->id, 'insert_side' => 'right'])->assertRedirect();
+    $right = $collection->properties()->where('name', 'Rechts')->sole();
+    $expected = [$first->id, $right->id, $left->id, $second->id];
+    expect($view->columns()->orderBy('position')->pluck('property_id')->all())->toBe($expected)
+        ->and($otherView->columns()->orderBy('position')->pluck('property_id')->all())->toBe($expected)
+        ->and($collection->properties()->orderBy('position')->pluck('id')->all())->toBe($expected);
+
+    $this->post($url, ['name' => 'Am Anfang', 'type' => 'text', 'insert_relative_to' => 0, 'insert_side' => 'right'])->assertRedirect();
+    expect($view->columns()->orderBy('position')->first()->property_id)->toBe($collection->properties()->where('name', 'Am Anfang')->sole()->id);
+});
+
+test('rejects invalid insertion anchors and unauthorized property creation', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Fremd', 'key' => 'fremd', 'type' => 'text']);
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $url = route('collections.properties.store', [$workspace, $collection]);
+
+    $this->actingAs($editor)->postJson($url, ['name' => 'Ungültig', 'type' => 'text', 'insert_relative_to' => $foreign->id, 'insert_side' => 'left'])->assertUnprocessable();
+    $this->postJson($url, ['name' => 'Ungültig', 'type' => 'text', 'insert_relative_to' => 0, 'insert_side' => 'left'])->assertUnprocessable();
+    $this->postJson($url, ['name' => 'Ungültig', 'type' => 'text', 'insert_relative_to' => 1])->assertUnprocessable();
+    $this->actingAs($viewer)->postJson($url, ['name' => 'Ungültig', 'type' => 'text', 'insert_relative_to' => 0, 'insert_side' => 'right'])->assertForbidden();
+    expect($collection->properties()->count())->toBe(0);
+});
+
 test('persists title sorting in both directions and keeps other view settings', function () {
     [$editor, $workspace, $collection, $view] = tableWorkspace();
     $view->update(['query_definition' => ['sorts' => [], 'other' => 'keep']]);

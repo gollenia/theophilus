@@ -8,10 +8,12 @@ import {
     ExternalLink,
     FilePlus2,
     Pencil,
+    PencilLine,
     Printer,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { IconSelector } from '@/components/iconSelector/IconSelector';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -59,6 +61,7 @@ const TreeNode = ({
     const [duplicating, setDuplicating] = useState(false);
     const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const [isIconDialogOpen, setIsIconDialogOpen] = useState(false);
     const isArticle = node.data.type === 'article';
     const resource = { ...node.data, id: node.data.resource_id };
     const articleIconUrl = isArticle ? showArticleIcon.url({ workspace, article: resource }) : undefined;
@@ -199,6 +202,12 @@ const TreeNode = ({
                             Umbenennen
                         </ContextMenuItem>
                     )}
+                    {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && (
+                        <ContextMenuItem onClick={() => window.setTimeout(() => setIsIconDialogOpen(true), 0)}>
+                            <PencilLine aria-hidden="true" className="size-4" />
+                            Icon ändern
+                        </ContextMenuItem>
+                    )}
                     {workspace.role === 'owner' && (
                         <ContextMenuItem variant="destructive" onClick={() => setIsDeleteDialogOpen(true)}>
                             <Trash2 aria-hidden="true" className="size-4 text-red-600" />
@@ -229,6 +238,15 @@ const TreeNode = ({
                 onRenameOpenChange={setIsRenameDialogOpen}
                 onDeleteOpenChange={setIsDeleteDialogOpen}
             />
+            {isArticle && isIconDialogOpen && (
+                <IconSelector
+                    article={resource}
+                    workspace={workspace}
+                    open
+                    onOpenChange={setIsIconDialogOpen}
+                    showTrigger={false}
+                />
+            )}
         </>
     );
 };

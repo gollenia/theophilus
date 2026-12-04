@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::useAccessTokenEntity(ResourceAccessToken::class);
         Passport::tokensCan([
             'documents:read' => 'Dokumente und Workspaces lesen, auf die du Zugriff hast',
-            'mcp:use' => 'Workspaces und Dokumente lesen, auf die du Zugriff hast',
+            'mcp:use' => 'Workspaces und Dokumente lesen sowie im Rahmen deiner Rechte erstellen und bearbeiten',
         ]);
 
         User::created(function (User $user): void {

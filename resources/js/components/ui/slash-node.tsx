@@ -44,6 +44,7 @@ import {
     InlineComboboxContent,
     InlineComboboxEmpty,
     InlineComboboxGroup,
+    InlineComboboxGroupLabel,
     InlineComboboxInput,
     InlineComboboxItem,
 } from './inline-combobox';
@@ -84,9 +85,10 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
         <PlateElement {...props} as="span">
             <InlineCombobox element={element} trigger="/">
                 <InlineComboboxInput />
-                <InlineComboboxContent>
+                <InlineComboboxContent className="[&_[role=option]]:h-9">
                     <InlineComboboxEmpty>Keine Ergebnisse</InlineComboboxEmpty>
                     <InlineComboboxGroup>
+                        <InlineComboboxGroupLabel>Text und Layout</InlineComboboxGroupLabel>
                         {blocks.map(({ label, type, icon }) => (
                             <InlineComboboxItem
                                 key={type}
@@ -172,10 +174,6 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             <ItemIcon icon={Minus} />
                             Trennlinie
                         </InlineComboboxItem>
-                        <InlineComboboxItem value="image" label="Bild" onClick={actions.openImage}>
-                            <ItemIcon icon={Image} />
-                            Bild
-                        </InlineComboboxItem>
                         <InlineComboboxItem
                             value="code-block"
                             label="Code"
@@ -210,6 +208,79 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             Inhaltsverzeichnis
                         </InlineComboboxItem>
                         <InlineComboboxItem
+                            value="equation"
+                            label="Formel"
+                            keywords={['latex', 'mathematik', 'gleichung']}
+                            onClick={() => insertInsideToggle(editor, () => insertEquation(editor, { select: true }))}
+                        >
+                            <ItemIcon icon={Radical} />
+                            Formel
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="callout"
+                            label="Callout"
+                            keywords={['hinweis', 'info']}
+                            onClick={() =>
+                                insertInsideToggle(editor, () => insertCallout(editor, { icon: '💡', select: true }))
+                            }
+                        >
+                            <ItemIcon icon={Lightbulb} />
+                            Callout
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="table"
+                            label="Tabelle"
+                            onClick={() =>
+                                insertInsideToggle(editor, () => editor.getTransforms(TablePlugin).insert.table({}))
+                            }
+                        >
+                            <ItemIcon icon={Table} />
+                            Tabelle
+                        </InlineComboboxItem>
+                    </InlineComboboxGroup>
+                    <InlineComboboxGroup>
+                        <InlineComboboxGroupLabel>Links und Verweise</InlineComboboxGroupLabel>
+                        <InlineComboboxItem value="link" label="Link" onClick={actions.openLink}>
+                            <ItemIcon icon={Link} />
+                            Link
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="block-reference"
+                            label="Blockreferenz"
+                            keywords={['block', 'referenz', 'einbinden']}
+                            onClick={() =>
+                                insertInsideToggle(editor, () =>
+                                    editor.tf.insertNodes(
+                                        { type: 'block_embed', url: '', children: [{ text: '' }] },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={Blocks} />
+                            Blockreferenz
+                        </InlineComboboxItem>
+                        <InlineComboboxItem value="verweis" label="Verweis" onClick={actions.openReference}>
+                            <ItemIcon icon={FileText} />
+                            Verweis
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="bibelstelle"
+                            label="Bibelstelle"
+                            keywords={['bibel', 'bible', 'vers']}
+                            onClick={actions.openBible}
+                        >
+                            <ItemIcon icon={BookOpen} />
+                            Bibelstelle
+                        </InlineComboboxItem>
+                    </InlineComboboxGroup>
+                    <InlineComboboxGroup>
+                        <InlineComboboxGroupLabel>Einbettungen</InlineComboboxGroupLabel>
+                        <InlineComboboxItem value="image" label="Bild" onClick={actions.openImage}>
+                            <ItemIcon icon={Image} />
+                            Bild
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
                             value="youtube"
                             label="YouTube-Video"
                             keywords={['video', 'einbetten']}
@@ -242,26 +313,6 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             Musik
                         </InlineComboboxItem>
                         <InlineComboboxItem
-                            value="equation"
-                            label="Formel"
-                            keywords={['latex', 'mathematik', 'gleichung']}
-                            onClick={() => insertInsideToggle(editor, () => insertEquation(editor, { select: true }))}
-                        >
-                            <ItemIcon icon={Radical} />
-                            Formel
-                        </InlineComboboxItem>
-                        <InlineComboboxItem
-                            value="callout"
-                            label="Callout"
-                            keywords={['hinweis', 'info']}
-                            onClick={() =>
-                                insertInsideToggle(editor, () => insertCallout(editor, { icon: '💡', select: true }))
-                            }
-                        >
-                            <ItemIcon icon={Lightbulb} />
-                            Callout
-                        </InlineComboboxItem>
-                        <InlineComboboxItem
                             value="excalidraw"
                             label="Zeichnung"
                             keywords={['excalidraw', 'skizze', 'diagramm']}
@@ -271,49 +322,6 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={PencilRuler} />
                             Zeichnung
-                        </InlineComboboxItem>
-                        <InlineComboboxItem
-                            value="bibelstelle"
-                            label="Bibelstelle"
-                            keywords={['bibel', 'bible', 'vers']}
-                            onClick={actions.openBible}
-                        >
-                            <ItemIcon icon={BookOpen} />
-                            Bibelstelle
-                        </InlineComboboxItem>
-                        <InlineComboboxItem
-                            value="table"
-                            label="Tabelle"
-                            onClick={() =>
-                                insertInsideToggle(editor, () => editor.getTransforms(TablePlugin).insert.table({}))
-                            }
-                        >
-                            <ItemIcon icon={Table} />
-                            Tabelle
-                        </InlineComboboxItem>
-                        <InlineComboboxItem value="link" label="Link" onClick={actions.openLink}>
-                            <ItemIcon icon={Link} />
-                            Link
-                        </InlineComboboxItem>
-                        <InlineComboboxItem
-                            value="block-reference"
-                            label="Blockreferenz"
-                            keywords={['block', 'referenz', 'einbinden']}
-                            onClick={() =>
-                                insertInsideToggle(editor, () =>
-                                    editor.tf.insertNodes(
-                                        { type: 'block_embed', url: '', children: [{ text: '' }] },
-                                        { select: true },
-                                    ),
-                                )
-                            }
-                        >
-                            <ItemIcon icon={Blocks} />
-                            Blockreferenz
-                        </InlineComboboxItem>
-                        <InlineComboboxItem value="verweis" label="Verweis" onClick={actions.openReference}>
-                            <ItemIcon icon={FileText} />
-                            Verweis
                         </InlineComboboxItem>
                     </InlineComboboxGroup>
                 </InlineComboboxContent>

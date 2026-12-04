@@ -16,10 +16,10 @@ class TemplateController extends Controller
 {
     public function index(Request $request, Workspace $workspace): Response
     {
-        $memberships = $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']);
+        $memberships = $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description']);
         abort_unless($memberships->contains('id', $workspace->id), 403);
         $summaries = $memberships->map(fn (Workspace $item): array => [
-            'id' => $item->id, 'name' => $item->name, 'slug' => $item->slug,
+            'id' => $item->id, 'name' => $item->name, 'description' => $item->description, 'slug' => $item->slug,
             'icon' => $item->icon, 'icon_type' => $item->icon_type, 'role' => $item->pivot->role,
         ]);
 

@@ -24,6 +24,7 @@ class StoreWorkspaceRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
             'icon' => ['nullable', 'string', 'max:16'],
         ];
     }

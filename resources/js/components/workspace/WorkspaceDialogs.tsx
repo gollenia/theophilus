@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { store as articleStore } from '@/routes/articles';
 import { store as collectionStore } from '@/routes/collections';
@@ -28,7 +29,7 @@ interface CreateWorkspaceDialogProps {
 }
 
 export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDialogProps) {
-    const form = useForm({ name: '', icon: '' });
+    const form = useForm({ name: '', icon: '', description: '' });
     const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
 
     useEffect(() => {
@@ -61,6 +62,20 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDia
                         onNameChange={(name) => form.setData('name', name)}
                         onToggleEmojiPicker={() => setIsEmojiPickerOpen((isOpen) => !isOpen)}
                     />
+                    <div className="grid gap-2">
+                        <Label htmlFor="new-workspace-description">
+                            Beschreibung <span className="text-muted-foreground">(optional)</span>
+                        </Label>
+                        <Textarea
+                            id="new-workspace-description"
+                            maxLength={2000}
+                            value={form.data.description}
+                            onChange={(event) => form.setData('description', event.target.value)}
+                        />
+                        {form.errors.description && (
+                            <p className="text-sm text-destructive">{form.errors.description}</p>
+                        )}
+                    </div>
                     <DialogFooter>
                         <Button disabled={form.processing} type="submit">
                             Workspace erstellen
@@ -239,11 +254,11 @@ interface RenameWorkspaceDialogProps {
 }
 
 export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameWorkspaceDialogProps) {
-    const form = useForm({ name: workspace.name });
+    const form = useForm({ name: workspace.name, description: workspace.description ?? '' });
 
     useEffect(() => {
         if (open) {
-            form.setData('name', workspace.name);
+            form.setData({ name: workspace.name, description: workspace.description ?? '' });
             form.clearErrors();
         }
     }, [workspace, open, form.setData, form.clearErrors]);
@@ -257,8 +272,8 @@ export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameW
         <Dialog onOpenChange={onOpenChange} open={open}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Workspace umbenennen</DialogTitle>
-                    <DialogDescription>Wähle einen aussagekräftigen Namen für diesen Workspace.</DialogDescription>
+                    <DialogTitle>Workspace bearbeiten</DialogTitle>
+                    <DialogDescription>Ändere den Namen und die Beschreibung dieses Workspaces.</DialogDescription>
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
                     <div className="grid gap-2">
@@ -273,9 +288,23 @@ export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameW
                         />
                         {form.errors.name && <p className="text-sm text-destructive">{form.errors.name}</p>}
                     </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="workspace-description">
+                            Beschreibung <span className="text-muted-foreground">(optional)</span>
+                        </Label>
+                        <Textarea
+                            id="workspace-description"
+                            maxLength={2000}
+                            value={form.data.description}
+                            onChange={(event) => form.setData('description', event.target.value)}
+                        />
+                        {form.errors.description && (
+                            <p className="text-sm text-destructive">{form.errors.description}</p>
+                        )}
+                    </div>
                     <DialogFooter>
                         <Button disabled={form.processing} type="submit">
-                            Umbenennen
+                            Speichern
                         </Button>
                     </DialogFooter>
                 </form>

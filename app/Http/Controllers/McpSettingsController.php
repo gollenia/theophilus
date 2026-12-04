@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Workspace;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class McpSettingsController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $workspaces = $request->user()->workspaces()->orderBy('name')
+            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'mcp_read_enabled', 'mcp_write_enabled'])
+            ->map(fn (Workspace $workspace): array => [
+                ...$workspace->only(['id', 'name', 'slug', 'icon', 'icon_type', 'description', 'mcp_read_enabled', 'mcp_write_enabled']),
+                'role' => $workspace->getRelationValue('pivot')->getAttribute('role'),
+            ]);
+
+        return Inertia::render('profile/mcp', ['workspaces' => $workspaces]);
+    }
+
+    public function update(Request $request, Workspace $workspace): RedirectResponse
+    {
+        $data = $request->validate(['mcp_read_enabled' => ['required', 'boolean'], 'mcp_write_enabled' => ['required', 'boolean']]);
+        DB::transaction(function () use ($request, $workspace, $data): void {
+            $workspace = Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
+            abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivot('role', 'owner')->exists(), 403);
+            $workspace->forceFill($data)->save();
+        });
+
+        return back();
+    }
+}

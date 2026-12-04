@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Mcp\Tools;
+
+use App\Mcp\Support\Access;
+use App\Models\Article;
+use App\Models\Workspace;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
+use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+
+#[Name('edit_document')]
+#[Description('Append plain-text paragraphs or replace one exact occurrence within a single text leaf. Read the document first and supply its content_version. Existing formatting and non-text blocks are preserved.')]
+#[IsReadOnly(false)]
+#[IsDestructive(true)]
+#[IsOpenWorld(false)]
+class EditDocument extends Tool
+{
+    public function handle(Request $request, Access $access): Response
+    {
+        $data = $request->validate([
+            'document_id' => ['required', 'integer', 'min:1'],
+            'content_version' => ['required', 'integer', 'min:1'],
+            'operation' => ['required', 'in:append,replace'],
+            'text' => ['present', 'string', 'max:50000'],
+            'find' => ['required_if:operation,replace', 'string', 'min:1', 'max:5000'],
+        ]);
+        $user = $access->user($request);
+        $article = Article::query()->whereKey($data['document_id'])->where('is_template', false)->first();
+        if (! $user || ! $article) {
+            return Response::error('Document not found or access denied.');
+        }
+
+        return DB::transaction(function () use ($data, $user, $article, $access): Response {
+            $workspace = Workspace::query()->whereKey($article->workspace_id)->lockForUpdate()->first();
+            $article = Article::query()->whereKey($article->id)->where('is_template', false)->lockForUpdate()->first();
+            if (! $workspace || ! $article || ! $access->canWriteDocument($user, $workspace) || Gate::forUser($user)->denies('update', $article)) {
+                return Response::error('Document not found or access denied.');
+            }
+            $document = $article->document()->lockForUpdate()->first();
+            $version = $document === null ? 1 : $document->getAttribute('content_version');
+            if ($version !== (int) $data['content_version']) {
+                return Response::error('Document changed since it was read. Read it again before editing.');
+            }
+            $blocks = $document === null ? [] : ($document->getAttribute('content') ?? []);
+            if (! is_array($blocks)) {
+                return Response::error('Document content is invalid.');
+            }
+            if ($data['operation'] === 'append') {
+                if ($data['text'] === '') {
+                    return Response::error('Text to append must not be empty.');
+                }
+                foreach (preg_split('/\R/u', $data['text']) ?: [$data['text']] as $line) {
+                    $blocks[] = ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]];
+                }
+            } else {
+                $count = $this->countMatches($blocks, $data['find']);
+                if ($count !== 1) {
+                    return Response::error('The exact text must occur once within a single text segment. No changes were made.');
+                }
+                $blocks = $this->replaceText($blocks, $data['find'], $data['text']);
+            }
+            if ($document === null) {
+                $document = $article->document()->create(['content' => $blocks, 'content_version' => 2]);
+            } else {
+                $document->update(['content' => $blocks, 'content_version' => $version + 1]);
+            }
+            $article->forceFill(['updated_by' => $user->id])->save();
+
+            return Response::json(['id' => $article->id, 'content_version' => $document->content_version]);
+        });
+    }
+
+    /** @param array<mixed> $nodes */
+    private function countMatches(array $nodes, string $find): int
+    {
+        $count = 0;
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (is_string($node['text'] ?? null)) {
+                $count += substr_count($node['text'], $find);
+            }
+            if (is_array($node['children'] ?? null)) {
+                $count += $this->countMatches($node['children'], $find);
+            }
+        }
+
+        return $count;
+    }
+
+    /** @param array<mixed> $nodes
+     * @return array<mixed>
+     */
+    private function replaceText(array $nodes, string $find, string $replacement): array
+    {
+        foreach ($nodes as &$node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (is_string($node['text'] ?? null)) {
+                $node['text'] = str_replace($find, $replacement, $node['text']);
+            }
+            if (is_array($node['children'] ?? null)) {
+                $node['children'] = $this->replaceText($node['children'], $find, $replacement);
+            }
+        }
+
+        return $nodes;
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'document_id' => $schema->integer()->min(1)->required()->description('Document ID.'),
+            'content_version' => $schema->integer()->min(1)->required()->description('Version from read_document.'),
+            'operation' => $schema->string()->enum(['append', 'replace'])->required(),
+            'text' => $schema->string()->max(50000)->required()->description('Text to append or replacement text.'),
+            'find' => $schema->string()->min(1)->max(5000)->description('Exact existing text to replace, required for replace.'),
+        ];
+    }
+}

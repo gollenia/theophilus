@@ -27,7 +27,7 @@ class ListWorkspaces extends Tool
             return Response::error('Access denied.');
         }
         $page = (int) ($data['page'] ?? 1);
-        $rows = $user->workspaces()->orderBy('workspaces.id')->simplePaginate(50, ['workspaces.id', 'name', 'slug'], 'page', $page);
+        $rows = $user->workspaces()->where('workspaces.mcp_read_enabled', true)->orderBy('workspaces.id')->simplePaginate(50, ['workspaces.id', 'name', 'slug'], 'page', $page);
 
         return Response::json([
             'workspaces' => array_map(fn (Workspace $workspace) => $workspace->only(['id', 'name', 'slug']), $rows->items()),

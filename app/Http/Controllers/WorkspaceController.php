@@ -36,6 +36,7 @@ class WorkspaceController extends Controller
 
         $workspace = Workspace::query()->create([
             'name' => $request->string('name')->toString(),
+            'description' => $request->validated('description'),
             'slug' => $slug,
             'icon' => $icon ?: null,
             'icon_type' => $icon ? 'emoji' : null,
@@ -60,10 +61,7 @@ class WorkspaceController extends Controller
 
     public function update(UpdateWorkspaceRequest $request, Workspace $workspace): RedirectResponse
     {
-        $workspace->update([
-            'name' => $request->string('name')->toString(),
-            'icon' => $request->string('icon')->trim()->toString() ?: null,
-        ]);
+        $workspace->update($request->validated());
 
         return back();
     }
@@ -89,11 +87,11 @@ class WorkspaceController extends Controller
     {
         return request()->user()->workspaces()
             ->orderBy('name')
-            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type'])
+            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description'])
             ->map(fn (Workspace $workspace): array => $this->workspaceSummary($workspace));
     }
 
-    /** @return array{id: int, name: string, slug: string, icon: string|null, role: string} */
+    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string} */
     private function workspaceSummary(Workspace $workspace): array
     {
         $role = $workspace->pivot?->role
@@ -102,6 +100,7 @@ class WorkspaceController extends Controller
         return [
             'id' => $workspace->id,
             'name' => $workspace->name,
+            'description' => $workspace->description,
             'slug' => $workspace->slug,
             'icon' => $workspace->icon,
             'icon_type' => $workspace->icon_type,

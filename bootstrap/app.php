@@ -23,9 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $isDocumentUpdate = fn (Request $request): bool => in_array($request->method(), ['PATCH', 'PUT'], true)
             && $request->is('workspaces/*/articles/*')
             && $request->exists('content');
+        $isMcpRequest = fn (Request $request): bool => $request->is('mcp');
 
-        $middleware->trimStrings(except: [$isDocumentUpdate]);
-        $middleware->convertEmptyStringsToNull(except: [$isDocumentUpdate]);
+        $middleware->trimStrings(except: [$isDocumentUpdate, $isMcpRequest]);
+        $middleware->convertEmptyStringsToNull(except: [$isDocumentUpdate, $isMcpRequest]);
 
         $middleware->web(append: [
             EnsureUserIsActive::class,

@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { index as administrationUsers } from '@/routes/administration/users';
 import { edit as profileEdit } from '@/routes/profile';
+import { index as mcpSettings } from '@/routes/settings/mcp';
 
-export function SettingsNavigation({ current, isAdmin }: { current: 'profile' | 'users'; isAdmin: boolean }) {
+export function SettingsNavigation({ current, isAdmin }: { current: 'profile' | 'users' | 'mcp'; isAdmin: boolean }) {
     const linkClass = (active: boolean) =>
         `rounded-md px-3 py-2 text-sm ${active ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}`;
 
@@ -14,6 +15,13 @@ export function SettingsNavigation({ current, isAdmin }: { current: 'profile' | 
                 href={profileEdit()}
             >
                 Profil und Anmeldung
+            </Link>
+            <Link
+                aria-current={current === 'mcp' ? 'page' : undefined}
+                className={linkClass(current === 'mcp')}
+                href={mcpSettings()}
+            >
+                MCP
             </Link>
             {isAdmin && (
                 <Link

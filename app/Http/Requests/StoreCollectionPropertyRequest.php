@@ -26,6 +26,8 @@ class StoreCollectionPropertyRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:text,number,date,boolean,select,multi_select,relation,email,location,formula,bible_reference'],
+            'insert_relative_to' => ['required_with:insert_side', 'integer', 'min:0'],
+            'insert_side' => ['required_with:insert_relative_to', 'in:left,right'],
             'decimal_places' => ['sometimes', $this->input('type') === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],
             'unit' => ['sometimes', in_array($this->input('type'), ['number', 'formula'], true) ? 'nullable' : 'prohibited', 'string', 'max:50'],
             'expression' => ['required_if:type,formula', 'nullable', 'string', 'max:4096'],

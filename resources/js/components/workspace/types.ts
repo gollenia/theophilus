@@ -1,6 +1,7 @@
 export interface WorkspaceSummary {
     id: number;
     name: string;
+    description?: string | null;
     slug: string;
     icon?: string | null;
     icon_type?: string | null;

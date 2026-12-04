@@ -16,6 +16,7 @@ use App\Http\Controllers\CollectionPropertyController;
 use App\Http\Controllers\CollectionViewController;
 use App\Http\Controllers\InitialSetupController;
 use App\Http\Controllers\LocationSearchController;
+use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\TemplateController;
@@ -34,6 +35,8 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('settings/mcp', [McpSettingsController::class, 'index'])->name('settings.mcp.index');
+    Route::put('settings/mcp/{workspace:slug}', [McpSettingsController::class, 'update'])->name('settings.mcp.update');
     Route::get('administration/users', [UserAdministrationController::class, 'index'])->name('administration.users.index');
     Route::post('administration/users', [UserAdministrationController::class, 'store'])->name('administration.users.store');
     Route::patch('administration/users/{user}', [UserAdministrationController::class, 'update'])->name('administration.users.update');

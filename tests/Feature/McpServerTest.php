@@ -2,6 +2,8 @@
 
 use App\Mcp\Servers\TheophilusServer;
 use App\Mcp\Support\ResourceAccessToken;
+use App\Mcp\Tools\CreateDocument;
+use App\Mcp\Tools\EditDocument;
 use App\Mcp\Tools\ListCollections;
 use App\Mcp\Tools\ListDocuments;
 use App\Mcp\Tools\ListWorkspaces;
@@ -67,6 +69,106 @@ test('MCP tools refuse deactivated users and invalid input', function () {
     TheophilusServer::actingAs($oauthUser)->tool(SearchDocuments::class, ['workspace_id' => $workspace->id, 'query' => ''])->assertHasErrors();
     $user->forceFill(['is_active' => false])->save();
     TheophilusServer::actingAs($oauthUser)->tool(ListWorkspaces::class)->assertHasErrors();
+});
+
+test('MCP creates documents in permitted workspaces and under existing parents', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    [, $foreign] = mcpUser();
+    $parent = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Elternseite']);
+    $parentNode = $workspace->navigationNodes()->create(['navigable_type' => Article::class, 'navigable_id' => $parent->id, 'position' => 0]);
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, ['workspace_id' => $workspace->id, 'title' => 'Neu', 'text' => "Erste Zeile\nZweite Zeile", 'parent_document_id' => $parent->id])->assertOk()->assertSee('Neu');
+    $article = $workspace->articles()->where('title', 'Neu')->sole();
+    expect($article->created_by)->toBe($user->id)
+        ->and($article->navigationNode->parent_id)->toBe($parentNode->id)
+        ->and($article->document->content[1]['children'][0]['text'])->toBe('Zweite Zeile');
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, ['workspace_id' => $foreign->id, 'title' => 'Nicht erlaubt'])->assertHasErrors();
+    expect($foreign->articles()->count())->toBe(0);
+});
+
+test('MCP edits use document versions and preserve formatting and non-text blocks', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument']);
+    $article->document()->create(['content' => [
+        ['type' => 'p', 'children' => [['text' => 'Hallo Welt', 'bold' => true]]],
+        ['type' => 'img', 'asset_id' => 123, 'children' => [['text' => '']]],
+    ]]);
+    $version = $article->document->content_version;
+
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $version, 'operation' => 'replace', 'find' => 'Welt', 'text' => 'Berge'])->assertOk();
+    expect($article->document()->first()->content[0]['children'][0])->toBe(['text' => 'Hallo Berge', 'bold' => true])
+        ->and($article->document()->first()->content[1]['asset_id'])->toBe(123);
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $version, 'operation' => 'append', 'text' => 'Darf nicht gespeichert werden'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $version + 1, 'operation' => 'append', 'text' => 'Neuer Absatz'])->assertOk();
+    expect($article->document()->first()->content[2]['children'][0]['text'])->toBe('Neuer Absatz');
+});
+
+test('MCP refuses ambiguous replacements and viewer writes', function () {
+    [$owner, $workspace] = mcpUser();
+    [$viewer, , $oauthViewer] = mcpUser();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $ownerOauth = OAuthUser::query()->findOrFail($owner->id);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'gleich gleich']]]]]);
+
+    TheophilusServer::actingAs($oauthViewer)->tool(CreateDocument::class, ['workspace_id' => $workspace->id, 'title' => 'Nein'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthViewer)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'text' => 'Nein'])->assertHasErrors();
+    TheophilusServer::actingAs($ownerOauth)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => 1, 'operation' => 'replace', 'find' => 'gleich', 'text' => 'anders'])->assertHasErrors();
+    expect($article->document()->first()->content[0]['children'][0]['text'])->toBe('gleich gleich');
+});
+
+test('workspace MCP permissions immediately restrict reading and writing including shared documents', function () {
+    [$owner, $workspace, $oauthOwner] = mcpUser();
+    [$recipient, , $oauthRecipient] = mcpUser();
+    $collection = $workspace->collections()->create(['name' => 'Verborgene Sammlung']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Verborgener Artikel']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Geheimer Inhalt']]]]]);
+    $article->shares()->forceCreate(['invited_by' => $owner->id, 'recipient_user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'token_hash' => hash('sha256', 'mcp-write-share'), 'permission' => 'edit', 'accepted_at' => now()]);
+
+    $workspace->forceFill(['mcp_write_enabled' => false])->save();
+    TheophilusServer::actingAs($oauthOwner)->tool(ReadDocument::class, ['document_id' => $article->id])->assertOk()->assertSee('Geheimer Inhalt');
+    TheophilusServer::actingAs($oauthOwner)->tool(CreateDocument::class, ['workspace_id' => $workspace->id, 'title' => 'Nicht erlaubt'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'text' => 'Nicht erlaubt'])->assertHasErrors();
+
+    $workspace->forceFill(['mcp_read_enabled' => false, 'mcp_write_enabled' => true])->save();
+    TheophilusServer::actingAs($oauthOwner)->tool(ListWorkspaces::class)->assertOk()->assertDontSee($workspace->name);
+    TheophilusServer::actingAs($oauthOwner)->tool(ListDocuments::class, ['workspace_id' => $workspace->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauthOwner)->tool(SearchDocuments::class, ['workspace_id' => $workspace->id, 'query' => 'Geheimer'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthOwner)->tool(ListCollections::class, ['workspace_id' => $workspace->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauthOwner)->tool(ReadCollection::class, ['collection_id' => $collection->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauthRecipient)->tool(ReadDocument::class, ['document_id' => $article->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'text' => 'Nein'])->assertHasErrors();
+    expect($article->document()->first()->content[0]['children'][0]['text'])->toBe('Geheimer Inhalt');
+});
+
+test('MCP edits shared documents only after an edit share is accepted', function () {
+    [$owner, $workspace] = mcpUser();
+    [$recipient, , $oauthRecipient] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Freigabe']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Original']]]]]);
+    $share = $article->shares()->forceCreate(['invited_by' => $owner->id, 'recipient_user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'token_hash' => hash('sha256', 'mcp-accepted-share'), 'permission' => 'edit']);
+    $args = ['document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'text' => 'Zusatz'];
+
+    TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, $args)->assertHasErrors();
+    $share->forceFill(['accepted_at' => now(), 'permission' => 'view'])->save();
+    TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, $args)->assertHasErrors();
+    $share->forceFill(['permission' => 'edit'])->save();
+    TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, $args)->assertOk();
+    expect($article->document()->first()->content[1]['children'][0]['text'])->toBe('Zusatz');
+});
+
+test('only workspace owners can change MCP restrictions', function () {
+    [$owner, $workspace] = mcpUser();
+    [$editor] = mcpUser();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $url = route('settings.mcp.update', $workspace);
+
+    $this->actingAs($editor)->put($url, ['mcp_read_enabled' => false, 'mcp_write_enabled' => false])->assertForbidden();
+    $this->actingAs($owner)->put($url, ['mcp_read_enabled' => true, 'mcp_write_enabled' => false])->assertRedirect();
+    expect($workspace->fresh()->mcp_read_enabled)->toBeTrue()->and($workspace->fresh()->mcp_write_enabled)->toBeFalse();
+    $this->get(route('settings.mcp.index'))->assertInertia(fn ($page) => $page->component('profile/mcp')
+        ->where('workspaces.0.mcp_read_enabled', true)->where('workspaces.0.mcp_write_enabled', false)->where('workspaces.0.role', 'owner'));
+    $this->putJson($url, ['mcp_read_enabled' => 'invalid', 'mcp_write_enabled' => true])->assertUnprocessable();
 });
 
 test('long documents can be read in successive block pages', function () {
@@ -174,11 +276,13 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
 
     $tools = $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list',
-    ])->assertOk()->assertJsonCount(6, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
+    ])->assertOk()->assertJsonCount(8, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
     $readTool = collect($tools->json('result.tools'))->firstWhere('name', 'read_document');
     $listTool = collect($tools->json('result.tools'))->firstWhere('name', 'list_documents');
+    $writeTool = collect($tools->json('result.tools'))->firstWhere('name', 'edit_document');
     expect($readTool)->not->toHaveKey('outputSchema');
     expect($listTool)->not->toHaveKey('outputSchema');
+    expect($writeTool['annotations']['readOnlyHint'])->toBeFalse()->and($writeTool['annotations']['destructiveHint'])->toBeTrue();
     $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
         'params' => ['name' => 'list_workspaces', 'arguments' => (object) []],
@@ -198,6 +302,30 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
     expect(json_decode($collectionResponse->json('result.content.0.text'), true))
         ->toHaveKey('collection.name', 'HTTP-Sammlung')
         ->not->toHaveKey('content');
+    $writeResponse = $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 6, 'method' => 'tools/call',
+        'params' => ['name' => 'create_document', 'arguments' => ['workspace_id' => $workspace->id, 'title' => 'HTTP-Neu', 'text' => '  Original  ']],
+    ])->assertOk()->assertJsonPath('result.content.0.type', 'text');
+    $created = json_decode($writeResponse->json('result.content.0.text'), true);
+    $createdArticle = Article::query()->findOrFail($created['id']);
+    expect($createdArticle->document->content[0]['children'][0]['text'])->toBe('  Original  ');
+    $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 7, 'method' => 'tools/call',
+        'params' => ['name' => 'edit_document', 'arguments' => ['document_id' => $created['id'], 'content_version' => $created['content_version'], 'operation' => 'replace', 'find' => 'Original', 'text' => '']],
+    ])->assertOk()->assertJsonPath('result.content.0.type', 'text')->assertJsonPath('result.isError', false);
+    expect($createdArticle->document()->first()->content[0]['children'][0]['text'])->toBe('    ');
+    $workspace->forceFill(['mcp_write_enabled' => false])->save();
+    $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 8, 'method' => 'tools/call',
+        'params' => ['name' => 'create_document', 'arguments' => ['workspace_id' => $workspace->id, 'title' => 'Gesperrt']],
+    ])->assertOk()->assertJsonPath('result.isError', true);
+    expect($workspace->articles()->where('title', 'Gesperrt')->exists())->toBeFalse();
+    $workspace->forceFill(['mcp_read_enabled' => false])->save();
+    $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 9, 'method' => 'tools/call',
+        'params' => ['name' => 'read_document', 'arguments' => ['document_id' => $created['id']]],
+    ])->assertOk()->assertJsonPath('result.isError', true);
+    $workspace->forceFill(['mcp_read_enabled' => true])->save();
 
     $renewed = $this->postJson(route('passport.token'), [
         'grant_type' => 'refresh_token', 'client_id' => $client,

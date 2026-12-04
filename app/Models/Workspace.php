@@ -10,11 +10,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 
-#[Fillable(['name', 'slug', 'icon', 'icon_type'])]
+#[Fillable(['name', 'slug', 'icon', 'icon_type', 'description'])]
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
+
+    protected function casts(): array
+    {
+        return ['mcp_read_enabled' => 'boolean', 'mcp_write_enabled' => 'boolean'];
+    }
 
     /** @return HasMany<Article, $this> */
     public function articles(): HasMany

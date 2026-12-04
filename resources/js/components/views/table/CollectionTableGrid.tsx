@@ -1,12 +1,19 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Columns3, MoreHorizontal, Settings2 } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
@@ -30,6 +37,7 @@ interface Props {
     sorts: SortRule[];
     sorting: boolean;
     onSort: (propertyId: number) => void;
+    onSortDirection: (propertyId: number, direction: 'asc' | 'desc') => void;
     onDeleteEntry?: (entry: CollectionEntry) => void;
     onCreateEntry: () => void;
     newEntryId: number | null;
@@ -53,7 +61,7 @@ interface Props {
         optionIds?: number[],
     ) => void;
     onColumnsReorder: (source: string, target: string) => void;
-    onAddProperty: () => void;
+    onAddProperty: (propertyId: number, side: 'left' | 'right') => void;
     onIconChange: (property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string) => void;
     onEditProperty: (property: CollectionProperty) => void;
     onEditTitleProperty: () => void;
@@ -77,11 +85,101 @@ function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
 
 const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
+function ColumnMenu({
+    name,
+    canEdit,
+    sortable,
+    sorting,
+    titleColumn,
+    onEdit,
+    onSort,
+    onInsert,
+    children,
+}: {
+    name: string;
+    canEdit: boolean;
+    sortable: boolean;
+    sorting: boolean;
+    titleColumn: boolean;
+    onEdit: () => void;
+    onSort: (direction: 'asc' | 'desc') => void;
+    onInsert: (side: 'left' | 'right') => void;
+    children: ReactNode;
+}) {
+    const actions = [
+        { label: 'Bearbeiten', icon: Settings2, disabled: !canEdit, run: onEdit },
+        {
+            label: 'Aufsteigend sortieren',
+            icon: ArrowUp,
+            disabled: !canEdit || !sortable || sorting,
+            run: () => onSort('asc'),
+        },
+        {
+            label: 'Absteigend sortieren',
+            icon: ArrowDown,
+            disabled: !canEdit || !sortable || sorting,
+            run: () => onSort('desc'),
+        },
+        {
+            label: 'Property links einfügen',
+            icon: Columns3,
+            disabled: !canEdit || titleColumn,
+            run: () => onInsert('left'),
+        },
+        { label: 'Property rechts einfügen', icon: Columns3, disabled: !canEdit, run: () => onInsert('right') },
+    ];
+    return (
+        <ContextMenu>
+            <ContextMenuTrigger className="flex w-full min-w-0 items-center gap-1">
+                {children}
+                {canEdit && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    size="icon-xs"
+                                    variant="ghost"
+                                    aria-label={`${name}: Spaltenmenü`}
+                                    onClick={(event) => event.stopPropagation()}
+                                />
+                            }
+                        >
+                            <MoreHorizontal />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            {actions.map(({ label, icon: Icon, disabled, run }) => (
+                                <DropdownMenuItem
+                                    key={label}
+                                    disabled={disabled}
+                                    onClick={() => window.setTimeout(run, 0)}
+                                >
+                                    <Icon />
+                                    {label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+                {actions.map(({ label, icon: Icon, disabled, run }) => (
+                    <ContextMenuItem key={label} disabled={disabled} onClick={() => window.setTimeout(run, 0)}>
+                        <Icon />
+                        {label}
+                    </ContextMenuItem>
+                ))}
+            </ContextMenuContent>
+        </ContextMenu>
+    );
+}
+
 export function CollectionTableGrid({
     canEdit,
     sorts,
     sorting,
     onSort,
+    onSortDirection,
     onDeleteEntry,
     onCreateEntry,
     newEntryId,
@@ -126,7 +224,16 @@ export function CollectionTableGrid({
             width: 300,
             resizable: true,
             renderHeaderCell: () => (
-                <div className="flex w-full items-center gap-1">
+                <ColumnMenu
+                    name="Titel"
+                    canEdit={canEdit}
+                    sortable
+                    sorting={sorting}
+                    titleColumn
+                    onEdit={onEditTitleProperty}
+                    onSort={(direction) => onSortDirection(0, direction)}
+                    onInsert={(side) => onAddProperty(0, side)}
+                >
                     <button
                         type="button"
                         aria-label={`Titel sortieren${sorts.some((sort) => sort.property_id === 0) ? (sorts.find((sort) => sort.property_id === 0)?.direction === 'desc' ? ', absteigend' : ', aufsteigend') : ''}`}
@@ -141,18 +248,7 @@ export function CollectionTableGrid({
                             <ArrowUp className="size-4" />
                         ) : null}
                     </button>
-                    {canEdit && (
-                        <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label="Titel bearbeiten"
-                            onClick={onEditTitleProperty}
-                        >
-                            <Settings2 />
-                        </Button>
-                    )}
-                </div>
+                </ColumnMenu>
             ),
             editorOptions: { commitOnOutsideClick: false },
             renderCell: ({ row, rowIdx }) =>
@@ -187,7 +283,16 @@ export function CollectionTableGrid({
                 resizable: true,
                 draggable: true,
                 renderHeaderCell: () => (
-                    <div className="flex w-full items-center gap-1">
+                    <ColumnMenu
+                        name={property.name}
+                        canEdit={canEdit}
+                        sortable={property.type !== 'formula'}
+                        sorting={sorting}
+                        titleColumn={false}
+                        onEdit={() => onEditProperty(property)}
+                        onSort={(direction) => onSortDirection(property.id, direction)}
+                        onInsert={(side) => onAddProperty(property.id, side)}
+                    >
                         <PropertyIconSelector
                             property={property}
                             onSelect={(iconType, icon) => onIconChange(property, iconType, icon)}
@@ -206,18 +311,7 @@ export function CollectionTableGrid({
                                 <ArrowUp className="size-4" />
                             ) : null}
                         </button>
-                        {canEdit && (
-                            <Button
-                                type="button"
-                                size="icon-xs"
-                                variant="ghost"
-                                aria-label={`${property.name} bearbeiten`}
-                                onClick={() => onEditProperty(property)}
-                            >
-                                <Settings2 />
-                            </Button>
-                        )}
-                    </div>
+                    </ColumnMenu>
                 ),
                 editorOptions: { commitOnOutsideClick: false, closeOnExternalRowChange: false },
                 renderCell: ({ row }) => {
@@ -371,18 +465,6 @@ export function CollectionTableGrid({
                           },
             }),
         ),
-        {
-            key: 'add-property',
-            name: '',
-            width: 200,
-            renderHeaderCell: () => (
-                <Button className="text-muted-foreground" size="sm" variant="ghost" onClick={onAddProperty}>
-                    <Plus />
-                    Eigenschaft hinzufügen
-                </Button>
-            ),
-            renderCell: () => null,
-        },
     ];
     const emptyRow: CollectionEntry = { id: 0, title: '', property_values: [], outgoing_relations: [] };
     const rows = [...entries, emptyRow];

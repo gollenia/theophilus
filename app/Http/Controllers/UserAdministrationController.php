@@ -22,7 +22,7 @@ class UserAdministrationController extends Controller
         return Inertia::render('profile/users', [
             'users' => User::query()->orderBy('name')->get(['id', 'name', 'email', 'is_admin', 'is_active']),
             'currentUserId' => $user->id,
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']),
+            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description']),
         ]);
     }
 

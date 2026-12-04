@@ -26,7 +26,6 @@ import {
     savePropertyValue,
 } from './propertyValueApi';
 import { SortRulesPopover } from './SortRulesPopover';
-import { TableToolbar } from './TableToolbar';
 import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
 
 interface Props {
@@ -63,6 +62,10 @@ export function CollectionTableView({
     const [sorting, setSorting] = useState(false);
     const sortingRef = useRef(false);
     const [isPropertyDialogOpen, setIsPropertyDialogOpen] = useState(false);
+    const [insertPosition, setInsertPosition] = useState<{
+        insert_relative_to: number;
+        insert_side: 'left' | 'right';
+    } | null>(null);
     const [editingProperty, setEditingProperty] = useState<CollectionProperty | null>(null);
     const [error, setError] = useState<string | null>(null);
     useEffect(() => setEntries(initialEntries), [initialEntries]);
@@ -187,22 +190,28 @@ export function CollectionTableView({
         decimal_places?: number;
         unit?: string | null;
     }): void {
-        router.post(storeProperty.url({ workspace, collection }), data, {
-            preserveScroll: true,
-            onError: (errors) =>
-                setFormulaError(
-                    errors.expression ??
-                        errors.decimal_places ??
-                        errors.unit ??
-                        errors.name ??
-                        errors.options ??
-                        'Die Property konnte nicht erstellt werden.',
-                ),
-            onSuccess: () => {
-                setFormulaError(null);
-                setIsPropertyDialogOpen(false);
+        router.post(
+            storeProperty.url({ workspace, collection }),
+            { ...data, ...insertPosition },
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    setFormulaError(
+                        errors.expression ??
+                            errors.decimal_places ??
+                            errors.unit ??
+                            errors.name ??
+                            errors.options ??
+                            errors.insert_relative_to ??
+                            errors.insert_side ??
+                            'Die Property konnte nicht erstellt werden.',
+                    ),
+                onSuccess: () => {
+                    setFormulaError(null);
+                    setIsPropertyDialogOpen(false);
+                },
             },
-        });
+        );
     }
     async function saveTitle(entry: CollectionEntry, title: string): Promise<void> {
         if (title === entry.title) return;
@@ -319,6 +328,14 @@ export function CollectionTableView({
         const current = sorts.find((sort) => sort.property_id === propertyId);
         void saveSorts([{ property_id: propertyId, direction: current?.direction === 'desc' ? 'asc' : 'desc' }]);
     }
+    function sortColumnDirection(propertyId: number, direction: 'asc' | 'desc'): void {
+        void saveSorts([{ property_id: propertyId, direction }]);
+    }
+    function insertProperty(propertyId: number, side: 'left' | 'right'): void {
+        setInsertPosition({ insert_relative_to: propertyId, insert_side: side });
+        setFormulaError(null);
+        setIsPropertyDialogOpen(true);
+    }
     async function reorderColumns(source: string, target: string): Promise<void> {
         const sourceId = Number(source.replace('property-', ''));
         const targetIndex = properties.findIndex((property) => property.id === Number(target.replace('property-', '')));
@@ -404,7 +421,6 @@ export function CollectionTableView({
                     onChange={saveSorts}
                 />
             </ViewToolbarSlot>
-            <TableToolbar onAddProperty={() => setIsPropertyDialogOpen(true)} />
             {error && (
                 <p
                     className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
@@ -418,6 +434,7 @@ export function CollectionTableView({
                 sorts={sorts}
                 sorting={sorting}
                 onSort={sortColumn}
+                onSortDirection={sortColumnDirection}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
                 onCreateEntry={() =>
                     collection.default_template_id
@@ -429,7 +446,7 @@ export function CollectionTableView({
                 workspace={workspace}
                 entries={entries}
                 properties={properties}
-                onAddProperty={() => setIsPropertyDialogOpen(true)}
+                onAddProperty={insertProperty}
                 onColumnsReorder={reorderColumns}
                 onEditProperty={setEditingProperty}
                 onEditTitleProperty={() => setEditingProperty({ id: 0, name: 'Titel', type: 'text', options: [] })}

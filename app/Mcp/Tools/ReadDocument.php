@@ -25,7 +25,7 @@ class ReadDocument extends Tool
         $data = $request->validate(['document_id' => ['required', 'integer', 'min:1'], 'offset' => ['sometimes', 'integer', 'min:0', 'max:100000']]);
         $user = $access->user($request);
         $article = Article::query()->whereKey($data['document_id'])->first();
-        if (! $user || ! $article || Gate::forUser($user)->denies('view', $article)) {
+        if (! $user || ! $article || ! $article->workspace()->where('mcp_read_enabled', true)->exists() || Gate::forUser($user)->denies('view', $article)) {
             return Response::error('Document not found or access denied.');
         }
         $document = $article->document()->first();
@@ -38,6 +38,7 @@ class ReadDocument extends Tool
 
         return Response::json([
             'id' => $article->id, 'title' => $article->title, 'workspace_id' => $article->workspace_id,
+            'content_version' => $document === null ? 1 : $document->getAttribute('content_version'),
             'blocks' => $blocks, 'next_offset' => $offset + count($blocks) < count($content) ? $offset + count($blocks) : null,
         ]);
     }

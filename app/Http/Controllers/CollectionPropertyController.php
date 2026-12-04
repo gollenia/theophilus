@@ -136,6 +136,15 @@ class CollectionPropertyController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $dependencies = $request->input('type') === 'formula' ? $this->validateFormula($formulaService, $request->string('expression')->toString(), $collection) : [];
         DB::transaction(function () use ($collection, $request, $dependencies): void {
+            $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
+            $relativeTo = $request->validated('insert_relative_to');
+            $side = $request->validated('insert_side');
+            if ($relativeTo !== null) {
+                if (((int) $relativeTo === 0 && $side === 'left') || ((int) $relativeTo !== 0 && ! $collection->properties()->whereKey($relativeTo)->exists())) {
+                    throw ValidationException::withMessages(['insert_relative_to' => 'Die gewählte Position ist nicht mehr verfügbar.']);
+                }
+            }
+            $properties = $collection->properties()->orderBy('position')->orderBy('id')->get();
             $property = $collection->properties()->create([
                 'name' => $request->string('name')->toString(),
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
@@ -145,8 +154,16 @@ class CollectionPropertyController extends Controller
                     'formula' => $request->filled('unit') ? ['unit' => $request->input('unit')] : null,
                     default => null,
                 },
-                'position' => $collection->properties()->count(),
+                'position' => $properties->count(),
             ]);
+
+            if ($relativeTo !== null) {
+                $index = (int) $relativeTo === 0 ? 0 : $properties->search(fn (Property $item) => $item->id === (int) $relativeTo) + ($side === 'right' ? 1 : 0);
+                $properties->splice($index, 0, [$property]);
+                foreach ($properties as $position => $item) {
+                    $item->update(['position' => $position]);
+                }
+            }
 
             if ($property->type === 'formula') {
                 $this->saveFormula($property, $request->string('expression')->toString(), $dependencies);
@@ -156,8 +173,18 @@ class CollectionPropertyController extends Controller
                 $property->options()->create(['value' => Str::slug($label), 'label' => $label, 'color' => $request->input('option_colors.'.$position), 'position' => $position]);
             }
 
-            $collection->views()->where('presentation_type', 'table')->each(function ($view) use ($property): void {
-                $view->columns()->create(['property_id' => $property->id, 'position' => $view->columns()->count()]);
+            $collection->views()->where('presentation_type', 'table')->each(function ($view) use ($property, $relativeTo, $side): void {
+                $columns = $view->columns()->orderBy('position')->orderBy('id')->get();
+                $column = $view->columns()->create(['property_id' => $property->id, 'position' => $columns->count()]);
+                if ($relativeTo === null) {
+                    return;
+                }
+                $anchor = $columns->search(fn ($item) => $item->property_id === (int) $relativeTo);
+                $index = (int) $relativeTo === 0 ? 0 : ($anchor === false ? $columns->count() : $anchor + ($side === 'right' ? 1 : 0));
+                $columns->splice($index, 0, [$column]);
+                foreach ($columns as $position => $item) {
+                    $item->update(['position' => $position]);
+                }
             });
         });
 

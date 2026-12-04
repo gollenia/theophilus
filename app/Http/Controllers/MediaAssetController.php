@@ -36,13 +36,14 @@ class MediaAssetController extends Controller
     {
         $memberships = $request->user()->workspaces()
             ->orderBy('name')
-            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']);
+            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description']);
         $activeWorkspace = $memberships->firstWhere('id', $workspace->id);
         abort_unless($activeWorkspace, 403);
 
         $summaries = $memberships->map(fn (Workspace $item): array => [
             'id' => $item->id,
             'name' => $item->name,
+            'description' => $item->description,
             'slug' => $item->slug,
             'icon' => $item->icon,
             'icon_type' => $item->icon_type,

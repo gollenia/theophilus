@@ -134,7 +134,7 @@ class CollectionController extends Controller
             'entries' => $rows,
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()->orderBy('name')
-                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type'])
+                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description'])
                 ->map(fn (Workspace $item): array => $this->workspaceSummary($item)),
         ]);
     }
@@ -203,12 +203,13 @@ class CollectionController extends Controller
         return redirect()->route('workspaces.show', $workspace, 303);
     }
 
-    /** @return array{id: int, name: string, slug: string, icon: string|null, icon_type: string|null, role: string} */
+    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string} */
     private function workspaceSummary(Workspace $workspace): array
     {
         return [
             'id' => $workspace->id,
             'name' => $workspace->name,
+            'description' => $workspace->description,
             'slug' => $workspace->slug,
             'icon' => $workspace->icon,
             'icon_type' => $workspace->icon_type,

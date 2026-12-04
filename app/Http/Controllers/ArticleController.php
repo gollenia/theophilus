@@ -82,7 +82,7 @@ class ArticleController extends Controller
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()
                 ->orderBy('name')
-                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type'])
+                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description'])
                 ->map(fn (Workspace $workspace): array => $this->workspaceSummary($workspace)),
         ]);
     }
@@ -263,7 +263,7 @@ class ArticleController extends Controller
         return redirect()->route($isTemplate ? 'templates.index' : 'workspaces.show', $workspace, 303);
     }
 
-    /** @return array{id: int, name: string, slug: string, icon: string|null, role: string} */
+    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string} */
     private function workspaceSummary(Workspace $workspace): array
     {
         $role = $workspace->pivot?->role
@@ -272,6 +272,7 @@ class ArticleController extends Controller
         return [
             'id' => $workspace->id,
             'name' => $workspace->name,
+            'description' => $workspace->description,
             'slug' => $workspace->slug,
             'icon' => $workspace->icon,
             'icon_type' => $workspace->icon_type,

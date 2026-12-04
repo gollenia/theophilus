@@ -26,7 +26,7 @@ class ReadCollection extends Tool
     {
         $data = $request->validate(['collection_id' => ['required', 'integer', 'min:1'], 'page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
         $user = $access->user($request);
-        $collection = $user ? Collection::query()->whereKey($data['collection_id'])->whereHas('workspace.members', fn ($query) => $query->whereKey($user->id))->first() : null;
+        $collection = $user ? Collection::query()->whereKey($data['collection_id'])->whereHas('workspace', fn ($query) => $query->where('mcp_read_enabled', true)->whereHas('members', fn ($members) => $members->whereKey($user->id)))->first() : null;
         if (! $collection) {
             return Response::error('Collection not found or access denied.');
         }

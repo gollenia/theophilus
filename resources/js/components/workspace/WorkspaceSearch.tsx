@@ -11,6 +11,7 @@ import {
     CommandItem,
     CommandList,
 } from '@/components/ui/command';
+import { Kbd } from '@/components/ui/kbd';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch, show as articleShow } from '@/routes/articles';
 
@@ -103,9 +104,7 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
                 >
                     <Search aria-hidden="true" />
                     Suchen
-                    <kbd className="ml-auto rounded bg-stone-200 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                        ⌘ K
-                    </kbd>
+                    <Kbd className="ml-auto">⌘ K</Kbd>
                 </Button>
             )}
             <CommandDialog

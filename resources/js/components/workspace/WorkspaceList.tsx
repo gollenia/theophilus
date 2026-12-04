@@ -56,7 +56,7 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
                             <ContextMenuContent className="w-52">
                                 <ContextMenuItem onClick={() => window.setTimeout(() => onEdit(item), 0)}>
                                     <Settings2 />
-                                    Workspace umbenennen
+                                    Workspace bearbeiten
                                 </ContextMenuItem>
                                 <ContextMenuItem onClick={() => window.setTimeout(() => onEditIcon(item), 0)}>
                                     <PencilLine />

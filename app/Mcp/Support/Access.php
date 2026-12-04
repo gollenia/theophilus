@@ -21,6 +21,17 @@ class Access
 
     public function workspace(User $user, int $id): ?Workspace
     {
-        return $user->workspaces()->whereKey($id)->first();
+        return $user->workspaces()->where('workspaces.mcp_read_enabled', true)->whereKey($id)->first();
+    }
+
+    public function canWriteDocument(User $user, Workspace $workspace): bool
+    {
+        return $user->is_active && $workspace->mcp_read_enabled && $workspace->mcp_write_enabled;
+    }
+
+    public function canWriteWorkspace(User $user, Workspace $workspace): bool
+    {
+        return $this->canWriteDocument($user, $workspace)
+            && $user->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists();
     }
 }
