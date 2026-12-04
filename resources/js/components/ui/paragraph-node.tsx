@@ -1,12 +1,10 @@
 'use client';
 
-import * as React from 'react';
+import { cn } from 'cn';
 
 import type { PlateElementProps } from 'platejs/react';
 
 import { PlateElement } from 'platejs/react';
-
-import { cn } from 'cn';
 
 export function ParagraphElement(props: PlateElementProps) {
     return (

@@ -16,16 +16,20 @@ export function RelationEditor({
     onClose: () => void;
 }) {
     const [selected, setSelected] = useState(
-        relations
-            .filter((relation) => relation.target_article)
-            .map((relation) => ({ article_id: relation.target_article_id, title: relation.target_article!.title })),
+        relations.flatMap((relation) =>
+            relation.target_article
+                ? [{ article_id: relation.target_article_id, title: relation.target_article.title }]
+                : [],
+        ),
     );
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<{ article_id: number; title: string }[]>([]);
     const [error, setError] = useState(false);
+    const [semanticSearchFailed, setSemanticSearchFailed] = useState(false);
     useEffect(() => {
         if (query.trim().length < 2) {
             setResults([]);
+            setSemanticSearchFailed(false);
             return;
         }
         const controller = new AbortController();
@@ -37,6 +41,7 @@ export function RelationEditor({
                 });
                 if (!response.ok) throw new Error();
                 const data = await response.json();
+                setSemanticSearchFailed(data.semantic_search_failed);
                 setResults(
                     data.data.filter(
                         (item: { article_id: number }, index: number, all: { article_id: number }[]) =>
@@ -79,6 +84,9 @@ export function RelationEditor({
                     </Button>
                 ))}
                 {error && <p role="alert">Suche fehlgeschlagen.</p>}
+                {semanticSearchFailed && (
+                    <p role="alert">Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.</p>
+                )}
                 <div className="max-h-48 overflow-auto">
                     {results
                         .filter((item) => !selected.some((entry) => entry.article_id === item.article_id))

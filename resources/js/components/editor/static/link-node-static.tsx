@@ -1,11 +1,8 @@
-import * as React from 'react';
-
+import { getLinkAttributes } from '@platejs/link';
+import { cn } from 'cn';
 import type { TLinkElement } from 'platejs';
 import type { SlateElementProps } from 'platejs/static';
-
-import { getLinkAttributes } from '@platejs/link';
 import { SlateElement } from 'platejs/static';
-import { cn } from 'cn';
 import { inlineSuggestionVariants } from '@/lib/suggestion';
 
 export function LinkElementStatic(props: SlateElementProps<TLinkElement>) {

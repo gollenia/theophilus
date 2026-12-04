@@ -1,12 +1,29 @@
 import { DndPlugin, useDraggable, useDropLine } from '@platejs/dnd';
 import { TogglePlugin } from '@platejs/toggle/react';
-import { ArrowDown, ArrowUp, Clipboard, Copy, GripVertical, Link2, MessageSquare, Plus, Scissors, Trash2 } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    Clipboard,
+    Copy,
+    GripVertical,
+    Link2,
+    MessageSquare,
+    Plus,
+    Scissors,
+    Trash2,
+} from 'lucide-react';
 import { KEYS, type TElement } from 'platejs';
 import { MemoizedChildren, type PlateEditor, type PlateElementProps, type RenderNodeWrapper } from 'platejs/react';
-import { createContext, useContext, useLayoutEffect, useState } from 'react';
-import { adjacentBlockGroup, blockGroupEnd, moveBlockGroup, toggleContentIndent } from '@/components/editor/toggle-structure';
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { type Annotation, annotationColors, InlineAnnotation } from '@/components/editor/annotations';
+import {
+    adjacentBlockGroup,
+    blockGroupEnd,
+    moveBlockGroup,
+    toggleContentIndent,
+} from '@/components/editor/toggle-structure';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -21,13 +38,25 @@ import {
 export type CommentSummary = { total: number; open: number };
 export const BlockCommentContext = createContext<{
     openComments: (blockId: string) => void;
-    summaries: Record<string, CommentSummary>;
+    annotations: Annotation[];
+    fullWidth: boolean;
+    canEdit: boolean;
+    saveAnnotation: (id: number, body: string, color: string) => Promise<void>;
+    deleteAnnotation: (id: number) => Promise<void>;
     copyBlockLink: (blockId: string) => Promise<void>;
-}>({ openComments: () => {}, summaries: {}, copyBlockLink: async () => {} });
+}>({
+    openComments: () => {},
+    annotations: [],
+    fullWidth: false,
+    canEdit: false,
+    saveAnnotation: async () => {},
+    deleteAnnotation: async () => {},
+    copyBlockLink: async () => {},
+});
 
 function useToolbarTop(editor: PlateEditor, element: TElement) {
     const [top, setTop] = useState(0);
-    function align() {
+    const align = useCallback(() => {
         const node = editor.api.toDOMNode(element);
         if (!node) return;
         const styles = window.getComputedStyle(node);
@@ -35,32 +64,47 @@ function useToolbarTop(editor: PlateEditor, element: TElement) {
         const paddingTop = Number.parseFloat(styles.paddingTop) || 0;
         const lineHeight = Number.parseFloat(styles.lineHeight) || 28;
         setTop(marginTop + paddingTop + Math.max(0, (lineHeight - 28) / 2));
-    }
+    }, [editor, element]);
     useLayoutEffect(() => {
         align();
-    }, [editor, element]);
+    }, [align]);
     return { top, align };
 }
 
 function CommentMarker({ element, top }: { element: TElement; top: number }) {
-    const { openComments, summaries } = useContext(BlockCommentContext);
+    const { openComments, annotations, fullWidth, canEdit, saveAnnotation, deleteAnnotation } =
+        useContext(BlockCommentContext);
     const id = typeof element.id === 'string' ? element.id : '';
-    const summary = summaries[id];
-    if (!summary?.total) return null;
-    const label = `${summary.total} ${summary.total === 1 ? 'Kommentar' : 'Kommentare'}${summary.open ? `, ${summary.open} offen` : ', erledigt'}`;
+    const items = annotations.filter((item) => item.block_id === id);
+    if (!items.length) return null;
     return (
-        <button
-            type="button"
-            contentEditable={false}
-            aria-label={`${label} anzeigen`}
-            title={label}
-            style={{ top }}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => openComments(id)}
-            className={`absolute right-full z-10 flex size-6 -translate-x-12 items-center justify-center rounded hover:bg-muted ${summary.open ? 'text-primary' : 'text-muted-foreground'}`}
-        >
-            <MessageSquare className="size-4" />
-        </button>
+        <div contentEditable={false} className="relative z-10">
+            {!fullWidth && (
+                <div className="hidden space-y-1 xl:float-right xl:-mr-52 xl:block xl:w-48">
+                    {items.map((item) => (
+                        <InlineAnnotation
+                            key={item.id}
+                            item={item}
+                            canEdit={canEdit}
+                            onSave={saveAnnotation}
+                            onDelete={deleteAnnotation}
+                        />
+                    ))}
+                </div>
+            )}
+            <button
+                type="button"
+                contentEditable={false}
+                aria-label={`${items.length} Annotationen anzeigen`}
+                title="Annotationen anzeigen"
+                style={{ top, backgroundColor: annotationColors[items[0].annotation_color] }}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => openComments(id)}
+                className={`absolute right-full flex size-6 -translate-x-12 items-center justify-center rounded text-stone-800 hover:opacity-80 ${!fullWidth ? 'xl:hidden' : ''}`}
+            >
+                <MessageSquare className="size-4" />
+            </button>
+        </div>
     );
 }
 
@@ -74,7 +118,7 @@ const BlockDraggable: RenderNodeWrapper = ({ editor, path }) => {
 function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
     const { top } = useToolbarTop(editor, element);
     return (
-        <div className="group/block relative">
+        <div className="group/block relative flow-root">
             <CommentMarker element={element} top={top} />
             <MemoizedChildren>{children}</MemoizedChildren>
         </div>
@@ -174,10 +218,14 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
 
     function usesToggleMove(index: number, direction: -1 | 1): boolean {
         const neighbor = index + direction;
-        return element.type === KEYS.toggle || toggleContentIndent(editor.children, index) !== undefined ||
-            (neighbor >= 0 && neighbor < editor.children.length && (
-                editor.children[neighbor].type === KEYS.toggle || toggleContentIndent(editor.children, neighbor) !== undefined
-            ));
+        return (
+            element.type === KEYS.toggle ||
+            toggleContentIndent(editor.children, index) !== undefined ||
+            (neighbor >= 0 &&
+                neighbor < editor.children.length &&
+                (editor.children[neighbor].type === KEYS.toggle ||
+                    toggleContentIndent(editor.children, neighbor) !== undefined))
+        );
     }
 
     function cannotMove(direction: -1 | 1): boolean {
@@ -203,7 +251,10 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                 editor.tf.unsetNodes(insideToggle ? ['listStyleType'] : ['indent', 'listStyleType'], { at: path });
                 editor.tf.setNodes({ type: KEYS.p }, { at: path });
                 const indent = insideToggle ? Number(element.indent ?? 0) : 0;
-                editor.tf.wrapNodes({ type: KEYS.blockquote, ...(indent ? { indent } : {}), children: [] }, { at: path });
+                editor.tf.wrapNodes(
+                    { type: KEYS.blockquote, ...(indent ? { indent } : {}), children: [] },
+                    { at: path },
+                );
             } else if (type === KEYS.ul || type === KEYS.ol || type === KEYS.listTodo) {
                 const indent = insideToggle ? Number(element.indent ?? 0) + (element.listStyleType ? 0 : 1) : 1;
                 editor.tf.setNodes({ type: KEYS.p, indent: Math.max(1, indent), listStyleType: type }, { at: path });
@@ -227,20 +278,25 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         if (!currentPath) return;
         const nextPath = [currentPath[0] + 1];
         const insideToggle = toggleContentIndent(editor.children, currentPath[0]) !== undefined;
-        const indent = element.type === KEYS.toggle || insideToggle
-            ? Number(element.indent ?? 0) + (element.type === KEYS.toggle ? 1 : element.listStyleType ? -1 : 0)
-            : 0;
+        const indent =
+            element.type === KEYS.toggle || insideToggle
+                ? Number(element.indent ?? 0) + (element.type === KEYS.toggle ? 1 : element.listStyleType ? -1 : 0)
+                : 0;
         if (element.type === KEYS.toggle && typeof element.id === 'string') {
             editor.getApi(TogglePlugin).toggle.toggleIds([element.id], true);
         }
-        editor.tf.insertNodes(editor.api.create.block({ type: KEYS.p, ...(indent > 0 ? { indent } : {}) }), { at: nextPath, select: true });
+        editor.tf.insertNodes(editor.api.create.block({ type: KEYS.p, ...(indent > 0 ? { indent } : {}) }), {
+            at: nextPath,
+            select: true,
+        });
         editor.tf.focus();
         editor.tf.insertText('/');
     }
 
     return (
+        // biome-ignore lint/a11y/noStaticElementInteractions: The wrapper handles pointer alignment and context-menu events; controls remain independently keyboard accessible.
         <div
-            className={`group/block relative ${isDragging ? 'opacity-50' : ''}`}
+            className={`group/block relative flow-root ${isDragging ? 'opacity-50' : ''}`}
             onMouseEnter={alignToolbar}
             onFocus={alignToolbar}
             onContextMenu={(event) => {
@@ -312,7 +368,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 if (typeof element.id === 'string') openComments(element.id);
                             }}
                         >
-                            <MessageSquare /> Kommentieren
+                            <MessageSquare /> Annotation hinzufügen
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             disabled={typeof element.id !== 'string'}
@@ -320,7 +376,11 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 if (typeof element.id !== 'string') return;
                                 setClipboardError('');
                                 void copyBlockLink(element.id).catch((error: unknown) => {
-                                    setClipboardError(error instanceof Error ? error.message : 'Der Blocklink konnte nicht kopiert werden.');
+                                    setClipboardError(
+                                        error instanceof Error
+                                            ? error.message
+                                            : 'Der Blocklink konnte nicht kopiert werden.',
+                                    );
                                 });
                             }}
                         >
@@ -339,10 +399,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                         <DropdownMenuItem disabled={cannotMove(-1)} onClick={() => moveBlock(-1)}>
                             <ArrowUp /> Nach oben verschieben
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                            disabled={cannotMove(1)}
-                            onClick={() => moveBlock(1)}
-                        >
+                        <DropdownMenuItem disabled={cannotMove(1)} onClick={() => moveBlock(1)}>
                             <ArrowDown /> Nach unten verschieben
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />

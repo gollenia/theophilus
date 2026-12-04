@@ -13,8 +13,6 @@ class ArticleSearchController extends Controller
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 404);
 
-        return response()->json([
-            'data' => $searchArticles->handle($workspace, $request->string('q')->toString()),
-        ]);
+        return response()->json($searchArticles->handle($workspace, $request->string('q')->toString()));
     }
 }

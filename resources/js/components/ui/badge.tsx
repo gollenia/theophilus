@@ -1,6 +1,6 @@
-import { cva, type VariantProps } from 'class-variance-authority';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from 'cn';
 
@@ -80,4 +80,4 @@ function Badge({ className, variant, size, radius, render, ...props }: BadgeProp
     });
 }
 
-export { Badge, badgeVariants, type BadgeProps };
+export { Badge, type BadgeProps, badgeVariants };

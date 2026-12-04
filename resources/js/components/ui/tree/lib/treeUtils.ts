@@ -1,4 +1,4 @@
-import type { TreeNodeData, TreeNodeNested, FlatTreeNode } from '@/components/ui/tree/lib/treeTypes';
+import type { FlatTreeNode, TreeNodeData, TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
 
 /**
  * Convert nested tree structure to flat array with parentId references.
@@ -53,13 +53,15 @@ export function buildTree<T extends TreeNodeData>(flatNodes: FlatTreeNode<T>[]):
     // pushing copies would detach children created after the parent was
     // emitted (parents with childrenLoaded:false get their array lazily).
     for (const flat of flatNodes) {
-        const node = nodeMap.get(flat.id)!;
+        const node = nodeMap.get(flat.id);
+        if (!node) throw new Error(`Tree node ${flat.id} is missing from the node map.`);
         if (flat.parentId === null) {
             roots.push(node);
         } else {
             const parent = nodeMap.get(flat.parentId);
             if (parent) {
-                (parent.children ??= []).push(node);
+                parent.children ??= [];
+                parent.children.push(node);
             }
         }
     }

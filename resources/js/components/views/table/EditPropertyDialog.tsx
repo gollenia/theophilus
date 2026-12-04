@@ -1,12 +1,12 @@
-import { Label } from '@/components/ui/label';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
-import { UnitInput } from './UnitInput';
 import type { CollectionProperty } from './types';
+import { UnitInput } from './UnitInput';
 
 type Option = { id?: number; label: string; color: string | null };
 export function EditPropertyDialog({
@@ -63,7 +63,9 @@ export function EditPropertyDialog({
                     {property.type === 'number' && (
                         <DecimalPlacesSelect value={decimalPlaces} onChange={setDecimalPlaces} />
                     )}
-                    {(property.type === 'number' || property.type === 'formula') && <UnitInput value={unit} onChange={setUnit} />}
+                    {(property.type === 'number' || property.type === 'formula') && (
+                        <UnitInput value={unit} onChange={setUnit} />
+                    )}
                     {property.type === 'formula' && (
                         <FormulaEditor
                             value={expression}
@@ -139,7 +141,9 @@ export function EditPropertyDialog({
                                 hasOptions ? options : undefined,
                                 property.type === 'formula' ? expression : undefined,
                                 property.type === 'number' ? decimalPlaces : undefined,
-                                property.type === 'number' || property.type === 'formula' ? unit.trim() || null : undefined,
+                                property.type === 'number' || property.type === 'formula'
+                                    ? unit.trim() || null
+                                    : undefined,
                             )
                         }
                     >

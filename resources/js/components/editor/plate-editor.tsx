@@ -4,43 +4,53 @@ import { triggerFloatingLink } from '@platejs/link/react';
 import type { TElement, Value } from 'platejs';
 import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
-import { BlockComments } from '@/components/editor/block-comments';
-import { MediaPicker } from '@/components/media/MediaPicker';
+import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
-import { ContentBlocksKit } from '@/components/editor/plugins/content-blocks-kit';
-import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit';
+import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
 import { CalloutKit } from '@/components/editor/plugins/callout-kit';
+import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit';
 import { ColumnKit } from '@/components/editor/plugins/column-kit';
-import { BlockCommentContext, type CommentSummary, DndKit } from '@/components/editor/plugins/dnd-kit';
+import { ContentBlocksKit } from '@/components/editor/plugins/content-blocks-kit';
+import { BlockCommentContext, DndKit } from '@/components/editor/plugins/dnd-kit';
+import { EquationContext, EquationKit } from '@/components/editor/plugins/equation-kit';
+import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
+import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { SlashKit } from '@/components/editor/plugins/slash-kit';
-import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { TocKit } from '@/components/editor/plugins/toc-kit';
+import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
-import { EquationContext, EquationKit } from '@/components/editor/plugins/equation-kit';
-import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
-import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
-import { useDocumentSave } from '@/components/editor/use-document-save';
+import { Presentation } from '@/components/editor/static/presentation';
 import { toggleContentIndent } from '@/components/editor/toggle-structure';
+import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
+import { MediaPicker } from '@/components/media/MediaPicker';
+import { Button } from '@/components/ui/button';
 import { Editor, EditorContainer } from '@/components/ui/editor';
 import { SlashActions } from '@/components/ui/slash-node';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSearch } from '@/components/workspace/WorkspaceSearch';
 import { show as showArticle } from '@/routes/articles';
-import { summary as commentSummary } from '@/routes/articles/comments';
+import {
+    destroy as annotationsDestroy,
+    index as annotationsIndex,
+    store as annotationsStore,
+    update as annotationsUpdate,
+} from '@/routes/articles/annotations';
 
 type Document = { content: Value; content_version: number };
 type Props = {
-    article: { id: number };
+    article: { id: number; title: string };
     workspace: WorkspaceSummary;
     document: Document | null;
     canEdit: boolean;
+    fullWidth: boolean;
     onSelectImage: (editor: EditorInstance, element: TElement) => void;
     onSelectTable: (editor: EditorInstance, element: TElement | null) => void;
     onSelectColumns: (editor: EditorInstance, element: TElement | null) => void;
@@ -54,6 +64,7 @@ export function PlateEditor({
     workspace,
     document: initialDocument,
     canEdit,
+    fullWidth,
     onBlockChange,
     onSelectImage,
     onSelectTable,
@@ -78,6 +89,7 @@ export function PlateEditor({
             ...SlashKit,
             ...TocKit,
             ...YoutubeKit,
+            ...MusicKit,
             ...EquationKit,
             ...ExcalidrawKit,
             ...BibleKit,
@@ -86,13 +98,40 @@ export function PlateEditor({
         value: initialDocument?.content?.length ? initialDocument.content : [{ type: 'p', children: [{ text: '' }] }],
     });
     const [referenceOpen, setReferenceOpen] = useState(false);
+    const [presentationValue, setPresentationValue] = useState<Value | null>(null);
     const [mediaOpen, setMediaOpen] = useState(false);
     const [bibleOpen, setBibleOpen] = useState(false);
     const [bibleInitial, setBibleInitial] = useState<Reference | null>(null);
     const [commentBlockId, setCommentBlockId] = useState<string | null>(null);
-    const [commentSummaries, setCommentSummaries] = useState<Record<string, CommentSummary>>({});
+    const [annotations, setAnnotations] = useState<Annotation[]>([]);
     const [commentSummaryError, setCommentSummaryError] = useState(false);
-    const updatedCommentBlocks = useRef(new Set<string>());
+    const changedAnnotations = useRef(new Set<number>());
+    async function changeAnnotation(id: number | null, body: string, color: string) {
+        const route =
+            id === null
+                ? annotationsStore.url({ workspace, article })
+                : annotationsUpdate.url({ workspace, article, comment: id });
+        const response = await fetch(route, {
+            method: id === null ? 'POST' : 'PATCH',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ block_id: commentBlockId, body, annotation_color: color }),
+        });
+        if (!response.ok) throw new Error();
+        const item: Annotation = await response.json();
+        changedAnnotations.current.add(item.id);
+        setAnnotations((current) =>
+            id === null ? [...current, item] : current.map((entry) => (entry.id === id ? item : entry)),
+        );
+    }
+    async function deleteAnnotation(id: number) {
+        const response = await fetch(annotationsDestroy.url({ workspace, article, comment: id }), {
+            method: 'DELETE',
+            headers: csrfHeaders(),
+        });
+        if (!response.ok) throw new Error();
+        changedAnnotations.current.add(id);
+        setAnnotations((current) => current.filter((entry) => entry.id !== id));
+    }
     const savedSelection = useRef(editor.selection);
     const selectedTableId = useRef<unknown>(null);
     const selectedColumnsId = useRef<unknown>(null);
@@ -107,13 +146,18 @@ export function PlateEditor({
     );
     const { error: imageError, uploading, uploadImage } = useImageUpload(editor, workspace, article, savedSelection);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll again when navigating to another article with the same fragment.
     useEffect(() => {
         function scrollToBlock() {
             if (!window.location.hash.startsWith('#block=')) return;
             try {
                 const id = decodeURIComponent(window.location.hash.slice(7));
-                requestAnimationFrame(() => document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'center' }));
-            } catch { /* Invalid fragment. */ }
+                requestAnimationFrame(() =>
+                    document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'center' }),
+                );
+            } catch {
+                /* Invalid fragment. */
+            }
         }
         scrollToBlock();
         window.addEventListener('hashchange', scrollToBlock);
@@ -122,7 +166,7 @@ export function PlateEditor({
 
     useEffect(() => {
         const controller = new AbortController();
-        fetch(commentSummary.url({ workspace, article }), {
+        fetch(annotationsIndex.url({ workspace: workspace.slug, article: article.id }), {
             headers: { Accept: 'application/json' },
             signal: controller.signal,
         })
@@ -130,19 +174,12 @@ export function PlateEditor({
                 if (!response.ok) throw new Error();
                 return response.json();
             })
-            .then((data: { block_id: string; total: number; open_count: number }[]) => {
-                setCommentSummaries((current) => ({
-                    ...Object.fromEntries(
-                        data.map((item) => [
-                            item.block_id,
-                            { total: Number(item.total), open: Number(item.open_count) },
-                        ]),
-                    ),
-                    ...Object.fromEntries(
-                        [...updatedCommentBlocks.current].filter((id) => current[id]).map((id) => [id, current[id]]),
-                    ),
-                }));
-            })
+            .then((data: Annotation[]) =>
+                setAnnotations((current) => [
+                    ...data.filter((item) => !changedAnnotations.current.has(item.id)),
+                    ...current.filter((item) => changedAnnotations.current.has(item.id)),
+                ]),
+            )
             .catch(() => {
                 if (!controller.signal.aborted) setCommentSummaryError(true);
             });
@@ -152,171 +189,236 @@ export function PlateEditor({
     return (
         <TooltipProvider>
             <BlockReferenceContext.Provider value={{ workspace, article, saveNow }}>
-            <ImageContext.Provider value={{ workspace, article, onSelectImage }}>
-              <BibleContext.Provider value={{ edit: (element) => { setBibleInitial(element); setBibleOpen(true); } }}>
-              <EquationContext.Provider value={onSelectEquation}>
-                <BlockCommentContext.Provider
-                    value={{
-                        summaries: commentSummaries,
-                        copyBlockLink: async (blockId) => {
-                            if (!await saveNow(editor.children)) {
-                                throw new Error('Der Blocklink konnte nicht kopiert werden, weil das Dokument nicht gespeichert werden konnte.');
-                            }
-                            const url = new URL(showArticle.url({ workspace, article }), window.location.origin);
-                            url.hash = `block=${encodeURIComponent(blockId)}`;
-                            try {
-                                await navigator.clipboard.writeText(url.href);
-                            } catch {
-                                throw new Error('Der Blocklink konnte nicht kopiert werden. Bitte gib die Zwischenablage frei.');
-                            }
-                        },
-                        openComments: (blockId) => {
-                            if (canEdit) scheduleSave(editor.children);
-                            setCommentBlockId(blockId);
-                        },
-                    }}
-                >
-                    <SlashActions.Provider
+                <ImageContext.Provider value={{ workspace, article, onSelectImage }}>
+                    <BibleContext.Provider
                         value={{
-                            openReference: () => {
-                                savedSelection.current = editor.selection;
-                                setReferenceOpen(true);
+                            edit: (element) => {
+                                setBibleInitial(element);
+                                setBibleOpen(true);
                             },
-                            openLink: () => triggerFloatingLink(editor, { focused: true }),
-                            openImage: () => {
-                                savedSelection.current = editor.selection;
-                                setMediaOpen(true);
-                            },
-                            openBible: () => { savedSelection.current = editor.selection; setBibleInitial(null); setBibleOpen(true); },
                         }}
                     >
-                        <Plate
-                            editor={editor}
-                            readOnly={!canEdit}
-                            onSelectionChange={() => {
-                            const equation = editor.api.above<TElement>({ match: { type: 'equation' } });
-                            const equationId = equation?.[0].id ?? null;
-                            if (equationId !== selectedEquationId.current) {
-                                selectedEquationId.current = equationId;
-                                onSelectEquation(editor, equation?.[0] ?? null);
-                            }
-                            const callout = editor.api.above<TElement>({ match: { type: 'callout' } });
-                            const calloutId = callout?.[0].id ?? null;
-                            if (calloutId !== selectedCalloutId.current) {
-                                selectedCalloutId.current = calloutId;
-                                onSelectCallout(editor, callout?.[0] ?? null);
-                            }
-                            const columns = editor.api.above<TElement>({ match: { type: 'column_group' } });
-                            const columnsId = columns?.[0].id ?? null;
-                            if (columnsId !== selectedColumnsId.current) {
-                                selectedColumnsId.current = columnsId;
-                                onSelectColumns(editor, columns?.[0] ?? null);
-                            }
-                                const table = editor.api.above<TElement>({ match: { type: 'table' } });
-                                const tableId = table?.[0].id ?? null;
-                                if (tableId !== selectedTableId.current) {
-                                    selectedTableId.current = tableId;
-                                    onSelectTable(editor, table?.[0] ?? null);
-                                }
-                                const entry = editor.api.block();
-                                onBlockChange(
-                                    entry
-                                        ? { type: String(entry[0].listStyleType ?? entry[0].type), path: entry[1] }
-                                        : null,
-                                );
-                            }}
-                            onValueChange={({ value }) => {
-                                if (canEdit) scheduleSave(value);
-                            }}
-                        >
-                            <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                {canEdit && <FloatingTextToolbar />}
-                                <Editor
-                                    variant="none"
-                                    className="min-h-48 pr-1 pl-18 text-base"
-                                    placeholder={canEdit ? 'Schreibe etwas oder tippe / für Blöcke …' : ''}
-                                />
-                            </EditorContainer>
-                            {status && (
-                                <p className="mt-2 text-xs text-muted-foreground" role="status">
-                                    {status}
-                                </p>
-                            )}
-                            {uploading && (
-                                <p className="text-sm text-muted-foreground" role="status">
-                                    Bild wird hochgeladen …
-                                </p>
-                            )}
-                            {imageError && (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {imageError}
-                                </p>
-                            )}
-                            {commentSummaryError && (
-                                <p role="alert" className="text-sm text-destructive">
-                                    Kommentarmarkierungen konnten nicht geladen werden.
-                                </p>
-                            )}
-                            {canRetry && (
-                                <button type="button" className="text-sm underline" onClick={retrySave}>
-                                    Erneut versuchen
-                                </button>
-                            )}
-                        </Plate>
-                        <input
-                            ref={imageInput}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="sr-only"
-                            aria-label="Bilddatei auswählen"
-                            onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                event.target.value = '';
-                                if (file) void uploadImage(file);
-                            }}
-                        />
-                        <MediaPicker workspace={workspace} open={mediaOpen} onOpenChange={setMediaOpen} onUpload={() => { setMediaOpen(false); imageInput.current?.click(); }} onSelect={(asset) => {
-                            setMediaOpen(false);
-                            if (savedSelection.current) editor.tf.select(savedSelection.current);
-                            const path = editor.api.block()?.[1];
-                            const indent = path ? toggleContentIndent(editor.children, path[0]) : undefined;
-                            editor.tf.insertNodes({ type: 'img', asset_id: asset.id, url: '', ...(indent ? { indent } : {}), children: [{ text: '' }] });
-                            editor.tf.focus();
-                        }} />
-                        <WorkspaceSearch
-                            workspace={workspace}
-                            open={referenceOpen}
-                            onOpenChange={setReferenceOpen}
-                            onSelect={(result) => {
-                                if (savedSelection.current) editor.tf.select(savedSelection.current);
-                                editor.tf.insertNodes({
-                                    type: 'a',
-                                    url: showArticle.url({ workspace, article: result.article_id }),
-                                    children: [{ text: result.title }],
-                                });
-                                editor.tf.focus();
-                            }}
-                        />
-                    </SlashActions.Provider>
-                    {commentBlockId && (
-                        <BlockComments
-                            key={commentBlockId}
-                            workspace={workspace}
-                            article={article}
-                            blockId={commentBlockId}
-                            canEdit={canEdit}
-                            onClose={() => setCommentBlockId(null)}
-                            onSummaryChange={(blockId, summary) => {
-                                updatedCommentBlocks.current.add(blockId);
-                                setCommentSummaries((current) => ({ ...current, [blockId]: summary }));
-                            }}
-                        />
-                    )}
-                </BlockCommentContext.Provider>
-              </EquationContext.Provider>
-              {bibleOpen && <BibleDialog editor={editor} selection={savedSelection.current} initial={bibleInitial} onClose={() => setBibleOpen(false)} />}
-              </BibleContext.Provider>
-            </ImageContext.Provider>
+                        <EquationContext.Provider value={onSelectEquation}>
+                            <BlockCommentContext.Provider
+                                value={{
+                                    annotations,
+                                    fullWidth,
+                                    canEdit,
+                                    saveAnnotation: changeAnnotation,
+                                    deleteAnnotation,
+                                    copyBlockLink: async (blockId) => {
+                                        if (!(await saveNow(editor.children))) {
+                                            throw new Error(
+                                                'Der Blocklink konnte nicht kopiert werden, weil das Dokument nicht gespeichert werden konnte.',
+                                            );
+                                        }
+                                        const url = new URL(
+                                            showArticle.url({ workspace, article }),
+                                            window.location.origin,
+                                        );
+                                        url.hash = `block=${encodeURIComponent(blockId)}`;
+                                        try {
+                                            await navigator.clipboard.writeText(url.href);
+                                        } catch {
+                                            throw new Error(
+                                                'Der Blocklink konnte nicht kopiert werden. Bitte gib die Zwischenablage frei.',
+                                            );
+                                        }
+                                    },
+                                    openComments: (blockId) => {
+                                        if (canEdit) scheduleSave(editor.children);
+                                        setCommentBlockId(blockId);
+                                    },
+                                }}
+                            >
+                                <SlashActions.Provider
+                                    value={{
+                                        openReference: () => {
+                                            savedSelection.current = editor.selection;
+                                            setReferenceOpen(true);
+                                        },
+                                        openLink: () => triggerFloatingLink(editor, { focused: true }),
+                                        openImage: () => {
+                                            savedSelection.current = editor.selection;
+                                            setMediaOpen(true);
+                                        },
+                                        openBible: () => {
+                                            savedSelection.current = editor.selection;
+                                            setBibleInitial(null);
+                                            setBibleOpen(true);
+                                        },
+                                    }}
+                                >
+                                    <Plate
+                                        editor={editor}
+                                        readOnly={!canEdit}
+                                        onSelectionChange={() => {
+                                            const equation = editor.api.above<TElement>({
+                                                match: { type: 'equation' },
+                                            });
+                                            const equationId = equation?.[0].id ?? null;
+                                            if (equationId !== selectedEquationId.current) {
+                                                selectedEquationId.current = equationId;
+                                                onSelectEquation(editor, equation?.[0] ?? null);
+                                            }
+                                            const callout = editor.api.above<TElement>({ match: { type: 'callout' } });
+                                            const calloutId = callout?.[0].id ?? null;
+                                            if (calloutId !== selectedCalloutId.current) {
+                                                selectedCalloutId.current = calloutId;
+                                                onSelectCallout(editor, callout?.[0] ?? null);
+                                            }
+                                            const columns = editor.api.above<TElement>({
+                                                match: { type: 'column_group' },
+                                            });
+                                            const columnsId = columns?.[0].id ?? null;
+                                            if (columnsId !== selectedColumnsId.current) {
+                                                selectedColumnsId.current = columnsId;
+                                                onSelectColumns(editor, columns?.[0] ?? null);
+                                            }
+                                            const table = editor.api.above<TElement>({ match: { type: 'table' } });
+                                            const tableId = table?.[0].id ?? null;
+                                            if (tableId !== selectedTableId.current) {
+                                                selectedTableId.current = tableId;
+                                                onSelectTable(editor, table?.[0] ?? null);
+                                            }
+                                            const entry = editor.api.block();
+                                            onBlockChange(
+                                                entry
+                                                    ? {
+                                                          type: String(entry[0].listStyleType ?? entry[0].type),
+                                                          path: entry[1],
+                                                      }
+                                                    : null,
+                                            );
+                                        }}
+                                        onValueChange={({ value }) => {
+                                            if (canEdit) scheduleSave(value);
+                                        }}
+                                    >
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setPresentationValue(structuredClone(editor.children))}
+                                        >
+                                            Vortragsmodus
+                                        </Button>
+                                        <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
+                                            {canEdit && <FloatingTextToolbar />}
+                                            <Editor
+                                                variant="none"
+                                                className="min-h-48 overflow-visible pr-1 pl-18 text-base"
+                                                placeholder={canEdit ? 'Schreibe etwas oder tippe / für Blöcke …' : ''}
+                                            />
+                                        </EditorContainer>
+                                        {status && (
+                                            <p className="mt-2 text-xs text-muted-foreground" role="status">
+                                                {status}
+                                            </p>
+                                        )}
+                                        {uploading && (
+                                            <p className="text-sm text-muted-foreground" role="status">
+                                                Bild wird hochgeladen …
+                                            </p>
+                                        )}
+                                        {imageError && (
+                                            <p className="text-sm text-destructive" role="alert">
+                                                {imageError}
+                                            </p>
+                                        )}
+                                        {commentSummaryError && (
+                                            <p role="alert" className="text-sm text-destructive">
+                                                Annotationen konnten nicht geladen werden.
+                                            </p>
+                                        )}
+                                        {canRetry && (
+                                            <button type="button" className="text-sm underline" onClick={retrySave}>
+                                                Erneut versuchen
+                                            </button>
+                                        )}
+                                    </Plate>
+                                    {presentationValue && (
+                                        <Presentation
+                                            value={presentationValue}
+                                            title={article.title}
+                                            workspace={workspace}
+                                            article={article}
+                                            onClose={() => setPresentationValue(null)}
+                                        />
+                                    )}
+                                    <input
+                                        ref={imageInput}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="sr-only"
+                                        aria-label="Bilddatei auswählen"
+                                        onChange={(event) => {
+                                            const file = event.target.files?.[0];
+                                            event.target.value = '';
+                                            if (file) void uploadImage(file);
+                                        }}
+                                    />
+                                    <MediaPicker
+                                        workspace={workspace}
+                                        open={mediaOpen}
+                                        onOpenChange={setMediaOpen}
+                                        onUpload={() => {
+                                            setMediaOpen(false);
+                                            imageInput.current?.click();
+                                        }}
+                                        onSelect={(asset) => {
+                                            setMediaOpen(false);
+                                            if (savedSelection.current) editor.tf.select(savedSelection.current);
+                                            const path = editor.api.block()?.[1];
+                                            const indent = path
+                                                ? toggleContentIndent(editor.children, path[0])
+                                                : undefined;
+                                            editor.tf.insertNodes({
+                                                type: 'img',
+                                                asset_id: asset.id,
+                                                url: '',
+                                                ...(indent ? { indent } : {}),
+                                                children: [{ text: '' }],
+                                            });
+                                            editor.tf.focus();
+                                        }}
+                                    />
+                                    <WorkspaceSearch
+                                        workspace={workspace}
+                                        open={referenceOpen}
+                                        onOpenChange={setReferenceOpen}
+                                        onSelect={(result) => {
+                                            if (savedSelection.current) editor.tf.select(savedSelection.current);
+                                            editor.tf.insertNodes({
+                                                type: 'a',
+                                                url: showArticle.url({ workspace, article: result.article_id }),
+                                                children: [{ text: result.title }],
+                                            });
+                                            editor.tf.focus();
+                                        }}
+                                    />
+                                </SlashActions.Provider>
+                                {commentBlockId && (
+                                    <AnnotationDialog
+                                        key={commentBlockId}
+                                        annotations={annotations.filter((item) => item.block_id === commentBlockId)}
+                                        canEdit={canEdit}
+                                        onClose={() => setCommentBlockId(null)}
+                                        onSave={changeAnnotation}
+                                        onDelete={deleteAnnotation}
+                                    />
+                                )}
+                            </BlockCommentContext.Provider>
+                        </EquationContext.Provider>
+                        {bibleOpen && (
+                            <BibleDialog
+                                editor={editor}
+                                selection={savedSelection.current}
+                                initial={bibleInitial}
+                                onClose={() => setBibleOpen(false)}
+                            />
+                        )}
+                    </BibleContext.Provider>
+                </ImageContext.Provider>
             </BlockReferenceContext.Provider>
         </TooltipProvider>
     );

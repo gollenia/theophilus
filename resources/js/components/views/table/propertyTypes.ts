@@ -1,15 +1,16 @@
 import {
-    CalendarDays,
+    BookOpen,
     Calculator,
+    CalendarDays,
     CheckSquare,
     Hash,
     Link2,
     List,
+    type LucideIcon,
     Mail,
     MapPin,
     Tags,
     Type,
-    type LucideIcon,
 } from 'lucide-react';
 import type { PropertyType } from './types';
 
@@ -18,6 +19,7 @@ export const propertyTypes: Record<PropertyType, { label: string; icon: LucideIc
     formula: { label: 'Formel', icon: Calculator },
     email: { label: 'E-Mail', icon: Mail },
     location: { label: 'Ort', icon: MapPin },
+    bible_reference: { label: 'Bibelstelle', icon: BookOpen },
     number: { label: 'Zahl', icon: Hash },
     date: { label: 'Datum', icon: CalendarDays },
     boolean: { label: 'Checkbox', icon: CheckSquare },

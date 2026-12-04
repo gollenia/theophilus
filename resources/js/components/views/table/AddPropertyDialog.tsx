@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, X } from 'lucide-react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -7,8 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
 import { propertyTypes } from './propertyTypes';
-import { UnitInput } from './UnitInput';
 import type { CollectionProperty, PropertyType } from './types';
+import { UnitInput } from './UnitInput';
 
 export function AddPropertyDialog({
     open,
@@ -36,7 +36,8 @@ export function AddPropertyDialog({
     const [expression, setExpression] = useState('');
     const [name, setName] = useState('');
     const [type, setType] = useState<PropertyType>('text');
-    const [options, setOptions] = useState([{ label: '', color: null as string | null }]);
+    const nextOptionId = useRef(1);
+    const [options, setOptions] = useState([{ id: 0, label: '', color: null as string | null }]);
     useEffect(() => {
         if (open) {
             setName('');
@@ -44,7 +45,7 @@ export function AddPropertyDialog({
             setDecimalPlaces(0);
             setUnit('');
             setExpression('');
-            setOptions([{ label: '', color: null }]);
+            setOptions([{ id: nextOptionId.current++, label: '', color: null }]);
         }
     }, [open]);
     function submit(event: FormEvent): void {
@@ -112,7 +113,7 @@ export function AddPropertyDialog({
                     {(type === 'select' || type === 'multi_select') && (
                         <div className="grid gap-2">
                             {options.map((option, index) => (
-                                <div className="flex gap-2" key={index}>
+                                <div className="flex gap-2" key={option.id}>
                                     <input
                                         type="color"
                                         aria-label={`Farbe für ${option.label || 'Option'}`}
@@ -154,7 +155,9 @@ export function AddPropertyDialog({
                                 size="sm"
                                 type="button"
                                 variant="outline"
-                                onClick={() => setOptions([...options, { label: '', color: null }])}
+                                onClick={() =>
+                                    setOptions([...options, { id: nextOptionId.current++, label: '', color: null }])
+                                }
                             >
                                 <Plus />
                                 Option

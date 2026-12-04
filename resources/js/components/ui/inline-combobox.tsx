@@ -1,15 +1,11 @@
 'use client';
 
-import * as React from 'react';
-
-import type { PointRef, TElement } from 'platejs';
-
 import {
-    type ComboboxItemProps,
     Combobox,
     ComboboxGroup,
     ComboboxGroupLabel,
     ComboboxItem,
+    type ComboboxItemProps,
     ComboboxPopover,
     ComboboxProvider,
     ComboboxRow,
@@ -20,9 +16,10 @@ import {
 import { filterWords } from '@platejs/combobox';
 import { type UseComboboxInputResult, useComboboxInput, useHTMLInputCursorState } from '@platejs/combobox/react';
 import { cva } from 'class-variance-authority';
-import { useComposedRef, useEditorRef } from 'platejs/react';
-
 import { cn } from 'cn';
+import type { PointRef, TElement } from 'platejs';
+import { useComposedRef, useEditorRef } from 'platejs/react';
+import * as React from 'react';
 
 type FilterFn = (
     item: { value: string; group?: string; keywords?: string[]; label?: string },
@@ -44,10 +41,16 @@ const InlineComboboxContext = React.createContext<InlineComboboxContextValue>(
 );
 
 const defaultFilter: FilterFn = ({ group, keywords = [], label, value }, search) => {
-    const uniqueTerms = new Set([value, ...keywords, group, label].filter(Boolean));
+    const uniqueTerms = new Set([value, ...keywords, group, label].filter((term): term is string => !!term));
 
-    return Array.from(uniqueTerms).some((keyword) => filterWords(keyword!, search));
+    return Array.from(uniqueTerms).some((keyword) => filterWords(keyword, search));
 };
+
+function useRequiredComboboxContext() {
+    const store = useComboboxContext();
+    if (!store) throw new Error('Inline combobox components require a ComboboxProvider.');
+    return store;
+}
 
 type InlineComboboxProps = {
     children: React.ReactNode;
@@ -80,7 +83,7 @@ const InlineCombobox = ({
 
     // Check if current user is the creator of this element (for Yjs collaboration)
     const isCreator = React.useMemo(() => {
-        const elementUserId = (element as any).userId;
+        const elementUserId = element.userId;
         const currentUserId = editor.meta.userId;
 
         // If no userId (backwards compatibility or non-Yjs), allow
@@ -161,7 +164,7 @@ const InlineCombobox = ({
             showTrigger,
             trigger,
         }),
-        [trigger, showTrigger, filter, inputRef, inputProps, removeInput, setHasEmpty],
+        [trigger, showTrigger, filter, inputProps, removeInput],
     );
 
     const store = useComboboxStore({
@@ -175,6 +178,7 @@ const InlineCombobox = ({
      * If there is no active ID and the list of items changes, select the first
      * item.
      */
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reevaluate the active item whenever the store's item list changes.
     React.useEffect(() => {
         if (!store.getState().activeId) {
             store.setActiveId(store.first());
@@ -202,7 +206,7 @@ const InlineComboboxInput = ({
 }) => {
     const { inputProps, inputRef: contextRef, showTrigger, trigger } = React.useContext(InlineComboboxContext);
 
-    const store = useComboboxContext()!;
+    const store = useRequiredComboboxContext();
     const value = store.useState('inputValue');
 
     const ref = useComposedRef(propRef, contextRef);
@@ -315,7 +319,7 @@ const InlineComboboxItem = ({
 
     const { filter, removeInput } = React.useContext(InlineComboboxContext);
 
-    const store = useComboboxContext()!;
+    const store = useRequiredComboboxContext();
 
     // Optimization: Do not subscribe to value if filter is false
     const search = store.useState('inputValue');
@@ -341,7 +345,7 @@ const InlineComboboxItem = ({
 
 const InlineComboboxEmpty = ({ children, className }: React.HTMLAttributes<HTMLDivElement>) => {
     const { setHasEmpty } = React.useContext(InlineComboboxContext);
-    const store = useComboboxContext()!;
+    const store = useRequiredComboboxContext();
     const items = store.useState('items');
 
     React.useEffect(() => {

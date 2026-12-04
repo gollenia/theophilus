@@ -97,6 +97,10 @@ Route::middleware('auth')->group(function () {
         Route::put('articles/{article}/cover-image', [ArticleCoverImageController::class, 'select'])->name('articles.cover-image.select');
         Route::post('articles/{article}/media', [MediaAssetController::class, 'store'])->name('articles.media.store');
         Route::get('articles/{article}/comments', [ArticleCommentController::class, 'index'])->name('articles.comments.index');
+        Route::get('articles/{article}/annotations', [ArticleCommentController::class, 'annotations'])->name('articles.annotations.index');
+        Route::post('articles/{article}/annotations', [ArticleCommentController::class, 'storeAnnotation'])->name('articles.annotations.store');
+        Route::patch('articles/{article}/annotations/{comment}', [ArticleCommentController::class, 'updateAnnotation'])->name('articles.annotations.update');
+        Route::delete('articles/{article}/annotations/{comment}', [ArticleCommentController::class, 'destroyAnnotation'])->name('articles.annotations.destroy');
         Route::get('articles/{article}/comments/summary', [ArticleCommentController::class, 'summary'])->name('articles.comments.summary');
         Route::post('articles/{article}/comments', [ArticleCommentController::class, 'store'])->name('articles.comments.store');
         Route::get('articles/{article}/blocks/{block}', [ArticleBlockController::class, 'show'])->name('articles.blocks.show');

@@ -1,7 +1,7 @@
 import { FontColorPlugin } from '@platejs/basic-styles/react';
 import { ALargeSmall } from 'lucide-react';
 import { useEditorRef } from 'platejs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const colors = [
     { label: 'Grau', value: '#6b7280' },
@@ -18,6 +18,20 @@ const colors = [
 export function TextColorPicker() {
     const editor = useEditorRef();
     const [open, setOpen] = useState(false);
+    const pickerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        function closeOnEscape(event: KeyboardEvent) {
+            if (event.key === 'Escape' && pickerRef.current?.contains(document.activeElement)) {
+                setOpen(false);
+                triggerRef.current?.focus();
+            }
+        }
+        document.addEventListener('keydown', closeOnEscape);
+        return () => document.removeEventListener('keydown', closeOnEscape);
+    }, [open]);
 
     function setColor(color: string | null) {
         if (color) {
@@ -30,13 +44,9 @@ export function TextColorPicker() {
     }
 
     return (
-        <div
-            className="relative"
-            onKeyDown={(event) => {
-                if (event.key === 'Escape') setOpen(false);
-            }}
-        >
+        <div ref={pickerRef} className="relative">
             <button
+                ref={triggerRef}
                 type="button"
                 aria-label="Textfarbe"
                 title="Textfarbe"
@@ -48,9 +58,8 @@ export function TextColorPicker() {
                 <ALargeSmall aria-hidden="true" className="size-4" />
             </button>
             {open && (
-                <div
+                <fieldset
                     id="editor-text-colors"
-                    role="group"
                     aria-label="Textfarbe auswählen"
                     className="absolute right-0 top-full z-50 mt-2 w-44 rounded-md border bg-popover p-2 text-popover-foreground shadow-md"
                 >
@@ -79,7 +88,7 @@ export function TextColorPicker() {
                             </button>
                         ))}
                     </div>
-                </div>
+                </fieldset>
             )}
         </div>
     );

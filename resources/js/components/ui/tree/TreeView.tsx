@@ -1,35 +1,38 @@
 'use client';
 
-import { createContext, useContext, useId, useMemo, useCallback, useEffect, useRef } from 'react';
-import { DragDropProvider, DragOverlay } from '@dnd-kit/react';
+import {
+    DragDropProvider,
+    type DragEndEvent,
+    type DragOverEvent,
+    DragOverlay,
+    type DragStartEvent,
+} from '@dnd-kit/react';
 import { cn } from 'cn';
-import type {
-    TreeNodeData,
-    TreeNodeNested,
-    FlatTreeNode,
-    TreeDragEvent,
-    TreeNodeRenderProps,
-    LoadChildrenFn,
-    DropPosition,
-    MaybePromise,
-} from '@/components/ui/tree/lib/treeTypes';
-import { TreeViewProvider } from '@/components/ui/tree/lib/treeContext';
-import { useTreeState } from '@/components/ui/tree/hooks/useTreeState';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef } from 'react';
+import { useTreeDnd } from '@/components/ui/tree/hooks/useTreeDnd';
 import { useTreeKeyboard } from '@/components/ui/tree/hooks/useTreeKeyboard';
 import { useTreeLazy } from '@/components/ui/tree/hooks/useTreeLazy';
-import { useTreeDnd } from '@/components/ui/tree/hooks/useTreeDnd';
+import { useTreeState } from '@/components/ui/tree/hooks/useTreeState';
+import { TreeViewProvider } from '@/components/ui/tree/lib/treeContext';
+import type {
+    DropPosition,
+    FlatTreeNode,
+    LoadChildrenFn,
+    MaybePromise,
+    TreeDragEvent,
+    TreeNodeData,
+    TreeNodeNested,
+    TreeNodeRenderProps,
+} from '@/components/ui/tree/lib/treeTypes';
 import { TreeNodeRow } from '@/components/ui/tree/TreeNode';
 
 // ---------- DND Group Context ----------
 
 interface DndGroupRegistration {
     treeId: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    handleDragStart: (...args: any[]) => void;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    handleDragOver: (...args: any[]) => void;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    handleDragEnd: (...args: any[]) => void;
+    handleDragStart: (event: DragStartEvent) => void;
+    handleDragOver: (event: DragOverEvent) => void;
+    handleDragEnd: (event: DragEndEvent) => void;
     flatNodes: FlatTreeNode[];
     /** Current DND projection state (set during handleDragOver) */
     overId: string | null;
@@ -238,7 +241,7 @@ export function TreeView<T extends TreeNodeData = TreeNodeData>({
     const toggleExpand = useCallback(
         (id: string) => {
             const node = state.flatNodes.find((n) => n.id === id);
-            if (node && node.isGroup && !node.childrenLoaded && loadChildren) {
+            if (node?.isGroup && !node.childrenLoaded && loadChildren) {
                 lazy.triggerLoad(node);
             } else {
                 state.toggleExpand(id);
@@ -453,8 +456,7 @@ export function TreeViewDndContext({ children, onDragStart, onDragOver, onDragEn
     }, []);
 
     const handleDragStart = useCallback(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (event: any) => {
+        (event: DragStartEvent) => {
             const sourceId = event.operation?.source?.id;
             if (sourceId != null) {
                 // Notify the source tree so it updates activeId
@@ -469,8 +471,7 @@ export function TreeViewDndContext({ children, onDragStart, onDragOver, onDragEn
     const lastOverTreeRef = useRef<string | null>(null);
 
     const handleDragOver = useCallback(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (event: any) => {
+        (event: DragOverEvent) => {
             const targetId = event.operation?.target?.id;
             if (targetId != null) {
                 const owner = findOwnerTree(String(targetId));
@@ -496,8 +497,7 @@ export function TreeViewDndContext({ children, onDragStart, onDragOver, onDragEn
     );
 
     const handleDragEnd = useCallback(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (event: any) => {
+        (event: DragEndEvent) => {
             const sourceId = event.operation?.source?.id;
             const targetId = event.operation?.target?.id;
 
@@ -551,12 +551,12 @@ export function TreeViewDndContext({ children, onDragStart, onDragOver, onDragEn
 
 // Re-export types for consumers
 export type {
+    DropPosition,
+    FlatTreeNode,
+    LoadChildrenFn,
+    MaybePromise,
+    TreeDragEvent,
     TreeNodeData,
     TreeNodeNested,
-    FlatTreeNode,
-    TreeDragEvent,
     TreeNodeRenderProps,
-    LoadChildrenFn,
-    DropPosition,
-    MaybePromise,
 } from '@/components/ui/tree/lib/treeTypes';

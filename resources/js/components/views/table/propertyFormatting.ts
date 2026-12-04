@@ -13,12 +13,19 @@ export function formatDate(value: string | null | undefined): string {
         : '';
 }
 
-export function formatNumber(value: number | string | null | undefined, decimalPlaces: number, unit?: string | null): string {
+export function formatNumber(
+    value: number | string | null | undefined,
+    decimalPlaces: number,
+    unit?: string | null,
+): string {
     if (value == null || value === '') return '';
     const parsed = Number(value);
     if (!Number.isFinite(parsed)) return '';
     const digits = Number.isInteger(decimalPlaces) && decimalPlaces >= 0 && decimalPlaces <= 6 ? decimalPlaces : 0;
-    const formatted = new Intl.NumberFormat(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(parsed);
+    const formatted = new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+    }).format(parsed);
     return unit ? `${formatted} ${unit}` : formatted;
 }
 

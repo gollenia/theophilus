@@ -1,7 +1,7 @@
+import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { LucideIcon } from 'lucide-react';
 import type { CollectionProperty } from './table/types';
 
 export function PropertyChoicePopover({

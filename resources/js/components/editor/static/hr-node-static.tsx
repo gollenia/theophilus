@@ -1,10 +1,8 @@
-import * as React from 'react';
+import { cn } from 'cn';
 
 import type { SlateElementProps } from 'platejs/static';
 
 import { SlateElement } from 'platejs/static';
-
-import { cn } from 'cn';
 
 export function HrElementStatic(props: SlateElementProps) {
     return (

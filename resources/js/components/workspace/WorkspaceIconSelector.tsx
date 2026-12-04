@@ -1,9 +1,8 @@
 import { router } from '@inertiajs/react';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { update as updateWorkspaceIcon } from '@/routes/workspaces/icon';
-
-import { WorkspaceIcon } from './WorkspaceIcon';
 import type { WorkspaceSummary } from './types';
+import { WorkspaceIcon } from './WorkspaceIcon';
 
 interface WorkspaceIconSelectorProps {
     onOpenChange: (open: boolean) => void;

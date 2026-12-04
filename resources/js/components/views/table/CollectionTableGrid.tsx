@@ -1,29 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { DataGrid, SelectColumn, type Column, type DataGridHandle, type RenderCheckboxProps } from 'react-data-grid';
 import { Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
 
+import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
-import { MultiSelectEditor } from './cells/MultiSelectEditor';
-import { RelationEditor } from './cells/RelationEditor';
-import { LocationEditor } from './cells/LocationEditor';
+import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
+import { LocationEditor } from './cells/LocationEditor';
+import { MultiSelectEditor } from './cells/MultiSelectEditor';
 import { NumberEditor } from './cells/NumberCell';
+import { RelationEditor } from './cells/RelationEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
 import { TitleEditor } from './cells/TitleEditor';
-import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
+import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
 import type { CollectionEntry, CollectionProperty, PropertyValue } from './types';
 
 interface Props {
+    canEdit: boolean;
     onDeleteEntry?: (entry: CollectionEntry) => void;
     onCreateEntry: () => void;
     newEntryId: number | null;
@@ -62,7 +65,9 @@ function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
         <Checkbox
             {...props}
             className="mx-auto cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50"
-            onCheckedChange={(checked, details) => onChange(checked, 'shiftKey' in details.event && details.event.shiftKey === true)}
+            onCheckedChange={(checked, details) =>
+                onChange(checked, 'shiftKey' in details.event && details.event.shiftKey === true)
+            }
         />
     );
 }
@@ -70,6 +75,7 @@ function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
 const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
 export function CollectionTableGrid({
+    canEdit,
     onDeleteEntry,
     onCreateEntry,
     newEntryId,
@@ -160,6 +166,19 @@ export function CollectionTableGrid({
                 renderCell: ({ row }) => {
                     if (row.id === 0) return null;
                     const value = propertyValue(row, property.id);
+                    if (property.type === 'bible_reference') {
+                        const reference = parseBibleReference(value?.value_text);
+                        return reference ? (
+                            <BibleReferenceCell
+                                reference={reference}
+                                value={value?.value_text}
+                                canEdit={canEdit}
+                                onSave={(next) => onValueSave(row, property, next)}
+                            />
+                        ) : (
+                            ''
+                        );
+                    }
                     if (property.type === 'formula') {
                         const result = row.formula_results?.[property.id];
                         return result?.error ? '' : formatFormulaValue(result?.value, property.configuration?.unit);
@@ -185,7 +204,7 @@ export function CollectionTableGrid({
                                         <Link
                                             className="truncate underline"
                                             key={relation.target_article_id}
-                                            href={showArticle.url({ workspace, article: relation.target_article! })}
+                                            href={showArticle.url({ workspace, article: relation.target_article_id })}
                                             onClick={(event) => event.stopPropagation()}
                                         >
                                             {relation.target_article?.title || 'Ohne Titel'}
@@ -195,7 +214,11 @@ export function CollectionTableGrid({
                         );
                     if (property.type === 'date') return formatDate(value?.value_date);
                     if (property.type === 'number')
-                        return formatNumber(value?.value_number, property.configuration?.decimal_places ?? 0, property.configuration?.unit);
+                        return formatNumber(
+                            value?.value_number,
+                            property.configuration?.decimal_places ?? 0,
+                            property.configuration?.unit,
+                        );
                     if (property.type === 'boolean')
                         return (
                             <BooleanCell
@@ -218,6 +241,14 @@ export function CollectionTableGrid({
                         ? undefined
                         : ({ row, onClose }) => {
                               const value = propertyValue(row, property.id);
+                              if (property.type === 'bible_reference')
+                                  return (
+                                      <BibleReferenceEditor
+                                          value={value?.value_text}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                      />
+                                  );
                               if (property.type === 'location')
                                   return (
                                       <LocationEditor
@@ -298,7 +329,7 @@ export function CollectionTableGrid({
     ];
     const emptyRow: CollectionEntry = { id: 0, title: '', property_values: [], outgoing_relations: [] };
     const rows = [...entries, emptyRow];
-    const height = 36 + rows.length * 36;
+    const height = 36 + rows.length * 36 + 16;
     return (
         <DataGrid
             ref={grid}
@@ -307,7 +338,7 @@ export function CollectionTableGrid({
             selectedRows={selectedRows}
             onSelectedRowsChange={setSelectedRows}
             isRowSelectionDisabled={(row) => row.id === 0}
-            className="rdg-light w-full rounded-lg border !overflow-x-auto !overflow-y-hidden"
+            className="rdg-light w-full rounded-lg border !overflow-x-auto !overflow-y-hidden [scrollbar-width:thin]"
             columns={columns}
             rows={rows}
             rowHeight={36}
@@ -339,5 +370,25 @@ export function CollectionTableGrid({
                 }
             }}
         />
+    );
+}
+
+function BibleReferenceCell({
+    reference,
+    value,
+    canEdit,
+    onSave,
+}: {
+    reference: BibleReference;
+    value: string | null | undefined;
+    canEdit: boolean;
+    onSave: (value: string | null) => void;
+}) {
+    const [editing, setEditing] = useState(false);
+    return (
+        <>
+            <BibleReferencePopover reference={reference} onEdit={canEdit ? () => setEditing(true) : undefined} />
+            {editing && <BibleReferenceEditor value={value} onClose={() => setEditing(false)} onSave={onSave} />}
+        </>
     );
 }

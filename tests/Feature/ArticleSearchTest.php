@@ -30,6 +30,15 @@ test('indexes article document blocks with their heading path', function () {
     Queue::assertPushed(GenerateArticleEmbeddings::class, fn (GenerateArticleEmbeddings $job): bool => $job->articleId === $article->id);
 });
 
+test('indexes the source of a music block', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Musik', 'slug' => 'musik']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Lied', 'created_by' => $user->id, 'updated_by' => $user->id]);
+    $article->document()->create(['content' => [['id' => 'music-1', 'type' => 'music', 'chordpro' => '[C]Halleluja', 'children' => [['text' => '']]]]]);
+
+    $this->assertDatabaseHas('article_search_segments', ['article_id' => $article->id, 'block_id' => 'music-1', 'plain_text' => '[C]Halleluja']);
+});
+
 test('rebuilds article search segments for existing documents', function () {
     Queue::fake([GenerateArticleEmbeddings::class]);
     $user = User::factory()->create();
@@ -67,6 +76,7 @@ test('searches indexed article sections within the current workspace', function 
 });
 
 test('searches article titles when no search segments exist and semantic search is unavailable', function () {
+    config()->set('services.semantic_search.token', '');
     $user = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'Theologie', 'slug' => 'theologie']);
     $workspace->members()->attach($user, ['role' => 'viewer']);
@@ -77,7 +87,34 @@ test('searches article titles when no search segments exist and semantic search 
         ->assertOk()
         ->assertJsonPath('data.0.article_id', $article->id)
         ->assertJsonPath('data.0.title', 'Römerbrief')
-        ->assertJsonPath('data.0.excerpt', '');
+        ->assertJsonPath('data.0.excerpt', '')
+        ->assertJsonPath('semantic_search_failed', false);
+});
+
+test('reports semantic search failure while preserving keyword results', function () {
+    config()->set('services.semantic_search.token', 'test-token');
+    Http::fake([
+        '*/internal/health' => Http::response(['initialized' => true]),
+        '*/internal/search' => Http::response([], 503),
+    ]);
+    $user = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Theologie', 'slug' => 'theologie']);
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Römerbrief', 'created_by' => $user->id, 'updated_by' => $user->id]);
+
+    $this->actingAs($user)->getJson(route('articles.search', $workspace).'?q=Römer')
+        ->assertOk()->assertJsonPath('data.0.article_id', $article->id)->assertJsonPath('semantic_search_failed', true);
+});
+
+test('reports a healthy semantic search without an error', function () {
+    config()->set('services.semantic_search.token', 'test-token');
+    Http::fake(['*/internal/health' => Http::response(['initialized' => true]), '*/internal/search' => Http::response(['results' => []])]);
+    $user = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Theologie', 'slug' => 'theologie']);
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+
+    $this->actingAs($user)->getJson(route('articles.search', $workspace).'?q=Gnade')
+        ->assertOk()->assertJsonPath('semantic_search_failed', false);
 });
 
 test('does not search a workspace the user does not belong to', function () {

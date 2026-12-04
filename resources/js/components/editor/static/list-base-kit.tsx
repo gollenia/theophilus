@@ -1,8 +1,7 @@
 import { BaseListPlugin, isOrderedList } from '@platejs/list';
 import { KEYS } from 'platejs';
-
-import { BaseIndentKit } from '@/components/editor/plugins/indent-base-kit';
-import { BlockListStatic } from '@/components/ui/block-list-static';
+import { BlockListStatic } from '@/components/editor/static/block-list-static';
+import { BaseIndentKit } from '@/components/editor/static/indent-base-kit';
 
 export const BaseListKit = [
     ...BaseIndentKit,

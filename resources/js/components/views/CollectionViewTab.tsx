@@ -1,7 +1,8 @@
-import { icons, Image, Pencil, Trash2, type LucideIcon } from 'lucide-react';
-import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from '@/components/ui/context-menu';
-import { useState, type FormEvent } from 'react';
+import { Image, icons, type LucideIcon, Pencil, Trash2 } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import {
     Dialog,
     DialogContent,
@@ -11,7 +12,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import type { ViewPresentation } from './viewPresentation';
 
 interface Props {

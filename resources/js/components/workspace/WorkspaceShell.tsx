@@ -1,16 +1,15 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { findNavigationPath } from '@/components/workspace/navigationPath';
+import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import {
-    CreateRootArticleDialog,
     CreateCollectionDialog,
+    CreateRootArticleDialog,
     CreateWorkspaceDialog,
     DeleteWorkspaceDialog,
     RenameWorkspaceDialog,
 } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
-import { findNavigationPath } from '@/components/workspace/navigationPath';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
-import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 
 export type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 
@@ -78,8 +77,8 @@ export function WorkspaceShell({
         setOpen(open);
     }
 
-    function manageWorkspace(setOpen: (open: boolean) => void): void {
-        setWorkspaceToManage(activeWorkspace);
+    function manageWorkspace(selectedWorkspace: WorkspaceSummary, setOpen: (open: boolean) => void): void {
+        setWorkspaceToManage(selectedWorkspace);
         openWorkspaceDialog(setOpen);
     }
 
@@ -108,9 +107,11 @@ export function WorkspaceShell({
                     setIsCreateCollectionOpen(true);
                 }}
                 onCreateWorkspace={() => setIsCreateWorkspaceOpen(true)}
-                onDeleteWorkspace={() => manageWorkspace(setIsDeleteWorkspaceOpen)}
-                onEditWorkspace={() => manageWorkspace(setIsEditWorkspaceOpen)}
-                onEditWorkspaceIcon={() => manageWorkspace(setIsWorkspaceIconSelectorOpen)}
+                onDeleteWorkspace={(selectedWorkspace) => manageWorkspace(selectedWorkspace, setIsDeleteWorkspaceOpen)}
+                onEditWorkspace={(selectedWorkspace) => manageWorkspace(selectedWorkspace, setIsEditWorkspaceOpen)}
+                onEditWorkspaceIcon={(selectedWorkspace) =>
+                    manageWorkspace(selectedWorkspace, setIsWorkspaceIconSelectorOpen)
+                }
                 onToggleCollapsed={() => setIsCollapsed((collapsed) => !collapsed)}
                 workspace={workspace}
                 workspaces={workspaces}

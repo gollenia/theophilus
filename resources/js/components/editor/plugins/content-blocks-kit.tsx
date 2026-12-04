@@ -1,16 +1,56 @@
-import { getTableColumnCount } from '@platejs/table';
 import { ResizeHandle } from '@platejs/resizable';
-import { TableCellHeaderPlugin, TableCellPlugin, TablePlugin, TableProvider, TableRowPlugin, useCellIndices, useTableCellElement, useTableCellElementResizable, useTableColSizes, useTableMergeState, useTableSelectionDom } from '@platejs/table/react';
-import { Columns3, Rows3, Trash2, Plus, Minus, Combine, SplitSquareHorizontal, Grid2X2 } from 'lucide-react';
-import { createContext, useContext, useRef, useState } from 'react';
+import { getTableColumnCount } from '@platejs/table';
+import {
+    TableCellHeaderPlugin,
+    TableCellPlugin,
+    TablePlugin,
+    TableProvider,
+    TableRowPlugin,
+    useCellIndices,
+    useTableCellElement,
+    useTableCellElementResizable,
+    useTableColSizes,
+    useTableMergeState,
+    useTableSelectionDom,
+} from '@platejs/table/react';
+import {
+    Columns2PlusRight,
+    Columns3,
+    Combine,
+    Grid2X2,
+    Minus,
+    Rows2PlusBottom,
+    Rows3,
+    SplitSquareHorizontal,
+    Trash2,
+} from 'lucide-react';
 import type { TTableCellElement, TTableElement } from 'platejs';
-import { PlateElement, useEditorSelector, useReadOnly, useSelected, withHOC, type PlateElementProps } from 'platejs/react';
-import { Button } from '@/components/ui/button';
+import {
+    PlateElement,
+    type PlateElementProps,
+    useEditorSelector,
+    useReadOnly,
+    useSelected,
+    withHOC,
+} from 'platejs/react';
+import { createContext, useContext, useRef, useState } from 'react';
+import { type BorderChoice, setCellBorders } from '@/components/editor/table-borders';
 import { tableHighlightsHeader } from '@/components/editor/table-style';
-import { setCellBorders, type BorderChoice } from '@/components/editor/table-borders';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
-const TableBorderContext = createContext<{ mode: 'all' | 'outer' | 'none'; rows: number; columns: number }>({ mode: 'all', rows: 0, columns: 0 });
+const TableBorderContext = createContext<{ mode: 'all' | 'outer' | 'none'; rows: number; columns: number }>({
+    mode: 'all',
+    rows: 0,
+    columns: 0,
+});
 
 const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTableElement>) {
     const readOnly = useReadOnly();
@@ -28,47 +68,171 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
     const columnCount = getTableColumnCount(props.element);
     const columns = Array.from({ length: columnCount }, (_, index) => sizes[index] || 120);
     const transforms = props.editor.getTransforms(TablePlugin);
-    const borders = props.element.tableBorders === 'outer' || props.element.tableBorders === 'none' ? props.element.tableBorders : 'all';
+    const borders =
+        props.element.tableBorders === 'outer' || props.element.tableBorders === 'none'
+            ? props.element.tableBorders
+            : 'all';
     return (
         <PlateElement {...props} className="relative my-3">
             {!readOnly && ((selected && !textSelectedInCell) || borderMenuOpen) && (
-                <div contentEditable={false} role="toolbar" aria-label="Tabellenaktionen" className="absolute top-0 left-0 z-30 flex max-w-full -translate-y-full gap-1 overflow-x-auto rounded-md border bg-background p-1 shadow-sm" onMouseDown={(event) => event.preventDefault()}>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => transforms.insert.tableRow({ select: true })} title="Zeile darunter hinzufügen"><Rows3 /><Plus /> Zeile</Button>
-                    <Button type="button" size="icon-sm" variant="ghost" onClick={() => transforms.remove.tableRow()} aria-label="Zeile entfernen" title="Zeile entfernen"><Rows3 /><Minus /></Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => transforms.insert.tableColumn({ select: true })} title="Spalte rechts hinzufügen"><Columns3 /><Plus /> Spalte</Button>
-                    <Button type="button" size="icon-sm" variant="ghost" onClick={() => transforms.remove.tableColumn()} aria-label="Spalte entfernen" title="Spalte entfernen"><Columns3 /><Minus /></Button>
-                    <Button type="button" size="icon-sm" variant="ghost" disabled={!canMerge} onClick={() => transforms.table.merge()} aria-label="Zellen verbinden" title="Zellen verbinden"><Combine /></Button>
-                    <Button type="button" size="icon-sm" variant="ghost" disabled={!canSplit} onClick={() => transforms.table.split()} aria-label="Zelle teilen" title="Zelle teilen"><SplitSquareHorizontal /></Button>
-                    <DropdownMenu open={borderMenuOpen} onOpenChange={(open) => {
-                        if (open) {
-                            const cells = props.editor.getApi(TablePlugin).table.getSelectedCells();
-                            const current = props.editor.api.block<TTableCellElement>({ match: { type: ['td', 'th'] } });
-                            selectedCells.current = cells?.length ? cells as TTableCellElement[] : current ? [current[0]] : [];
-                        }
-                        setBorderMenuOpen(open);
-                    }}>
-                        <DropdownMenuTrigger render={<Button type="button" size="icon-sm" variant="ghost" aria-label="Zellrahmen" title="Zellrahmen"><Grid2X2 /></Button>} />
+                <div
+                    contentEditable={false}
+                    role="toolbar"
+                    aria-label="Tabellenaktionen"
+                    className="absolute top-0 left-0 z-30 flex max-w-full -translate-y-full gap-1 overflow-x-auto rounded-md border bg-background p-1 shadow-sm"
+                    onMouseDown={(event) => event.preventDefault()}
+                >
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => transforms.insert.tableRow({ select: true })}
+                        aria-label="Zeile darunter hinzufügen"
+                        title="Zeile darunter hinzufügen"
+                    >
+                        <Rows2PlusBottom aria-hidden="true" />
+                    </Button>
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => transforms.remove.tableRow()}
+                        aria-label="Zeile entfernen"
+                        title="Zeile entfernen"
+                    >
+                        <Rows3 />
+                        <Minus />
+                    </Button>
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => transforms.insert.tableColumn({ select: true })}
+                        aria-label="Spalte rechts hinzufügen"
+                        title="Spalte rechts hinzufügen"
+                    >
+                        <Columns2PlusRight aria-hidden="true" />
+                    </Button>
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => transforms.remove.tableColumn()}
+                        aria-label="Spalte entfernen"
+                        title="Spalte entfernen"
+                    >
+                        <Columns3 />
+                        <Minus />
+                    </Button>
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        disabled={!canMerge}
+                        onClick={() => transforms.table.merge()}
+                        aria-label="Zellen verbinden"
+                        title="Zellen verbinden"
+                    >
+                        <Combine />
+                    </Button>
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        disabled={!canSplit}
+                        onClick={() => transforms.table.split()}
+                        aria-label="Zelle teilen"
+                        title="Zelle teilen"
+                    >
+                        <SplitSquareHorizontal />
+                    </Button>
+                    <DropdownMenu
+                        open={borderMenuOpen}
+                        onOpenChange={(open) => {
+                            if (open) {
+                                const cells = props.editor.getApi(TablePlugin).table.getSelectedCells();
+                                const current = props.editor.api.block<TTableCellElement>({
+                                    match: { type: ['td', 'th'] },
+                                });
+                                selectedCells.current = cells?.length
+                                    ? (cells as TTableCellElement[])
+                                    : current
+                                      ? [current[0]]
+                                      : [];
+                            }
+                            setBorderMenuOpen(open);
+                        }}
+                    >
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    aria-label="Zellrahmen"
+                                    title="Zellrahmen"
+                                >
+                                    <Grid2X2 />
+                                </Button>
+                            }
+                        />
                         <DropdownMenuContent align="start" className="w-52">
                             {([1, 0] as const).map((size) => (
                                 <div key={size}>
                                     {size === 0 && <DropdownMenuSeparator />}
                                     <DropdownMenuLabel>{size ? 'Linie setzen' : 'Linie entfernen'}</DropdownMenuLabel>
-                                    {([{ value: 'top', label: 'Oben' }, { value: 'bottom', label: 'Unten' }, { value: 'left', label: 'Links' }, { value: 'right', label: 'Rechts' }, { value: 'outer', label: 'Außen' }, { value: 'all', label: 'Alle Kanten' }] as { value: BorderChoice; label: string }[]).map(({ value, label }) => (
-                                        <DropdownMenuItem key={value} onClick={() => setCellBorders(props.editor, selectedCells.current, value, size)}>{label}</DropdownMenuItem>
+                                    {(
+                                        [
+                                            { value: 'top', label: 'Oben' },
+                                            { value: 'bottom', label: 'Unten' },
+                                            { value: 'left', label: 'Links' },
+                                            { value: 'right', label: 'Rechts' },
+                                            { value: 'outer', label: 'Außen' },
+                                            { value: 'all', label: 'Alle Kanten' },
+                                        ] as { value: BorderChoice; label: string }[]
+                                    ).map(({ value, label }) => (
+                                        <DropdownMenuItem
+                                            key={value}
+                                            onClick={() =>
+                                                setCellBorders(props.editor, selectedCells.current, value, size)
+                                            }
+                                        >
+                                            {label}
+                                        </DropdownMenuItem>
                                     ))}
                                 </div>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <Button type="button" size="icon-sm" variant="ghost" onClick={() => transforms.remove.table()} aria-label="Tabelle entfernen" title="Tabelle entfernen"><Trash2 /></Button>
+                    <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => transforms.remove.table()}
+                        aria-label="Tabelle entfernen"
+                        title="Tabelle entfernen"
+                    >
+                        <Trash2 />
+                    </Button>
                 </div>
             )}
             <div className="overflow-x-auto">
-                <TableBorderContext.Provider value={{ mode: borders, rows: props.element.children.length, columns: columnCount }}>
-                <table ref={tableRef} className={`table-fixed border-collapse ${props.element.stripedRows === true ? '[&_tr:nth-child(even)]:bg-muted/40' : ''} ${tableHighlightsHeader(props.element) ? '[&_tr:first-child]:bg-muted' : ''}`} style={{ width: columns.reduce((sum, size) => sum + size, 0) }}>
-                    <colgroup>{columns.map((size, index) => <col key={index} style={{ width: size }} />)}</colgroup>
-                    <tbody>{props.children}</tbody>
-                </table>
+                <TableBorderContext.Provider
+                    value={{ mode: borders, rows: props.element.children.length, columns: columnCount }}
+                >
+                    <table
+                        ref={tableRef}
+                        className={`table-fixed border-collapse ${props.element.stripedRows === true ? '[&_tr:nth-child(even)]:bg-muted/40' : ''} ${tableHighlightsHeader(props.element) ? '[&_tr:first-child]:bg-muted' : ''}`}
+                        style={{ width: columns.reduce((sum, size) => sum + size, 0) }}
+                    >
+                        <colgroup>
+                            {columns.map((size, index) => (
+                                // biome-ignore lint/suspicious/noArrayIndexKey: Columns represent positions and contain no component state; widths are indexed by position.
+                                <col key={index} style={{ width: size }} />
+                            ))}
+                        </colgroup>
+                        <tbody>{props.children}</tbody>
+                    </table>
                 </TableBorderContext.Provider>
             </div>
         </PlateElement>
@@ -84,12 +248,38 @@ function TableCell(props: PlateElementProps<TTableCellElement> & { isHeader?: bo
     const { row, col } = useCellIndices();
     const { mode, rows, columns } = useContext(TableBorderContext);
     const cell = props.element;
-    const borderSize = (side: 'top' | 'bottom' | 'left' | 'right', outer: boolean) => cell.borders?.[side]?.size ?? (mode === 'all' || (mode === 'outer' && outer) ? 1 : 0);
+    const borderSize = (side: 'top' | 'bottom' | 'left' | 'right', outer: boolean) =>
+        cell.borders?.[side]?.size ?? (mode === 'all' || (mode === 'outer' && outer) ? 1 : 0);
     const { rightProps } = useTableCellElementResizable(state);
     return (
-        <PlateElement {...elementProps} as={isHeader ? 'th' : 'td'} attributes={{ ...props.attributes, 'data-table-cell-id': props.element.id, colSpan: props.editor.getApi(TablePlugin).table.getColSpan(props.element), rowSpan: props.editor.getApi(TablePlugin).table.getRowSpan(props.element) }} style={{ borderStyle: 'solid', borderColor: 'var(--border)', borderTopWidth: row === 0 ? borderSize('top', true) : 0, borderLeftWidth: col === 0 ? borderSize('left', true) : 0, borderRightWidth: borderSize('right', col + (cell.colSpan ?? 1) >= columns), borderBottomWidth: borderSize('bottom', row + (cell.rowSpan ?? 1) >= rows) }} className="relative p-2 text-left align-top data-[table-cell-selected=true]:bg-primary/10">
+        <PlateElement
+            {...elementProps}
+            as={isHeader ? 'th' : 'td'}
+            attributes={{
+                ...props.attributes,
+                'data-table-cell-id': props.element.id,
+                colSpan: props.editor.getApi(TablePlugin).table.getColSpan(props.element),
+                rowSpan: props.editor.getApi(TablePlugin).table.getRowSpan(props.element),
+            }}
+            style={{
+                borderStyle: 'solid',
+                borderColor: 'var(--border)',
+                borderTopWidth: row === 0 ? borderSize('top', true) : 0,
+                borderLeftWidth: col === 0 ? borderSize('left', true) : 0,
+                borderRightWidth: borderSize('right', col + (cell.colSpan ?? 1) >= columns),
+                borderBottomWidth: borderSize('bottom', row + (cell.rowSpan ?? 1) >= rows),
+            }}
+            className="relative p-2 text-left align-top data-[table-cell-selected=true]:bg-primary/10"
+        >
             {props.children}
-            {!readOnly && state.rowIndex === 0 && <ResizeHandle {...rightProps} className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-ring/30" aria-label="Spaltenbreite ändern" contentEditable={false} />}
+            {!readOnly && state.rowIndex === 0 && (
+                <ResizeHandle
+                    {...rightProps}
+                    className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-ring/30"
+                    aria-label="Spaltenbreite ändern"
+                    contentEditable={false}
+                />
+            )}
         </PlateElement>
     );
 }

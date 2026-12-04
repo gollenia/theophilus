@@ -1,5 +1,6 @@
-import { formatDate, formatFormulaValue, formatNumber } from './table/propertyFormatting';
+import { parseBibleReference } from './table/cells/BibleReferenceEditor';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
+import { formatDate, formatFormulaValue, formatNumber } from './table/propertyFormatting';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
 function displayValue(entry: CollectionEntry, property: CollectionProperty): string {
@@ -15,8 +16,13 @@ function displayValue(entry: CollectionEntry, property: CollectionProperty): str
             .map((relation) => relation.target_article?.title || 'Unbenannt')
             .join(', ');
     if (!value) return '';
+    if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
     if (property.type === 'number')
-        return formatNumber(value.value_number, property.configuration?.decimal_places ?? 0, property.configuration?.unit);
+        return formatNumber(
+            value.value_number,
+            property.configuration?.decimal_places ?? 0,
+            property.configuration?.unit,
+        );
     if (property.type === 'date') return formatDate(value.value_date);
     if (property.type === 'boolean') return value.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
     if (property.type === 'select' || property.type === 'multi_select')

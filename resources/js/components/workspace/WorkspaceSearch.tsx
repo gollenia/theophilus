@@ -1,8 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
-
-import type { WorkspaceSummary } from '@/components/workspace/types';
 import { Button } from '@/components/ui/button';
 import {
     Command,
@@ -13,7 +11,8 @@ import {
     CommandItem,
     CommandList,
 } from '@/components/ui/command';
-import { show as articleShow, search as articleSearch } from '@/routes/articles';
+import type { WorkspaceSummary } from '@/components/workspace/types';
+import { search as articleSearch, show as articleShow } from '@/routes/articles';
 
 interface WorkspaceSearchProps {
     workspace?: WorkspaceSummary;
@@ -36,6 +35,7 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
+    const [semanticSearchFailed, setSemanticSearchFailed] = useState(false);
 
     useEffect(() => {
         function openSearch(event: KeyboardEvent): void {
@@ -49,12 +49,13 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
         window.addEventListener('keydown', openSearch);
 
         return () => window.removeEventListener('keydown', openSearch);
-    }, [onSelect]);
+    }, [onSelect, setIsSearchOpen]);
 
     useEffect(() => {
         if (!workspace || query.trim().length < 2) {
             setResults([]);
             setIsSearching(false);
+            setSemanticSearchFailed(false);
 
             return;
         }
@@ -70,12 +71,14 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
                 });
 
                 if (response.ok) {
-                    const data: { data: SearchResult[] } = await response.json();
+                    const data: { data: SearchResult[]; semantic_search_failed: boolean } = await response.json();
                     setResults(data.data);
+                    setSemanticSearchFailed(data.semantic_search_failed);
                 }
             } catch (error) {
                 if ((error as Error).name !== 'AbortError') {
                     setResults([]);
+                    setSemanticSearchFailed(false);
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -119,6 +122,11 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
                         value={query}
                     />
                     <CommandList>
+                        {semanticSearchFailed && !isSearching && (
+                            <p role="alert" className="px-3 py-2 text-sm text-destructive">
+                                Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.
+                            </p>
+                        )}
                         {!workspace ? (
                             <CommandEmpty>Wähle zuerst einen Workspace aus.</CommandEmpty>
                         ) : query.trim().length < 2 ? (

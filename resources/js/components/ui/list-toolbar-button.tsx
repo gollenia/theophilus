@@ -1,11 +1,10 @@
 'use client';
 
-import * as React from 'react';
-
 import { ListStyleType, someList, toggleList } from '@platejs/list';
 import { useIndentTodoToolBarButton, useIndentTodoToolBarButtonState } from '@platejs/list/react';
 import { List, ListOrdered, ListTodoIcon } from 'lucide-react';
 import { useEditorRef, useEditorSelector } from 'platejs/react';
+import * as React from 'react';
 
 import {
     DropdownMenu,
@@ -29,6 +28,8 @@ export function BulletedListToolbarButton() {
     return (
         <ToolbarSplitButton pressed={open}>
             <ToolbarSplitButtonPrimary
+                aria-label="Aufzählung umschalten"
+                aria-pressed={pressed}
                 className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
                 onClick={() => {
                     toggleList(editor, {
@@ -41,7 +42,7 @@ export function BulletedListToolbarButton() {
             </ToolbarSplitButtonPrimary>
 
             <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
-                <DropdownMenuTrigger render={<ToolbarSplitButtonSecondary />} />
+                <DropdownMenuTrigger render={<ToolbarSplitButtonSecondary aria-label="Aufzählungsoptionen" />} />
 
                 <DropdownMenuContent align="start" alignOffset={-32}>
                     <DropdownMenuGroup>
@@ -107,6 +108,8 @@ export function NumberedListToolbarButton() {
     return (
         <ToolbarSplitButton pressed={open}>
             <ToolbarSplitButtonPrimary
+                aria-label="Nummerierte Liste umschalten"
+                aria-pressed={pressed}
                 className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
                 onClick={() =>
                     toggleList(editor, {
@@ -119,7 +122,9 @@ export function NumberedListToolbarButton() {
             </ToolbarSplitButtonPrimary>
 
             <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
-                <DropdownMenuTrigger render={<ToolbarSplitButtonSecondary />} />
+                <DropdownMenuTrigger
+                    render={<ToolbarSplitButtonSecondary aria-label="Optionen für nummerierte Listen" />}
+                />
 
                 <DropdownMenuContent align="start" alignOffset={-32}>
                     <DropdownMenuGroup>

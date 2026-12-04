@@ -5,7 +5,8 @@ type ViewStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export function readViewPresentation(storage: ViewStorage, key: string): ViewPresentation {
     try {
         const value = storage.getItem(key);
-        if (value === 'cards' || value === 'board' || value === 'timeline' || value === 'map' || value === 'calendar') return value;
+        if (value === 'cards' || value === 'board' || value === 'timeline' || value === 'map' || value === 'calendar')
+            return value;
     } catch {
         /* Storage may be unavailable. */
     }

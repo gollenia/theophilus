@@ -1,23 +1,21 @@
 import { Link } from '@inertiajs/react';
 import { MoreHorizontal, PencilLine, Settings2 } from 'lucide-react';
-
-import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
-import type { WorkspaceSummary } from '@/components/workspace/types';
-import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { index as workspacesIndex, show as workspaceShow } from '@/routes/workspaces';
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuSeparator,
+    ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import type { WorkspaceSummary } from '@/components/workspace/types';
+import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
+import { show as workspaceShow, index as workspacesIndex } from '@/routes/workspaces';
 
 interface WorkspaceListProps {
     activeWorkspace?: WorkspaceSummary;
-    onDelete: () => void;
-    onEdit: () => void;
-    onEditIcon: () => void;
+    onDelete: (workspace: WorkspaceSummary) => void;
+    onEdit: (workspace: WorkspaceSummary) => void;
+    onEditIcon: (workspace: WorkspaceSummary) => void;
     workspaces: WorkspaceSummary[];
 }
 
@@ -37,53 +35,44 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
                 </Link>
             </div>
             <nav className="grid gap-0.5">
-                {displayedWorkspaces.map((item) => (
-                    <div
-                        className={`group flex items-center gap-1 rounded-md hover:bg-stone-200/70 ${activeWorkspace?.id === item.id ? 'bg-stone-200/70 text-foreground' : 'text-stone-700'}`}
-                        key={item.id}
-                    >
+                {displayedWorkspaces.map((item) => {
+                    const workspaceLink = (
                         <Link
-                            className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-sm ${activeWorkspace?.id === item.id ? 'font-medium' : ''}`}
+                            className={`flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-stone-200/70 ${activeWorkspace?.id === item.id ? 'bg-stone-200/70 font-medium text-foreground' : 'text-stone-700'}`}
                             href={workspaceShow(item)}
                         >
                             <WorkspaceIcon workspace={item} />
                             <span className="min-w-0 flex-1 truncate">{item.name}</span>
                         </Link>
-                        {activeWorkspace?.id === item.id && item.role === 'owner' && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            aria-label={`${item.name} verwalten`}
-                                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                                            size="icon-xs"
-                                            variant="ghost"
-                                        >
-                                            <MoreHorizontal aria-hidden="true" />
-                                        </Button>
-                                    }
-                                />
-                                <DropdownMenuContent align="end" className="w-52">
-                                    <DropdownMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
-                                        <Settings2 />
-                                        Workspace umbenennen
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => window.setTimeout(onEditIcon, 0)}>
-                                        <PencilLine />
-                                        Icon ändern
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                        onClick={() => window.setTimeout(onDelete, 0)}
-                                        variant="destructive"
-                                    >
-                                        Workspace löschen
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
-                    </div>
-                ))}
+                    );
+
+                    if (item.role !== 'owner') {
+                        return <div key={item.id}>{workspaceLink}</div>;
+                    }
+
+                    return (
+                        <ContextMenu key={item.id}>
+                            <ContextMenuTrigger>{workspaceLink}</ContextMenuTrigger>
+                            <ContextMenuContent className="w-52">
+                                <ContextMenuItem onClick={() => window.setTimeout(() => onEdit(item), 0)}>
+                                    <Settings2 />
+                                    Workspace umbenennen
+                                </ContextMenuItem>
+                                <ContextMenuItem onClick={() => window.setTimeout(() => onEditIcon(item), 0)}>
+                                    <PencilLine />
+                                    Icon ändern
+                                </ContextMenuItem>
+                                <ContextMenuSeparator />
+                                <ContextMenuItem
+                                    onClick={() => window.setTimeout(() => onDelete(item), 0)}
+                                    variant="destructive"
+                                >
+                                    Workspace löschen
+                                </ContextMenuItem>
+                            </ContextMenuContent>
+                        </ContextMenu>
+                    );
+                })}
             </nav>
             {workspaces.length > displayedWorkspaces.length && (
                 <Link

@@ -2,9 +2,8 @@ import { router } from '@inertiajs/react';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
-
-import type { WorkspaceSummary } from '@/components/workspace/types';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { update as updateArticle } from '@/routes/articles';
 
 export function useDocumentSave(
@@ -78,7 +77,9 @@ export function useDocumentSave(
             if (latest.current && !stopped.current) void save();
             else if (!saving.current && (!latest.current || stopped.current)) {
                 const pending = waiters.current.splice(0);
-                pending.forEach((resolve) => resolve(!stopped.current && !latest.current));
+                pending.forEach((resolve) => {
+                    resolve(!stopped.current && !latest.current);
+                });
             }
         }
     }

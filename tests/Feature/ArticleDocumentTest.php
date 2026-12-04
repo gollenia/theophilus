@@ -4,6 +4,18 @@ use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
 
+test('preserves music block source when an editor saves a document', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Musik', 'slug' => 'musik']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Lied', 'created_by' => $editor->id, 'updated_by' => $editor->id]);
+    $article->document()->create(['content' => [], 'content_version' => 1]);
+    $content = [['id' => 'song', 'type' => 'music', 'chordpro' => "{title: Lied}\n[C]Hallo", 'children' => [['text' => '']]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+    expect($article->document->fresh()->content)->toBe($content);
+});
+
 test('stores the header layout independently of document width and content', function (bool $collectionEntry) {
     $editor = User::factory()->create();
     $viewer = User::factory()->create();

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['block_id', 'body', 'resolved_at'])]
+#[Fillable(['block_id', 'body', 'resolved_at', 'annotation_color'])]
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */

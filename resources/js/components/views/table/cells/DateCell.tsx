@@ -1,10 +1,9 @@
 import { format } from 'date-fns';
-import { formatDate, parseDate } from '../propertyFormatting';
 import { CalendarIcon, X } from 'lucide-react';
-
 import { Button } from '@/components/ui/button';
 import { Calendar8 } from '@/components/ui/calendar-8';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { formatDate, parseDate } from '../propertyFormatting';
 
 export function DateEditor({
     value,

@@ -5,8 +5,7 @@ import type React from 'react';
  * Users extend this with their own properties.
  * Using an object constraint to allow interfaces without index signatures.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export type TreeNodeData = {};
+export type TreeNodeData = object;
 
 /**
  * Nested input format — what users pass as tree data.

@@ -1,14 +1,13 @@
 import { getLinkAttributes, unwrapLink } from '@platejs/link';
 import { LinkPlugin, triggerFloatingLinkEdit } from '@platejs/link/react';
-import { ExternalLink, Pencil, Unlink } from 'lucide-react';
-import { type TLinkElement } from 'platejs';
-import { PlateElement, useEditorReadOnly, type PlateElementProps } from 'platejs/react';
-import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from '@/components/ui/context-menu';
-import { forwardRef, useRef, type HTMLAttributes, type MouseEvent } from 'react';
-
 import { cn } from 'cn';
-import { inlineSuggestionVariants } from '@/lib/suggestion';
+import { ExternalLink, Pencil, Unlink } from 'lucide-react';
+import type { TLinkElement } from 'platejs';
+import { PlateElement, type PlateElementProps, useEditorReadOnly } from 'platejs/react';
+import { forwardRef, type HTMLAttributes, type MouseEvent, useRef } from 'react';
 import { parseBlockLink } from '@/components/editor/block-link';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { inlineSuggestionVariants } from '@/lib/suggestion';
 
 const LinkTrigger = forwardRef<HTMLAnchorElement, PlateElementProps<TLinkElement> & HTMLAttributes<HTMLAnchorElement>>(
     function LinkTrigger(
@@ -109,13 +108,18 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                     </ContextMenuItem>
                 )}
                 {!readOnly && typeof element.url === 'string' && parseBlockLink(element.url) && (
-                    <ContextMenuItem onClick={() => {
-                        const path = editor.api.findPath(element);
-                        if (!path) return;
-                        editor.tf.removeNodes({ at: path });
-                        editor.tf.insertNodes({ type: 'block_embed', url: element.url, children: [{ text: '' }] }, { at: [path[0] + 1] });
-                        editor.tf.focus();
-                    }}>
+                    <ContextMenuItem
+                        onClick={() => {
+                            const path = editor.api.findPath(element);
+                            if (!path) return;
+                            editor.tf.removeNodes({ at: path });
+                            editor.tf.insertNodes(
+                                { type: 'block_embed', url: element.url, children: [{ text: '' }] },
+                                { at: [path[0] + 1] },
+                            );
+                            editor.tf.focus();
+                        }}
+                    >
                         Block einbinden
                     </ContextMenuItem>
                 )}

@@ -1,17 +1,15 @@
 'use client';
 
-import * as React from 'react';
-
-import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { Toolbar as ToolbarPrimitive } from '@base-ui/react/toolbar';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from 'cn';
 import { ChevronDown } from 'lucide-react';
-
+import * as React from 'react';
 import { DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn } from 'cn';
 
 export function Toolbar({ className, ...props }: React.ComponentProps<typeof ToolbarPrimitive.Root>) {
     return <ToolbarPrimitive.Root className={cn('relative flex select-none items-center', className)} {...props} />;
@@ -133,11 +131,15 @@ export const ToolbarButton = withTooltip(function ToolbarButtonContent({
     );
 });
 
-export function ToolbarSplitButton({ className, ...props }: React.ComponentPropsWithoutRef<typeof ToolbarButton>) {
-    return <ToolbarButton className={cn('group flex gap-0 px-0 hover:bg-transparent', className)} {...props} />;
+export function ToolbarSplitButton({ children, pressed }: { children: React.ReactNode; pressed?: boolean }) {
+    return (
+        <div className="group flex gap-0" data-pressed={pressed}>
+            {children}
+        </div>
+    );
 }
 
-type ToolbarSplitButtonPrimaryProps = React.ComponentPropsWithoutRef<'span'> &
+type ToolbarSplitButtonPrimaryProps = React.ComponentPropsWithoutRef<'button'> &
     VariantProps<typeof toolbarButtonVariants>;
 
 export function ToolbarSplitButtonPrimary({
@@ -148,7 +150,9 @@ export function ToolbarSplitButtonPrimary({
     ...props
 }: ToolbarSplitButtonPrimaryProps) {
     return (
-        <span
+        <button
+            type="button"
+            aria-label="Liste umschalten"
             className={cn(
                 toolbarButtonVariants({
                     size,
@@ -161,7 +165,7 @@ export function ToolbarSplitButtonPrimary({
             {...props}
         >
             {children}
-        </span>
+        </button>
     );
 }
 
@@ -170,13 +174,15 @@ export function ToolbarSplitButtonSecondary({
     size,
     variant,
     ...props
-}: React.ComponentPropsWithoutRef<'span'> & VariantProps<typeof dropdownArrowVariants>) {
-    const handleClick = React.useCallback((event: React.MouseEvent<HTMLSpanElement>) => {
+}: React.ComponentPropsWithoutRef<'button'> & VariantProps<typeof dropdownArrowVariants>) {
+    const handleClick = React.useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
     }, []);
 
     return (
-        <span
+        <button
+            type="button"
+            aria-label="Listenoptionen"
             className={cn(
                 dropdownArrowVariants({
                     size,
@@ -186,11 +192,10 @@ export function ToolbarSplitButtonSecondary({
                 className,
             )}
             onClick={handleClick}
-            role="button"
             {...props}
         >
             <ChevronDown className="size-3.5 text-muted-foreground" data-icon />
-        </span>
+        </button>
     );
 }
 

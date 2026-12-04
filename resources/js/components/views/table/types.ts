@@ -8,6 +8,7 @@ export type PropertyType =
     | 'relation'
     | 'email'
     | 'location'
+    | 'bible_reference'
     | 'formula';
 
 export interface PropertyOption {
@@ -22,7 +23,12 @@ export interface CollectionProperty {
     type: PropertyType;
     options: PropertyOption[];
     formula?: { expression: string } | null;
-    configuration?: { decimal_places?: number; unit?: string | null; icon?: string; icon_type?: 'emoji' | 'lucide' } | null;
+    configuration?: {
+        decimal_places?: number;
+        unit?: string | null;
+        icon?: string;
+        icon_type?: 'emoji' | 'lucide';
+    } | null;
 }
 export interface LocationValue {
     label: string;

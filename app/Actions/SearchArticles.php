@@ -14,13 +14,13 @@ class SearchArticles
     public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex) {}
 
     /**
-     * @return Collection<int, array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>
+     * @return array{data: Collection<int, array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>, semantic_search_failed: bool}
      */
-    public function handle(Workspace $workspace, string $query): Collection
+    public function handle(Workspace $workspace, string $query): array
     {
         $terms = $this->terms($query);
         if ($terms === []) {
-            return collect();
+            return ['data' => collect(), 'semantic_search_failed' => false];
         }
 
         $titleMatches = $this->titleMatches($workspace, $terms);
@@ -31,13 +31,16 @@ class SearchArticles
             ->unique()
             ->values();
 
-        $semanticRanks = $this->syncSemanticSearchIndex->queueReloadIfNeeded()
+        $configured = filled(config('services.semantic_search.token'));
+        $semanticRanks = $configured && $this->syncSemanticSearchIndex->queueReloadIfNeeded()
             ? $this->syncSemanticSearchIndex->search($query)
-            : [];
+            : null;
+        $semanticSearchFailed = $configured && $semanticRanks === null;
+        $semanticRanks ??= [];
         $semanticMatches = $this->semanticMatches($workspace, array_keys($semanticRanks))
             ->reject(fn (ArticleSearchSegment $segment): bool => $classicalArticleIds->contains($segment->article_id));
 
-        return $this->rank($titleMatches, $contentMatches, $semanticMatches, $semanticRanks, $terms);
+        return ['data' => $this->rank($titleMatches, $contentMatches, $semanticMatches, $semanticRanks, $terms), 'semantic_search_failed' => $semanticSearchFailed];
     }
 
     /**

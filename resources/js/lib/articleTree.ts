@@ -1,5 +1,5 @@
-import type { ArticleTreeItem } from '@/components/workspace/types';
 import type { TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
+import type { ArticleTreeItem } from '@/components/workspace/types';
 
 export interface ArticleTreePosition {
     [key: string]: number | null;

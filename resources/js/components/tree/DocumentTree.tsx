@@ -1,14 +1,13 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-
+import type { TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
 import { TreeView } from '@/components/ui/tree/TreeView';
+import { findNavigationPath } from '@/components/workspace/navigationPath';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { toArticleTreeNodes, toArticleTreePositions } from '@/lib/articleTree';
-import type { TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
 import { update as articleTreeUpdate } from '@/routes/articles/tree';
-import { findNavigationPath } from '@/components/workspace/navigationPath';
-import { expandNavigationPath, readExpandedTree } from './treeExpansion';
 import TreeNode from './TreeNode';
+import { expandNavigationPath, readExpandedTree } from './treeExpansion';
 
 const SHARED_DND_GROUP = 'cross-tree';
 const INDENT_WIDTH = 20;
@@ -64,6 +63,7 @@ export function DocumentTree({
         setItems(treeNodes);
     }, [treeNodes]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reopen the active path when navigating between sibling items.
     useEffect(() => {
         if (!activePathKey) return;
         setExpandedIds((current) => {

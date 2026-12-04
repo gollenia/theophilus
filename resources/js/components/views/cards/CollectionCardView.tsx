@@ -6,12 +6,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { show as showArticle } from '@/routes/articles';
 import { show as showCoverImage } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
+import { EntryPropertyList } from '../EntryPropertyList';
+import { SortRulesPopover } from '../table/SortRulesPopover';
+import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
+import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { CardPropertySelector } from './CardPropertySelector';
 import { cardSortableTypes, sortCardEntries } from './sortCardEntries';
-import { SortRulesPopover } from '../table/SortRulesPopover';
-import { ViewToolbarSlot } from '../ViewToolbarSlot';
-import { EntryPropertyList } from '../EntryPropertyList';
-import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
 
 interface Props {
     toolbarTarget: HTMLElement | null;

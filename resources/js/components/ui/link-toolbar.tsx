@@ -1,14 +1,10 @@
 'use client';
 
-import * as React from 'react';
-
-import type { TLinkElement } from 'platejs';
-
-import { type UseVirtualFloatingOptions, flip, offset } from '@platejs/floating';
+import { flip, offset, type UseVirtualFloatingOptions } from '@platejs/floating';
 import { getLinkAttributes } from '@platejs/link';
 import {
-    type LinkFloatingToolbarState,
     FloatingLinkUrlInput,
+    type LinkFloatingToolbarState,
     LinkPlugin,
     submitFloatingLink,
     useFloatingLinkEdit,
@@ -18,8 +14,10 @@ import {
 } from '@platejs/link/react';
 import { cva } from 'class-variance-authority';
 import { ExternalLink, Link, Text, Unlink } from 'lucide-react';
+import type { TLinkElement } from 'platejs';
 import { KEYS } from 'platejs';
 import { useEditorRef, useEditorSelection, usePluginOption } from 'platejs/react';
+import * as React from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -36,6 +34,7 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
     const editor = useEditorRef();
     const [error, setError] = React.useState(false);
     const mode = usePluginOption(LinkPlugin, 'mode');
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Clear the error when the link toolbar changes mode.
     React.useEffect(() => setError(false), [mode]);
     const activeCommentId = usePluginOption({ key: KEYS.comment }, 'activeId');
     const activeSuggestionId = usePluginOption({ key: KEYS.suggestion }, 'activeId');
@@ -78,14 +77,15 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
     }
 
     const input = (
-        <div
+        <form
             className="flex w-[330px] flex-col"
             onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    applyLink();
-                }
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.stopPropagation();
+            }}
+            onSubmit={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                applyLink();
             }}
         >
             <div className="flex items-center">
@@ -113,14 +113,13 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
                 </p>
             )}
             <button
-                type="button"
+                type="submit"
                 className={buttonVariants({ size: 'sm', variant: 'secondary' })}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={applyLink}
             >
                 Übernehmen
             </button>
-        </div>
+        </form>
     );
 
     const editContent = editState.isEditing ? (
@@ -167,6 +166,7 @@ function LinkOpenButton() {
     const editor = useEditorRef();
     const selection = useEditorSelection();
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Editor selection changes which link is active.
     const attributes = React.useMemo(
         () => {
             const entry = editor.api.node<TLinkElement>({
@@ -182,18 +182,19 @@ function LinkOpenButton() {
         [editor, selection],
     );
 
+    if (!attributes.href) return null;
+
     return (
         <a
             {...attributes}
+            href={attributes.href}
             className={buttonVariants({
                 size: 'sm',
                 variant: 'ghost',
             })}
-            onMouseOver={(e) => {
-                e.stopPropagation();
-            }}
-            aria-label="Open link in a new tab"
+            aria-label="Link in neuem Tab öffnen"
             target="_blank"
+            rel="noopener noreferrer"
         >
             <ExternalLink width={18} />
         </a>

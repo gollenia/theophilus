@@ -22,6 +22,7 @@ import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
+import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
 import { Button } from '@/components/ui/button';
@@ -60,6 +61,7 @@ function BlockContent({
     const editor = usePlateEditor({
         plugins: [
             ...BasicNodesKit,
+            ...MusicKit,
             FontColorPlugin,
             ...ContentBlocksKit,
             ...CodeBlockKit,

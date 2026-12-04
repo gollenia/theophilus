@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { useEffect, type FormEvent } from 'react';
+import { type FormEvent, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -10,9 +10,9 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { update as updateArticle, destroy as destroyArticle } from '@/routes/articles';
-import { update as updateCollection, destroy as destroyCollection } from '@/routes/collections';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
+import { destroy as destroyArticle, update as updateArticle } from '@/routes/articles';
+import { destroy as destroyCollection, update as updateCollection } from '@/routes/collections';
 
 export function TreeNodeDialogs({
     node,
@@ -39,7 +39,7 @@ export function TreeNodeDialogs({
             form.setData('title', node.title);
             form.clearErrors();
         }
-    }, [renaming, node.title]);
+    }, [renaming, node.title, form.setData, form.clearErrors]);
     function rename(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.transform((data) => (node.type === 'article' ? { title: data.title } : { name: data.title }));
@@ -63,7 +63,9 @@ export function TreeNodeDialogs({
             <Dialog open={renaming} onOpenChange={onRenameOpenChange}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Collection'} umbenennen</DialogTitle>
+                        <DialogTitle>
+                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Collection'} umbenennen
+                        </DialogTitle>
                         <DialogDescription>Gib einen neuen Namen ein.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={rename} className="grid gap-4">
@@ -92,13 +94,15 @@ export function TreeNodeDialogs({
             <Dialog open={deleting} onOpenChange={onDeleteOpenChange}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Collection'} löschen?</DialogTitle>
+                        <DialogTitle>
+                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Collection'} löschen?
+                        </DialogTitle>
                         <DialogDescription>
                             {isTemplate
                                 ? `„${node.title}“ wird gelöscht. Untervorlagen bleiben auf oberster Ebene erhalten.`
                                 : node.type === 'article'
-                                ? `„${node.title}“ wird gelöscht. Unterseiten und Collections bleiben auf oberster Ebene erhalten.`
-                                : `„${node.title}“ und alle Properties, Werte und Ansichten werden endgültig gelöscht. Enthaltene Einträge werden gelöscht.`}
+                                  ? `„${node.title}“ wird gelöscht. Unterseiten und Collections bleiben auf oberster Ebene erhalten.`
+                                  : `„${node.title}“ und alle Properties, Werte und Ansichten werden endgültig gelöscht. Enthaltene Einträge werden gelöscht.`}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

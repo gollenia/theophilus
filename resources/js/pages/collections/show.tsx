@@ -1,32 +1,31 @@
 import { Head, router } from '@inertiajs/react';
-import { CalendarDays, Columns3, LayoutGrid, ListTree, Map, Plus, Table2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { store as storeEntry } from '@/routes/collections/entries';
-import { AddCollectionView } from '@/components/views/AddCollectionView';
-import { jsonRequest } from '@/components/views/table/propertyValueApi';
-import {
-    destroy as destroyView,
-    icon as updateViewIcon,
-    rename as renameView,
-    store as storeView,
-} from '@/routes/collections/view';
+import { CalendarDays, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
-import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
-import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
-import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
+import { CollectionViewTab } from '@/components/views/CollectionViewTab';
+import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
+import { CollectionTableView } from '@/components/views/table/CollectionTableView';
+import { jsonRequest } from '@/components/views/table/propertyValueApi';
+import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
+import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
 import {
     availableViewPresentation,
     readViewPresentation,
     saveViewPresentation,
     type ViewPresentation,
 } from '@/components/views/viewPresentation';
-
-import { WorkspaceShell, type ArticleTreeItem, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
-import { CollectionTableView } from '@/components/views/table/CollectionTableView';
-import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
+import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { store as storeEntry } from '@/routes/collections/entries';
+import {
+    destroy as destroyView,
+    rename as renameView,
+    store as storeView,
+    icon as updateViewIcon,
+} from '@/routes/collections/view';
 
 const CollectionMapView = lazy(() => import('@/components/views/map/CollectionMapView'));
 const CollectionCalendarView = lazy(() => import('@/components/views/calendar/CollectionCalendarView'));
@@ -134,7 +133,16 @@ function CollectionShowContent({
         try {
             await jsonRequest(storeView.url({ workspace, collection }), { presentation_type: type }, 'POST');
             router.reload({
-                only: ['availableViews', 'viewNames', 'viewIcons', 'entries', 'boardView', 'timelineView', 'mapView', 'calendarView'],
+                only: [
+                    'availableViews',
+                    'viewNames',
+                    'viewIcons',
+                    'entries',
+                    'boardView',
+                    'timelineView',
+                    'mapView',
+                    'calendarView',
+                ],
                 onSuccess: () => setPresentation(type),
             });
         } catch {
@@ -159,7 +167,16 @@ function CollectionShowContent({
         await jsonRequest(destroyView.url({ workspace, collection }), { presentation_type: type }, 'DELETE');
         if (type === activePresentation) setPresentation('table');
         router.reload({
-            only: ['availableViews', 'viewNames', 'viewIcons', 'entries', 'boardView', 'timelineView', 'mapView', 'calendarView'],
+            only: [
+                'availableViews',
+                'viewNames',
+                'viewIcons',
+                'entries',
+                'boardView',
+                'timelineView',
+                'mapView',
+                'calendarView',
+            ],
         });
     }
     const canEditViews = workspace.role === 'owner' || workspace.role === 'editor';
@@ -168,7 +185,7 @@ function CollectionShowContent({
         { type: 'cards', icon: LayoutGrid, fallback: 'Karten' },
         { type: 'board', icon: Columns3, fallback: 'Board' },
         { type: 'timeline', icon: ListTree, fallback: 'Timeline' },
-        { type: 'map', icon: Map, fallback: 'Karte' },
+        { type: 'map', icon: MapIcon, fallback: 'Karte' },
         { type: 'calendar', icon: CalendarDays, fallback: 'Kalender' },
     ] as const;
     return (
@@ -188,7 +205,11 @@ function CollectionShowContent({
                 workspace={workspace}
                 workspaces={workspaces}
             >
-                <TemplateChoiceDialog open={choosingTemplate} onOpenChange={setChoosingTemplate} onChoose={createAndOpenEntry} />
+                <TemplateChoiceDialog
+                    open={choosingTemplate}
+                    onOpenChange={setChoosingTemplate}
+                    onChoose={createAndOpenEntry}
+                />
                 <section className="w-full px-10 py-12">
                     <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
                     <p className="text-sm text-muted-foreground">Collection</p>
@@ -196,6 +217,7 @@ function CollectionShowContent({
                     {collection.description && <p className="mt-3 text-muted-foreground">{collection.description}</p>}
                     <div className="mt-8 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
+                            {/* biome-ignore lint/a11y/useSemanticElements: These view actions are not form fields. */}
                             <div
                                 className="flex flex-wrap items-center gap-1"
                                 role="group"
@@ -235,6 +257,7 @@ function CollectionShowContent({
                                 )}
                             </div>
                             <div className="ml-auto flex items-center gap-2">
+                                {/* biome-ignore lint/a11y/useSemanticElements: This portal hosts view action buttons, not form fields. */}
                                 <div
                                     ref={setToolbarTarget}
                                     className="flex items-center gap-1"
@@ -242,7 +265,12 @@ function CollectionShowContent({
                                     aria-label="Ansichtseinstellungen"
                                 />
                                 {canEditViews && (
-                                    <Button type="button" size="sm" onClick={() => setChoosingTemplate(true)} disabled={creating}>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => setChoosingTemplate(true)}
+                                        disabled={creating}
+                                    >
                                         <Plus />
                                         Neu
                                     </Button>
@@ -288,8 +316,17 @@ function CollectionShowContent({
                                 timeline={timelineView}
                             />
                         ) : activePresentation === 'calendar' ? (
-                            <Suspense fallback={<p className="text-sm text-muted-foreground">Kalender wird geladen …</p>}>
-                                <CollectionCalendarView toolbarTarget={toolbarTarget} workspace={workspace} collection={collection} entries={entries} properties={cardProperties} calendarView={calendarView} />
+                            <Suspense
+                                fallback={<p className="text-sm text-muted-foreground">Kalender wird geladen …</p>}
+                            >
+                                <CollectionCalendarView
+                                    toolbarTarget={toolbarTarget}
+                                    workspace={workspace}
+                                    collection={collection}
+                                    entries={entries}
+                                    properties={cardProperties}
+                                    calendarView={calendarView}
+                                />
                             </Suspense>
                         ) : activePresentation === 'map' ? (
                             <Suspense fallback={<p className="text-sm text-muted-foreground">Karte wird geladen …</p>}>

@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type {
-    TreeNodeData,
-    TreeNodeNested,
     FlatTreeNode,
     LoadChildrenFn,
     MaybePromise,
+    TreeNodeData,
+    TreeNodeNested,
 } from '@/components/ui/tree/lib/treeTypes';
 
 export interface UseTreeLazyOptions<T extends TreeNodeData> {

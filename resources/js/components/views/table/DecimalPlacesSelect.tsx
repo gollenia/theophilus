@@ -1,6 +1,8 @@
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+const decimalPlaces = [0, 1, 2, 3, 4, 5, 6];
+
 export function DecimalPlacesSelect({ value, onChange }: { value: number; onChange: (value: number) => void }) {
     return (
         <div className="grid gap-2">
@@ -8,7 +10,7 @@ export function DecimalPlacesSelect({ value, onChange }: { value: number; onChan
                 Nachkommastellen
             </Label>
             <Select
-                items={Object.fromEntries(Array.from({ length: 7 }, (_, digits) => [String(digits), String(digits)]))}
+                items={Object.fromEntries(decimalPlaces.map((digits) => [String(digits), String(digits)]))}
                 value={String(value)}
                 onValueChange={(next) => {
                     if (next !== null) onChange(Number(next));
@@ -18,7 +20,7 @@ export function DecimalPlacesSelect({ value, onChange }: { value: number; onChan
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                    {Array.from({ length: 7 }, (_, digits) => (
+                    {decimalPlaces.map((digits) => (
                         <SelectItem key={digits} value={String(digits)}>
                             {digits}
                         </SelectItem>

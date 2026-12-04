@@ -1,10 +1,8 @@
 'use client';
 
-import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import type { PlateElementProps } from 'platejs/react';
-
-import { type VariantProps, cva } from 'class-variance-authority';
 import { PlateElement } from 'platejs/react';
 
 const headingVariants = cva(
@@ -25,7 +23,7 @@ const headingVariants = cva(
 
 export function HeadingElement({ variant = 'h1', ...props }: PlateElementProps & VariantProps<typeof headingVariants>) {
     return (
-        <PlateElement as={variant!} className={headingVariants({ variant })} {...props}>
+        <PlateElement as={variant ?? 'h1'} className={headingVariants({ variant: variant ?? 'h1' })} {...props}>
             {props.children}
         </PlateElement>
     );

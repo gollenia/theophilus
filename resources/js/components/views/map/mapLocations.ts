@@ -32,8 +32,9 @@ export function groupMapLocations(
             continue;
         }
         const key = `${lat},${lng}`;
-        if (!grouped.has(key)) grouped.set(key, { latitude: lat, longitude: lng, entries: [] });
-        grouped.get(key)!.entries.push({ entry, label: value?.value_text ?? '' });
+        const location = grouped.get(key) ?? { latitude: lat, longitude: lng, entries: [] };
+        location.entries.push({ entry, label: value?.value_text ?? '' });
+        grouped.set(key, location);
     }
     return { locations: [...grouped.values()], missing };
 }

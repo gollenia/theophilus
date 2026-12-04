@@ -40,11 +40,11 @@ export function PropertyIconSelector({
                     onClick={(event) => event.stopPropagation()}
                 >
                     {property.configuration?.icon_type === 'emoji' && icon ? (
-                        <span>{icon}</span>
+                        <span className="text-base leading-none">{icon}</span>
                     ) : Icon ? (
-                        <Icon />
+                        <Icon className="size-4" aria-hidden="true" />
                     ) : (
-                        <DefaultIcon className="text-muted-foreground" aria-hidden="true" />
+                        <DefaultIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                     )}
                 </Button>
             }

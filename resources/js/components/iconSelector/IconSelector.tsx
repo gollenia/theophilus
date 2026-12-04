@@ -46,7 +46,16 @@ export function IconSelector({ article, workspace, cover = false }: IconSelector
             open={isOpen}
             title="Artikel-Icon"
             trigger={
-                <Button aria-label="Artikel-Icon bearbeiten" className={cover ? 'size-16 rounded-xl text-white hover:bg-white/20 hover:text-white' : 'size-16 rounded-xl'} size="icon" variant="ghost">
+                <Button
+                    aria-label="Artikel-Icon bearbeiten"
+                    className={
+                        cover
+                            ? 'size-16 rounded-xl text-white hover:bg-white/20 hover:text-white'
+                            : 'size-16 rounded-xl'
+                    }
+                    size="icon"
+                    variant="ghost"
+                >
                     {article.icon || ['lucide', 'upload'].includes(article.icon_type ?? '') ? (
                         <ArticleIcon
                             article={article}

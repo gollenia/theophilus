@@ -1,4 +1,4 @@
-import EmojiPicker, { EmojiStyle, Theme, type EmojiClickData } from 'emoji-picker-react';
+import EmojiPicker, { type EmojiClickData, EmojiStyle, Theme } from 'emoji-picker-react';
 
 interface EmojiSelectorProps {
     onSelect: (emoji: string) => void;

@@ -1,6 +1,6 @@
-import { MapPin, MapPinPlus } from 'lucide-react';
 import { Link, router } from '@inertiajs/react';
 import { DivIcon, LatLngBounds } from 'leaflet';
+import { MapPin, MapPinPlus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -8,17 +8,17 @@ import './mapLayers.css';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
-import { configure } from '@/routes/collections/map';
 import { store as storeEntry } from '@/routes/collections/entries';
-import { jsonRequest } from '../table/propertyValueApi';
+import { configure } from '@/routes/collections/map';
 import { PropertyChoicePopover } from '../PropertyChoicePopover';
-import { ViewToolbarSlot } from '../ViewToolbarSlot';
+import { jsonRequest } from '../table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '../table/types';
+import { ViewToolbarSlot } from '../ViewToolbarSlot';
+import { type MapLayer, resolveMapLayer } from './mapLayers';
 import { groupMapLocations, type MapLocation } from './mapLocations';
-import { resolveMapLayer, type MapLayer } from './mapLayers';
-import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 
 const markerIcon = new DivIcon({
     className: '',
@@ -51,7 +51,10 @@ function FitLocations({ locations, skipNextFit }: { locations: MapLocation[]; sk
     return null;
 }
 
-function MapPlacement({ active, onPlace }: {
+function MapPlacement({
+    active,
+    onPlace,
+}: {
     active: boolean;
     onPlace: (position: { latitude: number; longitude: number }) => void;
 }) {
@@ -112,6 +115,7 @@ export default function CollectionMapView({
     const [pendingPosition, setPendingPosition] = useState<{ latitude: number; longitude: number } | null>(null);
     const creatingRef = useRef(false);
     const skipNextFit = useRef(false);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Cancel placement when the selected location property changes.
     useEffect(() => {
         setPlacing(false);
     }, [property?.id]);
@@ -132,13 +136,23 @@ export default function CollectionMapView({
         setCreating(true);
         setError('');
         try {
-            await jsonRequest(storeEntry.url({ workspace, collection }), {
-                location: { property_id: property.id, ...position },
-                template_id: templateId,
-            }, 'POST');
+            await jsonRequest(
+                storeEntry.url({ workspace, collection }),
+                {
+                    location: { property_id: property.id, ...position },
+                    template_id: templateId,
+                },
+                'POST',
+            );
             setPlacing(false);
             skipNextFit.current = true;
-            router.reload({ only: ['entries'], onFinish: () => { creatingRef.current = false; setCreating(false); } });
+            router.reload({
+                only: ['entries'],
+                onFinish: () => {
+                    creatingRef.current = false;
+                    setCreating(false);
+                },
+            });
         } catch {
             setError('Der Eintrag konnte nicht erstellt werden. Bitte versuche es erneut.');
             creatingRef.current = false;
@@ -162,7 +176,11 @@ export default function CollectionMapView({
             /* Keep the selection for the current visit. */
         }
     }
-    const grouped = useMemo(() => (property ? groupMapLocations(entries, property.id) : null), [entries, property?.id]);
+    const propertyId = property?.id;
+    const grouped = useMemo(
+        () => (propertyId === undefined ? null : groupMapLocations(entries, propertyId)),
+        [entries, propertyId],
+    );
     async function configureProperty(id: string) {
         setPending(true);
         setError('');
@@ -176,7 +194,13 @@ export default function CollectionMapView({
     }
     return (
         <div className="space-y-5">
-            <TemplateChoiceDialog open={pendingPosition !== null} onOpenChange={(open) => { if (!open) setPendingPosition(null); }} onChoose={(id) => void createAtPosition(id)} />
+            <TemplateChoiceDialog
+                open={pendingPosition !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingPosition(null);
+                }}
+                onChoose={(id) => void createAtPosition(id)}
+            />
             {canEdit && (
                 <ViewToolbarSlot target={toolbarTarget}>
                     <PropertyChoicePopover
@@ -225,7 +249,20 @@ export default function CollectionMapView({
                                 </SelectContent>
                             </Select>
                             {canEdit && (
-                                <Button type="button" size="icon" variant={placing ? 'default' : 'outline'} className="shadow-sm" disabled={creating} aria-pressed={placing} aria-label={placing ? 'Platzieren abbrechen' : 'Eintrag auf Karte hinzufügen'} title={placing ? 'Platzieren abbrechen' : 'Eintrag auf Karte hinzufügen'} onClick={() => { setError(''); setPlacing((value) => !value); }}>
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant={placing ? 'default' : 'outline'}
+                                    className="shadow-sm"
+                                    disabled={creating}
+                                    aria-pressed={placing}
+                                    aria-label={placing ? 'Platzieren abbrechen' : 'Eintrag auf Karte hinzufügen'}
+                                    title={placing ? 'Platzieren abbrechen' : 'Eintrag auf Karte hinzufügen'}
+                                    onClick={() => {
+                                        setError('');
+                                        setPlacing((value) => !value);
+                                    }}
+                                >
                                     <MapPinPlus />
                                 </Button>
                             )}
@@ -256,7 +293,12 @@ export default function CollectionMapView({
                             )}
                             <FitMapHeight />
                             <FitLocations locations={grouped.locations} skipNextFit={skipNextFit} />
-                            {canEdit && <MapPlacement active={placing && pendingPosition === null} onPlace={setPendingPosition} />}
+                            {canEdit && (
+                                <MapPlacement
+                                    active={placing && pendingPosition === null}
+                                    onPlace={setPendingPosition}
+                                />
+                            )}
                             {grouped.locations.map((location) => (
                                 <Marker
                                     key={`${location.latitude},${location.longitude}`}
@@ -287,7 +329,11 @@ export default function CollectionMapView({
                             ))}
                         </MapContainer>
                     </div>
-                    {placing && <p className="text-sm text-muted-foreground" role="status">Klicke auf die Karte, um den Eintrag zu platzieren. Mit Escape kannst du abbrechen.</p>}
+                    {placing && (
+                        <p className="text-sm text-muted-foreground" role="status">
+                            Klicke auf die Karte, um den Eintrag zu platzieren. Mit Escape kannst du abbrechen.
+                        </p>
+                    )}
                     {grouped.locations.length === 0 && (
                         <p className="text-sm text-muted-foreground">
                             Keine Einträge mit gültigen Koordinaten für „{property.name}“ vorhanden.

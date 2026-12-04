@@ -1,25 +1,23 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { cn } from 'cn';
 import { ChevronDown, ChevronRight, Copy, Database, ExternalLink, FilePlus2, Pencil, Trash2 } from 'lucide-react';
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useState } from 'react';
 import {
     ContextMenu,
-    ContextMenuTrigger,
     ContextMenuContent,
     ContextMenuItem,
     ContextMenuSeparator,
+    ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CollectionIcon } from '@/components/views/CollectionIcon';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { duplicate as duplicateArticle, show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { duplicate as duplicateCollection, show as showCollection } from '@/routes/collections';
 import { show as showCollectionIcon } from '@/routes/collections/icon';
-import { cn } from 'cn';
-
-import { TreeNodeRenderProps } from '../ui/tree/TreeView';
+import type { TreeNodeRenderProps } from '../ui/tree/TreeView';
 import ArticleIcon from './ArticleIcon';
-import { CollectionIcon } from '@/components/views/CollectionIcon';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TreeNodeDialogs } from './TreeNodeDialogs';
 
 interface ArticleTreeNodeProps extends TreeNodeRenderProps<ArticleTreeItem> {
@@ -70,19 +68,6 @@ const TreeNode = ({
         );
     }
 
-    function stopLink(event: MouseEvent<HTMLSpanElement>): void {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-
-    function handleActionKeyDown(event: KeyboardEvent<HTMLSpanElement>, action: () => void): void {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            event.stopPropagation();
-            action();
-        }
-    }
-
     return (
         <>
             <ContextMenu>
@@ -97,47 +82,48 @@ const TreeNode = ({
                         )}
                         style={{ paddingLeft: depth * 20 + 8 + indentationOffset }}
                     >
-                        <div
-                            className="flex min-w-0 flex-1 items-center gap-1.5"
-                            onClick={() => {
-                                select();
-                                router.visit(
-                                    isArticle
-                                        ? showArticle({ workspace, article: resource })
-                                        : showCollection({ workspace, collection: resource }),
-                                );
-                            }}
-                        >
-                            <span
-                                aria-label={isExpanded ? 'Unterseiten einklappen' : 'Unterseiten ausklappen'}
-                                className="flex h-4 w-4 shrink-0 items-center justify-center"
-                                onClick={(event) => {
-                                    stopLink(event);
-                                    if (hasChildren) {
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                            {hasChildren ? (
+                                <button
+                                    type="button"
+                                    aria-label={isExpanded ? 'Unterseiten einklappen' : 'Unterseiten ausklappen'}
+                                    aria-expanded={isExpanded}
+                                    className="flex h-4 w-4 shrink-0 items-center justify-center"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
                                         toggle();
-                                    }
-                                }}
-                                onKeyDown={(event) => handleActionKeyDown(event, toggle)}
-                                role={hasChildren ? 'button' : undefined}
-                                tabIndex={hasChildren ? 0 : undefined}
-                            >
-                                {hasChildren &&
-                                    (isExpanded ? (
+                                    }}
+                                    onKeyDown={(event) => event.stopPropagation()}
+                                >
+                                    {isExpanded ? (
                                         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                                     ) : (
                                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                                    ))}
-                            </span>
-                            {isArticle ? (
-                                <ArticleIcon article={node.data} uploadUrl={articleIconUrl} />
+                                    )}
+                                </button>
                             ) : (
-                                <CollectionIcon
-                                    icon={node.data.icon}
-                                    iconType={node.data.icon_type}
-                                    uploadUrl={showCollectionIcon.url({ workspace, collection: resource })}
-                                />
+                                <span aria-hidden="true" className="h-4 w-4 shrink-0" />
                             )}
-                            <span className="min-w-0 flex-1 truncate">{node.data.title}</span>
+                            <Link
+                                className="flex min-w-0 flex-1 items-center gap-1.5"
+                                href={
+                                    isArticle
+                                        ? showArticle({ workspace, article: resource })
+                                        : showCollection({ workspace, collection: resource })
+                                }
+                                onClick={() => select()}
+                            >
+                                {isArticle ? (
+                                    <ArticleIcon article={node.data} uploadUrl={articleIconUrl} />
+                                ) : (
+                                    <CollectionIcon
+                                        icon={node.data.icon}
+                                        iconType={node.data.icon_type}
+                                        uploadUrl={showCollectionIcon.url({ workspace, collection: resource })}
+                                    />
+                                )}
+                                <span className="min-w-0 flex-1 truncate">{node.data.title}</span>
+                            </Link>
                         </div>
                     </div>
                 </ContextMenuTrigger>

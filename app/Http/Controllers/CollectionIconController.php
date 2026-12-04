@@ -7,7 +7,9 @@ use App\Models\Collection;
 use App\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class CollectionIconController extends Controller
 {
@@ -25,9 +27,16 @@ class CollectionIconController extends Controller
             }
             $path = $file->store('collection-icons', 'local');
             abort_unless(is_string($path), 500, 'Das Icon konnte nicht gespeichert werden.');
-            $collection->forceFill(['icon_type' => 'upload', 'icon' => null, 'icon_path' => $path])->save();
+            try {
+                $saved = $collection->forceFill(['icon_type' => 'upload', 'icon' => null, 'icon_path' => $path])->save();
+                throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
+            } catch (Throwable $exception) {
+                Storage::disk('local')->delete($path);
+                throw $exception;
+            }
         } else {
-            $collection->forceFill(['icon_type' => $data['icon_type'], 'icon' => $data['icon'], 'icon_path' => null])->save();
+            $saved = $collection->forceFill(['icon_type' => $data['icon_type'], 'icon' => $data['icon'], 'icon_path' => null])->save();
+            throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
         }
 
         if ($oldPath) {

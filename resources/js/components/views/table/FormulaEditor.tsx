@@ -1,6 +1,6 @@
-import { Label } from '@/components/ui/label';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import type { CollectionProperty } from './types';
 
 export function FormulaEditor({

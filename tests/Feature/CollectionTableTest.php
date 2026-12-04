@@ -18,6 +18,23 @@ function tableWorkspace(): array
     return [$editor, $workspace, $collection, $view];
 }
 
+test('creates a bible reference property and saves or clears a reference', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Bibelstelle', 'type' => 'bible_reference'])->assertRedirect();
+    $property = $collection->properties()->where('type', 'bible_reference')->sole();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Lied']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $reference = json_encode(['translation' => 'de', 'book' => 'joh', 'chapter' => 3, 'start' => 16, 'end' => 17, 'label' => 'Johannes 3,16–17'], JSON_THROW_ON_ERROR);
+
+    $this->putJson($url, ['value' => $reference])->assertOk()->assertJsonPath('value_text', $reference);
+    $this->putJson($url, ['value' => 'kein json'])->assertUnprocessable();
+    $this->putJson($url, ['value' => '{}'])->assertUnprocessable();
+    $this->putJson($url, ['value' => null])->assertOk()->assertJsonPath('value_text', null);
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $this->actingAs($viewer)->putJson($url, ['value' => $reference])->assertForbidden();
+});
+
 test('creates an empty collection entry with its document through an inertia redirect', function () {
     [$editor, $workspace, $collection] = tableWorkspace();
 

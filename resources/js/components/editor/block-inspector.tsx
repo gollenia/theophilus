@@ -1,15 +1,14 @@
+import { showCaption } from '@platejs/caption/react';
+import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react';
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
-import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react';
-import { showCaption } from '@platejs/caption/react';
 import { useId, useRef, useState } from 'react';
-
-import { imageLinkUrl } from '@/components/editor/image-link';
-import { MediaPicker } from '@/components/media/MediaPicker';
-import { TableInspector, type SelectedTable } from '@/components/editor/table-inspector';
-import { ColumnInspector } from '@/components/editor/column-inspector';
 import { CalloutInspector } from '@/components/editor/callout-inspector';
+import { ColumnInspector } from '@/components/editor/column-inspector';
 import { EquationInspector } from '@/components/editor/equation-inspector';
+import { imageLinkUrl } from '@/components/editor/image-link';
+import { type SelectedTable, TableInspector } from '@/components/editor/table-inspector';
+import { MediaPicker } from '@/components/media/MediaPicker';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -37,7 +36,22 @@ type Props = {
     onEquationChange: (equation: SelectedTable | null) => void;
 };
 
-export function BlockInspector({ block, image, table, columns, callout, equation, workspace, article, canEdit, onImageChange, onTableChange, onColumnsChange, onCalloutChange, onEquationChange }: Props) {
+export function BlockInspector({
+    block,
+    image,
+    table,
+    columns,
+    callout,
+    equation,
+    workspace,
+    article,
+    canEdit,
+    onImageChange,
+    onTableChange,
+    onColumnsChange,
+    onCalloutChange,
+    onEquationChange,
+}: Props) {
     const altId = useId();
     const borderId = useId();
     const radiusId = useId();
@@ -65,17 +79,30 @@ export function BlockInspector({ block, image, table, columns, callout, equation
     const { editor, element } = image;
     const assetId = Number(element.asset_id);
     const align = element.align === 'center' || element.align === 'right' ? element.align : 'left';
-    const radius = typeof element.borderRadius === 'number' && Number.isFinite(element.borderRadius) ? Math.min(100, Math.max(0, element.borderRadius)) : 4;
+    const radius =
+        typeof element.borderRadius === 'number' && Number.isFinite(element.borderRadius)
+            ? Math.min(100, Math.max(0, element.borderRadius))
+            : 4;
     const link = typeof element.linkUrl === 'string' ? element.linkUrl : '';
     const invalidLink = link.trim() !== '' && !imageLinkUrl(link);
     function currentImageEntry() {
         const path = editor.api.findPath(element);
-        const entry = path ? editor.api.node<TElement>(path) : typeof element.id === 'string'
-            ? editor.api.node<TElement>({ at: [], match: { id: element.id } })
-            : undefined;
+        const entry = path
+            ? editor.api.node<TElement>(path)
+            : typeof element.id === 'string'
+              ? editor.api.node<TElement>({ at: [], match: { id: element.id } })
+              : undefined;
         return entry?.[0].type === 'img' ? entry : undefined;
     }
-    function updateImage(properties: { align?: 'left' | 'center' | 'right'; borderWidth?: number; borderRadius?: number; linkUrl?: string; alt?: string; asset_id?: number; url?: string }) {
+    function updateImage(properties: {
+        align?: 'left' | 'center' | 'right';
+        borderWidth?: number;
+        borderRadius?: number;
+        linkUrl?: string;
+        alt?: string;
+        asset_id?: number;
+        url?: string;
+    }) {
         const entry = currentImageEntry();
         if (!entry) return;
         editor.tf.setNodes(properties, { at: entry[1] });
@@ -138,10 +165,15 @@ export function BlockInspector({ block, image, table, columns, callout, equation
                     <Button type="button" variant="destructive" disabled={uploading} onClick={removeImage}>
                         Bild entfernen
                     </Button>
-                    <Button type="button" variant="outline" disabled={uploading} onClick={() => {
-                        const entry = currentImageEntry();
-                        if (entry) showCaption(editor, entry[0]);
-                    }}>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploading}
+                        onClick={() => {
+                            const entry = currentImageEntry();
+                            if (entry) showCaption(editor, entry[0]);
+                        }}
+                    >
                         Bildunterschrift bearbeiten
                     </Button>
                     <input
@@ -156,7 +188,19 @@ export function BlockInspector({ block, image, table, columns, callout, equation
                             if (file) void replaceImage(file);
                         }}
                     />
-                    <MediaPicker workspace={workspace} open={mediaOpen} onOpenChange={setMediaOpen} onUpload={() => { setMediaOpen(false); input.current?.click(); }} onSelect={(asset) => { setMediaOpen(false); updateImage({ asset_id: asset.id, url: '' }); }} />
+                    <MediaPicker
+                        workspace={workspace}
+                        open={mediaOpen}
+                        onOpenChange={setMediaOpen}
+                        onUpload={() => {
+                            setMediaOpen(false);
+                            input.current?.click();
+                        }}
+                        onSelect={(asset) => {
+                            setMediaOpen(false);
+                            updateImage({ asset_id: asset.id, url: '' });
+                        }}
+                    />
                 </div>
             )}
             {error && (
@@ -165,14 +209,27 @@ export function BlockInspector({ block, image, table, columns, callout, equation
                 </p>
             )}
             <FieldSet className="gap-2">
-                <FieldLegend variant="label" className="mb-0">Ausrichtung</FieldLegend>
+                <FieldLegend variant="label" className="mb-0">
+                    Ausrichtung
+                </FieldLegend>
                 <div className="inline-flex w-fit gap-1 rounded-md border p-1">
-                    {([
-                        { value: 'left', label: 'Links ausrichten', Icon: AlignLeft },
-                        { value: 'center', label: 'Zentrieren', Icon: AlignCenter },
-                        { value: 'right', label: 'Rechts ausrichten', Icon: AlignRight },
-                    ] as const).map(({ value, label, Icon }) => (
-                        <Button key={value} type="button" size="icon-sm" variant={align === value ? 'secondary' : 'ghost'} aria-label={label} aria-pressed={align === value} disabled={!canEdit || uploading} onClick={() => updateImage({ align: value })}>
+                    {(
+                        [
+                            { value: 'left', label: 'Links ausrichten', Icon: AlignLeft },
+                            { value: 'center', label: 'Zentrieren', Icon: AlignCenter },
+                            { value: 'right', label: 'Rechts ausrichten', Icon: AlignRight },
+                        ] as const
+                    ).map(({ value, label, Icon }) => (
+                        <Button
+                            key={value}
+                            type="button"
+                            size="icon-sm"
+                            variant={align === value ? 'secondary' : 'ghost'}
+                            aria-label={label}
+                            aria-pressed={align === value}
+                            disabled={!canEdit || uploading}
+                            onClick={() => updateImage({ align: value })}
+                        >
                             <Icon />
                         </Button>
                     ))}
@@ -180,16 +237,37 @@ export function BlockInspector({ block, image, table, columns, callout, equation
             </FieldSet>
             <Field className="gap-2">
                 <FieldLabel htmlFor={borderId}>Rahmen</FieldLabel>
-                <Select items={{ '0': 'Keiner', '1': 'Dünn', '2': 'Mittel', '4': 'Breit' }} value={String([0, 1, 2, 4].includes(Number(element.borderWidth)) ? Number(element.borderWidth) : 0)} disabled={!canEdit || uploading} onValueChange={(value) => { if (value !== null) updateImage({ borderWidth: Number(value) }); }}>
-                    <SelectTrigger id={borderId} className="w-full"><SelectValue /></SelectTrigger>
+                <Select
+                    items={{ '0': 'Keiner', '1': 'Dünn', '2': 'Mittel', '4': 'Breit' }}
+                    value={String([0, 1, 2, 4].includes(Number(element.borderWidth)) ? Number(element.borderWidth) : 0)}
+                    disabled={!canEdit || uploading}
+                    onValueChange={(value) => {
+                        if (value !== null) updateImage({ borderWidth: Number(value) });
+                    }}
+                >
+                    <SelectTrigger id={borderId} className="w-full">
+                        <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="0">Keiner</SelectItem><SelectItem value="1">Dünn</SelectItem><SelectItem value="2">Mittel</SelectItem><SelectItem value="4">Breit</SelectItem>
+                        <SelectItem value="0">Keiner</SelectItem>
+                        <SelectItem value="1">Dünn</SelectItem>
+                        <SelectItem value="2">Mittel</SelectItem>
+                        <SelectItem value="4">Breit</SelectItem>
                     </SelectContent>
                 </Select>
             </Field>
             <Field className="gap-2">
                 <FieldLabel htmlFor={radiusId}>Eckenradius</FieldLabel>
-                <Slider id={radiusId} min={0} max={100} step={1} value={radius} disabled={!canEdit || uploading} aria-valuetext={radius === 100 ? 'Vollständig rund' : `${radius} Pixel`} onValueChange={(value) => updateImage({ borderRadius: Array.isArray(value) ? value[0] : value })} />
+                <Slider
+                    id={radiusId}
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={radius}
+                    disabled={!canEdit || uploading}
+                    aria-valuetext={radius === 100 ? 'Vollständig rund' : `${radius} Pixel`}
+                    onValueChange={(value) => updateImage({ borderRadius: Array.isArray(value) ? value[0] : value })}
+                />
                 <p className="text-xs text-muted-foreground">{radius === 100 ? 'Vollständig rund' : `${radius} px`}</p>
             </Field>
             <Field className="gap-2">
@@ -203,8 +281,22 @@ export function BlockInspector({ block, image, table, columns, callout, equation
             </Field>
             <Field className="gap-2">
                 <FieldLabel htmlFor={linkId}>Linkziel</FieldLabel>
-                <Input id={linkId} type="text" inputMode="url" placeholder="https://…" value={link} disabled={!canEdit || uploading} aria-invalid={invalidLink} aria-describedby={invalidLink ? linkErrorId : undefined} onChange={(event) => updateImage({ linkUrl: event.target.value })} />
-                {invalidLink && <p id={linkErrorId} className="text-xs text-destructive">Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.</p>}
+                <Input
+                    id={linkId}
+                    type="text"
+                    inputMode="url"
+                    placeholder="https://…"
+                    value={link}
+                    disabled={!canEdit || uploading}
+                    aria-invalid={invalidLink}
+                    aria-describedby={invalidLink ? linkErrorId : undefined}
+                    onChange={(event) => updateImage({ linkUrl: event.target.value })}
+                />
+                {invalidLink && (
+                    <p id={linkErrorId} className="text-xs text-destructive">
+                        Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.
+                    </p>
+                )}
             </Field>
         </section>
     );

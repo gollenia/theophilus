@@ -37,7 +37,7 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDia
             form.clearErrors();
             setIsEmojiPickerOpen(false);
         }
-    }, [open]);
+    }, [open, form.reset, form.clearErrors]);
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -93,11 +93,11 @@ export function CreateRootArticleDialog({
             form.reset();
             form.clearErrors();
         }
-    }, [open]);
+    }, [open, form.reset, form.clearErrors]);
 
     useEffect(() => {
         form.setData('parent_id', parentArticle?.id ?? null);
-    }, [parentArticle]);
+    }, [parentArticle, form.setData]);
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -183,11 +183,11 @@ export function CreateCollectionDialog({ parentArticle, workspace, open, onOpenC
             form.reset();
             form.clearErrors();
         }
-    }, [open]);
+    }, [open, form.reset, form.clearErrors]);
 
     useEffect(() => {
         form.setData('parent_id', parentArticle?.id ?? null);
-    }, [parentArticle]);
+    }, [parentArticle, form.setData]);
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
@@ -242,9 +242,11 @@ export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameW
     const form = useForm({ name: workspace.name });
 
     useEffect(() => {
-        form.setData('name', workspace.name);
-        form.clearErrors();
-    }, [workspace, open]);
+        if (open) {
+            form.setData('name', workspace.name);
+            form.clearErrors();
+        }
+    }, [workspace, open, form.setData, form.clearErrors]);
 
     function submit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();

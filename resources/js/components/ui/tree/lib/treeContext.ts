@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext } from 'react';
-import type { TreeNodeData, FlatTreeNode, DropPosition, TreeNodeRenderProps } from '@/components/ui/tree/lib/treeTypes';
+import type { DropPosition, FlatTreeNode, TreeNodeData, TreeNodeRenderProps } from '@/components/ui/tree/lib/treeTypes';
 
 /**
  * Internal context for a single TreeView instance.
@@ -36,8 +36,7 @@ export interface TreeViewContextValue<T extends TreeNodeData = TreeNodeData> {
     renderDragOverlay?: (props: TreeNodeRenderProps<T>) => React.ReactNode;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const TreeViewContext = createContext<TreeViewContextValue<any> | null>(null);
+const TreeViewContext = createContext<unknown>(null);
 
 export const TreeViewProvider = TreeViewContext.Provider;
 

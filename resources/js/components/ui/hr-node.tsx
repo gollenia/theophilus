@@ -1,12 +1,10 @@
 'use client';
 
-import * as React from 'react';
+import { cn } from 'cn';
 
 import type { PlateElementProps } from 'platejs/react';
 
 import { PlateElement, useFocused, useReadOnly, useSelected } from 'platejs/react';
-
-import { cn } from 'cn';
 
 export function HrElement(props: PlateElementProps) {
     const readOnly = useReadOnly();

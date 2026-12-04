@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef } from 'react';
-import type { TreeNodeData, FlatTreeNode } from '@/components/ui/tree/lib/treeTypes';
+import type { FlatTreeNode, TreeNodeData } from '@/components/ui/tree/lib/treeTypes';
 
 export interface UseTreeKeyboardOptions<T extends TreeNodeData> {
     visibleNodes: FlatTreeNode<T>[];

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,19 +33,33 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
-    async function load(signal?: AbortSignal) {
-        const response = await fetch(index.url({ workspace, article }, { query: { block_id: blockId } }), {
-            headers: { Accept: 'application/json' },
-            signal,
-        });
-        if (!response.ok) throw new Error();
-        const data: Comment[] = await response.json();
-        setComments(data);
-        onSummaryChange(blockId, { total: data.length, open: data.filter((comment) => !comment.resolved_at).length });
-    }
+    const workspaceSlug = workspace.slug;
+    const articleId = article.id;
+    const load = useCallback(
+        async (signal?: AbortSignal) => {
+            const response = await fetch(
+                index.url({ workspace: workspaceSlug, article: articleId }, { query: { block_id: blockId } }),
+                {
+                    headers: { Accept: 'application/json' },
+                    signal,
+                },
+            );
+            if (!response.ok) throw new Error();
+            const data: Comment[] = await response.json();
+            if (signal?.aborted) return;
+            setComments(data);
+            onSummaryChange(blockId, {
+                total: data.length,
+                open: data.filter((comment) => !comment.resolved_at).length,
+            });
+        },
+        [workspaceSlug, articleId, blockId, onSummaryChange],
+    );
 
     useEffect(() => {
         const controller = new AbortController();
+        setLoading(true);
+        setError('');
         load(controller.signal)
             .catch(() => {
                 if (!controller.signal.aborted) setError('Kommentare konnten nicht geladen werden.');
@@ -54,7 +68,7 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
                 if (!controller.signal.aborted) setLoading(false);
             });
         return () => controller.abort();
-    }, [blockId]);
+    }, [load]);
 
     async function submit(event: React.FormEvent) {
         event.preventDefault();

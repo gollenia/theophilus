@@ -45,6 +45,9 @@ class ExtractArticleSearchSegments
     private function text(array $node): string
     {
         $text = isset($node['text']) && is_string($node['text']) ? $node['text'] : '';
+        if (($node['type'] ?? null) === 'music' && is_string($node['chordpro'] ?? null)) {
+            $text .= ' '.$node['chordpro'];
+        }
 
         foreach ($node['children'] ?? [] as $child) {
             if (is_array($child)) {

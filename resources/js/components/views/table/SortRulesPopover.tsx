@@ -42,6 +42,7 @@ export function SortRulesPopover({
                 <div className="space-y-2">
                     <p className="font-medium">Sortierung</p>
                     {sorts.map((rule, index) => (
+                        // biome-ignore lint/a11y/noStaticElementInteractions: Drag and drop supplements the accessible reorder buttons.
                         <div
                             className="flex items-center gap-1"
                             draggable
@@ -58,6 +59,26 @@ export function SortRulesPopover({
                             }}
                         >
                             <GripVertical className="size-4 text-muted-foreground" />
+                            <Button
+                                type="button"
+                                aria-label="Sortierregel nach oben verschieben"
+                                size="icon-xs"
+                                variant="ghost"
+                                disabled={index === 0}
+                                onClick={() => move(index, -1)}
+                            >
+                                <ArrowUp />
+                            </Button>
+                            <Button
+                                type="button"
+                                aria-label="Sortierregel nach unten verschieben"
+                                size="icon-xs"
+                                variant="ghost"
+                                disabled={index === sorts.length - 1}
+                                onClick={() => move(index, 1)}
+                            >
+                                <ArrowDown />
+                            </Button>
                             <Select
                                 items={Object.fromEntries(
                                     properties.map((property) => [String(property.id), property.name]),

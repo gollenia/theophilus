@@ -1,5 +1,11 @@
-import { router, Link } from '@inertiajs/react';
-import { createViewDay, createViewMonthAgenda, createViewMonthGrid, createViewWeek, type CalendarEvent } from '@schedule-x/calendar';
+import { Link, router } from '@inertiajs/react';
+import {
+    type CalendarEvent,
+    createViewDay,
+    createViewMonthAgenda,
+    createViewMonthGrid,
+    createViewWeek,
+} from '@schedule-x/calendar';
 import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
 import { CalendarDays } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -11,9 +17,9 @@ import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
 import { configure } from '@/routes/collections/calendar';
 import { PropertyChoicePopover } from '../PropertyChoicePopover';
-import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { jsonRequest } from '../table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '../table/types';
+import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { getCalendarEntries } from './calendarEntries';
 
 type Props = {
@@ -42,10 +48,21 @@ function Calendar({ events, workspace }: { events: CalendarEvent[]; workspace: {
         calendar?.events.set(events);
     }, [calendar, events]);
 
-    return <div className="collection-calendar"><ScheduleXCalendar calendarApp={calendar} /></div>;
+    return (
+        <div className="collection-calendar">
+            <ScheduleXCalendar calendarApp={calendar} />
+        </div>
+    );
 }
 
-export default function CollectionCalendarView({ toolbarTarget, workspace, collection, entries, properties, calendarView }: Props) {
+export default function CollectionCalendarView({
+    toolbarTarget,
+    workspace,
+    collection,
+    entries,
+    properties,
+    calendarView,
+}: Props) {
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const dateProperties = properties.filter((property) => property.type === 'date');
     const property = dateProperties.find((item) => item.id === calendarView?.settings?.property_id);
@@ -67,26 +84,57 @@ export default function CollectionCalendarView({ toolbarTarget, workspace, colle
 
     return (
         <div className="space-y-5">
-            {canEdit && <ViewToolbarSlot target={toolbarTarget}>
-                <PropertyChoicePopover icon={CalendarDays} label="Datum aus Property" placeholder="Datums-Property auswählen" emptyMessage="Keine Datums-Property vorhanden." properties={dateProperties} selectedId={property?.id} pending={pending} onChange={(id) => void configureProperty(id)} />
-            </ViewToolbarSlot>}
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {canEdit && (
+                <ViewToolbarSlot target={toolbarTarget}>
+                    <PropertyChoicePopover
+                        icon={CalendarDays}
+                        label="Datum aus Property"
+                        placeholder="Datums-Property auswählen"
+                        emptyMessage="Keine Datums-Property vorhanden."
+                        properties={dateProperties}
+                        selectedId={property?.id}
+                        pending={pending}
+                        onChange={(id) => void configureProperty(id)}
+                    />
+                </ViewToolbarSlot>
+            )}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
             {!property ? (
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                    {dateProperties.length ? (canEdit ? 'Wähle eine Datums-Property für den Kalender.' : 'Für den Kalender wurde noch keine Datums-Property ausgewählt.') : 'Für den Kalender wird eine Datums-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                    {dateProperties.length
+                        ? canEdit
+                            ? 'Wähle eine Datums-Property für den Kalender.'
+                            : 'Für den Kalender wurde noch keine Datums-Property ausgewählt.'
+                        : 'Für den Kalender wird eine Datums-Property benötigt. Erstelle sie in der Tabellenansicht.'}
                 </p>
             ) : (
                 <>
                     <Calendar events={events} workspace={workspace} />
-                    {missing.length > 0 && <section className="space-y-2 border-t pt-4">
-                        <h3 className="text-sm font-medium text-muted-foreground">Ohne Datum · {missing.length}</h3>
-                        <ul className="space-y-2">{missing.map((entry) => <li key={entry.id}>
-                            <Link className="flex w-fit items-center gap-2 rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring" href={showArticle.url({ workspace, article: entry })}>
-                                <ArticleIcon article={entry} uploadUrl={showIcon.url({ workspace, article: entry })} />
-                                {entry.title || 'Unbenannt'}
-                            </Link>
-                        </li>)}</ul>
-                    </section>}
+                    {missing.length > 0 && (
+                        <section className="space-y-2 border-t pt-4">
+                            <h3 className="text-sm font-medium text-muted-foreground">Ohne Datum · {missing.length}</h3>
+                            <ul className="space-y-2">
+                                {missing.map((entry) => (
+                                    <li key={entry.id}>
+                                        <Link
+                                            className="flex w-fit items-center gap-2 rounded-sm text-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                            href={showArticle.url({ workspace, article: entry })}
+                                        >
+                                            <ArticleIcon
+                                                article={entry}
+                                                uploadUrl={showIcon.url({ workspace, article: entry })}
+                                            />
+                                            {entry.title || 'Unbenannt'}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
                 </>
             )}
         </div>

@@ -1,5 +1,5 @@
-import { Badge } from '@/components/ui/badge';
 import type { CSSProperties } from 'react';
+import { Badge } from '@/components/ui/badge';
 import type { PropertyOption } from './types';
 
 export function PropertyOptionBadge({ option }: { option: PropertyOption }) {

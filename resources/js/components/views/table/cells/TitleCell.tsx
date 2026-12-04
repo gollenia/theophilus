@@ -1,8 +1,8 @@
 import { ExternalLink, Trash2 } from 'lucide-react';
 
 import ArticleIcon from '@/components/tree/ArticleIcon';
-import type { CollectionEntry } from '../types';
 import { Button } from '@/components/ui/button';
+import type { CollectionEntry } from '../types';
 
 export function TitleCell({
     entry,

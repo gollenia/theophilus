@@ -1,17 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, LogOut, PanelRight, UserRound } from 'lucide-react';
-
-import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { logout } from '@/routes';
 import { show as showArticle } from '@/routes/articles';
 import { show as showCollection } from '@/routes/collections';
@@ -131,28 +131,30 @@ export function WorkspaceTopbar({
                         }
                     />
                     <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuLabel>
-                            <p className="truncate text-sm font-medium text-foreground">{auth.user.name}</p>
-                            <p className="truncate font-normal">{auth.user.email}</p>
-                        </DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            render={
-                                <Link href={profileEdit()}>
-                                    <UserRound />
-                                    Profil
-                                </Link>
-                            }
-                        />
-                        <DropdownMenuItem
-                            variant="destructive"
-                            render={
-                                <Link as="button" href={logout()} method="post">
-                                    <LogOut />
-                                    Abmelden
-                                </Link>
-                            }
-                        />
+                        <DropdownMenuGroup>
+                            <DropdownMenuLabel>
+                                <p className="truncate text-sm font-medium text-foreground">{auth.user.name}</p>
+                                <p className="truncate font-normal">{auth.user.email}</p>
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                render={
+                                    <Link href={profileEdit()}>
+                                        <UserRound />
+                                        Profil
+                                    </Link>
+                                }
+                            />
+                            <DropdownMenuItem
+                                variant="destructive"
+                                render={
+                                    <Link as="button" href={logout()} method="post">
+                                        <LogOut />
+                                        Abmelden
+                                    </Link>
+                                }
+                            />
+                        </DropdownMenuGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>

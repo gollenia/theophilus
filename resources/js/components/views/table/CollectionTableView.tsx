@@ -1,33 +1,32 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-
+import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
+import { update as updateArticle } from '@/routes/articles';
 import { destroy as destroyEntry, store as storeEntry } from '@/routes/collections/entries';
 import {
     deletion as deletionProperty,
     destroy as destroyProperty,
     store as storeProperty,
+    update as updateProperty,
 } from '@/routes/collections/properties';
-import { update as updateView } from '@/routes/collections/view';
 import { update as updatePropertyIcon } from '@/routes/collections/properties/icon';
-import { update as updateProperty } from '@/routes/collections/properties';
-import { update as updateArticle } from '@/routes/articles';
-import {
-    csrfHeaders,
-    jsonRequest,
-    savePropertyValue,
-    savePropertyRelations,
-    savePropertyLocation,
-    createPropertyOption,
-} from './propertyValueApi';
-import { DeletePropertyDialog } from './DeletePropertyDialog';
-import { DeleteEntryDialog } from './DeleteEntryDialog';
+import { update as updateView } from '@/routes/collections/view';
+import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { AddPropertyDialog } from './AddPropertyDialog';
 import { CollectionTableGrid } from './CollectionTableGrid';
+import { DeleteEntryDialog } from './DeleteEntryDialog';
+import { DeletePropertyDialog } from './DeletePropertyDialog';
 import { EditPropertyDialog } from './EditPropertyDialog';
-import { TableToolbar } from './TableToolbar';
+import {
+    createPropertyOption,
+    csrfHeaders,
+    jsonRequest,
+    savePropertyLocation,
+    savePropertyRelations,
+    savePropertyValue,
+} from './propertyValueApi';
 import { SortRulesPopover } from './SortRulesPopover';
-import { ViewToolbarSlot } from '../ViewToolbarSlot';
-import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
+import { TableToolbar } from './TableToolbar';
 import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
 
 interface Props {
@@ -224,7 +223,10 @@ export function CollectionTableView({
         const previous = entries;
         const nextValue: PropertyValue = {
             property_id: property.id,
-            value_text: property.type === 'text' || property.type === 'email' ? (value as string | null) : null,
+            value_text:
+                property.type === 'text' || property.type === 'email' || property.type === 'bible_reference'
+                    ? (value as string | null)
+                    : null,
             value_number: property.type === 'number' ? (value as number | null) : null,
             value_date: property.type === 'date' ? (value as string | null) : null,
             value_boolean: property.type === 'boolean' ? (value as boolean) : null,
@@ -392,6 +394,7 @@ export function CollectionTableView({
                 </p>
             )}
             <CollectionTableGrid
+                canEdit={workspace.role === 'owner' || workspace.role === 'editor'}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
                 onCreateEntry={() => setChoosingTemplate(true)}
                 newEntryId={newEntryId}

@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-
-import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { Button } from '@/components/ui/button';
+import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as workspaceShow } from '@/routes/workspaces';
 
 interface WorkspacesIndexProps {

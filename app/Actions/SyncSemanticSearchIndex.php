@@ -56,6 +56,8 @@ class SyncSemanticSearchIndex
         } catch (Throwable $exception) {
             $lock->release();
             Log::warning('Article semantic index reload could not be queued.', ['exception' => $exception]);
+
+            return false;
         }
 
         return true;
@@ -106,13 +108,15 @@ class SyncSemanticSearchIndex
         return $vectors;
     }
 
-    /** @return array<int, int> */
-    public function search(string $query): array
+    /** @return array<int, int>|null */
+    public function search(string $query): ?array
     {
         try {
             $results = $this->client()->post('/internal/search', ['query' => $query, 'limit' => 100])->throw()->json('results', []);
-        } catch (Throwable) {
-            return [];
+        } catch (Throwable $exception) {
+            Log::warning('Article semantic search failed.', ['exception' => $exception]);
+
+            return null;
         }
 
         $ranks = [];

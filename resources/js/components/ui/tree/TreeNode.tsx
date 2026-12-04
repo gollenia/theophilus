@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { cn } from 'cn';
+import { useCallback, useMemo } from 'react';
 import { useTreeViewContext } from '@/components/ui/tree/lib/treeContext';
+import type { FlatTreeNode, TreeNodeData } from '@/components/ui/tree/lib/treeTypes';
 import { TreeDropIndicator } from '@/components/ui/tree/TreeDropIndicator';
-import type { TreeNodeData, FlatTreeNode } from '@/components/ui/tree/lib/treeTypes';
 
 interface TreeNodeRowProps<T extends TreeNodeData = TreeNodeData> {
     node: FlatTreeNode<T>;
@@ -135,6 +135,7 @@ export function TreeNodeRow<T extends TreeNodeData = TreeNodeData>({ node, sorta
         <div
             ref={ref}
             role="treeitem"
+            tabIndex={-1}
             id={`${treeId}-node-${node.id}`}
             aria-expanded={node.isGroup ? isExpanded : undefined}
             aria-selected={isSelected}

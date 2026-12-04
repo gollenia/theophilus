@@ -12,6 +12,46 @@ use Illuminate\Validation\ValidationException;
 
 class ArticleCommentController extends Controller
 {
+    public function annotations(Workspace $workspace, Article $article): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('view', $article);
+
+        return response()->json($article->comments()->whereNotNull('annotation_color')->orderBy('id')->get(['id', 'block_id', 'body', 'annotation_color']));
+    }
+
+    public function storeAnnotation(Request $request, Workspace $workspace, Article $article): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('update', $article);
+        $data = $request->validate(['block_id' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'max:10000'], 'annotation_color' => ['required', 'in:yellow,red,orange,green,blue,purple,gray']]);
+        $comment = new Comment($data);
+        $comment->workspace_id = $workspace->id;
+        $comment->author_id = $request->user()->id;
+        $article->comments()->save($comment);
+
+        return response()->json($comment, 201);
+    }
+
+    public function updateAnnotation(Request $request, Workspace $workspace, Article $article, Comment $comment): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && $comment->article_id === $article->id && $comment->annotation_color !== null, 404);
+        Gate::authorize('update', $article);
+        $data = $request->validate(['body' => ['required', 'string', 'max:10000'], 'annotation_color' => ['required', 'in:yellow,red,orange,green,blue,purple,gray']]);
+        $comment->update($data);
+
+        return response()->json($comment);
+    }
+
+    public function destroyAnnotation(Workspace $workspace, Article $article, Comment $comment): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && $comment->article_id === $article->id && $comment->annotation_color !== null, 404);
+        Gate::authorize('update', $article);
+        $comment->delete();
+
+        return response()->json(null, 204);
+    }
+
     public function summary(Workspace $workspace, Article $article): JsonResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);

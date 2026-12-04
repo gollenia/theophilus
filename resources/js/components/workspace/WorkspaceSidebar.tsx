@@ -35,9 +35,9 @@ interface WorkspaceSidebarProps {
     onCreateChild: (article: ArticleTreeItem) => void;
     onCreateChildCollection: (article: ArticleTreeItem) => void;
     onCreateWorkspace: () => void;
-    onDeleteWorkspace: () => void;
-    onEditWorkspace: () => void;
-    onEditWorkspaceIcon: () => void;
+    onDeleteWorkspace: (workspace: WorkspaceSummary) => void;
+    onEditWorkspace: (workspace: WorkspaceSummary) => void;
+    onEditWorkspaceIcon: (workspace: WorkspaceSummary) => void;
     onToggleCollapsed: () => void;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];

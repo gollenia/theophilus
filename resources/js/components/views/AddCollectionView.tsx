@@ -1,4 +1,4 @@
-import { CalendarDays, Columns3, LayoutGrid, List, ListTree, Map, Plus, Table2 } from 'lucide-react';
+import { CalendarDays, Columns3, LayoutGrid, List, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -62,7 +62,7 @@ export function AddCollectionView({
         },
         {
             label: 'Karte',
-            icon: Map,
+            icon: MapIcon,
             disabled: hasMap || pending,
             reason: hasMap ? 'Bereits vorhanden' : undefined,
             action: onAddMap,

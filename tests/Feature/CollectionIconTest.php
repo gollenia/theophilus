@@ -63,3 +63,57 @@ test('rejects invalid files and icons without changing the collection', function
     $this->putJson($url, ['icon_type' => 'invalid', 'icon' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('icon_type');
     expect($collection->fresh()->icon)->toBeNull();
 });
+
+test('preserves the previous icon and removes the new upload when saving fails', function (string $kind) {
+    Storage::fake('local');
+    [$user, $workspace, $collection] = collectionIconFixture();
+    $model = match ($kind) {
+        'workspace' => $workspace,
+        'article' => $workspace->articles()->create(['title' => 'Test', 'created_by' => $user->id, 'updated_by' => $user->id]),
+        'collection' => $collection,
+    };
+    if ($kind === 'workspace') {
+        $workspace->members()->updateExistingPivot($user->id, ['role' => 'owner']);
+    }
+    $oldPath = UploadedFile::fake()->image('old.png')->store('old-icons', 'local');
+    $model->forceFill(['icon_type' => 'upload', 'icon_path' => $oldPath])->save();
+    $url = match ($kind) {
+        'workspace' => route('workspaces.icon.update', $workspace),
+        'article' => route('articles.icon.update', [$workspace, $model]),
+        'collection' => route('collections.icon.update', [$workspace, $collection]),
+    };
+    $model::updating(fn () => throw new RuntimeException('Simulated database failure'));
+
+    try {
+        $this->actingAs($user)->put($url, ['icon_type' => 'upload', 'icon_file' => UploadedFile::fake()->image('new.png')])->assertStatus(500);
+        Storage::disk('local')->assertExists($oldPath);
+        expect($model->fresh()->icon_path)->toBe($oldPath);
+        expect(Storage::disk('local')->allFiles($kind.'-icons'))->toBeEmpty();
+    } finally {
+        $model::flushEventListeners();
+    }
+})->with(['workspace', 'article', 'collection']);
+
+test('replacing an uploaded icon removes the previous file', function (string $kind) {
+    Storage::fake('local');
+    [$user, $workspace, $collection] = collectionIconFixture();
+    $model = match ($kind) {
+        'workspace' => $workspace,
+        'article' => $workspace->articles()->create(['title' => 'Test', 'created_by' => $user->id, 'updated_by' => $user->id]),
+        'collection' => $collection,
+    };
+    if ($kind === 'workspace') {
+        $workspace->members()->updateExistingPivot($user->id, ['role' => 'owner']);
+    }
+    $oldPath = UploadedFile::fake()->image('old.png')->store('old-icons', 'local');
+    $model->forceFill(['icon_type' => 'upload', 'icon_path' => $oldPath])->save();
+    $url = match ($kind) {
+        'workspace' => route('workspaces.icon.update', $workspace),
+        'article' => route('articles.icon.update', [$workspace, $model]),
+        'collection' => route('collections.icon.update', [$workspace, $collection]),
+    };
+
+    $this->actingAs($user)->put($url, ['icon_type' => 'upload', 'icon_file' => UploadedFile::fake()->image('new.png')])->assertRedirect();
+    Storage::disk('local')->assertMissing($oldPath);
+    Storage::disk('local')->assertExists($model->fresh()->icon_path);
+})->with(['workspace', 'article', 'collection']);

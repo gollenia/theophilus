@@ -1,5 +1,5 @@
-import { ArrowDownUp } from 'lucide-react';
 import { Link, router } from '@inertiajs/react';
+import { ArrowDownUp } from 'lucide-react';
 import { useState } from 'react';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import {
@@ -14,13 +14,13 @@ import {
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
 import { configure } from '@/routes/collections/timeline';
-import { formatDate, formatNumber } from '../table/propertyFormatting';
-import { jsonRequest } from '../table/propertyValueApi';
 import { CardPropertySelector } from '../cards/CardPropertySelector';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { PropertyChoicePopover } from '../PropertyChoicePopover';
-import { ViewToolbarSlot } from '../ViewToolbarSlot';
+import { formatDate, formatNumber } from '../table/propertyFormatting';
+import { jsonRequest } from '../table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '../table/types';
+import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { orderTimelineEntries } from './timelineEntries';
 
 type Props = {
@@ -113,7 +113,11 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                                         <TimelineDate dateTime={property.type === 'date' ? String(value) : undefined}>
                                             {property.type === 'date'
                                                 ? formatDate(String(value))
-                                                : formatNumber(value, property.configuration?.decimal_places ?? 0, property.configuration?.unit)}
+                                                : formatNumber(
+                                                      value,
+                                                      property.configuration?.decimal_places ?? 0,
+                                                      property.configuration?.unit,
+                                                  )}
                                         </TimelineDate>
                                         <TimelineTitle>
                                             <Link

@@ -2,7 +2,10 @@ import type { CalendarEvent } from '@schedule-x/calendar';
 import 'temporal-polyfill/global';
 import type { CollectionEntry } from '../table/types';
 
-export function getCalendarEntries(entries: CollectionEntry[], propertyId: number | undefined): {
+export function getCalendarEntries(
+    entries: CollectionEntry[],
+    propertyId: number | undefined,
+): {
     events: CalendarEvent[];
     missing: CollectionEntry[];
 } {

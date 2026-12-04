@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -29,7 +29,8 @@ export function LocationEditor({
         Number(longitude) >= -180 &&
         Number(longitude) <= 180;
     const [query, setQuery] = useState('');
-    const [results, setResults] = useState<import('../types').LocationValue[]>([]);
+    const nextResultId = useRef(0);
+    const [results, setResults] = useState<(import('../types').LocationValue & { resultId: number })[]>([]);
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
     const [searched, setSearched] = useState(false);
@@ -43,7 +44,12 @@ export function LocationEditor({
             });
             if (!response.ok) throw new Error();
             const data = await response.json();
-            setResults(data.data);
+            setResults(
+                data.data.map((result: import('../types').LocationValue) => ({
+                    ...result,
+                    resultId: nextResultId.current++,
+                })),
+            );
             setSearched(true);
         } catch {
             setError('Die Ortssuche ist momentan nicht verfügbar. Bitte versuche es erneut.');
@@ -78,13 +84,13 @@ export function LocationEditor({
                     </Button>
                 </form>
                 <div className="max-h-48 overflow-auto">
-                    {results.map((result, index) => (
+                    {results.map((result) => (
                         <Button
                             className="h-auto w-full justify-start whitespace-normal text-left"
                             variant="ghost"
-                            key={`${result.latitude}-${result.longitude}-${index}`}
+                            key={result.resultId}
                             onClick={() => {
-                                onSave(result);
+                                onSave({ label: result.label, latitude: result.latitude, longitude: result.longitude });
                                 onClose();
                             }}
                         >

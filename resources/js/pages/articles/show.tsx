@@ -1,24 +1,23 @@
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useId, useRef, useState } from 'react';
 import type { TElement, Value } from 'platejs';
 import type { PlateEditor as EditorInstance } from 'platejs/react';
-
-import { BlockInspector, type SelectedBlock } from '@/components/editor/block-inspector';
-import { PlateEditor } from '@/components/editor/plate-editor';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FieldLabel } from '@/components/ui/field';
-import { Switch } from '@/components/ui/switch';
-import { csrfHeaders } from '@/components/views/table/propertyValueApi';
-import { update as updateLayout } from '@/routes/articles/layout';
-import { store as storeTemplate } from '@/routes/templates';
-import { Button } from '@/components/ui/button';
-
-import { PropertyInspector } from '@/components/views/table/PropertyInspector';
-import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArticleCoverImage } from '@/components/article/ArticleCoverImage';
 import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
+import { BlockInspector, type SelectedBlock } from '@/components/editor/block-inspector';
+import { PlateEditor } from '@/components/editor/plate-editor';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
-import { WorkspaceShell, type ArticleTreeItem, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { Button } from '@/components/ui/button';
+import { FieldLabel } from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+import { PropertyInspector } from '@/components/views/table/PropertyInspector';
+import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { update as updateLayout } from '@/routes/articles/layout';
+import { store as storeTemplate } from '@/routes/templates';
 
 interface Article {
     id: number;
@@ -38,7 +37,12 @@ interface ArticleShowProps {
     article: Article;
     canEditCoverImage: boolean;
     canEditDocument: boolean;
-    document: { content: Value; content_version: number; full_width: boolean; header_layout: 'standard' | 'cover' } | null;
+    document: {
+        content: Value;
+        content_version: number;
+        full_width: boolean;
+        header_layout: 'standard' | 'cover';
+    } | null;
     propertyInspector: {
         collection: { id: number; name: string };
         entry: CollectionEntry;
@@ -61,6 +65,7 @@ export default function ArticleShow({
     const activeArticleId = useRef(article.id);
     activeArticleId.current = article.id;
     const [fullWidth, setFullWidth] = useState(document?.full_width ?? false);
+    const [presentationTitle, setPresentationTitle] = useState(article.title);
     const [headerLayout, setHeaderLayout] = useState<'standard' | 'cover'>(document?.header_layout ?? 'standard');
     const [savingLayout, setSavingLayout] = useState(false);
     const [layoutError, setLayoutError] = useState('');
@@ -68,16 +73,20 @@ export default function ArticleShow({
     const [selectedTable, setSelectedTable] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedColumns, setSelectedColumns] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedCallout, setSelectedCallout] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
-    const [selectedEquation, setSelectedEquation] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedEquation, setSelectedEquation] = useState<{ editor: EditorInstance; element: TElement } | null>(
+        null,
+    );
     const [inspectorTab, setInspectorTab] = useState('document');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
     const [block, setBlock] = useState<SelectedBlock | null>(null);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset layout state when navigating to a different article.
     useEffect(() => {
+        setPresentationTitle(article.title);
         setFullWidth(document?.full_width ?? false);
         setHeaderLayout(document?.header_layout ?? 'standard');
         setSavingLayout(false);
         setLayoutError('');
-    }, [article.id, document?.full_width, document?.header_layout]);
+    }, [article.id, article.title, document?.full_width, document?.header_layout]);
 
     async function changeFullWidth(next: boolean) {
         const requestArticleId = article.id;
@@ -149,10 +158,12 @@ export default function ArticleShow({
                             <fieldset className="mt-5" disabled={!canEditDocument || savingLayout}>
                                 <legend className="text-sm font-medium">Header-Layout</legend>
                                 <div className="mt-2 grid grid-cols-2 gap-2">
-                                    {([
-                                        ['standard', 'Standard'],
-                                        ['cover', 'Titelbild'],
-                                    ] as const).map(([value, label]) => (
+                                    {(
+                                        [
+                                            ['standard', 'Standard'],
+                                            ['cover', 'Titelbild'],
+                                        ] as const
+                                    ).map(([value, label]) => (
                                         <button
                                             key={value}
                                             type="button"
@@ -160,10 +171,27 @@ export default function ArticleShow({
                                             onClick={() => void changeHeaderLayout(value)}
                                             className={`grid gap-2 rounded-lg border p-2 text-left text-xs transition-colors disabled:opacity-50 ${headerLayout === value ? 'border-primary bg-accent ring-1 ring-primary' : 'border-border hover:bg-accent'}`}
                                         >
-                                            <span aria-hidden="true" className="overflow-hidden rounded border bg-background p-1.5">
-                                                <span className={value === 'cover' ? 'flex h-12 items-end rounded-sm bg-muted-foreground/30 p-1' : 'flex h-12 flex-col gap-1'}>
-                                                    {value === 'standard' && <span className="h-5 rounded-sm bg-muted-foreground/30" />}
-                                                    <span className={value === 'cover' ? 'h-1.5 w-2/3 rounded bg-foreground/70' : 'h-1.5 w-2/3 rounded bg-foreground/50'} />
+                                            <span
+                                                aria-hidden="true"
+                                                className="overflow-hidden rounded border bg-background p-1.5"
+                                            >
+                                                <span
+                                                    className={
+                                                        value === 'cover'
+                                                            ? 'flex h-12 items-end rounded-sm bg-muted-foreground/30 p-1'
+                                                            : 'flex h-12 flex-col gap-1'
+                                                    }
+                                                >
+                                                    {value === 'standard' && (
+                                                        <span className="h-5 rounded-sm bg-muted-foreground/30" />
+                                                    )}
+                                                    <span
+                                                        className={
+                                                            value === 'cover'
+                                                                ? 'h-1.5 w-2/3 rounded bg-foreground/70'
+                                                                : 'h-1.5 w-2/3 rounded bg-foreground/50'
+                                                        }
+                                                    />
                                                 </span>
                                                 <span className="mt-1 block h-1 w-full rounded bg-muted-foreground/25" />
                                                 <span className="mt-1 block h-1 w-4/5 rounded bg-muted-foreground/25" />
@@ -175,9 +203,18 @@ export default function ArticleShow({
                             </fieldset>
                             <div className="mt-5 flex items-center justify-between gap-3">
                                 <FieldLabel htmlFor={fullWidthId}>Ganze Breite</FieldLabel>
-                                <Switch id={fullWidthId} checked={fullWidth} disabled={!canEditDocument || savingLayout} onCheckedChange={(checked) => void changeFullWidth(checked)} />
+                                <Switch
+                                    id={fullWidthId}
+                                    checked={fullWidth}
+                                    disabled={!canEditDocument || savingLayout}
+                                    onCheckedChange={(checked) => void changeFullWidth(checked)}
+                                />
                             </div>
-                            {layoutError && <p role="alert" className="mt-2 text-sm text-destructive">{layoutError}</p>}
+                            {layoutError && (
+                                <p role="alert" className="mt-2 text-sm text-destructive">
+                                    {layoutError}
+                                </p>
+                            )}
                         </TabsContent>
                         <TabsContent value="block">
                             <BlockInspector
@@ -213,16 +250,31 @@ export default function ArticleShow({
                 workspaces={workspaces}
             >
                 {headerLayout === 'cover' && (
-                    <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} variant="cover">
+                    <ArticleCoverImage
+                        article={article}
+                        workspace={workspace}
+                        canEdit={canEditCoverImage}
+                        variant="cover"
+                    >
                         <div className="px-6 pt-20 pb-5 sm:px-10">
                             <IconSelector article={article} workspace={workspace} cover />
-                            <ArticleTitleEditor article={article} workspace={workspace} className="text-white" />
+                            <ArticleTitleEditor
+                                article={article}
+                                workspace={workspace}
+                                className="text-white"
+                                onTitleChange={setPresentationTitle}
+                            />
                         </div>
                     </ArticleCoverImage>
                 )}
-                <section className={fullWidth ? 'mx-auto w-full px-10 py-12 sm:px-24' : 'mx-auto max-w-3xl px-10 py-12'}>
+                <section
+                    className={fullWidth ? 'mx-auto w-full px-10 py-12 sm:px-24' : 'mx-auto max-w-3xl px-10 py-12'}
+                >
                     {canEditDocument && !article.is_template && (
-                        <Button variant="ghost" onClick={() => router.post(storeTemplate.url({ workspace }), { source_id: article.id })}>
+                        <Button
+                            variant="ghost"
+                            onClick={() => router.post(storeTemplate.url({ workspace }), { source_id: article.id })}
+                        >
                             Aus dieser Seite Vorlage machen
                         </Button>
                     )}
@@ -230,15 +282,20 @@ export default function ArticleShow({
                         <>
                             <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} />
                             <IconSelector article={article} workspace={workspace} />
-                            <ArticleTitleEditor article={article} workspace={workspace} />
+                            <ArticleTitleEditor
+                                article={article}
+                                workspace={workspace}
+                                onTitleChange={setPresentationTitle}
+                            />
                         </>
                     )}
                     <PlateEditor
                         key={article.id}
-                        article={article}
+                        article={{ ...article, title: presentationTitle }}
                         workspace={workspace}
                         document={document}
                         canEdit={canEditDocument}
+                        fullWidth={fullWidth}
                         onBlockChange={(next) => {
                             setBlock(next);
                             if (next?.type !== 'img') setSelectedImage(null);

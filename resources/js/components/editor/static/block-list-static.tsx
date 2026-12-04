@@ -1,12 +1,9 @@
-import * as React from 'react';
-
+import { isOrderedList } from '@platejs/list';
+import { cn } from 'cn';
+import { CheckIcon } from 'lucide-react';
 import type { RenderStaticNodeWrapper, TListElement } from 'platejs';
 import type { SlateRenderElementProps } from 'platejs/static';
-
-import { isOrderedList } from '@platejs/list';
-import { CheckIcon } from 'lucide-react';
-
-import { cn } from 'cn';
+import type * as React from 'react';
 
 const config: Record<
     string,

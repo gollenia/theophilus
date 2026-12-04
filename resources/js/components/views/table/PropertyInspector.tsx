@@ -1,16 +1,17 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
-import { NumberEditor } from './cells/NumberCell';
-import { TextEditor } from './cells/TextCell';
-import { SelectEditor } from './cells/SelectCell';
-import { MultiSelectEditor } from './cells/MultiSelectEditor';
-import { RelationEditor } from './cells/RelationEditor';
 import { LocationEditor } from './cells/LocationEditor';
-import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
+import { MultiSelectEditor } from './cells/MultiSelectEditor';
+import { NumberEditor } from './cells/NumberCell';
+import { RelationEditor } from './cells/RelationEditor';
+import { SelectEditor } from './cells/SelectCell';
+import { TextEditor } from './cells/TextCell';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
+import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
 import {
     createPropertyOption,
     savePropertyLocation,
@@ -75,7 +76,11 @@ export function PropertyInspector({ workspace, data }: Props) {
                 if (property.type === 'formula')
                     display = formula?.error ? '' : formatFormulaValue(formula?.value, property.configuration?.unit);
                 else if (property.type === 'number')
-                    display = formatNumber(value?.value_number, property.configuration?.decimal_places ?? 0, property.configuration?.unit);
+                    display = formatNumber(
+                        value?.value_number,
+                        property.configuration?.decimal_places ?? 0,
+                        property.configuration?.unit,
+                    );
                 else if (property.type === 'date') display = formatDate(value?.value_date);
                 else if (property.type === 'boolean')
                     display = value?.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
@@ -86,6 +91,8 @@ export function PropertyInspector({ workspace, data }: Props) {
                         .map((relation) => relation.target_article?.title)
                         .filter(Boolean)
                         .join(', ');
+                else if (property.type === 'bible_reference')
+                    display = parseBibleReference(value?.value_text)?.label ?? '';
                 else display = value?.value_text ?? '';
                 const displayContent =
                     (property.type === 'select' || property.type === 'multi_select') && value?.options.length ? (
@@ -100,7 +107,15 @@ export function PropertyInspector({ workspace, data }: Props) {
                 const close = () => setEditing(null);
                 let editor = null;
                 if (editing === property.id) {
-                    if (property.type === 'date')
+                    if (property.type === 'bible_reference')
+                        editor = (
+                            <BibleReferenceEditor
+                                value={value?.value_text}
+                                onClose={close}
+                                onSave={(next) => valueSave(property, next)}
+                            />
+                        );
+                    else if (property.type === 'date')
                         editor = (
                             <DateEditor
                                 value={value?.value_date ?? null}

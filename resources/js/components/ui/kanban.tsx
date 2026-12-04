@@ -1,18 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import * as React from 'react';
-import type { CSSProperties, ReactNode } from 'react';
-import {
-    createContext,
-    useCallback,
-    useContext,
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-    useSyncExternalStore,
-} from 'react';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import type {
@@ -27,9 +14,11 @@ import type {
 } from '@dnd-kit/core';
 import {
     closestCenter,
-    defaultDropAnimationSideEffects,
     DndContext,
+    type DraggableAttributes,
+    type DraggableSyntheticListeners,
     DragOverlay,
+    defaultDropAnimationSideEffects,
     getFirstCollision,
     KeyboardSensor,
     MeasuringStrategy,
@@ -39,10 +28,9 @@ import {
     TouchSensor,
     useSensor,
     useSensors,
-    type DraggableAttributes,
-    type DraggableSyntheticListeners,
 } from '@dnd-kit/core';
 import {
+    type AnimateLayoutChanges,
     arrayMove,
     defaultAnimateLayoutChanges,
     rectSortingStrategy,
@@ -50,17 +38,25 @@ import {
     sortableKeyboardCoordinates,
     useSortable,
     verticalListSortingStrategy,
-    type AnimateLayoutChanges,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { cn } from 'cn';
+import type * as React from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import { createPortal } from 'react-dom';
 
-import { cn } from 'cn';
-
-interface KanbanContextProps<T> {
-    columns: Record<string, T[]>;
-    setColumns: (columns: Record<string, T[]>) => void;
-    getItemId: (item: T) => string;
+interface KanbanContextProps {
+    itemIdsByColumn: Record<string, string[]>;
     columnIds: string[];
     activeId: UniqueIdentifier | null;
     setActiveId: (id: UniqueIdentifier | null) => void;
@@ -69,10 +65,8 @@ interface KanbanContextProps<T> {
     modifiers?: Modifiers;
 }
 
-const KanbanContext = createContext<KanbanContextProps<any>>({
-    columns: {},
-    setColumns: () => {},
-    getItemId: () => '',
+const KanbanContext = createContext<KanbanContextProps>({
+    itemIdsByColumn: {},
     columnIds: [],
     activeId: null,
     setActiveId: () => {},
@@ -550,9 +544,9 @@ function Kanban<T>({
 
     const contextValue = useMemo(
         () => ({
-            columns,
-            setColumns,
-            getItemId: getItemValue,
+            itemIdsByColumn: Object.fromEntries(
+                Object.entries(columns).map(([key, items]) => [key, items.map(getItemValue)]),
+            ),
             columnIds,
             activeId,
             setActiveId,
@@ -560,7 +554,7 @@ function Kanban<T>({
             isColumn,
             modifiers,
         }),
-        [columns, setColumns, getItemValue, columnIds, activeId, findContainer, isColumn, modifiers],
+        [columns, getItemValue, columnIds, activeId, findContainer, isColumn, modifiers],
     );
 
     const defaultProps = {
@@ -816,18 +810,18 @@ export interface KanbanColumnContentProps extends useRender.ComponentProps<'div'
 }
 
 function KanbanColumnContent({ value, className, render, ...props }: KanbanColumnContentProps) {
-    const { columns, getItemId } = useContext(KanbanContext);
+    const { itemIdsByColumn } = useContext(KanbanContext);
 
     const itemIds = useMemo(() => {
-        const items = columns[value];
+        const items = itemIdsByColumn[value];
         if (!items) {
             throw new Error(
                 `KanbanColumnContent: column "${value}" was not found in the Kanban value. ` +
-                    `Available columns: ${Object.keys(columns).join(', ') || '(none)'}.`,
+                    `Available columns: ${Object.keys(itemIdsByColumn).join(', ') || '(none)'}.`,
             );
         }
-        return items.map(getItemId);
-    }, [columns, getItemId, value]);
+        return items;
+    }, [itemIdsByColumn, value]);
 
     const defaultProps = {
         'data-slot': 'kanban-column-content',
@@ -882,9 +876,9 @@ export {
     Kanban,
     KanbanBoard,
     KanbanColumn,
+    KanbanColumnContent,
     KanbanColumnHandle,
     KanbanItem,
     KanbanItemHandle,
-    KanbanColumnContent,
     KanbanOverlay,
 };

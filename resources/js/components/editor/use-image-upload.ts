@@ -1,8 +1,7 @@
 import type { PlateEditor } from 'platejs/react';
-import { useState, type RefObject } from 'react';
-
-import type { WorkspaceSummary } from '@/components/workspace/types';
+import { type RefObject, useState } from 'react';
 import { toggleContentIndent } from '@/components/editor/toggle-structure';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { store as storeMedia } from '@/routes/articles/media';
 
 export function useImageUpload(
@@ -34,7 +33,13 @@ export function useImageUpload(
             if (savedSelection.current) editor.tf.select(savedSelection.current);
             const path = editor.api.block()?.[1];
             const indent = path ? toggleContentIndent(editor.children, path[0]) : undefined;
-            editor.tf.insertNodes({ type: 'img', asset_id: asset.id, url: '', ...(indent ? { indent } : {}), children: [{ text: '' }] });
+            editor.tf.insertNodes({
+                type: 'img',
+                asset_id: asset.id,
+                url: '',
+                ...(indent ? { indent } : {}),
+                children: [{ text: '' }],
+            });
             editor.tf.focus();
         } catch {
             setError('Das Bild konnte nicht hochgeladen werden. Erlaubt sind JPG, PNG und WebP bis 10 MB.');

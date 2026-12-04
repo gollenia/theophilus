@@ -1,9 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
-
-import { Button } from '@/components/ui/button';
+import { type ReactNode, useRef, useState } from 'react';
 import { MediaPicker } from '@/components/media/MediaPicker';
+import { Button } from '@/components/ui/button';
 import { destroy, select, show, store } from '@/routes/articles/cover-image';
 
 interface Props {
@@ -41,22 +40,41 @@ export function ArticleCoverImage({ article, workspace, canEdit, variant = 'stan
     }
 
     return (
-        <div className={variant === 'cover' ? 'group relative flex min-h-80 flex-col justify-end overflow-hidden bg-slate-800 text-white' : 'group relative mb-6 space-y-3'}>
+        <div
+            className={
+                variant === 'cover'
+                    ? 'group relative flex min-h-80 flex-col justify-end overflow-hidden bg-slate-800 text-white'
+                    : 'group relative mb-6 space-y-3'
+            }
+        >
             {article.cover_image_path && (
                 <img
                     alt={`Bild zu ${article.title || 'diesem Eintrag'}`}
-                    className={variant === 'cover' ? 'absolute inset-0 h-full w-full object-cover' : 'max-h-80 w-full rounded-lg object-cover'}
+                    className={
+                        variant === 'cover'
+                            ? 'absolute inset-0 h-full w-full object-cover'
+                            : 'max-h-80 w-full rounded-lg object-cover'
+                    }
                     src={show.url(parameters, { query: { v: article.updated_at ?? '' } })}
                 />
             )}
-            {variant === 'cover' && <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/20" />}
+            {variant === 'cover' && (
+                <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/20"
+                />
+            )}
             {children && <div className="relative z-10">{children}</div>}
             {canEdit && (
-                <div className={article.cover_image_path
-                    ? 'pointer-events-none absolute top-3 right-3 z-20 flex flex-wrap justify-end gap-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100'
-                    : variant === 'cover'
-                      ? 'absolute top-3 right-3 z-20 flex gap-2'
-                      : 'flex flex-wrap items-center gap-2'}>
+                <div
+                    className={
+                        article.cover_image_path
+                            ? 'pointer-events-none absolute top-3 right-3 z-20 flex flex-wrap justify-end gap-2 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100'
+                            : variant === 'cover'
+                              ? 'absolute top-3 right-3 z-20 flex gap-2'
+                              : 'flex flex-wrap items-center gap-2'
+                    }
+                >
                     <input
                         ref={fileInput}
                         type="file"
@@ -70,7 +88,11 @@ export function ArticleCoverImage({ article, workspace, canEdit, variant = 'stan
                         type="button"
                         size="sm"
                         variant="outline"
-                        className={article.cover_image_path || variant === 'cover' ? 'bg-background/90 text-foreground shadow-sm' : undefined}
+                        className={
+                            article.cover_image_path || variant === 'cover'
+                                ? 'bg-background/90 text-foreground shadow-sm'
+                                : undefined
+                        }
                         disabled={form.processing || removing}
                         onClick={() => setPickerOpen(true)}
                     >
@@ -97,16 +119,45 @@ export function ArticleCoverImage({ article, workspace, canEdit, variant = 'stan
                 </div>
             )}
             {form.errors.image && (
-                <p role="alert" className={variant === 'cover' ? 'relative z-10 px-6 pb-4 text-sm text-red-200' : 'text-sm text-destructive'}>
+                <p
+                    role="alert"
+                    className={
+                        variant === 'cover'
+                            ? 'relative z-10 px-6 pb-4 text-sm text-red-200'
+                            : 'text-sm text-destructive'
+                    }
+                >
                     {form.errors.image}
                 </p>
             )}
-            {selectError && <p role="alert" className="relative z-10 text-sm text-destructive">{selectError}</p>}
-            {canEdit && <MediaPicker workspace={workspace} open={pickerOpen} onOpenChange={setPickerOpen} onUpload={() => { setPickerOpen(false); fileInput.current?.click(); }} onSelect={(asset) => {
-                setPickerOpen(false);
-                setSelectError('');
-                router.put(select.url(parameters), { media_asset_id: asset.id }, { preserveScroll: true, onError: () => setSelectError('Das Bild konnte nicht übernommen werden.') });
-            }} />}
+            {selectError && (
+                <p role="alert" className="relative z-10 text-sm text-destructive">
+                    {selectError}
+                </p>
+            )}
+            {canEdit && (
+                <MediaPicker
+                    workspace={workspace}
+                    open={pickerOpen}
+                    onOpenChange={setPickerOpen}
+                    onUpload={() => {
+                        setPickerOpen(false);
+                        fileInput.current?.click();
+                    }}
+                    onSelect={(asset) => {
+                        setPickerOpen(false);
+                        setSelectError('');
+                        router.put(
+                            select.url(parameters),
+                            { media_asset_id: asset.id },
+                            {
+                                preserveScroll: true,
+                                onError: () => setSelectError('Das Bild konnte nicht übernommen werden.'),
+                            },
+                        );
+                    }}
+                />
+            )}
         </div>
     );
 }

@@ -1,6 +1,6 @@
-import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
+import type * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 function InputGroup({ className, ...props }: React.ComponentProps<'div'>) {
     return (
+        // biome-ignore lint/a11y/useSemanticElements: This group wraps a single input and its addons.
         <div
             data-slot="input-group"
             role="group"
@@ -45,6 +46,8 @@ function InputGroupAddon({
     ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof inputGroupAddonVariants>) {
     return (
+        // biome-ignore lint/a11y/useSemanticElements: Addons can contain buttons and are not form fieldsets.
+        // biome-ignore lint/a11y/useKeyWithClickEvents: Clicking the addon only moves focus to the input, which is independently keyboard accessible.
         <div
             role="group"
             data-slot="input-group-addon"
@@ -131,4 +134,4 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<'texta
     );
 }
 
-export { InputGroup, InputGroupAddon, InputGroupButton, InputGroupText, InputGroupInput, InputGroupTextarea };
+export { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, InputGroupTextarea };

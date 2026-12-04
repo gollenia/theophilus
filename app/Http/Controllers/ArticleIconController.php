@@ -8,7 +8,9 @@ use App\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class ArticleIconController extends Controller
 {
@@ -17,6 +19,7 @@ class ArticleIconController extends Controller
         Gate::authorize('update', $article);
 
         $data = $request->validated();
+        $oldPath = $article->icon_path;
 
         if ($data['icon_type'] === 'upload') {
             $file = $request->file('icon_file');
@@ -25,25 +28,30 @@ class ArticleIconController extends Controller
                 return back()->withErrors(['icon_file' => 'Die SVG-Datei enthält nicht erlaubte aktive Inhalte.']);
             }
 
-            if ($article->icon_path) {
-                Storage::disk('local')->delete($article->icon_path);
+            $path = $file->store('article-icons', 'local');
+            throw_unless(is_string($path), RuntimeException::class, 'Das Icon konnte nicht gespeichert werden.');
+            try {
+                $saved = $article->forceFill([
+                    'icon_type' => 'upload',
+                    'icon' => null,
+                    'icon_path' => $path,
+                ])->save();
+                throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
+            } catch (Throwable $exception) {
+                Storage::disk('local')->delete($path);
+                throw $exception;
             }
-
-            $article->forceFill([
-                'icon_type' => 'upload',
-                'icon' => null,
-                'icon_path' => $file->store('article-icons', 'local'),
-            ])->save();
         } else {
-            if ($article->icon_path) {
-                Storage::disk('local')->delete($article->icon_path);
-            }
-
-            $article->update([
+            $saved = $article->forceFill([
                 'icon_type' => $data['icon_type'],
                 'icon' => $data['icon'],
                 'icon_path' => null,
-            ]);
+            ])->save();
+            throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
+        }
+
+        if ($oldPath) {
+            Storage::disk('local')->delete($oldPath);
         }
 
         return back();

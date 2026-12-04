@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateCollectionCellRequest extends FormRequest
 {
@@ -24,7 +25,11 @@ class UpdateCollectionCellRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'value' => $this->route('property')?->type === 'email' ? ['nullable', 'string', 'email', 'max:255'] : ['nullable'],
+            'value' => match ($this->route('property')?->type) {
+                'email' => ['nullable', 'string', 'email', 'max:255'],
+                'bible_reference' => ['nullable', 'string', 'json', 'max:2048'],
+                default => ['nullable'],
+            },
             'location' => ['nullable', 'array'],
             'location.label' => ['required_with:location', 'string', 'max:1000'],
             'location.latitude' => ['required_with:location', 'numeric', 'between:-90,90'],
@@ -35,5 +40,25 @@ class UpdateCollectionCellRequest extends FormRequest
             'option_ids.*' => ['required', 'integer', 'distinct'],
             'option_id' => ['nullable', 'integer', Rule::exists('property_options', 'id')],
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($this->route('property')?->type !== 'bible_reference' || $this->input('value') === null || $validator->errors()->has('value')) {
+                return;
+            }
+            $reference = json_decode($this->input('value'), true);
+            if (! is_array($reference) || \Illuminate\Support\Facades\Validator::make($reference, [
+                'translation' => ['required', Rule::in(['de', 'en', 'fr'])],
+                'book' => ['required', 'string', 'regex:/^[a-z0-9_-]+$/i', 'max:40'],
+                'chapter' => ['required', 'integer', 'between:1,200'],
+                'start' => ['required', 'integer', 'between:1,200'],
+                'end' => ['required', 'integer', 'between:1,200', 'gte:start'],
+                'label' => ['required', 'string', 'max:255'],
+            ])->fails()) {
+                $validator->errors()->add('value', 'Bitte eine gültige Bibelstelle auswählen.');
+            }
+        }];
     }
 }
