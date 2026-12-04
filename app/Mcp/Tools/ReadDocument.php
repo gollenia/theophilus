@@ -38,7 +38,7 @@ class ReadDocument extends Tool
 
         return Response::json([
             'id' => $article->id, 'title' => $article->title, 'workspace_id' => $article->workspace_id,
-            'content' => $blocks, 'next_offset' => $offset + count($blocks) < count($content) ? $offset + count($blocks) : null,
+            'blocks' => $blocks, 'next_offset' => $offset + count($blocks) < count($content) ? $offset + count($blocks) : null,
         ]);
     }
 

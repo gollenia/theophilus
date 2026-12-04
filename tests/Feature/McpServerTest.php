@@ -107,6 +107,8 @@ test('an accepted document share follows the existing view policy', function () 
 
 test('a registered OAuth client can authorize and call the MCP server over HTTP', function () {
     [$user, $workspace] = mcpUser();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'HTTP-Dokument']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Inhalt über MCP']]]]]);
     $callback = 'https://chatgpt.com/connector/oauth/example';
     $client = $this->postJson('/oauth/register', ['client_name' => 'ChatGPT', 'redirect_uris' => [$callback]])
         ->assertCreated()->json('client_id');
@@ -131,13 +133,25 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
     expect($claims->get('aud'))->toContain($client, url('/mcp'));
     $this->app['auth']->forgetGuards();
 
-    $this->withToken($token)->postJson('/mcp', [
+    $tools = $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list',
     ])->assertOk()->assertJsonCount(4, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
+    $readTool = collect($tools->json('result.tools'))->firstWhere('name', 'read_document');
+    $listTool = collect($tools->json('result.tools'))->firstWhere('name', 'list_documents');
+    expect($readTool)->not->toHaveKey('outputSchema');
+    expect($listTool)->not->toHaveKey('outputSchema');
     $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
         'params' => ['name' => 'list_workspaces', 'arguments' => (object) []],
     ])->assertOk()->assertSee($workspace->name, false);
+    $readResponse = $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call',
+        'params' => ['name' => 'read_document', 'arguments' => ['document_id' => $article->id]],
+    ])->assertOk()->assertJsonPath('result.content.0.type', 'text');
+    expect($readResponse->json('result'))->not->toHaveKey('structuredContent');
+    expect(json_decode($readResponse->json('result.content.0.text'), true))
+        ->toHaveKey('blocks.0.children.0.text', 'Inhalt über MCP')
+        ->not->toHaveKey('content');
 
     $renewed = $this->postJson(route('passport.token'), [
         'grant_type' => 'refresh_token', 'client_id' => $client,
