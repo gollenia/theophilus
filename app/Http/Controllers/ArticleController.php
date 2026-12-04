@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\ArticleDocument;
 use App\Models\MediaAsset;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\CopyTemplateDocument;
 use App\Services\DuplicateTreeItem;
@@ -233,9 +234,10 @@ class ArticleController extends Controller
     public function duplicate(Request $request, Workspace $workspace, Article $article, DuplicateTreeItem $duplicator): RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id && $article->collection_id === null, 404);
-        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         try {
-            $copy = $duplicator->page($article, $request->user());
+            $copy = $duplicator->page($article, $user);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['duplicate' => $exception->getMessage()]);
         } catch (\Throwable $exception) {

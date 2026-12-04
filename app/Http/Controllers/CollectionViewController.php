@@ -148,7 +148,7 @@ class CollectionViewController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validate(['property_id' => ['required', 'integer'], 'column_order' => ['sometimes', 'array'], 'column_order.*' => ['required', 'string', 'distinct']]);
         $property = $collection->properties()->whereKey($data['property_id'])->where('type', 'select')->first();
-        abort_unless($property, 422);
+        abort_unless($property !== null, 422);
         if (array_key_exists('column_order', $data)) {
             $expected = $property->options()->pluck('id')->map(fn ($id) => 'option-'.$id)->push('unassigned')->sort()->values()->all();
             $actual = collect($data['column_order'])->sort()->values()->all();

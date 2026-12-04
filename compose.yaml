@@ -6,9 +6,9 @@
 # Set SETUP_TOKEN to a random secret of at least 32 characters for initial setup.
 # Keep APP_KEY and the database credentials unchanged across deployments.
 # Back up the database, app-private and app-public volumes together.
+# Passport signing keys are generated once and kept in the app-private volume.
 # In Dokploy, attach the public domain to service "web" on port 8080.
 # For local HTTP-only use, set SESSION_SECURE_COOKIE=false.
-# The upstream Bible image currently requires amd64 emulation on ARM hosts.
 x-app-environment: &app-environment
   APP_NAME: Theophilus
   APP_ENV: production
@@ -96,8 +96,10 @@ services:
   migrate:
     image: *app-image
     pull_policy: always
-    command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
+    command: ["sh", "-c", "php artisan passport:ensure-keys --no-interaction && exec php artisan migrate --force --no-interaction"]
     environment: *app-environment
+    volumes:
+      - app-private:/var/www/html/storage/app/private
     healthcheck:
       disable: true
     depends_on:
@@ -124,9 +126,15 @@ services:
 
   bible-api:
     image: ${BIBLE_IMAGE:-ghcr.io/gollenia/bibleapi:latest}
-    platform: linux/amd64
+    pull_policy: always
     expose:
       - "8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
     restart: unless-stopped
 
   semantic-search:

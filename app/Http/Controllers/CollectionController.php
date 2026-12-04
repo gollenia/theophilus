@@ -9,6 +9,7 @@ use App\Models\Collection;
 use App\Models\Property;
 use App\Models\PropertyOption;
 use App\Models\PropertyValue;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DuplicateTreeItem;
 use App\Services\FormulaService;
@@ -142,9 +143,10 @@ class CollectionController extends Controller
     public function duplicate(Request $request, Workspace $workspace, Collection $collection, DuplicateTreeItem $duplicator): RedirectResponse
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
-        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         try {
-            $copy = $duplicator->collection($collection, $request->user());
+            $copy = $duplicator->collection($collection, $user);
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['duplicate' => $exception->getMessage()]);
         } catch (\Throwable $exception) {

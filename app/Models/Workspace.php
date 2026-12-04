@@ -16,6 +16,7 @@ class Workspace extends Model
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
 
+    /** @return HasMany<Article, $this> */
     public function articles(): HasMany
     {
         return $this->hasMany(Article::class);
@@ -49,31 +50,37 @@ class Workspace extends Model
         return $buildTree(null);
     }
 
+    /** @return HasMany<Collection, $this> */
     public function collections(): HasMany
     {
         return $this->hasMany(Collection::class);
     }
 
+    /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
     }
 
+    /** @return HasMany<NavigationNode, $this> */
     public function navigationNodes(): HasMany
     {
         return $this->hasMany(NavigationNode::class);
     }
 
+    /** @return BelongsToMany<User, $this> */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'workspace_user')->withPivot('role')->withTimestamps();
     }
 
+    /** @return HasMany<WorkspaceMembership, $this> */
     public function memberships(): HasMany
     {
         return $this->hasMany(WorkspaceMembership::class);
     }
 
+    /** @return HasMany<View, $this> */
     public function views(): HasMany
     {
         return $this->hasMany(View::class);

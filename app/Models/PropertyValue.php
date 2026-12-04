@@ -15,16 +15,19 @@ class PropertyValue extends Model
         return ['value_boolean' => 'boolean', 'value_date' => 'date', 'value_datetime' => 'datetime'];
     }
 
+    /** @return BelongsTo<Article, $this> */
     public function article(): BelongsTo
     {
         return $this->belongsTo(Article::class);
     }
 
+    /** @return BelongsTo<Property, $this> */
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
     }
 
+    /** @return BelongsToMany<PropertyOption, $this> */
     public function options(): BelongsToMany
     {
         return $this->belongsToMany(PropertyOption::class, 'property_value_options');

@@ -16,12 +16,13 @@ class UserAdministrationController extends Controller
 {
     public function index(Request $request): Response
     {
-        abort_unless($request->user()->is_admin, 403);
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->is_admin, 403);
 
         return Inertia::render('profile/users', [
             'users' => User::query()->orderBy('name')->get(['id', 'name', 'email', 'is_admin', 'is_active']),
-            'currentUserId' => $request->user()->id,
-            'workspaces' => $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']),
+            'currentUserId' => $user->id,
+            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type']),
         ]);
     }
 
@@ -68,6 +69,10 @@ class UserAdministrationController extends Controller
             $target->forceFill($data)->save();
             if (! $data['is_active']) {
                 $target->tokens()->delete();
+                $accessTokens = DB::table('oauth_access_tokens')->where('user_id', $target->id)->select('id');
+                DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $accessTokens)->update(['revoked' => true]);
+                DB::table('oauth_access_tokens')->where('user_id', $target->id)->update(['revoked' => true]);
+                DB::table('oauth_auth_codes')->where('user_id', $target->id)->update(['revoked' => true]);
                 $target->forceFill(['remember_token' => null])->save();
             }
         });

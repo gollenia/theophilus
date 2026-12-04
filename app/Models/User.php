@@ -53,36 +53,43 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    /** @return HasMany<Article, $this> */
     public function createdArticles(): HasMany
     {
         return $this->hasMany(Article::class, 'created_by');
     }
 
+    /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class, 'author_id');
     }
 
+    /** @return HasMany<ArticleShare, $this> */
     public function receivedArticleShares(): HasMany
     {
         return $this->hasMany(ArticleShare::class, 'recipient_user_id');
     }
 
+    /** @return HasMany<ArticleShare, $this> */
     public function sentArticleShares(): HasMany
     {
         return $this->hasMany(ArticleShare::class, 'invited_by');
     }
 
+    /** @return HasMany<Article, $this> */
     public function updatedArticles(): HasMany
     {
         return $this->hasMany(Article::class, 'updated_by');
     }
 
+    /** @return HasMany<WorkspaceMembership, $this> */
     public function workspaceMemberships(): HasMany
     {
         return $this->hasMany(WorkspaceMembership::class);
     }
 
+    /** @return BelongsToMany<Workspace, $this> */
     public function workspaces(): BelongsToMany
     {
         return $this->belongsToMany(Workspace::class, 'workspace_user')->withPivot('role')->withTimestamps();

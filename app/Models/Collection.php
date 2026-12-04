@@ -21,26 +21,31 @@ class Collection extends Model
         return ['archived_at' => 'datetime'];
     }
 
+    /** @return HasMany<Article, $this> */
     public function articles(): HasMany
     {
         return $this->hasMany(Article::class);
     }
 
+    /** @return MorphOne<NavigationNode, $this> */
     public function navigationNode(): MorphOne
     {
         return $this->morphOne(NavigationNode::class, 'navigable');
     }
 
+    /** @return HasMany<Property, $this> */
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class);
     }
 
+    /** @return HasMany<View, $this> */
     public function views(): HasMany
     {
         return $this->hasMany(View::class);
     }
 
+    /** @return BelongsTo<Workspace, $this> */
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);

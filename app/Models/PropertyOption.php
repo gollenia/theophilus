@@ -14,6 +14,7 @@ class PropertyOption extends Model
         return ['is_archived' => 'boolean'];
     }
 
+    /** @return BelongsTo<Property, $this> */
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);

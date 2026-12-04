@@ -22,6 +22,7 @@ use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\UserAdministrationController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceIconController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -37,10 +38,15 @@ Route::middleware('auth')->group(function () {
     Route::post('administration/users', [UserAdministrationController::class, 'store'])->name('administration.users.store');
     Route::patch('administration/users/{user}', [UserAdministrationController::class, 'update'])->name('administration.users.update');
     Route::get('bible', [BibleController::class, 'show'])->name('bible.show');
-    Route::get('profile', fn () => Inertia::render('profile/edit', [
-        'workspaces' => request()->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug']),
-        'passkeys' => request()->user()->passkeys()->latest()->get(['id', 'name', 'created_at', 'last_used_at']),
-    ]))->name('profile.edit');
+    Route::get('profile', function () {
+        $user = request()->user();
+        abort_unless($user instanceof User, 403);
+
+        return Inertia::render('profile/edit', [
+            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug']),
+            'passkeys' => $user->passkeys()->latest()->get(['id', 'name', 'created_at', 'last_used_at']),
+        ]);
+    })->name('profile.edit');
 
     Route::resource('workspaces', WorkspaceController::class)
         ->only(['index', 'store', 'show', 'update', 'destroy'])

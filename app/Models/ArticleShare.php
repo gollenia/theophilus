@@ -19,16 +19,19 @@ class ArticleShare extends Model
         return ['accepted_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<Article, $this> */
     public function article(): BelongsTo
     {
         return $this->belongsTo(Article::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recipient_user_id');

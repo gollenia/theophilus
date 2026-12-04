@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mcp\Support\ResourceAccessToken;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        Passport::loadKeysFrom(storage_path('app/private'));
+        Passport::authorizationView('oauth-authorize');
+        Passport::useAccessTokenEntity(ResourceAccessToken::class);
+        Passport::tokensCan([
+            'documents:read' => 'Dokumente und Workspaces lesen, auf die du Zugriff hast',
+            'mcp:use' => 'Workspaces und Dokumente lesen, auf die du Zugriff hast',
+        ]);
 
         User::created(function (User $user): void {
             $workspace = Workspace::query()->create([

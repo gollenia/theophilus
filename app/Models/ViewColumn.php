@@ -14,11 +14,13 @@ class ViewColumn extends Model
         return ['settings' => 'array'];
     }
 
+    /** @return BelongsTo<View, $this> */
     public function view(): BelongsTo
     {
         return $this->belongsTo(View::class);
     }
 
+    /** @return BelongsTo<Property, $this> */
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);

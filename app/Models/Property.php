@@ -21,31 +21,37 @@ class Property extends Model
         return ['configuration' => 'array', 'is_required' => 'boolean'];
     }
 
+    /** @return BelongsTo<Collection, $this> */
     public function collection(): BelongsTo
     {
         return $this->belongsTo(Collection::class);
     }
 
+    /** @return HasMany<PropertyOption, $this> */
     public function options(): HasMany
     {
         return $this->hasMany(PropertyOption::class);
     }
 
+    /** @return HasMany<PropertyValue, $this> */
     public function values(): HasMany
     {
         return $this->hasMany(PropertyValue::class);
     }
 
+    /** @return HasOne<PropertyFormula, $this> */
     public function formula(): HasOne
     {
         return $this->hasOne(PropertyFormula::class);
     }
 
+    /** @return HasMany<PropertyDependency, $this> */
     public function dependencies(): HasMany
     {
         return $this->hasMany(PropertyDependency::class);
     }
 
+    /** @return HasOne<PropertyRollup, $this> */
     public function rollup(): HasOne
     {
         return $this->hasOne(PropertyRollup::class);

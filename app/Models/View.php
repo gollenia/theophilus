@@ -15,16 +15,19 @@ class View extends Model
         return ['query_definition' => 'array', 'settings' => 'array', 'archived_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<Workspace, $this> */
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
     }
 
+    /** @return BelongsTo<Collection, $this> */
     public function collection(): BelongsTo
     {
         return $this->belongsTo(Collection::class);
     }
 
+    /** @return HasMany<ViewColumn, $this> */
     public function columns(): HasMany
     {
         return $this->hasMany(ViewColumn::class);
