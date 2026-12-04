@@ -28,7 +28,7 @@ const ArticleIcon = ({ article, className, uploadUrl }: ArticleIconProps) => {
             ? icons[article.icon as keyof typeof icons]
             : FileText;
 
-    return <Icon aria-hidden="true" className={className ?? 'size-4 shrink-0 text-stone-500'} />;
+    return <Icon aria-hidden="true" className={className ?? 'size-4 shrink-0 text-muted-foreground'} />;
 };
 
 export default ArticleIcon;

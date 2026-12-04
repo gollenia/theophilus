@@ -79,7 +79,7 @@ export function DocumentTree({
     }, [activePathKey, activeArticleId, activeCollectionId, storageKey]);
 
     if (articles.length === 0) {
-        return <p className="px-2.5 py-1.5 text-sm text-stone-500">Noch keine Dokumente</p>;
+        return <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch keine Dokumente</p>;
     }
 
     return (

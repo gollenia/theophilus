@@ -89,6 +89,7 @@ Route::middleware('auth')->group(function () {
             ->name('collections.cells.update');
 
         Route::post('articles/{article}/duplicate', [ArticleController::class, 'duplicate'])->name('articles.duplicate');
+        Route::get('articles/{article}/print', [ArticleController::class, 'printView'])->name('articles.print');
         Route::patch('articles/{article}/layout', [ArticleController::class, 'updateLayout'])->name('articles.layout.update');
         Route::resource('articles', ArticleController::class)
             ->only(['store', 'show', 'update', 'destroy']);

@@ -1,5 +1,8 @@
+import { router } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
-import { findNavigationPath } from '@/components/workspace/navigationPath';
+import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
+import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
+import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import {
     CreateCollectionDialog,
@@ -10,6 +13,7 @@ import {
 } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
+import { store as storeCollectionEntry } from '@/routes/collections/entries';
 
 export type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 
@@ -49,6 +53,9 @@ export function WorkspaceShell({
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isCreateWorkspaceOpen, setIsCreateWorkspaceOpen] = useState(false);
     const [isCreateArticleOpen, setIsCreateArticleOpen] = useState(false);
+    const [shortcutCollection, setShortcutCollection] = useState<number | null>(null);
+    const [shortcutError, setShortcutError] = useState('');
+    const creatingShortcutEntry = useRef(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
     const [articleParent, setArticleParent] = useState<ArticleTreeItem>();
     const [collectionParent, setCollectionParent] = useState<ArticleTreeItem>();
@@ -63,6 +70,75 @@ export function WorkspaceShell({
           ? findNavigationPath(articles, 'article', activeArticleId)
           : null;
     const activeWorkspace = workspace ? (workspaces.find((item) => item.id === workspace.id) ?? workspace) : undefined;
+
+    useEffect(() => {
+        function toggleInspector(event: KeyboardEvent) {
+            if (!inspector || !isWorkspaceShortcut(event, 'i')) return;
+            if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+                return;
+            event.preventDefault();
+            setInspectorOpen((open) => !open);
+        }
+        window.addEventListener('keydown', toggleInspector);
+        return () => window.removeEventListener('keydown', toggleInspector);
+    }, [inspector]);
+
+    useEffect(() => {
+        function createSibling(event: KeyboardEvent) {
+            if (
+                event.defaultPrevented ||
+                event.repeat ||
+                event.isComposing ||
+                event.shiftKey ||
+                !event.altKey ||
+                !(event.ctrlKey || event.metaKey) ||
+                event.getModifierState('AltGraph') ||
+                event.key.toLowerCase() !== 'n'
+            )
+                return;
+            if (!workspace || (activeWorkspace?.role !== 'owner' && activeWorkspace?.role !== 'editor')) return;
+            if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+                return;
+            if (creatingShortcutEntry.current || isCreateArticleOpen || shortcutCollection !== null) return;
+            const target = findSiblingCreationTarget(articles, activeArticleId, activeCollectionId);
+            if (!target) return;
+            event.preventDefault();
+            setShortcutError('');
+            if (target.type === 'collection') {
+                setShortcutCollection(target.id);
+                return;
+            }
+            setArticleParent(target.parent);
+            setIsCreateArticleOpen(true);
+        }
+        window.addEventListener('keydown', createSibling);
+        return () => window.removeEventListener('keydown', createSibling);
+    }, [
+        workspace,
+        activeWorkspace?.role,
+        activeArticleId,
+        activeCollectionId,
+        articles,
+        isCreateArticleOpen,
+        shortcutCollection,
+    ]);
+
+    function createShortcutCollectionEntry(templateId: number | null) {
+        if (!workspace || shortcutCollection === null || creatingShortcutEntry.current) return;
+        const collection = shortcutCollection;
+        setShortcutCollection(null);
+        creatingShortcutEntry.current = true;
+        router.post(
+            storeCollectionEntry.url({ workspace, collection }),
+            { open_after_create: true, template_id: templateId },
+            {
+                onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
+                onFinish: () => {
+                    creatingShortcutEntry.current = false;
+                },
+            },
+        );
+    }
 
     function openWorkspaceDialog(setOpen: (open: boolean) => void): void {
         workspaceDialogOpenedAt.current = Date.now();
@@ -126,6 +202,11 @@ export function WorkspaceShell({
                     onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined}
                     inspectorOpen={inspectorOpen}
                 />
+                {shortcutError && (
+                    <p role="alert" className="px-4 py-2 text-sm text-destructive">
+                        {shortcutError}
+                    </p>
+                )}
                 <main>{children}</main>
             </div>
 
@@ -157,6 +238,13 @@ export function WorkspaceShell({
             )}
 
             <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />
+            <TemplateChoiceDialog
+                open={shortcutCollection !== null}
+                onOpenChange={(open) => {
+                    if (!open) setShortcutCollection(null);
+                }}
+                onChoose={createShortcutCollectionEntry}
+            />
             <CreateRootArticleDialog
                 onOpenChange={(open) => {
                     setIsCreateArticleOpen(open);

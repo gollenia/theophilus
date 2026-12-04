@@ -4,6 +4,24 @@ use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
 
+test('print view requires document access and contains the saved document', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $viewer = User::factory()->create();
+    $stranger = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Druckansicht']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Gespeicherter Inhalt']]]];
+    $article->document()->create(['content' => $content]);
+    $route = route('articles.print', [$workspace, $article]);
+
+    $this->get($route)->assertRedirect();
+    $this->actingAs($stranger)->get($route)->assertForbidden();
+    $this->actingAs($viewer)->get($route)->assertOk()->assertInertia(fn ($page) => $page
+        ->component('articles/print')->where('article.title', 'Druckansicht')->where('content', $content));
+    $other = Workspace::factory()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $this->get(route('articles.print', [$other, $article]))->assertNotFound();
+});
+
 test('preserves music block source when an editor saves a document', function () {
     $editor = User::factory()->create();
     $workspace = Workspace::factory()->create(['name' => 'Musik', 'slug' => 'musik']);

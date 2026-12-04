@@ -4,6 +4,13 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <script>
+            try {
+                const theme = localStorage.getItem('theme');
+                if (theme === 'dark' || theme === 'light') document.documentElement.classList.toggle('dark', theme === 'dark');
+                if (theme === 'system') document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
+            } catch (_) {}
+        </script>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,7 +24,7 @@
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
     </head>
-    <body class="font-sans antialiased">
+    <body class="bg-background font-sans text-foreground antialiased">
         <x-inertia::app />
     </body>
 </html>

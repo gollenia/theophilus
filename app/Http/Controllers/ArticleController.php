@@ -23,6 +23,18 @@ use InvalidArgumentException;
 
 class ArticleController extends Controller
 {
+    public function printView(Workspace $workspace, Article $article): Response
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('view', $article);
+
+        return Inertia::render('articles/print', [
+            'workspace' => $this->workspaceSummary($workspace),
+            'article' => $article->only(['id', 'title']),
+            'content' => $this->normalizeDocumentText($article->document?->content ?? []),
+        ]);
+    }
+
     public function show(Workspace $workspace, Article $article, FormulaService $formulaService): Response
     {
         abort_unless($article->workspace_id === $workspace->id, 404);

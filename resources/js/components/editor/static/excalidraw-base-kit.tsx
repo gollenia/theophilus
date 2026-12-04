@@ -44,7 +44,10 @@ function ExcalidrawStatic(props: SlateElementProps<TExcalidrawElement>) {
         <SlateElement {...props} className="my-3">
             <div ref={container} role="img" aria-label="Zeichnung" />
             {status !== 'ready' && (
-                <p className="text-sm text-muted-foreground" role={status === 'error' ? 'alert' : 'status'}>
+                <p
+                    className="text-sm text-muted-foreground"
+                    role={status === 'error' ? 'alert' : status === 'loading' ? 'status' : undefined}
+                >
                     {status === 'loading'
                         ? 'Zeichnung wird geladen …'
                         : status === 'empty'

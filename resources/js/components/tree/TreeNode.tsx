@@ -1,6 +1,16 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { cn } from 'cn';
-import { ChevronDown, ChevronRight, Copy, Database, ExternalLink, FilePlus2, Pencil, Trash2 } from 'lucide-react';
+import {
+    ChevronDown,
+    ChevronRight,
+    Copy,
+    Database,
+    ExternalLink,
+    FilePlus2,
+    Pencil,
+    Printer,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
     ContextMenu,
@@ -12,7 +22,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CollectionIcon } from '@/components/views/CollectionIcon';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
-import { duplicate as duplicateArticle, show as showArticle } from '@/routes/articles';
+import { duplicate as duplicateArticle, print as printArticle, show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { duplicate as duplicateCollection, show as showCollection } from '@/routes/collections';
 import { show as showCollectionIcon } from '@/routes/collections/icon';
@@ -44,6 +54,7 @@ const TreeNode = ({
     isTemplate = false,
     indentationOffset = 0,
 }: ArticleTreeNodeProps) => {
+    const { url: currentUrl } = usePage();
     const [duplicateError, setDuplicateError] = useState('');
     const [duplicating, setDuplicating] = useState(false);
     const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
@@ -144,6 +155,21 @@ const TreeNode = ({
                         <ExternalLink aria-hidden="true" className="size-4" />
                         In neuem Tab öffnen
                     </ContextMenuItem>
+                    {isArticle && (
+                        <ContextMenuItem
+                            render={
+                                <Link
+                                    href={printArticle.url(
+                                        { workspace, article: resource },
+                                        { query: { return_to: currentUrl } },
+                                    )}
+                                />
+                            }
+                        >
+                            <Printer aria-hidden="true" className="size-4" />
+                            Drucken
+                        </ContextMenuItem>
+                    )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateChild && (
                         <ContextMenuItem onClick={() => onCreateChild(node.data)}>
                             <FilePlus2 aria-hidden="true" className="size-4" />

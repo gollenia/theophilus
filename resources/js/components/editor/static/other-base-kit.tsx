@@ -6,6 +6,7 @@ import { BaseMediaEmbedPlugin } from '@platejs/media';
 import { BaseTocPlugin } from '@platejs/toc';
 import { BaseTogglePlugin } from '@platejs/toggle';
 import katex from 'katex';
+import 'katex/contrib/mhchem';
 import { icons } from 'lucide-react';
 import { NodeApi } from 'platejs';
 import { SlateElement, type SlateElementProps, SlateLeaf, type SlateLeafProps } from 'platejs/static';
@@ -92,10 +93,18 @@ function Youtube(props: SlateElementProps) {
             {id && (
                 <iframe
                     title="YouTube-Video"
-                    className="aspect-video w-full"
+                    className="aspect-video w-full print:hidden"
                     src={`https://www.youtube-nocookie.com/embed/${id}`}
                     allowFullScreen
                 />
+            )}
+            {id && (
+                <a
+                    className="hidden break-all text-primary underline print:block"
+                    href={`https://www.youtube.com/watch?v=${id}`}
+                >
+                    YouTube-Video: https://www.youtube.com/watch?v={id}
+                </a>
             )}
             {props.children}
         </SlateElement>

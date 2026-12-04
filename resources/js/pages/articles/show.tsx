@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArticleCoverImage } from '@/components/article/ArticleCoverImage';
 import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
 import { BlockInspector, type SelectedBlock } from '@/components/editor/block-inspector';
-import { PlateEditor } from '@/components/editor/plate-editor';
+import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
@@ -15,7 +15,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { print as printArticle } from '@/routes/articles';
 import { update as updateLayout } from '@/routes/articles/layout';
 import { store as storeTemplate } from '@/routes/templates';
 
@@ -78,7 +80,42 @@ export default function ArticleShow({
     );
     const [inspectorTab, setInspectorTab] = useState('document');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
+    const presentationRef = useRef<PresentationHandle>(null);
     const [block, setBlock] = useState<SelectedBlock | null>(null);
+    useEffect(() => {
+        function openPresentation(event: KeyboardEvent) {
+            if (!isWorkspaceShortcut(event, 'v')) return;
+            if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+                return;
+            if (!presentationRef.current) return;
+            event.preventDefault();
+            presentationRef.current.openPresentation();
+        }
+        window.addEventListener('keydown', openPresentation);
+        return () => window.removeEventListener('keydown', openPresentation);
+    }, []);
+    useEffect(() => {
+        function openPrintPreview(event: KeyboardEvent) {
+            if (
+                event.defaultPrevented ||
+                event.altKey ||
+                event.shiftKey ||
+                !(event.ctrlKey || event.metaKey) ||
+                event.key.toLowerCase() !== 'p'
+            )
+                return;
+            event.preventDefault();
+            const returnTo = window.location.pathname + window.location.search + window.location.hash;
+            router.visit(
+                printArticle.url(
+                    { workspace: workspace.slug, article: article.id },
+                    { query: { return_to: returnTo } },
+                ),
+            );
+        }
+        window.addEventListener('keydown', openPrintPreview);
+        return () => window.removeEventListener('keydown', openPrintPreview);
+    }, [workspace.slug, article.id]);
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reset layout state when navigating to a different article.
     useEffect(() => {
         setPresentationTitle(article.title);
@@ -155,6 +192,16 @@ export default function ArticleShow({
                         <TabsContent value="document">
                             <h3 className="text-sm font-semibold">Dokument</h3>
                             <p className="mt-2 text-sm text-muted-foreground">{article.title || 'Unbenannt'}</p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="mt-5"
+                                aria-keyshortcuts="Control+Alt+V Meta+Alt+V"
+                                title="Vortragsmodus (Strg+Alt+V)"
+                                onClick={() => presentationRef.current?.openPresentation()}
+                            >
+                                Vortragsmodus
+                            </Button>
                             <fieldset className="mt-5" disabled={!canEditDocument || savingLayout}>
                                 <legend className="text-sm font-medium">Header-Layout</legend>
                                 <div className="mt-2 grid grid-cols-2 gap-2">
@@ -296,6 +343,7 @@ export default function ArticleShow({
                         document={document}
                         canEdit={canEditDocument}
                         fullWidth={fullWidth}
+                        presentationRef={presentationRef}
                         onBlockChange={(next) => {
                             setBlock(next);
                             if (next?.type !== 'img') setSelectedImage(null);

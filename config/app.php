@@ -53,6 +53,7 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+    'trust_forwarded_proto' => env('TRUST_FORWARDED_PROTO', false),
 
     /*
     |--------------------------------------------------------------------------

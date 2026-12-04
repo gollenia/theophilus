@@ -172,7 +172,7 @@ export function WorkspaceSidebar({
     }
     return (
         <aside
-            className={`flex shrink-0 flex-col border-r border-stone-200 bg-stone-50 p-3 transition-[width] ${isCollapsed ? 'w-14' : 'w-72'}`}
+            className={`flex shrink-0 flex-col border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
         >
             <div className="flex items-center justify-between gap-1">
                 <Button
@@ -216,7 +216,7 @@ export function WorkspaceSidebar({
                         workspaces={workspaces}
                     />
                     <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
-                        <p className="px-2.5 text-xs font-medium text-stone-500">Dokumente</p>
+                        <p className="px-2.5 text-xs font-medium text-muted-foreground">Dokumente</p>
                         {workspace ? (
                             <nav aria-label="Dokumente" className="mt-2">
                                 <DocumentTree
@@ -230,11 +230,11 @@ export function WorkspaceSidebar({
                                 />
                             </nav>
                         ) : (
-                            <p className="px-2.5 pt-2 text-sm text-stone-500">Wähle einen Workspace aus.</p>
+                            <p className="px-2.5 pt-2 text-sm text-muted-foreground">Wähle einen Workspace aus.</p>
                         )}
                         {workspace && (
                             <div className="mt-6">
-                                <p className="px-2.5 text-xs font-medium text-stone-500">Extras</p>
+                                <p className="px-2.5 text-xs font-medium text-muted-foreground">Extras</p>
                                 <ContextMenu>
                                     <ContextMenuTrigger>
                                         <div className="mt-2 flex items-center">

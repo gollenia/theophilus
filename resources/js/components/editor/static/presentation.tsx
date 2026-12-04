@@ -78,7 +78,7 @@ const BaseBlockReferenceKit = [
     createSlatePlugin({ key: 'block_embed', node: { isElement: true, isVoid: true } }).withComponent(EmbeddedBlock),
 ];
 
-function StaticContent({ value }: { value: Value }) {
+export function StaticContent({ value }: { value: Value }) {
     const editor = useMemo(
         () =>
             createStaticEditor({

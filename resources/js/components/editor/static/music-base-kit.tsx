@@ -22,7 +22,7 @@ function MusicBlockStatic(props: SlateElementProps) {
         <SlateElement {...props} className="my-3">
             <div className="overflow-hidden rounded-md border border-neutral-300 dark:border-neutral-700">
                 {song && (
-                    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-300 bg-muted/40 p-2 dark:border-neutral-700">
+                    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-300 bg-muted/40 p-2 dark:border-neutral-700 print:hidden">
                         <Button
                             type="button"
                             size="sm"

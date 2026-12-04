@@ -3,7 +3,7 @@ import { CommentPlugin } from '@platejs/comment/react';
 import { triggerFloatingLink } from '@platejs/link/react';
 import type { TElement, Value } from 'platejs';
 import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'platejs/react';
-import { useEffect, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
@@ -29,7 +29,6 @@ import { toggleContentIndent } from '@/components/editor/toggle-structure';
 import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
 import { MediaPicker } from '@/components/media/MediaPicker';
-import { Button } from '@/components/ui/button';
 import { Editor, EditorContainer } from '@/components/ui/editor';
 import { SlashActions } from '@/components/ui/slash-node';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -45,12 +44,14 @@ import {
 } from '@/routes/articles/annotations';
 
 type Document = { content: Value; content_version: number };
+export type PresentationHandle = { openPresentation: () => void };
 type Props = {
     article: { id: number; title: string };
     workspace: WorkspaceSummary;
     document: Document | null;
     canEdit: boolean;
     fullWidth: boolean;
+    presentationRef: Ref<PresentationHandle>;
     onSelectImage: (editor: EditorInstance, element: TElement) => void;
     onSelectTable: (editor: EditorInstance, element: TElement | null) => void;
     onSelectColumns: (editor: EditorInstance, element: TElement | null) => void;
@@ -65,6 +66,7 @@ export function PlateEditor({
     document: initialDocument,
     canEdit,
     fullWidth,
+    presentationRef,
     onBlockChange,
     onSelectImage,
     onSelectTable,
@@ -99,6 +101,13 @@ export function PlateEditor({
     });
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [presentationValue, setPresentationValue] = useState<Value | null>(null);
+    useImperativeHandle(
+        presentationRef,
+        () => ({
+            openPresentation: () => setPresentationValue(structuredClone(editor.children)),
+        }),
+        [editor],
+    );
     const [mediaOpen, setMediaOpen] = useState(false);
     const [bibleOpen, setBibleOpen] = useState(false);
     const [bibleInitial, setBibleInitial] = useState<Reference | null>(null);
@@ -295,13 +304,6 @@ export function PlateEditor({
                                             if (canEdit) scheduleSave(value);
                                         }}
                                     >
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => setPresentationValue(structuredClone(editor.children))}
-                                        >
-                                            Vortragsmodus
-                                        </Button>
                                         <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
                                             {canEdit && <FloatingTextToolbar />}
                                             <Editor
