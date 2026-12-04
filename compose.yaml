@@ -1,10 +1,9 @@
 # Theophilus production stack for Docker Compose and Dokploy.
 # Publish the app and search images first, or override APP_IMAGE and SEARCH_IMAGE.
-# Required environment variables: THEOPHILUS_VERSION, APP_KEY, APP_URL,
-# DB_PASSWORD, DB_ROOT_PASSWORD and SEMANTIC_SEARCH_TOKEN.
+# Required environment variables: APP_KEY, APP_URL, DB_PASSWORD,
+# DB_ROOT_PASSWORD and SEMANTIC_SEARCH_TOKEN.
 # Generate APP_KEY once as "base64:" followed by `openssl rand -base64 32`.
 # Keep APP_KEY and the database credentials unchanged across deployments.
-# Set THEOPHILUS_VERSION (for example v1.0.0) to pin both application images.
 # Back up the database, app-private and app-public volumes together.
 # In Dokploy, attach the public domain to service "web" on port 8080.
 # For local HTTP-only use, set SESSION_SECURE_COOKIE=false.
@@ -41,7 +40,7 @@ x-app-environment: &app-environment
   MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
   MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Theophilus}
 
-x-app-image: &app-image ${APP_IMAGE:-ghcr.io/gollenia/theophilus:${THEOPHILUS_VERSION:?Set the release tag}}
+x-app-image: &app-image ${APP_IMAGE:-ghcr.io/gollenia/theophilus:latest}
 x-app-storage: &app-storage
   - app-private:/var/www/html/storage/app/private
   - app-public:/var/www/html/storage/app/public
@@ -49,6 +48,7 @@ x-app-storage: &app-storage
 services:
   web:
     image: *app-image
+    pull_policy: always
     environment: *app-environment
     volumes: *app-storage
     expose:
@@ -64,6 +64,7 @@ services:
 
   queue:
     image: *app-image
+    pull_policy: always
     command: ["php", "artisan", "queue:work", "database", "--sleep=3", "--tries=3", "--timeout=120", "--no-interaction"]
     environment: *app-environment
     volumes: *app-storage
@@ -79,6 +80,7 @@ services:
 
   scheduler:
     image: *app-image
+    pull_policy: always
     command: ["php", "artisan", "schedule:work", "--no-interaction"]
     environment: *app-environment
     volumes: *app-storage
@@ -91,6 +93,7 @@ services:
 
   migrate:
     image: *app-image
+    pull_policy: always
     command: ["php", "artisan", "migrate", "--force", "--no-interaction"]
     environment: *app-environment
     healthcheck:
@@ -125,7 +128,8 @@ services:
     restart: unless-stopped
 
   semantic-search:
-    image: ${SEARCH_IMAGE:-ghcr.io/gollenia/theophilus-search:${THEOPHILUS_VERSION:?Set the release tag}}
+    image: ${SEARCH_IMAGE:-ghcr.io/gollenia/theophilus-search:latest}
+    pull_policy: always
     environment:
       SEMANTIC_SEARCH_TOKEN: ${SEMANTIC_SEARCH_TOKEN:?Set a private search token}
     volumes:
