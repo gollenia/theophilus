@@ -79,7 +79,7 @@ class ArticleController extends Controller
             'document' => $document,
             'canEditDocument' => Gate::allows('update', $article),
             'canEditCoverImage' => Gate::allows('update', $article),
-            'articles' => $workspace->navigationTree(),
+            'articles' => fn () => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()
                 ->orderBy('name')
                 ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description'])

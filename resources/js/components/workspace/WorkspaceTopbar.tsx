@@ -13,6 +13,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { logout } from '@/routes';
@@ -40,6 +41,7 @@ type PageProps = {
     auth: {
         user: AuthUser;
     };
+    workspace?: WorkspaceSummary;
 };
 
 export function WorkspaceTopbar({
@@ -50,7 +52,10 @@ export function WorkspaceTopbar({
     onToggleInspector,
     inspectorOpen,
 }: WorkspaceTopbarProps) {
-    const { auth } = usePage<PageProps>().props;
+    const {
+        component,
+        props: { auth, workspace: currentWorkspace },
+    } = usePage<PageProps>();
     const [darkMode, setDarkMode] = useState(
         () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
     );
@@ -139,6 +144,11 @@ export function WorkspaceTopbar({
                                 ) : (
                                     <Link
                                         className="truncate text-muted-foreground hover:text-foreground"
+                                        only={
+                                            node.type === 'article'
+                                                ? articleNavigationProps(component, currentWorkspace?.id, workspace.id)
+                                                : undefined
+                                        }
                                         href={
                                             node.type === 'article'
                                                 ? showArticle({ workspace, article: node.resource_id })

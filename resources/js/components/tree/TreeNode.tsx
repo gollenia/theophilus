@@ -7,6 +7,7 @@ import {
     Database,
     ExternalLink,
     FilePlus2,
+    FolderInput,
     Pencil,
     PencilLine,
     Printer,
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui/context-menu';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CollectionIcon } from '@/components/views/CollectionIcon';
+import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { duplicate as duplicateArticle, print as printArticle, show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
@@ -38,6 +40,7 @@ interface ArticleTreeNodeProps extends TreeNodeRenderProps<ArticleTreeItem> {
     onCreateChildCollection?: (article: ArticleTreeItem) => void;
     isTemplate?: boolean;
     indentationOffset?: number;
+    onMove?: (article: ArticleTreeItem) => void;
 }
 
 const TreeNode = ({
@@ -55,8 +58,10 @@ const TreeNode = ({
     onCreateChildCollection,
     isTemplate = false,
     indentationOffset = 0,
+    onMove,
+    dragHandleRef,
 }: ArticleTreeNodeProps) => {
-    const { url: currentUrl } = usePage();
+    const { url: currentUrl, component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
     const [duplicateError, setDuplicateError] = useState('');
     const [duplicating, setDuplicating] = useState(false);
     const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
@@ -119,24 +124,34 @@ const TreeNode = ({
                                 <span aria-hidden="true" className="h-4 w-4 shrink-0" />
                             )}
                             <Link
-                                className="flex min-w-0 flex-1 items-center gap-1.5"
+                                className={cn(
+                                    'flex min-w-0 flex-1 items-center gap-1.5',
+                                    dragHandleRef && 'cursor-grab active:cursor-grabbing',
+                                )}
                                 href={
                                     isArticle
                                         ? showArticle({ workspace, article: resource })
                                         : showCollection({ workspace, collection: resource })
                                 }
+                                only={
+                                    isArticle && !isTemplate
+                                        ? articleNavigationProps(component, pageProps.workspace?.id, workspace.id)
+                                        : undefined
+                                }
                                 onClick={() => select()}
                             >
-                                {isArticle ? (
-                                    <ArticleIcon article={node.data} uploadUrl={articleIconUrl} />
-                                ) : (
-                                    <CollectionIcon
-                                        icon={node.data.icon}
-                                        iconType={node.data.icon_type}
-                                        uploadUrl={showCollectionIcon.url({ workspace, collection: resource })}
-                                    />
-                                )}
-                                <span className="min-w-0 flex-1 truncate">{node.data.title}</span>
+                                <span ref={dragHandleRef} className="flex min-w-0 flex-1 items-center gap-1.5">
+                                    {isArticle ? (
+                                        <ArticleIcon article={node.data} uploadUrl={articleIconUrl} />
+                                    ) : (
+                                        <CollectionIcon
+                                            icon={node.data.icon}
+                                            iconType={node.data.icon_type}
+                                            uploadUrl={showCollectionIcon.url({ workspace, collection: resource })}
+                                        />
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate">{node.data.title}</span>
+                                </span>
                             </Link>
                         </div>
                     </div>
@@ -194,6 +209,12 @@ const TreeNode = ({
                         <ContextMenuItem disabled={duplicating} onClick={duplicate}>
                             <Copy aria-hidden="true" className="size-4" />
                             Duplizieren
+                        </ContextMenuItem>
+                    )}
+                    {onMove && (
+                        <ContextMenuItem onClick={() => onMove(node.data)}>
+                            <FolderInput aria-hidden="true" className="size-4" />
+                            Verschieben …
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && (

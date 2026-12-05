@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findSiblingCreationTarget } from '../../resources/js/components/workspace/navigationPath.ts';
+import { articleNavigationProps, findSiblingCreationTarget } from '../../resources/js/components/workspace/navigationPath.ts';
 import type { ArticleTreeItem } from '../../resources/js/components/workspace/types.ts';
 
 const child: ArticleTreeItem = { id: 2, resource_id: 20, type: 'article', title: 'Kind', children: [] };
@@ -18,4 +18,12 @@ test('chooses the same parent and never falls back to root for an unknown docume
 test('creates collection entries in the current collection', () => {
     assert.deepEqual(findSiblingCreationTarget(tree, 99, 30), { type: 'collection', id: 30 });
     assert.equal(findSiblingCreationTarget(tree, 99, 999), null);
+});
+
+test('only reuses the navigation tree for article visits in the same workspace', () => {
+    assert.ok(articleNavigationProps('articles/show', 1, 1)?.includes('document'));
+    assert.equal(articleNavigationProps('articles/show', 1, 1)?.includes('articles'), false);
+    assert.equal(articleNavigationProps('articles/show', 1, 2), undefined);
+    assert.equal(articleNavigationProps('collections/show', 1, 1), undefined);
+    assert.equal(articleNavigationProps('articles/show', undefined, undefined), undefined);
 });

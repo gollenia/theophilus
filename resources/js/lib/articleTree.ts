@@ -12,7 +12,7 @@ export function toArticleTreeNodes(articles: ArticleTreeItem[]): TreeNodeNested<
     return articles.map((article) => ({
         id: String(article.id),
         data: article,
-        isGroup: true,
+        isGroup: article.type === 'article',
         children: toArticleTreeNodes(article.children),
     }));
 }

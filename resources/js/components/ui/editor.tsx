@@ -52,6 +52,7 @@ const editorVariants = cva(
         'rounded-md ring-offset-background focus-visible:outline-none',
         '**:data-slate-placeholder:!top-1/2 **:data-slate-placeholder:-translate-y-1/2 placeholder:text-muted-foreground/80 **:data-slate-placeholder:text-muted-foreground/80 **:data-slate-placeholder:opacity-100!',
         '[&_strong]:font-bold',
+        '[&>[data-editor-block]+[data-editor-block]]:mt-4',
     ),
     {
         defaultVariants: {

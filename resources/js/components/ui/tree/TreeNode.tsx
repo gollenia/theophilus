@@ -70,7 +70,7 @@ export function TreeNodeRow<T extends TreeNodeData = TreeNodeData>({ node, sorta
     // Count siblings for aria-setsize
     const siblingCount = flatNodes.filter((n) => n.parentId === node.parentId).length;
 
-    const { ref, isDragSource } = useSortable({
+    const { ref, handleRef, isDragSource } = useSortable({
         id: node.id,
         index: sortableIndex,
         group: dndGroup,
@@ -177,6 +177,7 @@ export function TreeNodeRow<T extends TreeNodeData = TreeNodeData>({ node, sorta
                 selectionMode,
                 toggle: () => toggleExpand(node.id),
                 select: handleSelect,
+                dragHandleRef: isDragDisabled ? undefined : handleRef,
             })}
             {isDropTargetNode && currentDropPosition === 'after' && (
                 <TreeDropIndicator depth={indicatorDepth} indentationWidth={indentationWidth} />

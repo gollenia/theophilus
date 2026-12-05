@@ -118,7 +118,7 @@ const BlockDraggable: RenderNodeWrapper = ({ editor, path }) => {
 function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
     const { top } = useToolbarTop(editor, element);
     return (
-        <div className="group/block relative flow-root">
+        <div data-editor-block className="group/block relative flow-root">
             <CommentMarker element={element} top={top} />
             <MemoizedChildren>{children}</MemoizedChildren>
         </div>
@@ -296,6 +296,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: The wrapper handles pointer alignment and context-menu events; controls remain independently keyboard accessible.
         <div
+            data-editor-block
             className={`group/block relative flow-root ${isDragging ? 'opacity-50' : ''}`}
             onMouseEnter={alignToolbar}
             onFocus={alignToolbar}

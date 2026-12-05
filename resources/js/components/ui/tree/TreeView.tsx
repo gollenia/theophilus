@@ -6,6 +6,8 @@ import {
     type DragOverEvent,
     DragOverlay,
     type DragStartEvent,
+    KeyboardSensor,
+    PointerSensor,
 } from '@dnd-kit/react';
 import { cn } from 'cn';
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef } from 'react';
@@ -25,6 +27,22 @@ import type {
     TreeNodeRenderProps,
 } from '@/components/ui/tree/lib/treeTypes';
 import { TreeNodeRow } from '@/components/ui/tree/TreeNode';
+
+const treeSensors = [
+    PointerSensor.configure({
+        activationConstraints(event, source) {
+            const defaults = PointerSensor.defaults.activationConstraints;
+            if (typeof defaults !== 'function') return defaults;
+            if (event.pointerType !== 'mouse') return defaults(event, source);
+
+            // The library skips its distance constraint for mouse drags started on a handle.
+            const sourceWithoutHandle = Object.create(source) as typeof source;
+            Object.defineProperty(sourceWithoutHandle, 'handle', { value: undefined });
+            return defaults(event, sourceWithoutHandle)?.slice(-1);
+        },
+    }),
+    KeyboardSensor,
+];
 
 // ---------- DND Group Context ----------
 
@@ -387,6 +405,7 @@ export function TreeView<T extends TreeNodeData = TreeNodeData>({
     if (draggable || droppable) {
         return (
             <DragDropProvider
+                sensors={treeSensors}
                 onDragStart={dnd.handleDragStart}
                 onDragOver={dnd.handleDragOver}
                 onDragEnd={dnd.handleDragEnd}
@@ -542,7 +561,12 @@ export function TreeViewDndContext({ children, onDragStart, onDragOver, onDragEn
 
     return (
         <TreeViewDndGroupContext.Provider value={groupCtx}>
-            <DragDropProvider onDragStart={handleDragStart} onDragOver={handleDragOver} onDragEnd={handleDragEnd}>
+            <DragDropProvider
+                sensors={treeSensors}
+                onDragStart={handleDragStart}
+                onDragOver={handleDragOver}
+                onDragEnd={handleDragEnd}
+            >
                 {children}
             </DragDropProvider>
         </TreeViewDndGroupContext.Provider>

@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import {
     CommandList,
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
+import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch, show as articleShow } from '@/routes/articles';
 
@@ -30,6 +31,7 @@ interface SearchResult {
 }
 
 export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: WorkspaceSearchProps) {
+    const { component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
     const [internalOpen, setInternalOpen] = useState(false);
     const isSearchOpen = open ?? internalOpen;
     const setIsSearchOpen = onOpenChange ?? setInternalOpen;
@@ -141,7 +143,14 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
                                         key={`${result.article_id}-${result.heading_path ?? ''}`}
                                         onSelect={() => {
                                             if (onSelect) onSelect(result);
-                                            else router.visit(articleShow({ workspace, article: result.article_id }));
+                                            else
+                                                router.visit(articleShow({ workspace, article: result.article_id }), {
+                                                    only: articleNavigationProps(
+                                                        component,
+                                                        pageProps.workspace?.id,
+                                                        workspace?.id,
+                                                    ),
+                                                });
                                             setIsSearchOpen(false);
                                         }}
                                         value={`${result.title} ${result.heading_path ?? ''} ${result.excerpt}`}

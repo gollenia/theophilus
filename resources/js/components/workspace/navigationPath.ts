@@ -27,3 +27,22 @@ export function findSiblingCreationTarget(
     const parent = path.at(-2);
     return parent && parent.type !== 'article' ? null : { type: 'article', parent };
 }
+export function articleNavigationProps(
+    component: string,
+    currentWorkspaceId?: number,
+    targetWorkspaceId?: number,
+): string[] | undefined {
+    if (component !== 'articles/show' || currentWorkspaceId === undefined || currentWorkspaceId !== targetWorkspaceId) {
+        return undefined;
+    }
+
+    return [
+        'article',
+        'document',
+        'propertyInspector',
+        'canEditDocument',
+        'canEditCoverImage',
+        'workspace',
+        'workspaces',
+    ];
+}

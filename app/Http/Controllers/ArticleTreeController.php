@@ -90,6 +90,10 @@ class ArticleTreeController extends Controller
             if ($parent->navigable_type === Collection::class && $node->navigable_type !== Article::class) {
                 throw ValidationException::withMessages(['items' => 'Collections können keine Navigationskinder enthalten.']);
             }
+
+            if ($parent->navigable_type === Collection::class && $items->contains('parent_id', $item['id'])) {
+                throw ValidationException::withMessages(['items' => 'Dokumente mit Unterseiten können nicht in eine Collection verschoben werden.']);
+            }
         }
     }
 }

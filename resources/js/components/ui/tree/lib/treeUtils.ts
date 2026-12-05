@@ -213,6 +213,25 @@ export function removeNodes<T extends TreeNodeData>(flatNodes: FlatTreeNode<T>[]
     return reindexSiblings(result);
 }
 
+/** Move a node together with its descendants, rejecting cycles and missing targets. */
+export function moveTreeNode<T extends TreeNodeData>(
+    flatNodes: FlatTreeNode<T>[],
+    nodeId: string,
+    parentId: string | null,
+): TreeNodeNested<T>[] | null {
+    const node = flatNodes.find((item) => item.id === nodeId);
+    if (!node || node.parentId === parentId) return null;
+    if (
+        parentId !== null &&
+        (!flatNodes.some((item) => item.id === parentId) ||
+            parentId === nodeId ||
+            getDescendantIds(flatNodes, nodeId).includes(parentId))
+    )
+        return null;
+
+    return buildTree(flatNodes.map((item) => (item.id === nodeId ? { ...item, parentId } : item)));
+}
+
 /**
  * Insert flat nodes into the tree at a specific position.
  */

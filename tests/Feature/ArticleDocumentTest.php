@@ -1,8 +1,42 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+test('article partial visits load the requested document without querying the navigation tree', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Ziel']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Inhalt']]]]]);
+    $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->actingAs($viewer)->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $version ?? '',
+        'X-Inertia-Partial-Component' => 'articles/show',
+        'X-Inertia-Partial-Data' => 'article,document,propertyInspector,canEditDocument,canEditCoverImage,workspace,workspaces',
+    ])->get(route('articles.show', [$workspace, $article]))
+        ->assertOk()->assertJsonPath('props.article.id', $article->id)
+        ->assertJsonPath('props.document.content.0.children.0.text', 'Inhalt')
+        ->assertJsonMissingPath('props.articles');
+
+    expect(collect(DB::getQueryLog())->pluck('query')->contains(fn (string $query) => str_contains($query, 'navigation_nodes')))->toBeFalse();
+    DB::disableQueryLog();
+
+    $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $version ?? '',
+        'X-Inertia-Partial-Component' => 'articles/show',
+        'X-Inertia-Partial-Data' => 'articles',
+    ])->get(route('articles.show', [$workspace, $article]))->assertOk()->assertJsonPath('props.articles', []);
+});
 
 test('print view requires document access and contains the saved document', function () {
     $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);

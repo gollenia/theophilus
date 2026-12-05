@@ -103,6 +103,59 @@ test('MCP edits use document versions and preserve formatting and non-text block
     expect($article->document()->first()->content[2]['children'][0]['text'])->toBe('Neuer Absatz');
 });
 
+test('MCP converts markdown to editable document blocks when creating and appending', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    $markdown = "# Gipfel\n\nEin **hoher** Berg mit [Link](https://example.com).\n\n- Erster\n  - Innen\n\n```php\necho 1;\n```\n\n| Höhe | Ort |\n| --- | --- |\n| 3770 | Tirol |";
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Markdown', 'format' => 'markdown', 'text' => $markdown,
+    ])->assertOk();
+    $article = $workspace->articles()->where('title', 'Markdown')->sole();
+    $blocks = $article->document->content;
+    expect($blocks[0]['type'])->toBe('h1')
+        ->and($blocks[1]['children'][1])->toMatchArray(['text' => 'hoher', 'bold' => true])
+        ->and($blocks[1]['children'][3]['type'])->toBe('a')
+        ->and($blocks[2]['listStyleType'])->toBe('disc')
+        ->and($blocks[3]['indent'])->toBe(2)
+        ->and($blocks[4]['type'])->toBe('code_block')
+        ->and($blocks[4]['lang'])->toBe('php')
+        ->and($blocks[4]['children'][0]['children'][0]['text'])->toBe('echo 1;')
+        ->and($blocks[5]['type'])->toBe('table')
+        ->and($blocks[5]['children'][0]['children'][0]['type'])->toBe('th');
+
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'format' => 'markdown', 'text' => "## Ergänzung\n\nWeiterer Text",
+    ])->assertOk();
+    expect($article->document()->first()->content[6]['type'])->toBe('h2');
+});
+
+test('MCP rejects unsupported or unsafe markdown without changing documents', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorhanden']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Original']]]]]);
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Unsicher', 'format' => 'markdown', 'text' => '<script>alert(1)</script>',
+    ])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'format' => 'markdown', 'text' => '![Bild](https://example.com/image.png)',
+    ])->assertHasErrors();
+    expect($workspace->articles()->where('title', 'Unsicher')->exists())->toBeFalse()
+        ->and($article->document()->first()->content[0]['children'][0]['text'])->toBe('Original');
+});
+
+test('markdown preserves ordered list starts and task states', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Listen', 'format' => 'markdown', 'text' => "3. Drei\n4. Vier\n\n- [x] Fertig\n- [ ] Offen",
+    ])->assertOk();
+    $blocks = $workspace->articles()->where('title', 'Listen')->sole()->document->content;
+    expect($blocks[0]['listStyleType'])->toBe('decimal')->and($blocks[0]['listStart'])->toBe(3)
+        ->and($blocks[1]['listStart'])->toBe(4)
+        ->and($blocks[2]['listStyleType'])->toBe('todo')->and($blocks[2]['checked'])->toBeTrue()
+        ->and($blocks[3]['checked'])->toBeFalse();
+});
+
 test('MCP refuses ambiguous replacements and viewer writes', function () {
     [$owner, $workspace] = mcpUser();
     [$viewer, , $oauthViewer] = mcpUser();
@@ -314,6 +367,13 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
         'params' => ['name' => 'edit_document', 'arguments' => ['document_id' => $created['id'], 'content_version' => $created['content_version'], 'operation' => 'replace', 'find' => 'Original', 'text' => '']],
     ])->assertOk()->assertJsonPath('result.content.0.type', 'text')->assertJsonPath('result.isError', false);
     expect($createdArticle->document()->first()->content[0]['children'][0]['text'])->toBe('    ');
+    $markdownResponse = $this->withToken($token)->postJson('/mcp', [
+        'jsonrpc' => '2.0', 'id' => 10, 'method' => 'tools/call',
+        'params' => ['name' => 'create_document', 'arguments' => ['workspace_id' => $workspace->id, 'title' => 'Markdown HTTP', 'format' => 'markdown', 'text' => "# Überschrift\n\n```php\necho 1;\n```"]],
+    ])->assertOk()->assertJsonPath('result.isError', false);
+    $markdownDocument = json_decode($markdownResponse->json('result.content.0.text'), true);
+    $markdownBlocks = Article::query()->findOrFail($markdownDocument['id'])->document->content;
+    expect($markdownBlocks[0]['type'])->toBe('h1')->and($markdownBlocks[1]['type'])->toBe('code_block');
     $workspace->forceFill(['mcp_write_enabled' => false])->save();
     $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 8, 'method' => 'tools/call',

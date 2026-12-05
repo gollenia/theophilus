@@ -3,12 +3,14 @@
 namespace App\Mcp\Tools;
 
 use App\Mcp\Support\Access;
+use App\Mcp\Support\MarkdownToPlate;
 use App\Models\Article;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -19,19 +21,20 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('edit_document')]
-#[Description('Append plain-text paragraphs or replace one exact occurrence within a single text leaf. Read the document first and supply its content_version. Existing formatting and non-text blocks are preserved.')]
+#[Description('Append plain text or Markdown, or replace one exact occurrence within a single text leaf. Read the document first and supply its content_version. Existing formatting and non-text blocks are preserved.')]
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
 class EditDocument extends Tool
 {
-    public function handle(Request $request, Access $access): Response
+    public function handle(Request $request, Access $access, MarkdownToPlate $markdown): Response
     {
         $data = $request->validate([
             'document_id' => ['required', 'integer', 'min:1'],
             'content_version' => ['required', 'integer', 'min:1'],
             'operation' => ['required', 'in:append,replace'],
             'text' => ['present', 'string', 'max:50000'],
+            'format' => ['sometimes', 'in:plain,markdown'],
             'find' => ['required_if:operation,replace', 'string', 'min:1', 'max:5000'],
         ]);
         $user = $access->user($request);
@@ -40,7 +43,7 @@ class EditDocument extends Tool
             return Response::error('Document not found or access denied.');
         }
 
-        return DB::transaction(function () use ($data, $user, $article, $access): Response {
+        return DB::transaction(function () use ($data, $user, $article, $access, $markdown): Response {
             $workspace = Workspace::query()->whereKey($article->workspace_id)->lockForUpdate()->first();
             $article = Article::query()->whereKey($article->id)->where('is_template', false)->lockForUpdate()->first();
             if (! $workspace || ! $article || ! $access->canWriteDocument($user, $workspace) || Gate::forUser($user)->denies('update', $article)) {
@@ -59,10 +62,18 @@ class EditDocument extends Tool
                 if ($data['text'] === '') {
                     return Response::error('Text to append must not be empty.');
                 }
-                foreach (preg_split('/\R/u', $data['text']) ?: [$data['text']] as $line) {
-                    $blocks[] = ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]];
+                try {
+                    $newBlocks = ($data['format'] ?? 'plain') === 'markdown'
+                        ? $markdown->convert($data['text'])
+                        : array_map(fn (string $line): array => ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]], preg_split('/\R/u', $data['text']) ?: [$data['text']]);
+                } catch (InvalidArgumentException $exception) {
+                    return Response::error($exception->getMessage());
                 }
+                array_push($blocks, ...$newBlocks);
             } else {
+                if (($data['format'] ?? 'plain') !== 'plain') {
+                    return Response::error('Markdown is supported only when appending.');
+                }
                 $count = $this->countMatches($blocks, $data['find']);
                 if ($count !== 1) {
                     return Response::error('The exact text must occur once within a single text segment. No changes were made.');
@@ -126,6 +137,7 @@ class EditDocument extends Tool
             'content_version' => $schema->integer()->min(1)->required()->description('Version from read_document.'),
             'operation' => $schema->string()->enum(['append', 'replace'])->required(),
             'text' => $schema->string()->max(50000)->required()->description('Text to append or replacement text.'),
+            'format' => $schema->string()->enum(['plain', 'markdown'])->default('plain')->description('Use markdown to convert appended Markdown into document blocks.'),
             'find' => $schema->string()->min(1)->max(5000)->description('Exact existing text to replace, required for replace.'),
         ];
     }
