@@ -1,4 +1,31 @@
-import type { FlatTreeNode, TreeNodeData, TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
+import type { DropPosition, FlatTreeNode, TreeNodeData, TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
+
+/** Choose the visible drop zone within a tree row. */
+export function getTreeDropPosition(pointerY: number, top: number, height: number, canNest: boolean): DropPosition {
+    if (height <= 0) return 'after';
+    const fraction = (pointerY - top) / height;
+    if (fraction < (canNest ? 0.3 : 0.5)) return 'before';
+    if (canNest && fraction < 0.7) return 'inside';
+    return 'after';
+}
+
+/** Place a dragged subtree at the same boundary shown by the drop indicator. */
+export function insertDroppedNodes<T extends TreeNodeData>(
+    remaining: FlatTreeNode<T>[],
+    dragged: FlatTreeNode<T>[],
+    targetId: string,
+    position: DropPosition,
+): FlatTreeNode<T>[] {
+    const targetIndex = remaining.findIndex((node) => node.id === targetId);
+    if (targetIndex === -1) return remaining;
+    let insertAt = targetIndex;
+    if (position === 'inside') insertAt++;
+    if (position === 'after') {
+        insertAt++;
+        while (insertAt < remaining.length && remaining[insertAt].depth > remaining[targetIndex].depth) insertAt++;
+    }
+    return [...remaining.slice(0, insertAt), ...dragged, ...remaining.slice(insertAt)];
+}
 
 /**
  * Convert nested tree structure to flat array with parentId references.

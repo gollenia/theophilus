@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use UnexpectedValueException;
 
 class CollectionPropertyController extends Controller
 {
@@ -26,7 +27,8 @@ class CollectionPropertyController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validated();
         $dependencies = $property->type === 'formula' ? $this->validateFormula($formulaService, $data['expression'], $collection) : [];
-        DB::transaction(function () use ($property, $data, $dependencies): void {
+        $options = $request->array('options');
+        DB::transaction(function () use ($property, $data, $dependencies, $options): void {
             if ($property->type === 'formula') {
                 $this->saveFormula($property, $data['expression'], $dependencies);
             }
@@ -46,7 +48,7 @@ class CollectionPropertyController extends Controller
                 return;
             }
             abort_unless(in_array($property->type, ['select', 'multi_select'], true), 422);
-            $ids = collect($data['options'])->pluck('id')->filter()->values();
+            $ids = collect($options)->pluck('id')->filter()->values();
             abort_unless($property->options()->whereIn('id', $ids)->count() === $ids->count(), 422);
             $property->options()->whereNotIn('id', $ids)->delete();
             foreach ($data['options'] as $position => $option) {
@@ -71,15 +73,19 @@ class CollectionPropertyController extends Controller
     public function destroy(Request $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
     {
         $this->authorizeDeletion($request, $workspace, $collection, $property);
-        $data = $request->validate(['formula_ids' => ['present', 'array'], 'formula_ids.*' => ['required', 'integer', 'distinct']]);
-        DB::transaction(function () use ($collection, $property, $data): void {
+        $request->validate(['formula_ids' => ['present', 'array'], 'formula_ids.*' => ['required', 'integer', 'distinct']]);
+        $formulaIds = $request->array('formula_ids');
+        DB::transaction(function () use ($collection, $property, $formulaIds): void {
             $property = $collection->properties()->lockForUpdate()->findOrFail($property->id);
             $currentIds = $this->dependentFormulas($collection, $property)->pluck('id')->sort()->values()->all();
-            $confirmedIds = collect($data['formula_ids'])->map(fn ($id) => (int) $id)->sort()->values()->all();
+            $confirmedIds = collect($formulaIds)->map(fn ($id) => (int) $id)->sort()->values()->all();
             abort_unless($currentIds === $confirmedIds, 409, 'Die abhängigen Formeln haben sich geändert. Bitte überprüfe die Löschung erneut.');
             foreach ($collection->views()->lockForUpdate()->get() as $view) {
                 $definition = $view->query_definition ?? [];
                 if (isset($definition['sorts'])) {
+                    if (! is_array($definition['sorts'])) {
+                        throw new UnexpectedValueException('Invalid collection view sorts.');
+                    }
                     $definition['sorts'] = collect($definition['sorts'])->reject(fn ($sort) => (int) ($sort['property_id'] ?? 0) === $property->id)->values()->all();
                     $view->update(['query_definition' => $definition]);
                 }

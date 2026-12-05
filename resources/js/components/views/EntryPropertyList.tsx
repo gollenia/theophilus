@@ -3,7 +3,7 @@ import { PropertyOptionBadge } from './table/PropertyOptionBadge';
 import { formatDate, formatFormulaValue, formatNumber } from './table/propertyFormatting';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
-function displayValue(entry: CollectionEntry, property: CollectionProperty): string {
+export function displayValue(entry: CollectionEntry, property: CollectionProperty): string {
     const value = entry.property_values.find((item) => item.property_id === property.id);
     if (property.type === 'formula') {
         const result = entry.formula_results?.[property.id];

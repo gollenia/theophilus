@@ -175,6 +175,7 @@ class MediaAssetController extends Controller
         Gate::authorize('view', $article);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists()
             || $mediaAsset->uploaded_by === $request->user()->id
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             || $this->containsAsset($article->document?->content ?? [], $mediaAsset->id), 404);
         abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
 

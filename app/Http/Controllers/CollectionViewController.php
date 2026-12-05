@@ -151,7 +151,7 @@ class CollectionViewController extends Controller
         abort_unless($property !== null, 422);
         if (array_key_exists('column_order', $data)) {
             $expected = $property->options()->pluck('id')->map(fn ($id) => 'option-'.$id)->push('unassigned')->sort()->values()->all();
-            $actual = collect($data['column_order'])->sort()->values()->all();
+            $actual = collect($request->array('column_order'))->sort()->values()->all();
             abort_unless($actual === $expected, 422);
         }
         $view = DB::transaction(function () use ($collection, $data) {
@@ -178,7 +178,8 @@ class CollectionViewController extends Controller
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validate(['property_id' => ['required', 'integer'], 'article_id' => ['required', 'integer'], 'option_id' => ['nullable', 'integer'], 'order' => ['present', 'array'], 'order.*' => ['required', 'integer', 'distinct']]);
-        DB::transaction(function () use ($collection, $data): void {
+        $order = $request->array('order');
+        DB::transaction(function () use ($collection, $data, $order): void {
             $view = $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
             abort_unless(($view->settings['property_id'] ?? null) === (int) $data['property_id'], 409);
             $property = $collection->properties()->whereKey($data['property_id'])->where('type', 'select')->firstOrFail();
@@ -186,7 +187,7 @@ class CollectionViewController extends Controller
                 abort_unless($property->options()->whereKey($data['option_id'])->exists(), 422);
             }
             $article = $collection->articles()->whereKey($data['article_id'])->firstOrFail();
-            $ids = collect($data['order'])->map(fn ($id) => (int) $id);
+            $ids = collect($order)->map(fn ($id) => (int) $id);
             abort_unless($ids->contains($article->id) && $collection->articles()->whereIn('id', $ids)->count() === $ids->count() && $collection->articles()->count() === $ids->count(), 422);
             $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
             $value->article_id = $article->id;
@@ -208,7 +209,7 @@ class CollectionViewController extends Controller
         $data = $request->validated();
         $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
         if (array_key_exists('sorts', $data)) {
-            $propertyIds = collect($data['sorts'])->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);
+            $propertyIds = collect($request->array('sorts'))->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);
             abort_unless($collection->properties()->whereIn('id', $propertyIds)->where('type', '!=', 'formula')->count() === $propertyIds->count(), 422);
             $view->update(['query_definition' => [...($view->query_definition ?? []), 'sorts' => $data['sorts']]]);
         }

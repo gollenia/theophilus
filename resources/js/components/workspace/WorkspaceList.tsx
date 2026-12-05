@@ -38,7 +38,7 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
                 {displayedWorkspaces.map((item) => {
                     const workspaceLink = (
                         <Link
-                            className={`flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-stone-200/70 dark:hover:bg-accent ${activeWorkspace?.id === item.id ? 'bg-stone-200/70 font-medium text-foreground dark:bg-accent' : 'text-stone-700 dark:text-foreground'}`}
+                            className={`flex min-w-0 items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-[calc(24px+var(--spacing)*1.5)] text-sm hover:bg-stone-200/70 dark:hover:bg-accent ${activeWorkspace?.id === item.id ? 'bg-stone-200/70 font-medium text-foreground dark:bg-accent' : 'text-stone-700 dark:text-foreground'}`}
                             href={workspaceShow(item)}
                         >
                             <WorkspaceIcon workspace={item} />
@@ -76,7 +76,7 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
             </nav>
             {workspaces.length > displayedWorkspaces.length && (
                 <Link
-                    className="mt-1 flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-stone-200/70 hover:text-foreground dark:hover:bg-accent"
+                    className="mt-1 flex items-center gap-1.5 rounded-md py-1.5 pr-2.5 pl-[calc(24px+var(--spacing)*1.5)] text-sm text-muted-foreground hover:bg-stone-200/70 hover:text-foreground dark:hover:bg-accent"
                     href={workspacesIndex()}
                 >
                     <MoreHorizontal aria-hidden="true" className="size-4" />

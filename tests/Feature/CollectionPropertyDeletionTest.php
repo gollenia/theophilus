@@ -49,6 +49,16 @@ test('deletes a property without dependencies', function () {
     $this->assertDatabaseMissing('properties', ['id' => $property->id]);
 });
 
+test('does not delete a property when a view has invalid sorts', function () {
+    [$user, $workspace, $collection, $property, $view] = propertyDeletionFixture();
+    $view->update(['query_definition' => ['sorts' => 'invalid']]);
+
+    $this->actingAs($user)->deleteJson(route('collections.properties.destroy', [$workspace, $collection, $property]), ['formula_ids' => []])->assertServerError();
+
+    $this->assertDatabaseHas('properties', ['id' => $property->id]);
+    expect($view->fresh()->query_definition)->toBe(['sorts' => 'invalid']);
+});
+
 test('viewers and outsiders cannot inspect or delete properties', function (bool $outsider) {
     [$user, $workspace, $collection, $property] = propertyDeletionFixture('viewer');
     if ($outsider) {

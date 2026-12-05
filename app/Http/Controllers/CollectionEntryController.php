@@ -29,6 +29,7 @@ class CollectionEntryController extends Controller
         $templateId = array_key_exists('template_id', $validated) ? $validated['template_id'] : $collection->default_template_id;
         $template = $templateId ? $workspace->articles()->where('is_template', true)->whereKey($templateId)->firstOrFail() : null;
         $article = DB::transaction(function () use ($request, $workspace, $collection, $location, $template, $copier): Article {
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             $article = new Article(['title' => $request->validated('title') ?? $template?->title ?? '']);
             $article->workspace_id = $workspace->id;
             $article->created_by = $request->user()->id;

@@ -14,9 +14,10 @@ class ArticleBlockController extends Controller
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
 
+        // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
         foreach ($article->document?->content ?? [] as $node) {
             if (is_array($node) && ($node['id'] ?? null) === $block) {
-                abort_if(($node['type'] ?? null) === 'block_embed', 404);
+                abort_if(in_array($node['type'] ?? null, ['block_embed', 'child_pages'], true), 404);
 
                 return response()->json(['block' => $node, 'title' => $article->title]);
             }

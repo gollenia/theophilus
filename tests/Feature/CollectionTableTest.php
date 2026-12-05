@@ -387,6 +387,20 @@ test('searches locations using nominatim and caches results', function () {
     Http::assertSentCount(1);
 });
 
+test('returns 503 when location search returns invalid JSON data', function () {
+    [$editor, $workspace] = tableWorkspace();
+    Cache::flush();
+    Http::preventStrayRequests();
+    Http::fake([config('services.nominatim.url').'*' => Http::response('null', 200, ['Content-Type' => 'application/json'])]);
+
+    $this->actingAs($editor)->getJson(route('locations.search', [$workspace, 'q' => 'Wien']))
+        ->assertStatus(503)
+        ->assertJsonPath('message', 'Ortssuche vorübergehend nicht verfügbar.');
+
+    Http::assertSentCount(1);
+    expect(Cache::has('nominatim:'.hash('sha256', 'wien')))->toBeFalse();
+});
+
 test('stores and updates the number of displayed decimal places without changing other configuration or values', function () {
     [$editor, $workspace, $collection] = tableWorkspace();
     $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Preis', 'type' => 'number', 'decimal_places' => 2])->assertRedirect();

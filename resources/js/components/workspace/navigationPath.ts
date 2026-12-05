@@ -38,6 +38,7 @@ export function articleNavigationProps(
 
     return [
         'article',
+        'childArticles',
         'document',
         'propertyInspector',
         'canEditDocument',

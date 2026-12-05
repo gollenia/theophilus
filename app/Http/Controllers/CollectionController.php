@@ -213,6 +213,7 @@ class CollectionController extends Controller
             'slug' => $workspace->slug,
             'icon' => $workspace->icon,
             'icon_type' => $workspace->icon_type,
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'role' => $workspace->pivot?->role ?? request()->user()->workspaces()->whereKey($workspace->id)->value('workspace_user.role'),
         ];
     }

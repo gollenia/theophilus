@@ -18,7 +18,7 @@ class Workspace extends Model
 
     protected function casts(): array
     {
-        return ['mcp_read_enabled' => 'boolean', 'mcp_write_enabled' => 'boolean'];
+        return ['mcp_read_enabled' => 'boolean', 'mcp_write_enabled' => 'boolean', 'dashboard' => 'array'];
     }
 
     /** @return HasMany<Article, $this> */

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/** @property array<array-key, mixed>|null $configuration */
 #[Fillable(['key', 'name', 'type', 'configuration', 'position', 'is_required'])]
 class Property extends Model
 {

@@ -59,6 +59,8 @@ Route::middleware('auth')->group(function () {
     Route::put('workspaces/{workspace:slug}/icon', [WorkspaceIconController::class, 'update'])
         ->name('workspaces.icon.update');
 
+    Route::put('workspaces/{workspace:slug}/dashboard', [WorkspaceController::class, 'updateDashboard'])->name('workspaces.dashboard.update');
+
     Route::get('workspaces/{workspace:slug}/icon', [WorkspaceIconController::class, 'show'])
         ->name('workspaces.icon.show');
 

@@ -23,7 +23,11 @@ class LocationSearchController extends Controller
                 if (! $response->successful()) {
                     return response()->json(['message' => 'Ortssuche vorübergehend nicht verfügbar.'], 503);
                 }
-                $results = collect($response->json())->map(fn (array $item): array => ['label' => $item['display_name'], 'latitude' => (float) $item['lat'], 'longitude' => (float) $item['lon']])->all();
+                $locations = $response->json();
+                if (! is_array($locations)) {
+                    throw new \UnexpectedValueException('Invalid location search response.');
+                }
+                $results = collect($locations)->map(fn (array $item): array => ['label' => $item['display_name'], 'latitude' => (float) $item['lat'], 'longitude' => (float) $item['lon']])->all();
                 Cache::put($key, $results, now()->addDay());
             } catch (\Throwable $exception) {
                 report($exception);

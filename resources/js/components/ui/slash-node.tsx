@@ -20,6 +20,7 @@ import {
     Heading4,
     Heading5,
     Image,
+    LayoutGrid,
     Lightbulb,
     Link,
     List,
@@ -259,6 +260,22 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={Blocks} />
                             Blockreferenz
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="child-pages"
+                            label="Unterseiten als Karten"
+                            keywords={['unterseiten', 'karten', 'übersicht']}
+                            onClick={() =>
+                                insertInsideToggle(editor, () =>
+                                    editor.tf.insertNodes(
+                                        { type: 'child_pages', children: [{ text: '' }] },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={LayoutGrid} />
+                            Unterseiten als Karten
                         </InlineComboboxItem>
                         <InlineComboboxItem value="verweis" label="Verweis" onClick={actions.openReference}>
                             <ItemIcon icon={FileText} />

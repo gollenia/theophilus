@@ -13,7 +13,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['title', 'slug', 'icon', 'icon_type'])]
+/**
+ * @property int|null $collection_id
+ * @property int|null $created_by
+ * @property int|null $updated_by
+ */
+#[Fillable(['title', 'slug', 'icon', 'icon_type', 'summary'])]
 class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */

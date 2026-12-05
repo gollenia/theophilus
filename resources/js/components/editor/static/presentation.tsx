@@ -4,6 +4,7 @@ import { createSlatePlugin, type TElement, type Value } from 'platejs';
 import { createStaticEditor, SlateElement, type SlateElementProps } from 'platejs/static';
 import { type CSSProperties, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { parseBlockLink } from '@/components/editor/block-link';
+import { BaseChildPagesKit } from '@/components/editor/child-pages';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
 import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-kit';
 import { BaseBibleKit } from '@/components/editor/static/bible-base-kit';
@@ -95,6 +96,7 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BaseExcalidrawKit,
                     ...BaseOtherKit,
                     ...BaseBlockReferenceKit,
+                    ...BaseChildPagesKit,
                 ],
                 value,
             }),

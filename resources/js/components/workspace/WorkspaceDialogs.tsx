@@ -121,7 +121,12 @@ export function CreateRootArticleDialog({
             return;
         }
 
-        form.post(articleStore.url(workspace), { onSuccess: () => onOpenChange(false) });
+        form.post(articleStore.url(workspace), {
+            onSuccess: () => {
+                form.setDefaults({ title: '', parent_id: null, template_id: null });
+                onOpenChange(false);
+            },
+        });
     }
 
     return (

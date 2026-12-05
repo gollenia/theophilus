@@ -20,11 +20,16 @@ class CopyTemplateDocument
         $target->save();
         $document = $source->document;
         $target->document()->create([
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'format' => $document?->format ?? 'plate',
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'schema_version' => $document?->schema_version ?? 1,
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'content' => $this->freshIds($document?->content ?? []),
             'content_version' => 1,
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'full_width' => $document?->full_width ?? false,
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'header_layout' => $document?->header_layout ?? 'standard',
         ]);
     }

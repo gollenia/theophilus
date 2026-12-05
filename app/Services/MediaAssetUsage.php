@@ -14,6 +14,7 @@ class MediaAssetUsage
         $articles ??= Article::withTrashed()->where('workspace_id', $asset->workspace_id)->with('document')->get();
 
         return $articles
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             ->filter(fn (Article $article): bool => $article->cover_media_id === $asset->id || $this->contains($article->document?->content ?? [], $asset->id))
             ->map(fn (Article $article): array => ['id' => $article->id, 'title' => $article->title, 'deleted' => $article->trashed()])
             ->values();

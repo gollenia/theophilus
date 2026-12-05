@@ -22,6 +22,7 @@ test('creates collection entries in the current collection', () => {
 
 test('only reuses the navigation tree for article visits in the same workspace', () => {
     assert.ok(articleNavigationProps('articles/show', 1, 1)?.includes('document'));
+    assert.ok(articleNavigationProps('articles/show', 1, 1)?.includes('childArticles'));
     assert.equal(articleNavigationProps('articles/show', 1, 1)?.includes('articles'), false);
     assert.equal(articleNavigationProps('articles/show', 1, 2), undefined);
     assert.equal(articleNavigationProps('collections/show', 1, 1), undefined);

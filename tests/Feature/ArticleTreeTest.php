@@ -25,6 +25,25 @@ test('moves and reorders navigation nodes for a workspace editor', function () {
     $this->assertDatabaseHas('navigation_nodes', ['id' => $firstNode->id, 'parent_id' => $secondNode->id, 'position' => 0]);
 });
 
+test('persists sibling order and returns it in the navigation tree', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Theologie', 'slug' => 'theologie']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Erste']);
+    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zweite']);
+    $firstNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $first->id, 'position' => 0]);
+    $secondNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $second->id, 'position' => 1]);
+
+    $this->actingAs($editor)->put(route('articles.tree.update', $workspace), ['items' => [
+        ['id' => $secondNode->id, 'parent_id' => null, 'position' => 0],
+        ['id' => $firstNode->id, 'parent_id' => null, 'position' => 1],
+    ]])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($workspace->navigationTree()->pluck('resource_id')->all())->toBe([$second->id, $first->id]);
+    $this->assertDatabaseHas('navigation_nodes', ['id' => $secondNode->id, 'position' => 0]);
+    $this->assertDatabaseHas('navigation_nodes', ['id' => $firstNode->id, 'position' => 1]);
+});
+
 test('moves an article into a collection and removes its navigation node', function () {
     $editor = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'Theologie', 'slug' => 'theologie']);

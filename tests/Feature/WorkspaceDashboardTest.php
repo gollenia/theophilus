@@ -1,0 +1,190 @@
+<?php
+
+use App\Models\Article;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Support\Str;
+
+test('editors can save a dashboard and viewers can read it but not change it', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument', 'icon' => '📖', 'icon_type' => 'emoji', 'cover_image_path' => 'covers/test.jpg']);
+    $widgets = [['id' => (string) Str::uuid(), 'type' => 'article', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'article_id' => $article->id]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($viewer)->putJson($url, ['widgets' => $widgets])->assertForbidden();
+    $this->actingAs($editor)->putJson($url, ['widgets' => $widgets])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe($widgets);
+    $this->actingAs($viewer)->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->has('dashboard', 1)->where('dashboard.0.article_id', $article->id)->where('dashboardArticles.0.icon', '📖')->where('dashboardArticles.0.cover_image_path', 'covers/test.jpg'));
+});
+
+test('rejects foreign documents and invalid positions', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $other = Workspace::factory()->create(['name' => 'Other', 'slug' => 'other']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->create(['workspace_id' => $other->id, 'title' => 'Fremd']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'article', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'article_id' => $article->id];
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertUnprocessable();
+    $widget = ['id' => $widget['id'], 'type' => 'text', 'x' => 10, 'y' => 0, 'w' => 4, 'h' => 3, 'text' => 'Text'];
+    $this->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertUnprocessable();
+    expect($workspace->fresh()->dashboard)->toBeNull();
+});
+
+test('recent pages are personal and newest pages are ordered by creation date', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $firstUser = User::factory()->create();
+    $secondUser = User::factory()->create();
+    $workspace->members()->attach($firstUser, ['role' => 'viewer']);
+    $workspace->members()->attach($secondUser, ['role' => 'viewer']);
+    $old = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Alt', 'created_at' => now()->subDay()]);
+    $new = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Neu', 'icon' => '📖', 'icon_type' => 'emoji', 'created_at' => now()]);
+    $this->actingAs($firstUser)->get(route('articles.show', [$workspace, $old]))->assertOk();
+    $this->actingAs($secondUser)->get(route('articles.show', [$workspace, $new]))->assertOk();
+    $this->actingAs($firstUser)->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page
+        ->has('recentArticles', 1)->where('recentArticles.0.id', $old->id)->has('recentArticles.0.visited_at')
+        ->where('newestArticles.0.id', $new->id)->where('newestArticles.0.icon', '📖')->where('newestArticles.0.icon_type', 'emoji')->where('newestArticles.1.id', $old->id));
+    $this->actingAs($secondUser)->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page
+        ->has('recentArticles', 1)->where('recentArticles.0.id', $new->id));
+});
+
+test('the new page widgets can be saved', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widgets = collect(['recent', 'newest'])->map(fn ($type, $index) => ['id' => (string) Str::uuid(), 'type' => $type, 'title' => 'Meine Seiten', 'x' => $index * 4, 'y' => 0, 'w' => 4, 'h' => 5])->all();
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => $widgets])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe($widgets);
+});
+
+test('text widget header icons are saved and invalid icon types are rejected', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'icon' => 'Star', 'icon_type' => 'lucide', 'color' => 'blue'];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard[0]['icon'])->toBe('Star')->and($workspace->fresh()->dashboard[0]['color'])->toBe('blue');
+    $widget['icon_type'] = 'upload';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['icon_type'] = 'lucide';
+    $widget['color'] = 'invalid';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+});
+
+test('stores the finer dashboard grid coordinates', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => 60, 'w' => 4, 'h' => 26, 'grid_version' => 2];
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+});
+
+test('collection widgets only accept properties from their collection', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Collection']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'text']);
+    $entry = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $entry->propertyValues()->forceCreate(['property_id' => $property->id, 'value_text' => 'Offen']);
+    $foreign = $other->properties()->create(['name' => 'Andere', 'key' => 'other', 'type' => 'text']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'collection_table', 'collection_id' => $collection->id, 'property_ids' => [$property->id], 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 5];
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->has('dashboardTables.'.$collection->id.'.properties', 1)->where('dashboardTables.'.$collection->id.'.entries.0.title', 'Eintrag')->where('dashboardTables.'.$collection->id.'.entries.0.property_values.0.value_text', 'Offen'));
+    $widget['property_ids'] = [$foreign->id];
+    $this->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertUnprocessable();
+});
+
+test('chart filters only accept complete values and properties from their collection', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Touren']);
+    $number = $collection->properties()->create(['name' => 'Höhe', 'key' => 'height', 'type' => 'number']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Fremd', 'key' => 'foreign', 'type' => 'number']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'chart', 'collection_id' => $collection->id, 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 5, 'chart' => [
+        'chart_type' => 'bar', 'orientation' => 'vertical', 'category' => ['property_id' => null, 'date_interval' => null],
+        'series' => [['property_id' => null, 'aggregation' => 'count', 'label' => 'Anzahl']],
+        'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
+        'filters' => [['field' => (string) $number->id, 'operator' => '>=', 'value' => '100']],
+    ]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+    $this->get(route('workspaces.show', $workspace).'?dashboard_preview='.$other->id)->assertOk()->assertInertia(fn ($page) => $page->has('dashboardTables.'.$other->id.'.properties', 1));
+    $widget['chart']['filters'][0]['field'] = (string) $foreign->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['chart']['filters'][0]['field'] = (string) $number->id;
+    $widget['chart']['filters'][0]['value'] = '';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['chart']['filters'][0]['value'] = '100';
+    $widget['chart']['filters'][0]['operator'] = 'contains';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+});
+
+test('preserves the selected collection property order when saving the dashboard', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Collection']);
+    $first = $collection->properties()->create(['name' => 'Erste', 'key' => 'first', 'type' => 'text']);
+    $second = $collection->properties()->create(['name' => 'Zweite', 'key' => 'second', 'type' => 'text']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'collection_table', 'collection_id' => $collection->id, 'property_ids' => [$second->id, $first->id], 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 5];
+
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->where('dashboard.0.property_ids', [$second->id, $first->id]));
+});
+
+test('chart widgets save their settings and load collection data', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Touren']);
+    $date = $collection->properties()->create(['name' => 'Datum', 'key' => 'date', 'type' => 'date']);
+    $number = $collection->properties()->create(['name' => 'Höhenmeter', 'key' => 'height', 'type' => 'number']);
+    $entry = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Tour']);
+    $entry->propertyValues()->forceCreate(['property_id' => $number->id, 'value_number' => 1200]);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'chart', 'collection_id' => $collection->id, 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 5, 'chart' => [
+        'chart_type' => 'bar', 'orientation' => 'horizontal',
+        'category' => ['property_id' => $date->id, 'date_interval' => 'year'],
+        'series' => [['property_id' => $number->id, 'aggregation' => 'sum', 'label' => 'Höhenmeter']],
+        'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
+    ]];
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('dashboard.0.chart.category.date_interval', 'year')
+        ->where('dashboardTables.'.$collection->id.'.entries.0.property_values.0.value_number', 1200));
+
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Fremd', 'key' => 'foreign', 'type' => 'number']);
+    $widget['chart']['series'][0]['property_id'] = $foreign->id;
+    $this->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['chart']['series'][0]['property_id'] = $number->id;
+    $widget['chart']['category']['property_id'] = $number->id;
+    $this->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertUnprocessable();
+});
+
+test('gauge charts store a positive maximum and reject invalid ranges', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Touren']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'chart', 'collection_id' => $collection->id, 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 5, 'chart' => [
+        'chart_type' => 'gauge', 'gauge_max' => 1000, 'orientation' => 'vertical',
+        'category' => ['property_id' => null, 'date_interval' => null],
+        'series' => [['property_id' => null, 'aggregation' => 'count', 'label' => 'Anzahl']],
+        'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
+    ]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+    $widget['chart']['gauge_max'] = 0;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+});

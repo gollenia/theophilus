@@ -32,6 +32,8 @@ class ArticleController extends Controller
         return Inertia::render('articles/print', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article->only(['id', 'title']),
+            'childArticles' => fn () => $this->childArticles($workspace, $article),
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'content' => $this->normalizeDocumentText($article->document?->content ?? []),
         ]);
     }
@@ -40,6 +42,14 @@ class ArticleController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
+
+        if (! $article->is_template) {
+            DB::table('article_visits')->upsert(
+                [['user_id' => request()->user()->id, 'article_id' => $article->id, 'visited_at' => now()]],
+                ['user_id', 'article_id'],
+                ['visited_at'],
+            );
+        }
 
         $inspector = null;
         if ($article->collection_id && request()->user()->workspaces()->whereKey($workspace->id)->exists()) {
@@ -75,6 +85,7 @@ class ArticleController extends Controller
         return Inertia::render('articles/show', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article,
+            'childArticles' => fn () => $this->childArticles($workspace, $article),
             'propertyInspector' => $inspector,
             'document' => $document,
             'canEditDocument' => Gate::allows('update', $article),
@@ -183,10 +194,37 @@ class ArticleController extends Controller
         $article->save();
 
         if ($request->expectsJson()) {
-            return response()->json($article->only(['id', 'title']));
+            return response()->json($article->only(['id', 'title', 'summary']));
         }
 
         return back();
+    }
+
+    /** @return array<int, array{id: int, title: string, summary: ?string, has_cover: bool, updated_at: ?string}> */
+    private function childArticles(Workspace $workspace, Article $article): array
+    {
+        $parent = $article->navigationNode()->first();
+        if ($parent === null) {
+            return [];
+        }
+
+        $user = request()->user();
+        $visibleArticles = Article::query()->where('workspace_id', $workspace->id)->where('is_template', false);
+        if (! $user->workspaces()->whereKey($workspace->id)->exists()) {
+            $visibleArticles->whereHas('shares', fn ($query) => $query->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
+        }
+
+        return $parent->children()->where('workspace_id', $workspace->id)
+            ->where('navigable_type', Article::class)
+            ->whereIn('navigable_id', $visibleArticles->select('id'))
+            ->with('navigable')->get()
+            ->map(fn ($node): array => [
+                'id' => $node->navigable->id,
+                'title' => $node->navigable->title,
+                'summary' => $node->navigable->summary,
+                'has_cover' => (bool) $node->navigable->cover_image_path,
+                'updated_at' => $node->navigable->updated_at?->toJSON(),
+            ])->all();
     }
 
     /**
@@ -266,6 +304,7 @@ class ArticleController extends Controller
     /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string} */
     private function workspaceSummary(Workspace $workspace): array
     {
+        // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
         $role = $workspace->pivot?->role
             ?? request()->user()->workspaces()->whereKey($workspace->id)->value('workspace_user.role');
 

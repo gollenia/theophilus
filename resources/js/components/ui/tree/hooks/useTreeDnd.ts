@@ -1,6 +1,6 @@
 'use client';
 
-import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/react';
+import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/react';
 import { useCallback, useRef, useState } from 'react';
 import type {
     DropPosition,
@@ -9,7 +9,13 @@ import type {
     TreeDragEvent,
     TreeNodeData,
 } from '@/components/ui/tree/lib/treeTypes';
-import { buildTree, getDescendantIds, getProjection, removeNodes } from '@/components/ui/tree/lib/treeUtils';
+import {
+    buildTree,
+    getDescendantIds,
+    getTreeDropPosition,
+    insertDroppedNodes,
+    removeNodes,
+} from '@/components/ui/tree/lib/treeUtils';
 
 export interface UseTreeDndOptions<T extends TreeNodeData> {
     treeId: string;
@@ -44,11 +50,9 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
     const {
         treeId,
         flatNodes,
-        visibleNodes,
         expandedIds,
         selectedIds,
         selectionMode,
-        indentationWidth,
         canDrop,
         onItemsChange,
         onDragStart,
@@ -72,7 +76,6 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
 
     const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const hoverTargetRef = useRef<string | null>(null);
-    const offsetRef = useRef({ x: 0, y: 0 });
 
     const handleDragStart: (event: DragStartEvent) => void = useCallback(
         (event) => {
@@ -83,7 +86,6 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
             if (!sourceNode) return;
 
             setActiveId(String(source.id));
-            offsetRef.current = { x: 0, y: 0 };
 
             if (onDragStart && sourceNode) {
                 onDragStart({
@@ -99,7 +101,7 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
         [flatNodes, treeId, onDragStart],
     );
 
-    const handleDragOver: (event: DragOverEvent) => void = useCallback(
+    const handleDragOver: (event: DragOverEvent | DragMoveEvent) => void = useCallback(
         (event) => {
             // Clear both React state and the refs handleDragEnd reads — clearing
             // only the visuals would let the drop commit with a stale projection.
@@ -124,21 +126,21 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
             const targetId = String(target.id);
             setOverId(targetId);
 
-            // Track cumulative offset for depth projection
-            const transform = event.operation.transform;
-            if (transform) {
-                offsetRef.current = { x: transform.x, y: transform.y };
+            const targetNode = flatNodes.find((node) => node.id === targetId);
+            if (!targetNode) {
+                clearProjection();
+                return;
             }
-
-            // Calculate projection
-            const projection = getProjection(
-                flatNodes,
-                visibleNodes,
-                String(source.id),
-                targetId,
-                offsetRef.current.x,
-                indentationWidth,
-            );
+            const rect = target.element?.getBoundingClientRect();
+            const pointerY =
+                'to' in event
+                    ? (event.to?.y ?? event.operation.position.current.y + (event.by?.y ?? 0))
+                    : event.operation.position.current.y;
+            const position = rect ? getTreeDropPosition(pointerY, rect.top, rect.height, targetNode.isGroup) : 'after';
+            const projection =
+                position === 'inside'
+                    ? { depth: targetNode.depth + 1, parentId: targetNode.id }
+                    : { depth: targetNode.depth, parentId: targetNode.parentId };
 
             // Prevent dropping a node into its own subtree, or onto the dragged
             // subtree itself — handleDragEnd rejects both, so showing an indicator
@@ -165,33 +167,8 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
             projectedParentIdRef.current = projection.parentId;
 
             // Determine drop position
-            const targetNode = flatNodes.find((n) => n.id === targetId);
-            if (targetNode) {
-                // Check if the target is an expanded group with no visible children.
-                // In that case, hovering over it should always mean "inside" since
-                // there are no children to sort between. We also override the
-                // projected depth/parent so handleDragEnd places the node correctly.
-                const isExpandedEmptyGroup =
-                    targetNode.isGroup &&
-                    expandedIds.has(targetId) &&
-                    !visibleNodes.some((n) => n.parentId === targetId);
-
-                const position: DropPosition =
-                    targetNode.isGroup && (projection.parentId === targetId || isExpandedEmptyGroup)
-                        ? 'inside'
-                        : 'after';
-
-                if (isExpandedEmptyGroup && position === 'inside') {
-                    const correctedDepth = targetNode.depth + 1;
-                    setProjectedDepth(correctedDepth);
-                    setProjectedParentId(targetId);
-                    projectedDepthRef.current = correctedDepth;
-                    projectedParentIdRef.current = targetId;
-                }
-
-                setDropPosition(position);
-                dropPositionRef.current = position;
-            }
+            setDropPosition(position);
+            dropPositionRef.current = position;
 
             // Auto-expand on hover
             if (expandOnDragHover && targetId !== hoverTargetRef.current) {
@@ -206,17 +183,7 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
                 }
             }
         },
-        [
-            flatNodes,
-            visibleNodes,
-            indentationWidth,
-            expandedIds,
-            selectedIds,
-            selectionMode,
-            expandOnDragHover,
-            expandOnDragHoverDelay,
-            expand,
-        ],
+        [flatNodes, expandedIds, selectedIds, selectionMode, expandOnDragHover, expandOnDragHoverDelay, expand],
     );
 
     const handleDragEnd: (event: DragEndEvent) => void = useCallback(
@@ -349,24 +316,7 @@ export function useTreeDnd<T extends TreeNodeData>(options: UseTreeDndOptions<T>
                     };
                 });
 
-                // Insert at the correct position
-                let insertAt = remaining.length;
-                const targetFlatIdx = remaining.findIndex((n) => n.id === target.id);
-                if (targetFlatIdx >= 0) {
-                    if (currentDropPosition === 'inside') {
-                        // Insert as first child of the target (right after the target node)
-                        insertAt = targetFlatIdx + 1;
-                    } else {
-                        // "after" — insert after the target and all its descendants
-                        let i = targetFlatIdx + 1;
-                        while (i < remaining.length && remaining[i].depth > remaining[targetFlatIdx].depth) {
-                            i++;
-                        }
-                        insertAt = i;
-                    }
-                }
-
-                const result = [...remaining.slice(0, insertAt), ...updatedDragged, ...remaining.slice(insertAt)];
+                const result = insertDroppedNodes(remaining, updatedDragged, String(target.id), currentDropPosition);
 
                 onItemsChange(buildTree(result));
             }

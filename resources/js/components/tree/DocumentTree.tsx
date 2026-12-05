@@ -159,7 +159,10 @@ export function DocumentTree({
                 onExpandedIdsChange={updateExpandedIds}
                 selectedIds={selectedId === undefined ? [] : [String(selectedId)]}
                 indentationWidth={INDENT_WIDTH}
-                onDragEnd={() => persistTree(itemsRef.current, workspace, setMoveError)}
+                onDragEnd={(event) => {
+                    if (event.position === 'inside') updateExpandedIds([...new Set([...expandedIds, event.target.id])]);
+                    persistTree(itemsRef.current, workspace, setMoveError);
+                }}
                 onItemsChange={(nextItems) => {
                     itemsRef.current = nextItems;
                     setItems(nextItems);

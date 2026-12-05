@@ -407,6 +407,7 @@ export function TreeView<T extends TreeNodeData = TreeNodeData>({
             <DragDropProvider
                 sensors={treeSensors}
                 onDragStart={dnd.handleDragStart}
+                onDragMove={dnd.handleDragOver}
                 onDragOver={dnd.handleDragOver}
                 onDragEnd={dnd.handleDragEnd}
             >
@@ -564,6 +565,7 @@ export function TreeViewDndContext({ children, onDragStart, onDragOver, onDragEn
             <DragDropProvider
                 sensors={treeSensors}
                 onDragStart={handleDragStart}
+                onDragMove={handleDragOver}
                 onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
             >

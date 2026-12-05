@@ -3,6 +3,7 @@ import type { TElement, Value } from 'platejs';
 import type { PlateEditor as EditorInstance } from 'platejs/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArticleCoverImage } from '@/components/article/ArticleCoverImage';
+import { ArticleSummaryEditor } from '@/components/article/ArticleSummaryEditor';
 import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
 import { BlockInspector, type SelectedBlock } from '@/components/editor/block-inspector';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
@@ -24,6 +25,7 @@ import { store as storeTemplate } from '@/routes/templates';
 interface Article {
     id: number;
     title: string;
+    summary?: string | null;
     icon?: string | null;
     icon_type?: string | null;
     collection_id?: number | null;
@@ -192,6 +194,12 @@ export default function ArticleShow({
                         <TabsContent value="document">
                             <h3 className="text-sm font-semibold">Dokument</h3>
                             <p className="mt-2 text-sm text-muted-foreground">{article.title || 'Unbenannt'}</p>
+                            <ArticleSummaryEditor
+                                key={article.id}
+                                article={article}
+                                workspace={workspace}
+                                canEdit={canEditDocument}
+                            />
                             <Button
                                 type="button"
                                 variant="outline"

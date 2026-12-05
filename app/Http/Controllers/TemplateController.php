@@ -41,6 +41,7 @@ class TemplateController extends Controller
             Gate::authorize('view', $source);
         }
         $template = DB::transaction(function () use ($workspace, $request, $source, $copier, $parent): Article {
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             $template = new Article(['title' => $source?->title ?? 'Neue Vorlage']);
             $template->is_template = true;
             $template->template_parent_id = $parent?->id;

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** @property array<array-key, mixed>|null $settings */
 #[Fillable(['property_id', 'field', 'position', 'width', 'settings'])]
 class ViewColumn extends Model
 {

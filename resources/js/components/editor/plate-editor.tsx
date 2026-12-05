@@ -6,6 +6,7 @@ import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'plate
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
+import { ChildPagesKit } from '@/components/editor/child-pages';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
@@ -96,6 +97,7 @@ export function PlateEditor({
             ...ExcalidrawKit,
             ...BibleKit,
             ...BlockReferenceKit,
+            ...ChildPagesKit,
         ],
         value: initialDocument?.content?.length ? initialDocument.content : [{ type: 'p', children: [{ text: '' }] }],
     });

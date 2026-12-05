@@ -85,6 +85,17 @@ export function TreeNodeRow<T extends TreeNodeData = TreeNodeData>({ node, sorta
     });
 
     const indicatorDepth = projectedDepth ?? node.depth;
+    const targetIndex = overId === null ? -1 : visibleNodes.findIndex((item) => item.id === overId);
+    let afterIndex = targetIndex;
+    if (targetIndex >= 0 && dropPosition === 'after') {
+        while (
+            afterIndex + 1 < visibleNodes.length &&
+            visibleNodes[afterIndex + 1].depth > visibleNodes[targetIndex].depth
+        ) {
+            afterIndex++;
+        }
+    }
+    const showAfterIndicator = dropPosition === 'after' && afterIndex === sortableIndex && targetIndex >= 0;
 
     // Compute which depth levels should show a vertical guide line.
     // A line at level `d` means the ancestor subtree at that depth continues
@@ -179,9 +190,13 @@ export function TreeNodeRow<T extends TreeNodeData = TreeNodeData>({ node, sorta
                 select: handleSelect,
                 dragHandleRef: isDragDisabled ? undefined : handleRef,
             })}
-            {isDropTargetNode && currentDropPosition === 'after' && (
+            {isDropTargetNode && currentDropPosition === 'before' && (
+                <TreeDropIndicator depth={indicatorDepth} indentationWidth={indentationWidth} position="before" />
+            )}
+            {isDropTargetNode && currentDropPosition === 'inside' && (
                 <TreeDropIndicator depth={indicatorDepth} indentationWidth={indentationWidth} />
             )}
+            {showAfterIndicator && <TreeDropIndicator depth={indicatorDepth} indentationWidth={indentationWidth} />}
         </div>
     );
 }
