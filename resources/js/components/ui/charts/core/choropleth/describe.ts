@@ -13,11 +13,11 @@ export const choroplethA11y = (data: ChoroplethChartProps<unknown>['data'], tabl
         const features = data.features as readonly ChoroplethFeature[];
         const nameOf = (f: ChoroplethFeature, i: number): string =>
             tip?.getFeatureName?.(f, i) ?? String(f.properties?.name ?? f.properties?.id ?? f.id ?? `Region ${i + 1}`);
-        const valueOf = (f: ChoroplethFeature, i: number): number | null => {
+        const readValue = (f: ChoroplethFeature, i: number): number | null => {
             const v = tip?.getFeatureValue?.(f, i) ?? f.properties?.value;
             return isNumberLike(v) ? Number(v) : null;
         };
-        const indexed = features.map((f, i) => ({ f, i, value: valueOf(f, i) }));
+        const indexed = features.map((f, i) => ({ f, i, value: readValue(f, i) }));
         const valued = indexed.filter((x) => x.value !== null);
         const shown = valued.length > 0 ? valued : indexed;
         const out = describeParts({

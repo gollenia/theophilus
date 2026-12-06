@@ -4,6 +4,10 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
+        <meta name="reverb-host" content="{{ config('reverb.client.host') }}">
+        <meta name="reverb-port" content="{{ config('reverb.client.port') }}">
+        <meta name="reverb-scheme" content="{{ config('reverb.client.scheme') }}">
         <script>
             try {
                 const theme = localStorage.getItem('theme');

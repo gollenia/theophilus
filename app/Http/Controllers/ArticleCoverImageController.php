@@ -26,7 +26,7 @@ class ArticleCoverImageController extends Controller
 
         DB::transaction(function () use ($workspace, $article, $data): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
-            $asset = MediaAsset::query()->where('workspace_id', $workspace->id)->findOrFail($data['media_asset_id']);
+            $asset = MediaAsset::query()->where('workspace_id', $workspace->id)->whereKey($data['media_asset_id'])->firstOrFail();
             $article->forceFill(['cover_media_id' => $asset->id, 'cover_image_path' => $asset->path])->save();
         });
 

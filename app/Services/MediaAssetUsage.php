@@ -8,7 +8,10 @@ use Illuminate\Support\Collection;
 
 class MediaAssetUsage
 {
-    /** @return Collection<int, array{id: int, title: string, deleted: bool}> */
+    /**
+     * @param  Collection<int, Article>|null  $articles
+     * @return Collection<int, array{id: int, title: string, deleted: bool}>
+     */
     public function articles(MediaAsset $asset, ?Collection $articles = null): Collection
     {
         $articles ??= Article::withTrashed()->where('workspace_id', $asset->workspace_id)->with('document')->get();

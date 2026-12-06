@@ -54,8 +54,7 @@ export type SpringCurveOptions = {
     readonly samples: number;
     /** Decimal places of each stop. */
     readonly decimals: number;
-} & /** The easing runs over this duration. */
-(
+} /** The easing runs over this duration. */ & (
     | { readonly durationMs: number }
     /** The easing runs over the settle time, searched every `stepMs` up to `limitMs`. */
     | { readonly stepMs: number; readonly limitMs: number }

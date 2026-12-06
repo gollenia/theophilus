@@ -6,7 +6,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 
+/** @property Carbon|null $value_date */
 #[Fillable(['value_text', 'value_number', 'value_boolean', 'value_date', 'value_datetime'])]
 class PropertyValue extends Model
 {

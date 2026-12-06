@@ -131,7 +131,8 @@ export function createChoroplethContext<ContainerRef>(): (
                     enterTransition,
                     featureCollection: data,
                     get featurePaths() {
-                        return (featurePaths ??= data.features.map(raw));
+                        featurePaths ??= data.features.map(raw);
+                        return featurePaths;
                     },
                     features: data.features,
                     height: size.height,

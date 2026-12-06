@@ -70,14 +70,12 @@ export const loadingLabelTree = ({
             el('style', {}, [charKeyframes(text.length)]),
             el('span', { class: 'ts-bkm-loading-label-text' }, [
                 // Static label text, order never changes (bklit shimmering-text.tsx:80): the index is the key.
-                ...text
-                    .split('')
-                    .map((char, index) =>
-                        el('span', { 'aria-hidden': 'true', class: 'ts-bkm-loading-label-char' }, [char], {
-                            key: index,
-                            style: charStyle(index, text.length),
-                        }),
-                    ),
+                ...text.split('').map((char, index) =>
+                    el('span', { 'aria-hidden': 'true', class: 'ts-bkm-loading-label-char' }, [char], {
+                        key: index,
+                        style: charStyle(index, text.length),
+                    }),
+                ),
                 el('span', {}, [text], { style: SR_ONLY }),
             ]),
         ],

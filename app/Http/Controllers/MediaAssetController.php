@@ -38,7 +38,7 @@ class MediaAssetController extends Controller
             ->orderBy('name')
             ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description']);
         $activeWorkspace = $memberships->firstWhere('id', $workspace->id);
-        abort_unless($activeWorkspace, 403);
+        abort_unless($activeWorkspace !== null, 403);
 
         $summaries = $memberships->map(fn (Workspace $item): array => [
             'id' => $item->id,
@@ -47,7 +47,7 @@ class MediaAssetController extends Controller
             'slug' => $item->slug,
             'icon' => $item->icon,
             'icon_type' => $item->icon_type,
-            'role' => $item->pivot->role,
+            'role' => $item->getRelationValue('pivot')->role,
         ]);
 
         $articles = Article::withTrashed()->where('workspace_id', $workspace->id)->with('document')->get();

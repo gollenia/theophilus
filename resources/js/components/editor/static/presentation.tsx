@@ -10,6 +10,7 @@ import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-k
 import { BaseBibleKit } from '@/components/editor/static/bible-base-kit';
 import { EditorStatic } from '@/components/editor/static/editor-static';
 import { BaseExcalidrawKit } from '@/components/editor/static/excalidraw-base-kit';
+import { BaseFootnoteKit } from '@/components/editor/static/footnote-base-kit';
 import { BaseImageKit, StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { BaseLinkKit } from '@/components/editor/static/link-base-kit';
 import { BaseListKit } from '@/components/editor/static/list-base-kit';
@@ -94,6 +95,7 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BaseImageKit,
                     ...BaseTableKit,
                     ...BaseExcalidrawKit,
+                    ...BaseFootnoteKit,
                     ...BaseOtherKit,
                     ...BaseBlockReferenceKit,
                     ...BaseChildPagesKit,

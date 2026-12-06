@@ -20,8 +20,14 @@ class WorkspaceIconController extends Controller
         if ($data['icon_type'] === 'upload') {
             $file = $request->file('icon_file');
 
-            if ($file->getMimeType() === 'image/svg+xml' && preg_match('/<\/?(script|iframe|object|embed|foreignObject)|on[a-z]+\s*=|javascript\s*:/i', $file->get())) {
-                return back()->withErrors(['icon_file' => 'Die SVG-Datei enthält nicht erlaubte aktive Inhalte.']);
+            if ($file->getMimeType() === 'image/svg+xml') {
+                $contents = $file->get();
+                if ($contents === false) {
+                    return back()->withErrors(['icon_file' => 'Die SVG-Datei konnte nicht gelesen werden.']);
+                }
+                if (preg_match('/<\/?(script|iframe|object|embed|foreignObject)|on[a-z]+\s*=|javascript\s*:/i', $contents)) {
+                    return back()->withErrors(['icon_file' => 'Die SVG-Datei enthält nicht erlaubte aktive Inhalte.']);
+                }
             }
 
             $path = $file->store('workspace-icons', 'local');

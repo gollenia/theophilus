@@ -121,6 +121,10 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
             await jsonRequest(move.url({ workspace, collection }), {
                 property_id: property.id,
                 article_id: Number(articleId),
+                revision:
+                    entries
+                        .find((entry) => entry.id === Number(articleId))
+                        ?.property_values.find((value) => value.property_id === property.id)?.revision ?? 0,
                 option_id: target === 'unassigned' ? null : Number(target.replace('option-', '')),
                 order: Object.values(next)
                     .flat()

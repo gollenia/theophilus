@@ -17,7 +17,7 @@ class NavigationNode extends Model
         return $this->hasMany(self::class, 'parent_id')->orderBy('position');
     }
 
-    /** @return MorphTo<Article|Collection, $this> */
+    /** @return MorphTo<Model, $this> */
     public function navigable(): MorphTo
     {
         return $this->morphTo();

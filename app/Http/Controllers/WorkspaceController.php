@@ -6,6 +6,8 @@ use App\Http\Requests\DestroyWorkspaceRequest;
 use App\Http\Requests\StoreWorkspaceRequest;
 use App\Http\Requests\UpdateWorkspaceRequest;
 use App\Jobs\GenerateArticleEmbeddings;
+use App\Models\Article;
+use App\Models\Property;
 use App\Models\Workspace;
 use App\Services\FormulaService;
 use Illuminate\Http\JsonResponse;
@@ -129,13 +131,13 @@ class WorkspaceController extends Controller
             }
             if ($widget['type'] === 'collection_table') {
                 $ids = $widget['property_ids'] ?? [];
-                $collection = $workspace->collections()->find($widget['collection_id'] ?? null);
+                $collection = $workspace->collections()->whereKey($widget['collection_id'] ?? null)->first();
                 if (! $collection || $collection->properties()->whereIn('id', $ids)->count() !== count($ids)) {
                     throw ValidationException::withMessages(['widgets' => 'Ungültige Collection oder Properties.']);
                 }
             }
             if ($widget['type'] === 'chart') {
-                $collection = $workspace->collections()->with('properties')->find($widget['collection_id'] ?? null);
+                $collection = $workspace->collections()->with('properties')->whereKey($widget['collection_id'] ?? null)->first();
                 $chart = $widget['chart'] ?? null;
                 if (! $collection || ! $chart) {
                     throw ValidationException::withMessages(['widgets' => 'Diagramm benötigt eine Collection und Einstellungen.']);
@@ -177,6 +179,7 @@ class WorkspaceController extends Controller
         return response()->json(['widgets' => $workspace->dashboard]);
     }
 
+    /** @return array<int, array{properties: \Illuminate\Database\Eloquent\Collection<int, Property>, entries: \Illuminate\Database\Eloquent\Collection<int, Article>}> */
     private function dashboardTables(Workspace $workspace, FormulaService $formulaService): array
     {
         $ids = collect($workspace->dashboard ?? [])->whereIn('type', ['collection_table', 'chart'])->pluck('collection_id')->filter();
@@ -226,6 +229,7 @@ class WorkspaceController extends Controller
         return redirect()->route('workspaces.index');
     }
 
+    /** @return Collection<int, array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string}> */
     private function workspaces(): Collection
     {
         return request()->user()->workspaces()

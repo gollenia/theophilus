@@ -1,10 +1,11 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { update as updateArticle } from '@/routes/articles';
+import { realtime } from '@/lib/realtime';
+import { show as showArticle, update as updateArticle } from '@/routes/articles';
 
 export function useDocumentSave(
     editor: PlateEditor,
@@ -20,6 +21,72 @@ export function useDocumentSave(
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const waiters = useRef<Array<(success: boolean) => void>>([]);
     const [status, setStatus] = useState('');
+    const pageVersion = usePage().version;
+    const appliedValue = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!realtime) return;
+        let cancelled = false;
+        let requestId = 0;
+        const channelName = `documents.${article.id}`;
+        const channel = realtime.private(channelName);
+
+        async function synchronize() {
+            const currentRequest = ++requestId;
+            if (latest.current || saving.current || stopped.current) {
+                setStatus('Das Dokument wurde anderswo geändert. Deine ungespeicherten Änderungen bleiben erhalten.');
+                return;
+            }
+            try {
+                const response = await fetch(showArticle.url({ workspace: workspace.slug, article: article.id }), {
+                    headers: {
+                        Accept: 'text/html, application/xhtml+xml',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Inertia': 'true',
+                        'X-Inertia-Version': pageVersion ?? '',
+                    },
+                });
+                if (!response.ok) throw new Error();
+                const page = await response.json();
+                const document = page.props.document as { content: Value; content_version: number } | null;
+                if (
+                    cancelled ||
+                    currentRequest !== requestId ||
+                    !document ||
+                    document.content_version <= version.current
+                )
+                    return;
+                if (latest.current || saving.current || stopped.current) {
+                    setStatus(
+                        'Das Dokument wurde anderswo geändert. Deine ungespeicherten Änderungen bleiben erhalten.',
+                    );
+                    return;
+                }
+                appliedValue.current = JSON.stringify(document.content);
+                version.current = document.content_version;
+                editor.tf.setValue(document.content);
+                setStatus('Aktualisiert');
+            } catch {
+                if (!cancelled) setStatus('Aktualisierung fehlgeschlagen.');
+            }
+        }
+
+        channel.listen('DocumentUpdated', () => void synchronize());
+        const connection = realtime.connector.pusher.connection;
+        const onConnected = () => void synchronize();
+        const onDisconnected = () => setStatus('Echtzeitverbindung unterbrochen.');
+        connection.bind('connected', onConnected);
+        connection.bind('unavailable', onDisconnected);
+        connection.bind('disconnected', onDisconnected);
+        if (connection.state === 'connected') void synchronize();
+        return () => {
+            cancelled = true;
+            realtime?.leave(channelName);
+            connection.unbind('connected', onConnected);
+            connection.unbind('unavailable', onDisconnected);
+            connection.unbind('disconnected', onDisconnected);
+        };
+    }, [article.id, editor, pageVersion, workspace.slug]);
 
     useEffect(() => {
         const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -85,6 +152,11 @@ export function useDocumentSave(
     }
 
     function scheduleSave(value: Value): void {
+        if (appliedValue.current === JSON.stringify(value)) {
+            appliedValue.current = null;
+            return;
+        }
+        appliedValue.current = null;
         latest.current = structuredClone(value);
         setStatus('Ungespeicherte Änderungen');
         if (timer.current) clearTimeout(timer.current);

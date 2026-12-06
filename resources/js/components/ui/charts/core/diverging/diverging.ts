@@ -64,7 +64,7 @@ const schemeColor = (index: number, count: number, center: Center): string => {
     return tint(negative ? NEGATIVE : POSITIVE, strength);
 };
 
-const valueOf = (row: Row, key: string): number => Math.max(0, Number(row[key]) || 0);
+const readValue = (row: Row, key: string): number => Math.max(0, Number(row[key]) || 0);
 
 interface Resolved {
     readonly data: readonly Row[];
@@ -82,7 +82,7 @@ interface Resolved {
 const negativeOf = (r: Resolved, row: Row, total: number): number => {
     let negative = 0;
     r.segments.forEach((segment, index) => {
-        const value = valueOf(row, segment.dataKey);
+        const value = readValue(row, segment.dataKey);
         if (index < r.center.before) {
             negative += value;
         }
@@ -126,7 +126,7 @@ function layoutDiverging(
     const py = frame.y + 4;
     const pw = Math.max(0, frame.width - labelWidth - 4);
     const ph = Math.max(0, frame.height - bottom - 4);
-    const totals = data.map((row) => segments.reduce((sum, segment) => sum + valueOf(row, segment.dataKey), 0));
+    const totals = data.map((row) => segments.reduce((sum, segment) => sum + readValue(row, segment.dataKey), 0));
     const unit = (row: number, value: number): number =>
         r.normalize ? ((totals[row] ?? 0) > 0 ? value / (totals[row] ?? 1) : 0) : value;
     // The domain: the widest negative and positive extents, each rounded out to a step (asymmetric: no room wasted on a lighter side).
@@ -193,7 +193,7 @@ function layoutDiverging(
         }
         let at = -negativeOf(r, row, total);
         const live = segments
-            .map((segment, index) => ({ index, segment, value: valueOf(row, segment.dataKey) }))
+            .map((segment, index) => ({ index, segment, value: readValue(row, segment.dataKey) }))
             .filter((entry) => entry.value > 0);
         let positive = 0;
         let negative = 0;
@@ -487,12 +487,12 @@ export const DIVERGING_FAMILY: MarkChartFamily<DivergingBarChartProps> = {
                     };
                     const tooltip = (datum: MarkDatum): ChartTooltipContent => {
                         const point = datum.row as DivergingPoint;
-                        const total = segments.reduce((sum, segment) => sum + valueOf(point.row, segment.dataKey), 0);
+                        const total = segments.reduce((sum, segment) => sum + readValue(point.row, segment.dataKey), 0);
                         const net = Math.round(point.net * 100);
                         return {
                             rows: [
                                 ...segments.map((segment, index) => {
-                                    const value = valueOf(point.row, segment.dataKey);
+                                    const value = readValue(point.row, segment.dataKey);
                                     return {
                                         active: index === datum.series,
                                         color: segment.color,

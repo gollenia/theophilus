@@ -425,7 +425,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 editor.tf.focus();
                             }}
                         >
-                            <Trash2 /> Löschen
+                            <Trash2 /> Block löschen
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

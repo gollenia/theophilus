@@ -63,7 +63,7 @@ const ESCAPES: Readonly<Record<string, string>> = {
     '>': '&gt;',
 };
 const ESCAPED = /["&'<>]/g;
-const escape = (text: string): string => text.replaceAll(ESCAPED, (char) => ESCAPES[char] ?? char);
+const escapeMarkup = (text: string): string => text.replaceAll(ESCAPED, (char) => ESCAPES[char] ?? char);
 
 /** A `<style>`'s text is raw; React's server only breaks a `</style` inside it (react-dom-server styleRegex). */
 const STYLE_CLOSE = /(<\/|<)(s)(tyle)/gi;
@@ -92,7 +92,7 @@ const isNode = (child: MarkupChild): child is MarkupNode =>
 
 const styleAttr = (node: MarkupNode): string => {
     const text = node.style === undefined ? '' : cssText(node.style);
-    return text === '' ? '' : ` style="${escape(text)}"`;
+    return text === '' ? '' : ` style="${escapeMarkup(text)}"`;
 };
 
 /** The markup written so far, split at each slot: the last piece grows. */
@@ -112,7 +112,7 @@ const writeNode = (pieces: Pieces, node: MarkupNode): void => {
         }
         const written = markupAttrValue(name, value);
         if (written !== undefined) {
-            attrs += ` ${name}="${escape(String(written))}"`;
+            attrs += ` ${name}="${escapeMarkup(String(written))}"`;
         }
     }
     if (!styled) {
@@ -133,7 +133,7 @@ const writeChild = (pieces: Pieces, child: MarkupChild): void => {
     if (isNode(child)) {
         writeNode(pieces, child);
     } else if (typeof child === 'string') {
-        write(pieces, escape(child));
+        write(pieces, escapeMarkup(child));
     } else if (child !== null) {
         // The slot: the framework's children go between this piece and the next.
         pieces.push('');

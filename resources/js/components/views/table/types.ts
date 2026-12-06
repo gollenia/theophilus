@@ -36,6 +36,7 @@ export interface LocationValue {
     longitude: number;
 }
 export interface PropertyValue {
+    revision?: number;
     latitude?: string | number | null;
     longitude?: string | number | null;
     property_id: number;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Property;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,8 @@ class UpdateCollectionCellRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'value' => match ($this->route('property')?->type) {
+            'revision' => ['required', 'integer', 'min:0'],
+            'value' => match ($this->property()?->type) {
                 'email' => ['nullable', 'string', 'email', 'max:255'],
                 'bible_reference' => ['nullable', 'string', 'json', 'max:2048'],
                 default => ['nullable'],
@@ -42,10 +44,11 @@ class UpdateCollectionCellRequest extends FormRequest
         ];
     }
 
+    /** @return array<int, callable(Validator): void> */
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($this->route('property')?->type !== 'bible_reference' || $this->input('value') === null || $validator->errors()->has('value')) {
+            if ($this->property()?->type !== 'bible_reference' || $this->input('value') === null || $validator->errors()->has('value')) {
                 return;
             }
             $reference = json_decode($this->input('value'), true);
@@ -60,5 +63,12 @@ class UpdateCollectionCellRequest extends FormRequest
                 $validator->errors()->add('value', 'Bitte eine gültige Bibelstelle auswählen.');
             }
         }];
+    }
+
+    private function property(): ?Property
+    {
+        $property = $this->route('property');
+
+        return $property instanceof Property ? $property : null;
     }
 }

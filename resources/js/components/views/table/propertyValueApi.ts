@@ -1,3 +1,4 @@
+import { socketHeaders, trackRealtimeWrite } from '@/lib/realtime';
 import { update as updateCell } from '@/routes/collections/cells';
 import { store as storeOption } from '@/routes/collections/properties/options';
 import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption } from './types';
@@ -5,23 +6,39 @@ import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption
 type Context = { workspace: { slug: string }; collection: { id: number } };
 type CellValue = string | number | boolean | null;
 
+export class RequestError extends Error {
+    constructor(
+        message: string,
+        public status: number,
+    ) {
+        super(message);
+    }
+}
+
 export function csrfHeaders(): HeadersInit {
     return {
         Accept: 'application/json',
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+        ...socketHeaders(),
     };
 }
 
 export async function jsonRequest(url: string, data: unknown, method = 'PUT'): Promise<unknown> {
-    const response = await fetch(url, { method, headers: csrfHeaders(), body: JSON.stringify(data) });
-    if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(
-            body?.errors?.expression?.[0] ?? body?.message ?? 'Die Änderung konnte nicht gespeichert werden.',
-        );
+    const finish = trackRealtimeWrite();
+    try {
+        const response = await fetch(url, { method, headers: csrfHeaders(), body: JSON.stringify(data) });
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new RequestError(
+                body?.errors?.expression?.[0] ?? body?.message ?? 'Die Änderung konnte nicht gespeichert werden.',
+                response.status,
+            );
+        }
+        return await response.json();
+    } finally {
+        finish();
     }
-    return response.json();
 }
 
 export function savePropertyValue(
@@ -33,6 +50,7 @@ export function savePropertyValue(
     optionIds?: number[],
 ): Promise<unknown> {
     return jsonRequest(updateCell.url({ ...context, article, property }), {
+        revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
         value,
         option_id: optionId,
         option_ids: optionIds,
@@ -45,7 +63,10 @@ export function savePropertyRelations(
     property: CollectionProperty,
     articleIds: number[],
 ): Promise<unknown> {
-    return jsonRequest(updateCell.url({ ...context, article, property }), { article_ids: articleIds });
+    return jsonRequest(updateCell.url({ ...context, article, property }), {
+        revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
+        article_ids: articleIds,
+    });
 }
 
 export function savePropertyLocation(
@@ -54,7 +75,10 @@ export function savePropertyLocation(
     property: CollectionProperty,
     location: LocationValue | null,
 ): Promise<unknown> {
-    return jsonRequest(updateCell.url({ ...context, article, property }), { location });
+    return jsonRequest(updateCell.url({ ...context, article, property }), {
+        revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
+        location,
+    });
 }
 
 export async function createPropertyOption(

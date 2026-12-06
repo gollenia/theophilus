@@ -20,7 +20,7 @@ class TemplateController extends Controller
         abort_unless($memberships->contains('id', $workspace->id), 403);
         $summaries = $memberships->map(fn (Workspace $item): array => [
             'id' => $item->id, 'name' => $item->name, 'description' => $item->description, 'slug' => $item->slug,
-            'icon' => $item->icon, 'icon_type' => $item->icon_type, 'role' => $item->pivot->role,
+            'icon' => $item->icon, 'icon_type' => $item->icon_type, 'role' => $item->getRelationValue('pivot')->role,
         ]);
 
         return Inertia::render('templates/index', [
@@ -35,8 +35,8 @@ class TemplateController extends Controller
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validate(['source_id' => ['nullable', 'integer'], 'parent_id' => ['nullable', 'integer']]);
-        $parent = isset($data['parent_id']) ? $workspace->articles()->where('is_template', true)->findOrFail($data['parent_id']) : null;
-        $source = isset($data['source_id']) ? $workspace->articles()->where('is_template', false)->findOrFail($data['source_id']) : null;
+        $parent = isset($data['parent_id']) ? $workspace->articles()->where('is_template', true)->whereKey($data['parent_id'])->firstOrFail() : null;
+        $source = isset($data['source_id']) ? $workspace->articles()->where('is_template', false)->whereKey($data['source_id'])->firstOrFail() : null;
         if ($source) {
             Gate::authorize('view', $source);
         }

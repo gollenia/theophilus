@@ -1,0 +1,82 @@
+import { usePage } from '@inertiajs/react';
+import type { TElement, Value } from 'platejs';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { parseArticleLink } from '@/components/editor/block-link';
+import { StaticImageContext } from '@/components/editor/static/image-base-kit';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { print as printArticle } from '@/routes/articles';
+import { show as showBlock } from '@/routes/articles/blocks';
+
+const StaticContent = lazy(() =>
+    import('@/components/editor/static/presentation').then((module) => ({ default: module.StaticContent })),
+);
+
+export function ReferenceDialog({
+    url,
+    open,
+    onOpenChange,
+}: {
+    url: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}) {
+    const { version } = usePage();
+    const [result, setResult] = useState<{ title: string; content: Value } | null>(null);
+    const [failed, setFailed] = useState(false);
+    const reference = parseArticleLink(url);
+
+    useEffect(() => {
+        if (!open) return;
+        const target = parseArticleLink(url);
+        if (!target) return;
+        const controller = new AbortController();
+        setResult(null);
+        setFailed(false);
+        const requestUrl = target.block ? showBlock.url({ ...target, block: target.block }) : printArticle.url(target);
+        const headers: Record<string, string> = target.block
+            ? { Accept: 'application/json' }
+            : {
+                  Accept: 'text/html, application/xhtml+xml',
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'X-Inertia': 'true',
+                  'X-Inertia-Version': version ?? '',
+              };
+        fetch(requestUrl, { headers, signal: controller.signal })
+            .then((response) => {
+                if (!response.ok) throw new Error();
+                return response.json();
+            })
+            .then((data) => {
+                if (target.block) setResult({ title: data.title, content: [data.block as TElement] });
+                else setResult({ title: data.props.article.title, content: data.props.content });
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setFailed(true);
+            });
+        return () => controller.abort();
+    }, [open, url, version]);
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+                <DialogTitle>{result?.title ?? (reference?.block ? 'Block' : 'Seite')}</DialogTitle>
+                <DialogDescription>
+                    Vorschau des verlinkten {reference?.block ? 'Blocks' : 'Dokuments'}.
+                </DialogDescription>
+                {failed ? (
+                    <p role="alert">Der Inhalt ist nicht verfügbar oder du hast keinen Zugriff.</p>
+                ) : result && reference ? (
+                    <StaticImageContext.Provider
+                        value={{ workspace: { slug: reference.workspace }, article: { id: reference.article } }}
+                    >
+                        <Suspense fallback={<p role="status">Inhalt wird geladen …</p>}>
+                            <StaticContent value={result.content} />
+                        </Suspense>
+                    </StaticImageContext.Provider>
+                ) : (
+                    <p role="status">Inhalt wird geladen …</p>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

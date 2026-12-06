@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
+import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
 import { update as updateArticle } from '@/routes/articles';
 import { destroy as destroyEntry, store as storeEntry } from '@/routes/collections/entries';
 import {
@@ -21,6 +22,7 @@ import {
     createPropertyOption,
     csrfHeaders,
     jsonRequest,
+    RequestError,
     savePropertyLocation,
     savePropertyRelations,
     savePropertyValue,
@@ -75,7 +77,7 @@ export function CollectionTableView({
     const refreshState = useRef({ pending: 0, dirty: false, reloading: false });
     function refreshEntries(): void {
         const state = refreshState.current;
-        if (state.pending > 0 || state.reloading || !state.dirty) return;
+        if (state.pending > 0 || state.reloading || !state.dirty || isCollectionDirty(collection.id)) return;
         state.dirty = false;
         state.reloading = true;
         router.reload({
@@ -92,6 +94,9 @@ export function CollectionTableView({
         try {
             await action();
             state.dirty = true;
+        } catch (error) {
+            if (error instanceof RequestError && error.status === 409) markCollectionDirty(collection.id);
+            throw error;
         } finally {
             state.pending--;
             refreshEntries();
@@ -234,6 +239,7 @@ export function CollectionTableView({
         const previous = entries;
         const nextValue: PropertyValue = {
             property_id: property.id,
+            revision: entry.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
             value_text:
                 property.type === 'text' || property.type === 'email' || property.type === 'bible_reference'
                     ? (value as string | null)
@@ -265,9 +271,16 @@ export function CollectionTableView({
             await saveAndRefresh(() =>
                 savePropertyValue({ workspace, collection }, entry, property, value, optionId, optionIds),
             );
-        } catch {
-            setEntries(previous);
-            setError('Der Zellwert konnte nicht gespeichert werden.');
+        } catch (error) {
+            if (error instanceof RequestError && error.status === 409) {
+                markCollectionDirty(collection.id);
+                setError(
+                    'Diese Zelle wurde anderswo geändert. Dein Wert bleibt hier sichtbar; kopiere ihn vor dem Neuladen.',
+                );
+            } else {
+                setEntries(previous);
+                setError('Der Zellwert konnte nicht gespeichert werden.');
+            }
         }
     }
     async function createOption(
@@ -285,10 +298,38 @@ export function CollectionTableView({
         property: CollectionProperty,
         articleIds: number[],
     ): Promise<void> {
+        const previous = entries;
+        setEntries((items) =>
+            items.map((item) =>
+                item.id !== entry.id
+                    ? item
+                    : {
+                          ...item,
+                          outgoing_relations: [
+                              ...item.outgoing_relations.filter((relation) => relation.property_id !== property.id),
+                              ...articleIds.map((id) => ({
+                                  property_id: property.id,
+                                  target_article_id: id,
+                                  target_article:
+                                      item.outgoing_relations.find((relation) => relation.target_article_id === id)
+                                          ?.target_article ??
+                                      (items.find((candidate) => candidate.id === id)
+                                          ? { id, title: items.find((candidate) => candidate.id === id)?.title ?? '' }
+                                          : { id, title: `Seite ${id}` }),
+                              })),
+                          ],
+                      },
+            ),
+        );
         try {
             await saveAndRefresh(() => savePropertyRelations({ workspace, collection }, entry, property, articleIds));
-        } catch {
-            setError('Die Verknüpfungen konnten nicht gespeichert werden.');
+        } catch (error) {
+            if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
+            setError(
+                error instanceof RequestError && error.status === 409
+                    ? error.message
+                    : 'Die Verknüpfungen konnten nicht gespeichert werden.',
+            );
         }
     }
     async function saveLocation(
@@ -296,10 +337,41 @@ export function CollectionTableView({
         property: CollectionProperty,
         location: import('./types').LocationValue | null,
     ): Promise<void> {
+        const previous = entries;
+        const current = entry.property_values.find((value) => value.property_id === property.id);
+        const nextValue: PropertyValue = {
+            property_id: property.id,
+            revision: current?.revision ?? 0,
+            value_text: location?.label ?? null,
+            latitude: location?.latitude ?? null,
+            longitude: location?.longitude ?? null,
+            value_number: null,
+            value_boolean: null,
+            value_date: null,
+            options: [],
+        };
+        setEntries((items) =>
+            items.map((item) =>
+                item.id !== entry.id
+                    ? item
+                    : {
+                          ...item,
+                          property_values: [
+                              ...item.property_values.filter((value) => value.property_id !== property.id),
+                              nextValue,
+                          ],
+                      },
+            ),
+        );
         try {
             await saveAndRefresh(() => savePropertyLocation({ workspace, collection }, entry, property, location));
-        } catch {
-            setError('Der Ort konnte nicht gespeichert werden.');
+        } catch (error) {
+            if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
+            setError(
+                error instanceof RequestError && error.status === 409
+                    ? error.message
+                    : 'Der Ort konnte nicht gespeichert werden.',
+            );
         }
     }
     async function saveSorts(nextSorts: SortRule[]): Promise<void> {

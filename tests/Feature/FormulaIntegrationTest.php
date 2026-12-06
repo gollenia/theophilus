@@ -52,7 +52,7 @@ test('shows calculated values and per-cell errors and rejects direct writes and 
     $article->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => 3]);
     Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'B']);
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->component('collections/show')->where("entries.0.formula_results.$formula->id.value", 6)->where("entries.1.formula_results.$formula->id.error", 'Die Formel konnte für diesen Eintrag nicht berechnet werden. Prüfe die Werte und den Ausdruck.')->where('properties.1.formula.expression', "prop($property->id) * 2"));
-    $this->actingAs($user)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $formula]), ['value' => 99])->assertUnprocessable();
+    $this->actingAs($user)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $formula]), ['revision' => 0, 'value' => 99])->assertUnprocessable();
     $this->assertDatabaseMissing('property_values', ['property_id' => $formula->id]);
     $this->actingAs($user)->putJson(route('collections.view.update', [$workspace, $collection]), ['sorts' => [['property_id' => $formula->id, 'direction' => 'asc']]])->assertUnprocessable();
 });
@@ -69,11 +69,11 @@ test('recalculates formula values after a source cell is changed or cleared', fu
     $formula = $collection->properties()->where('type', 'formula')->sole();
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
     $cell = route('collections.cells.update', [$workspace, $collection, $article, $property]);
-    $this->actingAs($user)->putJson($cell, ['value' => 7])->assertOk();
+    $this->actingAs($user)->putJson($cell, ['revision' => 0, 'value' => 7])->assertOk();
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn (Assert $page) => $page->where("entries.0.formula_results.$formula->id.value", 14));
-    $this->actingAs($user)->putJson($cell, ['value' => 3])->assertOk();
+    $this->actingAs($user)->putJson($cell, ['revision' => 1, 'value' => 3])->assertOk();
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn (Assert $page) => $page->where("entries.0.formula_results.$formula->id.value", 6));
-    $this->actingAs($user)->putJson($cell, ['value' => null])->assertOk();
+    $this->actingAs($user)->putJson($cell, ['revision' => 2, 'value' => null])->assertOk();
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn (Assert $page) => $page->where("entries.0.formula_results.$formula->id.value", null)->where("entries.0.formula_results.$formula->id.error", 'Die Formel konnte für diesen Eintrag nicht berechnet werden. Prüfe die Werte und den Ausdruck.'));
 });
 

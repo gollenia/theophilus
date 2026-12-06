@@ -1,6 +1,7 @@
 import { insertCallout } from '@platejs/callout';
 import { insertCodeBlock } from '@platejs/code-block';
 import { insertExcalidraw } from '@platejs/excalidraw';
+import { insertFootnote } from '@platejs/footnote';
 import { toggleColumnGroup } from '@platejs/layout';
 import { insertEquation } from '@platejs/math';
 import { TablePlugin } from '@platejs/table/react';
@@ -14,6 +15,7 @@ import {
     Columns2,
     Columns3,
     FileText,
+    Footprints,
     Heading1,
     Heading2,
     Heading3,
@@ -241,6 +243,15 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                     </InlineComboboxGroup>
                     <InlineComboboxGroup>
                         <InlineComboboxGroupLabel>Links und Verweise</InlineComboboxGroupLabel>
+                        <InlineComboboxItem
+                            value="footnote"
+                            label="Fußnote"
+                            keywords={['fussnote', 'footnote']}
+                            onClick={() => insertFootnote(editor)}
+                        >
+                            <ItemIcon icon={Footprints} />
+                            Fußnote
+                        </InlineComboboxItem>
                         <InlineComboboxItem value="link" label="Link" onClick={actions.openLink}>
                             <ItemIcon icon={Link} />
                             Link

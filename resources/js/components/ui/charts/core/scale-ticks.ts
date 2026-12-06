@@ -75,13 +75,29 @@ const make = (floor: (t: number) => number, offset: (t: number, step: number) =>
 const filtered = ({ floor, offset }: TimeInterval, test: (t: number) => boolean): TimeInterval =>
     make(
         (t) => {
-            if (t >= t) while (((t = floor(t)), !test(t))) t -= 1;
+            if (!Number.isNaN(t)) {
+                t = floor(t);
+                while (!test(t)) {
+                    t = floor(t - 1);
+                }
+            }
             return t;
         },
         (t, step) => {
-            if (t >= t) {
-                if (step < 0) while (++step <= 0) while (((t = offset(t, -1)), !test(t)));
-                else while (--step >= 0) while (((t = offset(t, 1)), !test(t)));
+            if (!Number.isNaN(t)) {
+                if (step < 0) {
+                    while (++step <= 0) {
+                        do {
+                            t = offset(t, -1);
+                        } while (!test(t));
+                    }
+                } else {
+                    while (--step >= 0) {
+                        do {
+                            t = offset(t, 1);
+                        } while (!test(t));
+                    }
+                }
             }
             return t;
         },
@@ -94,7 +110,8 @@ const range = (interval: TimeInterval, start: number, stop: number): Date[] => {
     if (!(start < stop)) return out;
     let previous: number;
     do {
-        out.push(new Date((previous = start)));
+        previous = start;
+        out.push(new Date(previous));
         start = interval.floor(interval.offset(start, 1));
     } while (previous < start && start < stop);
     return out;
@@ -131,7 +148,11 @@ function families(utc: boolean) {
             (t, n) => edit(t, (d) => set(d, 'Date', get(t, 'Date') + n * 7)),
         ),
         month: make(
-            (t) => edit(t, (d) => (set(d, 'Date', 1), set(d, 'Hours', 0, 0, 0, 0))),
+            (t) =>
+                edit(t, (d) => {
+                    set(d, 'Date', 1);
+                    set(d, 'Hours', 0, 0, 0, 0);
+                }),
             (t, n) => edit(t, (d) => set(d, 'Month', get(t, 'Month') + n)),
         ),
     };
@@ -141,23 +162,20 @@ function families(utc: boolean) {
     const dayField = utc ? (t: number) => Math.floor(t / DAY) : (t: number) => get(t, 'Date') - 1;
     const yearEvery = (k: number): TimeInterval | null => {
         k = Math.floor(k);
-        if (!isFinite(k) || !(k > 0)) return null;
+        if (!Number.isFinite(k) || !(k > 0)) return null;
         return make(
             (t) =>
-                edit(
-                    t,
-                    (d) => (
-                        set(d, 'FullYear', Math.floor(get(t, 'FullYear') / k) * k),
-                        set(d, 'Month', 0, 1),
-                        set(d, 'Hours', 0, 0, 0, 0)
-                    ),
-                ),
+                edit(t, (d) => {
+                    set(d, 'FullYear', Math.floor(get(t, 'FullYear') / k) * k);
+                    set(d, 'Month', 0, 1);
+                    set(d, 'Hours', 0, 0, 0, 0);
+                }),
             (t, n) => edit(t, (d) => set(d, 'FullYear', get(t, 'FullYear') + n * k)),
         );
     };
     const millisecondEvery = (k: number): TimeInterval | null => {
         k = Math.floor(k);
-        if (!isFinite(k) || !(k > 0)) return null;
+        if (!Number.isFinite(k) || !(k > 0)) return null;
         return k > 1
             ? make(
                   (t) => Math.floor(t / k) * k,

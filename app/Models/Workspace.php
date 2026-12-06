@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Database\Factories\WorkspaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 
+/** @property array<int, array<string, mixed>>|null $dashboard */
 #[Fillable(['name', 'slug', 'icon', 'icon_type', 'description'])]
 class Workspace extends Model
 {
@@ -27,7 +29,7 @@ class Workspace extends Model
         return $this->hasMany(Article::class);
     }
 
-    /** @return SupportCollection<int, array{id: int, type: 'article'|'collection', resource_id: int, title: string, icon: ?string, icon_type: ?string, children: array}> */
+    /** @return SupportCollection<int, array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, default_template_id: ?int, children: list<array<string, mixed>>}> */
     public function navigationTree(): SupportCollection
     {
         $nodes = $this->navigationNodes()
@@ -35,25 +37,30 @@ class Workspace extends Model
             ->orderBy('position')
             ->get();
 
-        $buildTree = function (?int $parentId) use (&$buildTree, $nodes): SupportCollection {
-            return $nodes->where('parent_id', $parentId)->map(function (NavigationNode $node) use (&$buildTree): array {
-                /** @var Article|Collection $navigable */
-                $navigable = $node->navigable;
+        return collect($this->buildNavigationTree($nodes, null));
+    }
 
-                return [
-                    'id' => $node->id,
-                    'type' => $navigable instanceof Article ? 'article' : 'collection',
-                    'resource_id' => $navigable->id,
-                    'title' => $navigable instanceof Article ? $navigable->title : $navigable->name,
-                    'icon' => $navigable->icon,
-                    'icon_type' => $navigable->icon_type,
-                    'default_template_id' => $navigable instanceof Collection ? $navigable->default_template_id : null,
-                    'children' => $buildTree($node->id)->values()->all(),
-                ];
-            })->values();
-        };
+    /**
+     * @param  EloquentCollection<int, NavigationNode>  $nodes
+     * @return list<array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, default_template_id: ?int, children: list<array<string, mixed>>}>
+     */
+    private function buildNavigationTree(EloquentCollection $nodes, ?int $parentId): array
+    {
+        return array_values($nodes->where('parent_id', $parentId)->map(function (NavigationNode $node) use ($nodes): array {
+            /** @var Article|Collection $navigable */
+            $navigable = $node->navigable;
 
-        return $buildTree(null);
+            return [
+                'id' => $node->id,
+                'type' => $navigable instanceof Article ? 'article' : 'collection',
+                'resource_id' => $navigable->id,
+                'title' => $navigable instanceof Article ? $navigable->title : $navigable->name,
+                'icon' => $navigable->icon,
+                'icon_type' => $navigable->icon_type,
+                'default_template_id' => $navigable instanceof Collection ? $navigable->default_template_id : null,
+                'children' => $this->buildNavigationTree($nodes, $node->id),
+            ];
+        })->all());
     }
 
     /** @return HasMany<Collection, $this> */

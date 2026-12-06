@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Command,
@@ -12,6 +12,7 @@ import {
     CommandList,
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
+import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch, show as articleShow } from '@/routes/articles';
@@ -21,6 +22,8 @@ interface WorkspaceSearchProps {
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     onSelect?: (result: SearchResult) => void;
+    openInModal?: boolean;
+    onOpenInModalChange?: (open: boolean) => void;
 }
 
 interface SearchResult {
@@ -30,7 +33,15 @@ interface SearchResult {
     excerpt: string;
 }
 
-export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: WorkspaceSearchProps) {
+export function WorkspaceSearch({
+    workspace,
+    open,
+    onOpenChange,
+    onSelect,
+    openInModal,
+    onOpenInModalChange,
+}: WorkspaceSearchProps) {
+    const modalSwitchId = useId();
     const { component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
     const [internalOpen, setInternalOpen] = useState(false);
     const isSearchOpen = open ?? internalOpen;
@@ -122,6 +133,12 @@ export function WorkspaceSearch({ workspace, open, onOpenChange, onSelect }: Wor
                         placeholder={workspace ? 'Dokumente durchsuchen …' : 'Wähle zuerst einen Workspace aus'}
                         value={query}
                     />
+                    {onOpenInModalChange && (
+                        <label htmlFor={modalSwitchId} className="flex items-center gap-2 px-3 py-2 text-sm">
+                            <Switch id={modalSwitchId} checked={openInModal} onCheckedChange={onOpenInModalChange} />
+                            Im Modal öffnen
+                        </label>
+                    )}
                     <CommandList>
                         {semanticSearchFailed && !isSearching && (
                             <p role="alert" className="px-3 py-2 text-sm text-destructive">

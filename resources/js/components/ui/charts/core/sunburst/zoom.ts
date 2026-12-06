@@ -166,16 +166,16 @@ export const createSunburstZoom = (): SunburstZoom => {
 
     const attach = (host: HTMLElement): (() => void) => {
         attached = host;
-        const escape = (event: KeyboardEvent): void => {
+        const handleEscape = (event: KeyboardEvent): void => {
             const plain = !(event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented);
             if (event.key === 'Escape' && plain && zoomOut()) {
                 event.preventDefault();
                 event.stopPropagation();
             }
         };
-        host.addEventListener('keydown', escape);
+        host.addEventListener('keydown', handleEscape);
         return (): void => {
-            host.removeEventListener('keydown', escape);
+            host.removeEventListener('keydown', handleEscape);
             if (attached === host) {
                 attached = null;
             }

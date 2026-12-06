@@ -60,7 +60,7 @@ interface Resolved {
     readonly curve: NonNullable<StreamChartProps['curve']>;
 }
 
-const valueOf = (row: Row, key: string): number => Math.max(0, Number(row[key]) || 0);
+const readValue = (row: Row, key: string): number => Math.max(0, Number(row[key]) || 0);
 
 const OFFSETS = {
     expand: stackOffsetExpand,
@@ -292,8 +292,8 @@ function layoutStream(r: Resolved, frame: MarkFrame): MarkLayout {
                 [lx, y(index === 0 ? d[0] : mid(prev[0], d[0]))],
             ];
             const row = data[index] as Row;
-            const total = layers.reduce((sum, other) => sum + valueOf(row, other.dataKey), 0);
-            const value = valueOf(row, layer.dataKey);
+            const total = layers.reduce((sum, other) => sum + readValue(row, other.dataKey), 0);
+            const value = readValue(row, layer.dataKey);
             const point: StreamPoint = {
                 color: layer.color,
                 dataKey: layer.dataKey,
@@ -487,7 +487,7 @@ export const STREAM_FAMILY: MarkChartFamily<StreamChartProps> = {
                     const offset = props.offset ?? 'wiggle';
                     const stacked = stack<Row, string>()
                         .keys(layers.map((layer) => layer.dataKey))
-                        .value((row, key) => valueOf(row, key))
+                        .value((row, key) => readValue(row, key))
                         .order(ORDERS[props.order ?? 'inside-out'])
                         .offset(OFFSETS[offset])(props.data as Row[]);
                     const format = props.formatValue ?? intFmt;
@@ -527,7 +527,7 @@ export const STREAM_FAMILY: MarkChartFamily<StreamChartProps> = {
                                 active: index === datum.series,
                                 color: layer.color,
                                 label: layer.label,
-                                value: format(valueOf(point.row, layer.dataKey)),
+                                value: format(readValue(point.row, layer.dataKey)),
                             })),
                             title: formatX(point.x),
                         };

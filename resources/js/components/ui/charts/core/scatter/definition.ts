@@ -338,7 +338,7 @@ function tooltipOverlay({
         labelIndex.set(xOf(row).getTime(), i);
         return formatX(xOf(row));
     });
-    const valueOf =
+    const readValue =
         (dataKey: string) =>
         (row: Row): number | undefined => {
             const value = toNumber(row[dataKey]);
@@ -348,7 +348,7 @@ function tooltipOverlay({
     const jitterSpot =
         (s: ScatterSeries, seriesIndex: number, state: JitterState) =>
         (row: Row, plot: OverlayPlot): { dx: number; y: number } | undefined => {
-            const value = valueOf(s.dataKey)(row);
+            const value = readValue(s.dataKey)(row);
             const domain = plot.yDomains[s.yAxisId];
             if (value === undefined || domain === undefined) {
                 return undefined;
@@ -374,7 +374,7 @@ function tooltipOverlay({
         const spot = jittered === null ? undefined : jitterSpot(s, seriesIndex, jittered);
         dots.push({
             yAxis: s.yAxisId,
-            valueOf: valueOf(s.dataKey),
+            valueOf: readValue(s.dataKey),
             // Jittered: only the focused point's series shows its active copy, on that point (bklit series-markers.tsx:313).
             ...(spot === undefined || jittered === null
                 ? null
@@ -413,7 +413,7 @@ function tooltipOverlay({
         for (const [seriesIndex, s] of series.entries()) {
             dots.push({
                 yAxis: s.yAxisId,
-                valueOf: valueOf(s.dataKey),
+                valueOf: readValue(s.dataKey),
                 ...(jittered === null ? null : { at: jitterSpot(s, seriesIndex, jittered) }),
                 glide: true,
                 shapes: [
@@ -483,8 +483,8 @@ function seriesMarks(s: ScatterSeries, deps: SeriesMarksInput): ScatterMark[] {
     const { animationDuration, easing, revealed } = input;
     const marks: ScatterMark[] = [];
     const keyOf = (d: Row): string => `${s.dataKey}:${keyRow(d)}`;
-    const valueOf = (d: Row): number => toNumber(d[s.dataKey]);
-    const rows = revealed ? data.filter((d) => Number.isFinite(valueOf(d))) : [];
+    const readValue = (d: Row): number => toNumber(d[s.dataKey]);
+    const rows = revealed ? data.filter((d) => Number.isFinite(readValue(d))) : [];
     // Jittered: each dot moves by its seeded offset, x in ms (any width) and y in px (through the axis' domain at the measured height).
     const offsetOf = (d: Row): { readonly x: number; readonly y: number } =>
         jittered === null
@@ -496,10 +496,10 @@ function seriesMarks(s: ScatterSeries, deps: SeriesMarksInput): ScatterMark[] {
             : (d: Row): Date => new Date(xOf(d).getTime() + offsetOf(d).x);
     const yOf =
         jittered === null || jittered.jitter.y <= 0
-            ? valueOf
+            ? readValue
             : (d: Row): number => {
                   const [d0, d1] = yDomainOf(s.yAxisId);
-                  return valueOf(d) - (offsetOf(d).y * (d1 - d0)) / Math.max(1, live.innerHeight);
+                  return readValue(d) - (offsetOf(d).y * (d1 - d0)) / Math.max(1, live.innerHeight);
               };
     const visualExtent =
         s.radius +

@@ -41,11 +41,14 @@ const PieCenter = /* @__PURE__ */ Object.assign(
         const stable = usePieStable();
         const hoveredIndex = useScheduledHoverIndex(usePieHoverCoordinator());
         const center = pieCenterOf(stable, hoveredIndex);
+        const totalValue = center?.totalValue;
         // bklit #264: a render child shows at rest too, with the total under `defaultLabel`.
         const restData = useMemo(
             () =>
-                children === undefined || center === null ? undefined : pieCenterRest(defaultLabel, center.totalValue),
-            [children, center?.totalValue, defaultLabel],
+                children === undefined || totalValue === undefined
+                    ? undefined
+                    : pieCenterRest(defaultLabel, totalValue),
+            [children, totalValue, defaultLabel],
         );
         if (center === null) {
             return null;

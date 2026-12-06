@@ -21,7 +21,7 @@ const kebab = (name: string): string => {
     return VENDOR.test(dashed) ? `-${dashed}` : dashed;
 };
 
-const valueOf = (name: string, value: unknown): string | undefined => {
+const readValue = (name: string, value: unknown): string | undefined => {
     if (typeof value === 'number') {
         return UNITLESS.has(name) || name.startsWith('--') || value === 0 ? String(value) : `${value}px`;
     }
@@ -46,7 +46,7 @@ export const panelDeclarations = (style: unknown): [string, string][] => {
     }
     return Object.entries(style).flatMap(([key, raw]): [string, string][] => {
         const name = kebab(key);
-        const value = valueOf(name, raw);
+        const value = readValue(name, raw);
         return value === undefined ? [] : [[name, value]];
     });
 };

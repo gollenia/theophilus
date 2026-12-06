@@ -34,6 +34,10 @@ class CopyTemplateDocument
         ]);
     }
 
+    /**
+     * @param  array<array-key, mixed>  $nodes
+     * @return array<array-key, mixed>
+     */
     private function freshIds(array $nodes): array
     {
         foreach ($nodes as &$node) {

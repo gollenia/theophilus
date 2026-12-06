@@ -79,7 +79,7 @@ class ArticleCommentController extends Controller
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
         $data = $request->validate(['block_id' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'max:10000'], 'parent_id' => ['nullable', 'integer']]);
-        $parent = isset($data['parent_id']) ? $article->comments()->whereNull('parent_id')->where('block_id', $data['block_id'])->find($data['parent_id']) : null;
+        $parent = isset($data['parent_id']) ? $article->comments()->whereNull('parent_id')->where('block_id', $data['block_id'])->whereKey($data['parent_id'])->first() : null;
         if (isset($data['parent_id']) && (! $parent || $parent->resolved_at)) {
             throw ValidationException::withMessages(['parent_id' => 'Der Kommentar ist nicht verfügbar.']);
         }

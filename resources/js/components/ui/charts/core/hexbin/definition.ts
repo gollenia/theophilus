@@ -134,7 +134,7 @@ const createHexbinBuilder =
         const valueKey = cells?.valueDataKey;
         const reduce: HexbinReduce = cells?.reduce ?? (valueKey === undefined ? 'count' : 'sum');
         const colors = cells?.colors !== undefined && cells.colors.length > 0 ? cells.colors : SEQUENTIAL_SCALE;
-        const valueOf = (row: SpatialRow): number => (valueKey === undefined ? 1 : (finite(row[valueKey]) ?? 0));
+        const readValue = (row: SpatialRow): number => (valueKey === undefined ? 1 : (finite(row[valueKey]) ?? 0));
 
         // The default steps: the bin values a nominal layout makes, cut on a square-root scale so every fill is used however skewed they are.
         const nominalHeight = NOMINAL_WIDTH / aspectRatio;
@@ -152,7 +152,7 @@ const createHexbinBuilder =
                               : {
                                     x: ((x - xDomain[0]) / (xDomain[1] - xDomain[0])) * innerW,
                                     y: (1 - (y - yDomain[0]) / (yDomain[1] - yDomain[0])) * innerH,
-                                    value: valueOf(row),
+                                    value: readValue(row),
                                 };
                       }),
                       radius: latticeR,
@@ -166,7 +166,10 @@ const createHexbinBuilder =
         const outputs =
             valueKey === undefined
                 ? { count: { reduce: 'count' } }
-                : { count: { reduce: 'count' }, value: { value: valueOf, reduce: reduce === 'mean' ? 'mean' : 'sum' } };
+                : {
+                      count: { reduce: 'count' },
+                      value: { value: readValue, reduce: reduce === 'mean' ? 'mean' : 'sum' },
+                  };
         const skeleton = loading ? spatialSkeleton(SKELETON_ID, hexbinSkeleton(latticeR, r)) : null;
         const marks =
             skeleton !== null

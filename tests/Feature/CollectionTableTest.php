@@ -26,13 +26,13 @@ test('creates a bible reference property and saves or clears a reference', funct
     $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
     $reference = json_encode(['translation' => 'de', 'book' => 'joh', 'chapter' => 3, 'start' => 16, 'end' => 17, 'label' => 'Johannes 3,16–17'], JSON_THROW_ON_ERROR);
 
-    $this->putJson($url, ['value' => $reference])->assertOk()->assertJsonPath('value_text', $reference);
-    $this->putJson($url, ['value' => 'kein json'])->assertUnprocessable();
-    $this->putJson($url, ['value' => '{}'])->assertUnprocessable();
-    $this->putJson($url, ['value' => null])->assertOk()->assertJsonPath('value_text', null);
+    $this->putJson($url, ['revision' => 0, 'value' => $reference])->assertOk()->assertJsonPath('value_text', $reference);
+    $this->putJson($url, ['revision' => 1, 'value' => 'kein json'])->assertUnprocessable();
+    $this->putJson($url, ['revision' => 1, 'value' => '{}'])->assertUnprocessable();
+    $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_text', null);
     $viewer = User::factory()->create();
     $workspace->members()->attach($viewer, ['role' => 'viewer']);
-    $this->actingAs($viewer)->putJson($url, ['value' => $reference])->assertForbidden();
+    $this->actingAs($viewer)->putJson($url, ['revision' => 2, 'value' => $reference])->assertForbidden();
 });
 
 test('creates an empty collection entry with its document through an inertia redirect', function () {
@@ -138,9 +138,9 @@ test('stores each collection cell in the property type specific value column', f
     $date = $collection->properties()->create(['name' => 'Termin', 'key' => 'termin', 'type' => 'date']);
     $boolean = $collection->properties()->create(['name' => 'Erledigt', 'key' => 'erledigt', 'type' => 'boolean']);
 
-    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $number]), ['value' => 2.5])->assertOk();
-    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $date]), ['value' => '2026-11-02'])->assertOk();
-    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $boolean]), ['value' => true])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $number]), ['revision' => 0, 'value' => 2.5])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $date]), ['revision' => 0, 'value' => '2026-11-02'])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $boolean]), ['revision' => 0, 'value' => true])->assertOk();
 
     $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $number->id, 'value_number' => 2.5]);
     expect($article->propertyValues()->where('property_id', $date->id)->sole()->value_date->toDateString())->toBe('2026-11-02');
@@ -153,7 +153,7 @@ test('stores a single select cell as one option relationship', function () {
     $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'select']);
     $option = $property->options()->create(['value' => 'offen', 'label' => 'Offen']);
 
-    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $property]), ['option_id' => $option->id])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $article, $property]), ['revision' => 0, 'option_id' => $option->id])->assertOk();
 
     $valueId = $article->propertyValues()->where('property_id', $property->id)->value('id');
     $this->assertDatabaseHas('property_value_options', ['property_value_id' => $valueId, 'property_option_id' => $option->id]);
@@ -338,9 +338,9 @@ test('stores and removes multiple internal page relations', function () {
     $property = $collection->properties()->create(['name' => 'Seiten', 'key' => 'seiten', 'type' => 'relation']);
     $url = route('collections.cells.update', [$workspace, $collection, $source, $property]);
 
-    $this->actingAs($editor)->putJson($url, ['article_ids' => [$first->id, $second->id]])->assertOk();
+    $this->actingAs($editor)->putJson($url, ['revision' => 0, 'article_ids' => [$first->id, $second->id]])->assertOk();
     expect($source->outgoingRelations()->where('property_id', $property->id)->count())->toBe(2);
-    $this->actingAs($editor)->putJson($url, ['article_ids' => [$second->id]])->assertOk();
+    $this->actingAs($editor)->putJson($url, ['revision' => 1, 'article_ids' => [$second->id]])->assertOk();
     $this->assertDatabaseMissing('article_relations', ['source_article_id' => $source->id, 'target_article_id' => $first->id, 'property_id' => $property->id]);
     $this->assertDatabaseHas('article_relations', ['source_article_id' => $source->id, 'target_article_id' => $second->id, 'property_id' => $property->id]);
 });
@@ -351,7 +351,7 @@ test('rejects links to pages outside the workspace', function () {
     $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
     $target = Article::query()->forceCreate(['workspace_id' => $other->id, 'title' => 'Fremd']);
     $property = $collection->properties()->create(['name' => 'Seiten', 'key' => 'seiten', 'type' => 'relation']);
-    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $source, $property]), ['article_ids' => [$target->id]])->assertUnprocessable();
+    $this->actingAs($editor)->putJson(route('collections.cells.update', [$workspace, $collection, $source, $property]), ['revision' => 0, 'article_ids' => [$target->id]])->assertUnprocessable();
     $this->assertDatabaseMissing('article_relations', ['source_article_id' => $source->id, 'target_article_id' => $target->id]);
 });
 
@@ -360,9 +360,9 @@ test('validates and stores email property values', function () {
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
     $property = $collection->properties()->create(['name' => 'E-Mail', 'key' => 'email', 'type' => 'email']);
     $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
-    $this->actingAs($editor)->putJson($url, ['value' => 'test@example.com'])->assertOk();
+    $this->actingAs($editor)->putJson($url, ['revision' => 0, 'value' => 'test@example.com'])->assertOk();
     $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'value_text' => 'test@example.com']);
-    $this->actingAs($editor)->putJson($url, ['value' => 'ungueltig'])->assertUnprocessable();
+    $this->actingAs($editor)->putJson($url, ['revision' => 1, 'value' => 'ungueltig'])->assertUnprocessable();
 });
 
 test('stores and clears a location with coordinates', function () {
@@ -370,10 +370,10 @@ test('stores and clears a location with coordinates', function () {
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
     $property = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
     $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
-    $this->actingAs($editor)->putJson($url, ['location' => ['label' => 'Wien', 'latitude' => 48.2082, 'longitude' => 16.3738]])->assertOk();
+    $this->actingAs($editor)->putJson($url, ['revision' => 0, 'location' => ['label' => 'Wien', 'latitude' => 48.2082, 'longitude' => 16.3738]])->assertOk();
     $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'value_text' => 'Wien', 'latitude' => 48.2082, 'longitude' => 16.3738]);
-    $this->actingAs($editor)->putJson($url, ['location' => ['label' => 'Ungültig', 'latitude' => 91, 'longitude' => 16]])->assertUnprocessable();
-    $this->actingAs($editor)->putJson($url, ['location' => null])->assertOk();
+    $this->actingAs($editor)->putJson($url, ['revision' => 1, 'location' => ['label' => 'Ungültig', 'latitude' => 91, 'longitude' => 16]])->assertUnprocessable();
+    $this->actingAs($editor)->putJson($url, ['revision' => 1, 'location' => null])->assertOk();
     $this->assertDatabaseHas('property_values', ['article_id' => $article->id, 'property_id' => $property->id, 'value_text' => null, 'latitude' => null, 'longitude' => null]);
 });
 

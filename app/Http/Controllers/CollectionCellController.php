@@ -18,6 +18,24 @@ class CollectionCellController extends Controller
         abort_unless($collection->workspace_id === $workspace->id && $article->collection_id === $collection->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         abort_if($property->type === 'formula', 422, 'Formelzellen können nicht direkt bearbeitet werden.');
+
+        return DB::transaction(function () use ($request, $workspace, $article, $property): JsonResponse {
+            Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+            $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
+            if ((int) ($value->revision ?? 0) !== $request->integer('revision')) {
+                return response()->json(['message' => 'Diese Zelle wurde anderswo geändert. Bitte lade die aktuellen Werte neu.'], 409);
+            }
+            $value->article_id = $article->id;
+            $value->property_id = $property->id;
+            $value->revision = $request->integer('revision') + 1;
+            $value->save();
+
+            return $this->storeValue($request, $workspace, $article, $property, $value);
+        });
+    }
+
+    private function storeValue(UpdateCollectionCellRequest $request, Workspace $workspace, Article $article, Property $property, PropertyValue $value): JsonResponse
+    {
         if ($property->type === 'relation') {
             $articleIds = $request->input('article_ids', []);
             abort_unless(Article::query()->where('workspace_id', $workspace->id)->whereIn('id', $articleIds)->count() === count($articleIds), 422);
@@ -30,11 +48,10 @@ class CollectionCellController extends Controller
 
             return response()->json(['ok' => true]);
         }
+        $optionIds = $request->input('option_ids', []);
         if ($property->type === 'multi_select') {
-            $optionIds = $request->input('option_ids', []);
             abort_unless($property->options()->whereIn('id', $optionIds)->count() === count($optionIds), 422);
         }
-        $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
         $value->article_id = $article->id;
         $value->property_id = $property->id;
         $value->latitude = null;

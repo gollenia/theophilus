@@ -231,7 +231,7 @@ interface Fade {
  * transition is shortened), and a render that drops the groups' `style` leaves them be. */
 const createFader = (timingOf: () => KeyframeAnimationOptions) => {
     const fades = new Map<Element, Fade>();
-    const valueOf = (element: Element, rest: number): number => {
+    const readValue = (element: Element, rest: number): number => {
         const fade = fades.get(element);
         if (fade === undefined) {
             return rest;
@@ -251,7 +251,7 @@ const createFader = (timingOf: () => KeyframeAnimationOptions) => {
     return {
         /** Fades `element` to `to` (at once when `instant`), from where it stands. */
         fade: (element: Element, to: number, rest: number, instant = false): Animation => {
-            const from = valueOf(element, rest);
+            const from = readValue(element, rest);
             fades.get(element)?.animation.cancel();
             const animation = animate(element, from, to, instant ? { duration: 0, fill: 'forwards' } : timingOf());
             fades.set(element, { animation, from, to });

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** @property array<array-key, mixed>|null $content */
 #[Fillable(['format', 'schema_version', 'content', 'content_version', 'full_width', 'header_layout'])]
 class ArticleDocument extends Model
 {

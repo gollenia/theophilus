@@ -177,7 +177,7 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['property_id' => ['required', 'integer'], 'article_id' => ['required', 'integer'], 'option_id' => ['nullable', 'integer'], 'order' => ['present', 'array'], 'order.*' => ['required', 'integer', 'distinct']]);
+        $data = $request->validate(['property_id' => ['required', 'integer'], 'article_id' => ['required', 'integer'], 'revision' => ['required', 'integer', 'min:0'], 'option_id' => ['nullable', 'integer'], 'order' => ['present', 'array'], 'order.*' => ['required', 'integer', 'distinct']]);
         $order = $request->array('order');
         DB::transaction(function () use ($collection, $data, $order): void {
             $view = $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
@@ -186,12 +186,14 @@ class CollectionViewController extends Controller
             if (($data['option_id'] ?? null) !== null) {
                 abort_unless($property->options()->whereKey($data['option_id'])->exists(), 422);
             }
-            $article = $collection->articles()->whereKey($data['article_id'])->firstOrFail();
+            $article = $collection->articles()->whereKey($data['article_id'])->lockForUpdate()->firstOrFail();
             $ids = collect($order)->map(fn ($id) => (int) $id);
             abort_unless($ids->contains($article->id) && $collection->articles()->whereIn('id', $ids)->count() === $ids->count() && $collection->articles()->count() === $ids->count(), 422);
             $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
+            abort_unless((int) ($value->revision ?? 0) === (int) $data['revision'], 409, 'Diese Zelle wurde anderswo geändert.');
             $value->article_id = $article->id;
             $value->property_id = $property->id;
+            $value->revision = (int) $data['revision'] + 1;
             $value->save();
             $value->options()->sync(isset($data['option_id']) ? [(int) $data['option_id']] : []);
             $settings = $view->settings ?? [];

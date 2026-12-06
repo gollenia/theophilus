@@ -17,6 +17,7 @@ import { ContentBlocksKit } from '@/components/editor/plugins/content-blocks-kit
 import { BlockCommentContext, DndKit } from '@/components/editor/plugins/dnd-kit';
 import { EquationContext, EquationKit } from '@/components/editor/plugins/equation-kit';
 import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
+import { FootnoteKit } from '@/components/editor/plugins/footnote-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
@@ -95,6 +96,7 @@ export function PlateEditor({
             ...MusicKit,
             ...EquationKit,
             ...ExcalidrawKit,
+            ...FootnoteKit,
             ...BibleKit,
             ...BlockReferenceKit,
             ...ChildPagesKit,
@@ -102,6 +104,7 @@ export function PlateEditor({
         value: initialDocument?.content?.length ? initialDocument.content : [{ type: 'p', children: [{ text: '' }] }],
     });
     const [referenceOpen, setReferenceOpen] = useState(false);
+    const [referenceOpenInModal, setReferenceOpenInModal] = useState(false);
     const [presentationValue, setPresentationValue] = useState<Value | null>(null);
     useImperativeHandle(
         presentationRef,
@@ -246,6 +249,7 @@ export function PlateEditor({
                                     value={{
                                         openReference: () => {
                                             savedSelection.current = editor.selection;
+                                            setReferenceOpenInModal(false);
                                             setReferenceOpen(true);
                                         },
                                         openLink: () => triggerFloatingLink(editor, { focused: true }),
@@ -390,11 +394,14 @@ export function PlateEditor({
                                         workspace={workspace}
                                         open={referenceOpen}
                                         onOpenChange={setReferenceOpen}
+                                        openInModal={referenceOpenInModal}
+                                        onOpenInModalChange={setReferenceOpenInModal}
                                         onSelect={(result) => {
                                             if (savedSelection.current) editor.tf.select(savedSelection.current);
                                             editor.tf.insertNodes({
                                                 type: 'a',
                                                 url: showArticle.url({ workspace, article: result.article_id }),
+                                                openInModal: referenceOpenInModal,
                                                 children: [{ text: result.title }],
                                             });
                                             editor.tf.focus();

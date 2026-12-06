@@ -28,6 +28,7 @@ import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
 import { Button } from '@/components/ui/button';
 import { Editor } from '@/components/ui/editor';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { show as showArticle } from '@/routes/articles';
 import { show as showBlock } from '@/routes/articles/blocks';
 
@@ -95,6 +96,7 @@ function BlockEmbed(props: PlateElementProps) {
     const [editing, setEditing] = useState(!url);
     const [input, setInput] = useState(url);
     const [inputError, setInputError] = useState('');
+    const [openInModal, setOpenInModal] = useState(false);
     const reference = parseBlockLink(url);
     const [result, setResult] = useState<{ block: TElement; title: string } | null>(null);
     const [failed, setFailed] = useState(false);
@@ -127,8 +129,7 @@ function BlockEmbed(props: PlateElementProps) {
         return () => controller.abort();
     }, [url]);
 
-    function saveReference(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
+    function saveReference(asLink: boolean) {
         const nextUrl = input.trim();
         if (!parseBlockLink(nextUrl)) {
             setInputError('Bitte gib einen gültigen Blocklink dieser Anwendung ein.');
@@ -136,6 +137,27 @@ function BlockEmbed(props: PlateElementProps) {
         }
         const path = props.editor.api.findPath(props.element);
         if (!path) return;
+        if (asLink) {
+            props.editor.tf.withoutNormalizing(() => {
+                props.editor.tf.removeNodes({ at: path });
+                props.editor.tf.insertNodes(
+                    {
+                        type: 'p',
+                        children: [
+                            {
+                                type: 'a',
+                                url: nextUrl,
+                                openInModal,
+                                children: [{ text: result?.title && nextUrl === url ? result.title : 'Blockverweis' }],
+                            },
+                        ],
+                    },
+                    { at: path, select: true },
+                );
+            });
+            props.editor.tf.focus();
+            return;
+        }
         props.editor.tf.setNodes({ url: nextUrl }, { at: path });
         setInputError('');
         setEditing(false);
@@ -149,7 +171,10 @@ function BlockEmbed(props: PlateElementProps) {
                 {!readOnly && editing ? (
                     <form
                         className="grid gap-3"
-                        onSubmit={saveReference}
+                        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+                            event.preventDefault();
+                            saveReference(false);
+                        }}
                         onKeyDown={(event) => event.stopPropagation()}
                     >
                         <label className="text-sm font-medium" htmlFor={inputId}>
@@ -170,9 +195,16 @@ function BlockEmbed(props: PlateElementProps) {
                                 {inputError}
                             </p>
                         )}
+                        <label htmlFor={`${inputId}-modal`} className="flex items-center gap-2 text-sm">
+                            <Switch id={`${inputId}-modal`} checked={openInModal} onCheckedChange={setOpenInModal} />
+                            Link im Modal öffnen
+                        </label>
                         <div className="flex gap-2">
                             <Button size="sm" type="submit">
                                 Block einbinden
+                            </Button>
+                            <Button size="sm" type="button" variant="outline" onClick={() => saveReference(true)}>
+                                Als Link einfügen
                             </Button>
                             {url && (
                                 <Button

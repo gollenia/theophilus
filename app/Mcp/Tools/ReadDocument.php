@@ -29,7 +29,7 @@ class ReadDocument extends Tool
             return Response::error('Document not found or access denied.');
         }
         $document = $article->document()->first();
-        $content = $document === null ? [] : ($document->content ?? []);
+        $content = $document === null ? [] : ($document->getAttribute('content') ?? []);
         if (! is_array($content)) {
             return Response::error('Document content is invalid.');
         }

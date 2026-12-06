@@ -12,6 +12,7 @@ import { CollectionTableView } from '@/components/views/table/CollectionTableVie
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
 import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
+import { useCollectionRealtime } from '@/components/views/use-collection-realtime';
 import {
     availableViewPresentation,
     readViewPresentation,
@@ -82,6 +83,7 @@ function CollectionShowContent({
     workspace,
     workspaces,
 }: CollectionShowProps) {
+    const { hasRemoteChanges, disconnected } = useCollectionRealtime(collection.id);
     const storageKey = `collection-presentation:${workspace.slug}:${collection.id}`;
     const [presentation, setCurrentPresentation] = useState<ViewPresentation>(() => {
         try {
@@ -211,6 +213,13 @@ function CollectionShowContent({
     return (
         <>
             <Head title={collection.name} />
+            {disconnected && <p role="status">Die Echtzeitverbindung ist unterbrochen.</p>}
+            {hasRemoteChanges && (
+                <p role="status">
+                    Diese Collection wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen
+                    gespeichert hast.
+                </p>
+            )}
             <WorkspaceShell
                 inspector={
                     <section>

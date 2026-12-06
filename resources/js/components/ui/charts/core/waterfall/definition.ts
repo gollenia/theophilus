@@ -121,7 +121,7 @@ const gapCurve = (half: () => number): ChartCurve => ({
     area: () => '',
 });
 
-const valueOf = (step: Step): string => String(step.index);
+const readValue = (step: Step): string => String(step.index);
 
 /** Skeleton bars when there are no rows yet. */
 const SKELETON_STEPS = 8;
@@ -191,7 +191,7 @@ function createWaterfallBuilder(): PlotFamily<WaterfallInput>['build'] {
             const bars = (id: string, motion: boolean) =>
                 barY(steps, {
                     id,
-                    x: valueOf,
+                    x: readValue,
                     y1: (s) => s.start,
                     y2: (s) => s.end,
                     key: (s) => itemKey(s.index),
@@ -202,7 +202,7 @@ function createWaterfallBuilder(): PlotFamily<WaterfallInput>['build'] {
             const label = (id: string, color: string) =>
                 text(steps, {
                     id,
-                    x: valueOf,
+                    x: readValue,
                     y: (s) => Math.max(s.start, s.end),
                     text: signed,
                     key: (s) => itemKey(s.index),
@@ -226,7 +226,7 @@ function createWaterfallBuilder(): PlotFamily<WaterfallInput>['build'] {
                     marks.push(
                         link(steps.slice(0, -1), {
                             id: MARK.connectors,
-                            x1: valueOf,
+                            x1: readValue,
                             x2: (s) => String(s.index + 1),
                             y1: (s) => s.end,
                             y2: (s) => s.end,
@@ -251,7 +251,7 @@ function createWaterfallBuilder(): PlotFamily<WaterfallInput>['build'] {
             }
             const hit = dot(steps, {
                 id: MARK.hit,
-                x: valueOf,
+                x: readValue,
                 y: (s) => s.end,
                 key: (s) => itemKey(s.index),
                 r: 1,

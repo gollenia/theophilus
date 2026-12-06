@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $collection_id
  * @property int|null $created_by
  * @property int|null $updated_by
+ * @property string|null $visited_at
  */
 #[Fillable(['title', 'slug', 'icon', 'icon_type', 'summary'])]
 class Article extends Model

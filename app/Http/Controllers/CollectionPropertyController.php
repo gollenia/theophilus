@@ -102,6 +102,7 @@ class CollectionPropertyController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
     }
 
+    /** @return \Illuminate\Support\Collection<int, Property> */
     private function dependentFormulas(Collection $collection, Property $property): \Illuminate\Support\Collection
     {
         return $collection->properties()->where('type', 'formula')

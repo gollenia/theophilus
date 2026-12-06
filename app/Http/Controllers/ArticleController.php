@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\DocumentUpdated;
 use App\Http\Requests\StoreArticleRequest;
 use App\Http\Requests\UpdateArticleRequest;
 use App\Models\Article;
@@ -77,9 +78,10 @@ class ArticleController extends Controller
             }
         }
 
-        $document = $article->document?->toArray();
-        if ($document !== null) {
-            $document['content'] = $this->normalizeDocumentText($document['content']);
+        $articleDocument = $article->document;
+        $document = $articleDocument?->toArray();
+        if ($articleDocument !== null) {
+            $document['content'] = $this->normalizeDocumentText($articleDocument->content ?? []);
         }
 
         return Inertia::render('articles/show', [
@@ -107,7 +109,7 @@ class ArticleController extends Controller
             abort_unless($parent->navigable_type === Article::class, 422);
         }
 
-        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->findOrFail($request->validated('template_id')) : null;
+        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->whereKey($request->validated('template_id'))->firstOrFail() : null;
         $article = DB::transaction(function () use ($request, $workspace, $parentId, $template, $copier): Article {
             $article = new Article(['title' => $request->string('title')->toString()]);
             $article->created_by = $request->user()->id;
@@ -178,6 +180,8 @@ class ArticleController extends Controller
                         'content_version' => 2,
                     ]);
 
+                    broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
+
                     return response()->json(['content_version' => $document->content_version]);
                 }
                 if ($document->content_version !== $data['content_version']) {
@@ -185,6 +189,8 @@ class ArticleController extends Controller
                 }
 
                 $document->update(['content' => $this->normalizeDocumentText($data['content']), 'content_version' => $document->content_version + 1]);
+
+                broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
 
                 return response()->json(['content_version' => $document->content_version]);
             });
@@ -218,13 +224,18 @@ class ArticleController extends Controller
             ->where('navigable_type', Article::class)
             ->whereIn('navigable_id', $visibleArticles->select('id'))
             ->with('navigable')->get()
-            ->map(fn ($node): array => [
-                'id' => $node->navigable->id,
-                'title' => $node->navigable->title,
-                'summary' => $node->navigable->summary,
-                'has_cover' => (bool) $node->navigable->cover_image_path,
-                'updated_at' => $node->navigable->updated_at?->toJSON(),
-            ])->all();
+            ->map(function ($node): array {
+                $navigable = $node->navigable;
+                abort_unless($navigable instanceof Article, 404);
+
+                return [
+                    'id' => $navigable->id,
+                    'title' => $navigable->title,
+                    'summary' => $navigable->summary,
+                    'has_cover' => (bool) $navigable->cover_image_path,
+                    'updated_at' => $navigable->updated_at?->toJSON(),
+                ];
+            })->all();
     }
 
     /**

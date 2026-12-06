@@ -41,7 +41,7 @@ interface Resolved {
     readonly format: (value: number) => string;
 }
 
-const valueOf = (row: Readonly<Record<string, unknown>>, key: string): number => Math.max(0, Number(row[key]) || 0);
+const readValue = (row: Readonly<Record<string, unknown>>, key: string): number => Math.max(0, Number(row[key]) || 0);
 
 function layoutMarimekko(r: Resolved, frame: MarkFrame, delays: Map<string, number>): MarkLayout {
     const { data, series, guides, gap } = r;
@@ -51,7 +51,7 @@ function layoutMarimekko(r: Resolved, frame: MarkFrame, delays: Map<string, numb
     const py = frame.y + 6;
     const pw = Math.max(0, frame.width - left);
     const ph = Math.max(0, frame.height - bottom - 6);
-    const totals = data.map((row) => series.reduce((sum, s) => sum + valueOf(row, s.dataKey), 0));
+    const totals = data.map((row) => series.reduce((sum, s) => sum + readValue(row, s.dataKey), 0));
     const whole = totals.reduce((a, b) => a + b, 0);
     const shown = data.map((_, index) => (totals[index] ?? 0) > 0);
     const columns = shown.filter(Boolean).length;
@@ -79,12 +79,12 @@ function layoutMarimekko(r: Resolved, frame: MarkFrame, delays: Map<string, numb
         }
         const width = whole > 0 ? (room * total) / whole : 0;
         const name = String(row[r.xDataKey] ?? '');
-        const live = series.filter((s) => valueOf(row, s.dataKey) > 0);
+        const live = series.filter((s) => readValue(row, s.dataKey) > 0);
         const segRoom = Math.max(0, ph - gap * Math.max(0, live.length - 1));
         let y = py + ph;
         let segment = 0;
         series.forEach((s, seriesIndex) => {
-            const value = valueOf(row, s.dataKey);
+            const value = readValue(row, s.dataKey);
             if (value <= 0) {
                 return;
             }
@@ -322,7 +322,7 @@ export const MARIMEKKO_FAMILY: MarkChartFamily<MarimekkoChartProps> = {
                         const point = datum.row as MarimekkoPoint;
                         return {
                             rows: series.map((s, index) => {
-                                const value = valueOf(point.row, s.dataKey);
+                                const value = readValue(point.row, s.dataKey);
                                 return {
                                     active: index === datum.series,
                                     color: s.color,

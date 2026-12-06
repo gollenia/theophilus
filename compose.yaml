@@ -8,6 +8,7 @@
 # Back up the database, app-private and app-public volumes together.
 # Passport signing keys are generated once and kept in the app-private volume.
 # In Dokploy, attach the public domain to service "web" on port 8080.
+# Attach REVERB_PUBLIC_HOST to service "reverb" on port 8080 with WebSocket support.
 # For local HTTP-only use, set SESSION_SECURE_COOKIE=false.
 x-app-environment: &app-environment
   APP_NAME: Theophilus
@@ -30,6 +31,16 @@ x-app-environment: &app-environment
   CACHE_STORE: database
   QUEUE_CONNECTION: database
   DB_QUEUE_RETRY_AFTER: "180"
+  BROADCAST_CONNECTION: reverb
+  REVERB_APP_ID: ${REVERB_APP_ID:?Set the Reverb application ID}
+  REVERB_APP_KEY: ${REVERB_APP_KEY:?Set the Reverb application key}
+  REVERB_APP_SECRET: ${REVERB_APP_SECRET:?Set the Reverb application secret}
+  REVERB_HOST: reverb
+  REVERB_PORT: "8080"
+  REVERB_SCHEME: http
+  REVERB_PUBLIC_HOST: ${REVERB_PUBLIC_HOST:?Set the public Reverb hostname}
+  REVERB_PUBLIC_PORT: ${REVERB_PUBLIC_PORT:-443}
+  REVERB_PUBLIC_SCHEME: ${REVERB_PUBLIC_SCHEME:-https}
   BIBLE_API_URL: http://bible-api:8080
   SEMANTIC_SEARCH_URL: http://semantic-search:8080
   SEMANTIC_SEARCH_TOKEN: ${SEMANTIC_SEARCH_TOKEN:?Set a private search token}
@@ -79,6 +90,20 @@ services:
         condition: service_started
     restart: unless-stopped
     stop_grace_period: 150s
+
+  reverb:
+    image: *app-image
+    pull_policy: always
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080", "--no-interaction"]
+    environment: *app-environment
+    expose:
+      - "8080"
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   scheduler:
     image: *app-image
