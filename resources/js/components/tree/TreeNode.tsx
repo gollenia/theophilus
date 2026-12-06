@@ -7,6 +7,7 @@ import {
     Database,
     ExternalLink,
     FilePlus2,
+    FileStack,
     FolderInput,
     Pencil,
     PencilLine,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
+import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -30,6 +32,7 @@ import { duplicate as duplicateArticle, print as printArticle, show as showArtic
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { duplicate as duplicateCollection, show as showCollection } from '@/routes/collections';
 import { show as showCollectionIcon } from '@/routes/collections/icon';
+import { store as storeTemplate } from '@/routes/templates';
 import type { TreeNodeRenderProps } from '../ui/tree/TreeView';
 import ArticleIcon from './ArticleIcon';
 import { TreeNodeDialogs } from './TreeNodeDialogs';
@@ -63,6 +66,7 @@ const TreeNode = ({
 }: ArticleTreeNodeProps) => {
     const { url: currentUrl, component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
     const [duplicateError, setDuplicateError] = useState('');
+    const [favoriteError, setFavoriteError] = useState(false);
     const [duplicating, setDuplicating] = useState(false);
     const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -93,7 +97,7 @@ const TreeNode = ({
                 <ContextMenuTrigger>
                     <div
                         className={cn(
-                            'group flex items-center gap-1.5 rounded-md px-2 py-1 text-sm select-none',
+                            'group flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm select-none',
                             'hover:bg-accent/50',
                             isSelected && 'bg-accent text-accent-foreground',
                             isFocused && !isSelected && 'ring-1 ring-ring',
@@ -107,7 +111,7 @@ const TreeNode = ({
                                     type="button"
                                     aria-label={isExpanded ? 'Unterseiten einklappen' : 'Unterseiten ausklappen'}
                                     aria-expanded={isExpanded}
-                                    className="flex h-4 w-4 shrink-0 items-center justify-center"
+                                    className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center"
                                     onClick={(event) => {
                                         event.stopPropagation();
                                         toggle();
@@ -124,10 +128,7 @@ const TreeNode = ({
                                 <span aria-hidden="true" className="h-4 w-4 shrink-0" />
                             )}
                             <Link
-                                className={cn(
-                                    'flex min-w-0 flex-1 items-center gap-1.5',
-                                    dragHandleRef && 'cursor-grab active:cursor-grabbing',
-                                )}
+                                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5"
                                 href={
                                     isArticle
                                         ? showArticle({ workspace, article: resource })
@@ -188,6 +189,21 @@ const TreeNode = ({
                             Drucken
                         </ContextMenuItem>
                     )}
+                    {isArticle && (
+                        <FavoriteMenuItem
+                            workspace={workspace}
+                            article={resource}
+                            onError={() => setFavoriteError(true)}
+                        />
+                    )}
+                    {isArticle && !isTemplate && (workspace.role === 'owner' || workspace.role === 'editor') && (
+                        <ContextMenuItem
+                            onClick={() => router.post(storeTemplate.url({ workspace }), { source_id: resource.id })}
+                        >
+                            <FileStack aria-hidden="true" className="size-4" />
+                            Aus dieser Seite Vorlage machen
+                        </ContextMenuItem>
+                    )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateChild && (
                         <ContextMenuItem onClick={() => onCreateChild(node.data)}>
                             <FilePlus2 aria-hidden="true" className="size-4" />
@@ -237,6 +253,14 @@ const TreeNode = ({
                     )}
                 </ContextMenuContent>
             </ContextMenu>
+            <Dialog open={favoriteError} onOpenChange={setFavoriteError}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Favoriten konnten nicht aktualisiert werden</DialogTitle>
+                        <DialogDescription>Bitte versuche es erneut.</DialogDescription>
+                    </DialogHeader>
+                </DialogContent>
+            </Dialog>
             <Dialog
                 open={!!duplicateError}
                 onOpenChange={(open) => {

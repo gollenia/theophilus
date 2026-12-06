@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class ArticleCommentController extends Controller
 {
+    private const ANNOTATION_COLORS = 'in:red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose,neutral,gray';
+
     public function annotations(Workspace $workspace, Article $article): JsonResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
@@ -24,7 +26,7 @@ class ArticleCommentController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
-        $data = $request->validate(['block_id' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'max:10000'], 'annotation_color' => ['required', 'in:yellow,red,orange,green,blue,purple,gray']]);
+        $data = $request->validate(['block_id' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'max:10000'], 'annotation_color' => ['required', self::ANNOTATION_COLORS]]);
         $comment = new Comment($data);
         $comment->workspace_id = $workspace->id;
         $comment->author_id = $request->user()->id;
@@ -37,7 +39,7 @@ class ArticleCommentController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id && $comment->article_id === $article->id && $comment->annotation_color !== null, 404);
         Gate::authorize('update', $article);
-        $data = $request->validate(['body' => ['required', 'string', 'max:10000'], 'annotation_color' => ['required', 'in:yellow,red,orange,green,blue,purple,gray']]);
+        $data = $request->validate(['body' => ['required', 'string', 'max:10000'], 'annotation_color' => ['required', self::ANNOTATION_COLORS]]);
         $comment->update($data);
 
         return response()->json($comment);

@@ -12,6 +12,8 @@ export function useDocumentSave(
     workspace: WorkspaceSummary,
     article: { id: number },
     initialVersion: number,
+    onRemoteValue: (value: Value) => void,
+    onSavedAt: (updatedAt: string | null) => void,
 ) {
     const version = useRef(initialVersion);
     const latest = useRef<Value | null>(null);
@@ -48,7 +50,11 @@ export function useDocumentSave(
                 });
                 if (!response.ok) throw new Error();
                 const page = await response.json();
-                const document = page.props.document as { content: Value; content_version: number } | null;
+                const document = page.props.document as {
+                    content: Value;
+                    content_version: number;
+                    updated_at: string | null;
+                } | null;
                 if (
                     cancelled ||
                     currentRequest !== requestId ||
@@ -65,6 +71,8 @@ export function useDocumentSave(
                 appliedValue.current = JSON.stringify(document.content);
                 version.current = document.content_version;
                 editor.tf.setValue(document.content);
+                onRemoteValue(document.content);
+                onSavedAt(document.updated_at);
                 setStatus('Aktualisiert');
             } catch {
                 if (!cancelled) setStatus('Aktualisierung fehlgeschlagen.');
@@ -86,7 +94,7 @@ export function useDocumentSave(
             connection.unbind('unavailable', onDisconnected);
             connection.unbind('disconnected', onDisconnected);
         };
-    }, [article.id, editor, pageVersion, workspace.slug]);
+    }, [article.id, editor, onRemoteValue, onSavedAt, pageVersion, workspace.slug]);
 
     useEffect(() => {
         const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -133,7 +141,9 @@ export function useDocumentSave(
                 return;
             }
             if (!response.ok) throw new Error();
-            version.current = (await response.json()).content_version;
+            const result = await response.json();
+            version.current = result.content_version;
+            onSavedAt(result.updated_at ?? null);
             setStatus('Gespeichert');
         } catch {
             latest.current ??= value;

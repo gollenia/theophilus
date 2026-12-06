@@ -19,6 +19,8 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
+import { FavoriteList } from './FavoriteList';
+import { SidebarSection } from './SidebarSection';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
 import { WorkspaceCreateMenu } from './WorkspaceCreateMenu';
 import { WorkspaceList } from './WorkspaceList';
@@ -215,8 +217,8 @@ export function WorkspaceSidebar({
                         onEditIcon={onEditWorkspaceIcon}
                         workspaces={workspaces}
                     />
-                    <div className="mt-5">
-                        <p className="px-2.5 text-xs font-medium text-muted-foreground">Dokumente</p>
+                    {workspace && <FavoriteList workspace={workspace} activeArticleId={activeArticleId} />}
+                    <SidebarSection title="Dokumente" sectionKey="documents">
                         {workspace ? (
                             <nav aria-label="Dokumente" className="mt-2">
                                 <DocumentTree
@@ -232,111 +234,106 @@ export function WorkspaceSidebar({
                         ) : (
                             <p className="px-2.5 pt-2 text-sm text-muted-foreground">Wähle einen Workspace aus.</p>
                         )}
-                        {workspace && (
-                            <div className="mt-6">
-                                <p className="px-2.5 text-xs font-medium text-muted-foreground">Extras</p>
-                                <ContextMenu>
-                                    <ContextMenuTrigger>
-                                        <div className="mt-2 flex items-center">
-                                            <button
-                                                type="button"
-                                                className="flex size-6 items-center justify-center"
-                                                aria-label={
-                                                    templatesExpanded ? 'Vorlagen einklappen' : 'Vorlagen ausklappen'
-                                                }
-                                                aria-expanded={templatesExpanded}
-                                                onClick={() => setTemplatesExpanded((open) => !open)}
-                                            >
-                                                {templatesExpanded ? (
-                                                    <ChevronDown className="size-4" />
-                                                ) : (
-                                                    <ChevronRight className="size-4" />
-                                                )}
-                                            </button>
-                                            <Link
-                                                href={templatesIndex.url({ workspace })}
-                                                className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50"
-                                            >
-                                                <FileStack className="size-4" aria-hidden="true" /> Vorlagen
-                                            </Link>
-                                        </div>
-                                    </ContextMenuTrigger>
-                                    {workspace.role !== 'viewer' && (
-                                        <ContextMenuContent>
-                                            <ContextMenuItem
-                                                onClick={() => router.post(createTemplate.url({ workspace }))}
-                                            >
-                                                <FilePlus2 /> Neue Vorlage
-                                            </ContextMenuItem>
-                                        </ContextMenuContent>
-                                    )}
-                                </ContextMenu>
-                                {templatesExpanded && (
-                                    <TemplateTree
-                                        workspace={workspace}
-                                        templates={templates}
-                                        activeId={activeTemplate?.is_template ? activeTemplate.id : undefined}
-                                    />
-                                )}
-                                <ContextMenu>
-                                    <ContextMenuTrigger>
-                                        <div className="mt-2 flex items-center">
-                                            <button
-                                                type="button"
-                                                className="flex size-6 items-center justify-center"
-                                                aria-label={
-                                                    mediaExpanded
-                                                        ? 'Medienordner einklappen'
-                                                        : 'Medienordner ausklappen'
-                                                }
-                                                aria-expanded={mediaExpanded}
-                                                onClick={() => setMediaExpanded((open) => !open)}
-                                            >
-                                                {mediaExpanded ? (
-                                                    <ChevronDown className="size-4" />
-                                                ) : (
-                                                    <ChevronRight className="size-4" />
-                                                )}
-                                            </button>
-                                            <Link
-                                                href={mediaIndex.url({ workspace })}
-                                                aria-current={activeMedia ? 'page' : undefined}
-                                                className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm"
-                                            >
-                                                <Image aria-hidden="true" className="size-4" />
-                                                Medien
-                                            </Link>
-                                        </div>
-                                    </ContextMenuTrigger>
-                                    {workspace.role !== 'viewer' && (
-                                        <ContextMenuContent>
-                                            <ContextMenuItem onClick={createRootFolder}>
-                                                <FolderPlus /> Ordner erstellen
-                                            </ContextMenuItem>
-                                        </ContextMenuContent>
-                                    )}
-                                </ContextMenu>
-                                {mediaExpanded && (
-                                    <div>
-                                        <FolderTree
-                                            indentationOffset={20}
-                                            folders={currentFolders}
-                                            selected={activeMedia ? folderFromUrl(page.url) : null}
-                                            onSelect={selectFolder}
-                                            editable={workspace.role !== 'viewer'}
-                                            onDropItem={moveItem}
-                                            onFolderAction={folderAction}
-                                        />
-                                        {folderError && (
-                                            <p role="alert" className="px-2 text-xs text-destructive">
-                                                {folderError}
-                                            </p>
-                                        )}
+                    </SidebarSection>
+                    {workspace && (
+                        <SidebarSection title="Extras" sectionKey="extras" className="mt-6">
+                            <ContextMenu>
+                                <ContextMenuTrigger>
+                                    <div className="mt-2 flex items-center">
+                                        <button
+                                            type="button"
+                                            className="flex size-6 items-center justify-center"
+                                            aria-label={
+                                                templatesExpanded ? 'Vorlagen einklappen' : 'Vorlagen ausklappen'
+                                            }
+                                            aria-expanded={templatesExpanded}
+                                            onClick={() => setTemplatesExpanded((open) => !open)}
+                                        >
+                                            {templatesExpanded ? (
+                                                <ChevronDown className="size-4" />
+                                            ) : (
+                                                <ChevronRight className="size-4" />
+                                            )}
+                                        </button>
+                                        <Link
+                                            href={templatesIndex.url({ workspace })}
+                                            className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50"
+                                        >
+                                            <FileStack className="size-4" aria-hidden="true" /> Vorlagen
+                                        </Link>
                                     </div>
+                                </ContextMenuTrigger>
+                                {workspace.role !== 'viewer' && (
+                                    <ContextMenuContent>
+                                        <ContextMenuItem onClick={() => router.post(createTemplate.url({ workspace }))}>
+                                            <FilePlus2 /> Neue Vorlage
+                                        </ContextMenuItem>
+                                    </ContextMenuContent>
                                 )}
-                            </div>
-                        )}
-                    </div>
+                            </ContextMenu>
+                            {templatesExpanded && (
+                                <TemplateTree
+                                    workspace={workspace}
+                                    templates={templates}
+                                    activeId={activeTemplate?.is_template ? activeTemplate.id : undefined}
+                                />
+                            )}
+                            <ContextMenu>
+                                <ContextMenuTrigger>
+                                    <div className="mt-2 flex items-center">
+                                        <button
+                                            type="button"
+                                            className="flex size-6 items-center justify-center"
+                                            aria-label={
+                                                mediaExpanded ? 'Medienordner einklappen' : 'Medienordner ausklappen'
+                                            }
+                                            aria-expanded={mediaExpanded}
+                                            onClick={() => setMediaExpanded((open) => !open)}
+                                        >
+                                            {mediaExpanded ? (
+                                                <ChevronDown className="size-4" />
+                                            ) : (
+                                                <ChevronRight className="size-4" />
+                                            )}
+                                        </button>
+                                        <Link
+                                            href={mediaIndex.url({ workspace })}
+                                            aria-current={activeMedia ? 'page' : undefined}
+                                            className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm"
+                                        >
+                                            <Image aria-hidden="true" className="size-4" />
+                                            Medien
+                                        </Link>
+                                    </div>
+                                </ContextMenuTrigger>
+                                {workspace.role !== 'viewer' && (
+                                    <ContextMenuContent>
+                                        <ContextMenuItem onClick={createRootFolder}>
+                                            <FolderPlus /> Ordner erstellen
+                                        </ContextMenuItem>
+                                    </ContextMenuContent>
+                                )}
+                            </ContextMenu>
+                            {mediaExpanded && (
+                                <div>
+                                    <FolderTree
+                                        indentationOffset={20}
+                                        folders={currentFolders}
+                                        selected={activeMedia ? folderFromUrl(page.url) : null}
+                                        onSelect={selectFolder}
+                                        editable={workspace.role !== 'viewer'}
+                                        onDropItem={moveItem}
+                                        onFolderAction={folderAction}
+                                    />
+                                    {folderError && (
+                                        <p role="alert" className="px-2 text-xs text-destructive">
+                                            {folderError}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        </SidebarSection>
+                    )}
                 </div>
             )}
         </aside>

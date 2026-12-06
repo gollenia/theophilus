@@ -6,6 +6,7 @@ import { KEYS } from 'platejs';
 import { useEditorId, useEditorRef, useEditorSelector, useEventEditorValue, usePluginOption } from 'platejs/react';
 
 import { TextColorPicker } from '@/components/editor/text-color-picker';
+import { TextMarkerPicker } from '@/components/editor/text-marker-picker';
 
 export function FloatingTextToolbar() {
     const editor = useEditorRef();
@@ -58,6 +59,7 @@ export function FloatingTextToolbar() {
                     </button>
                 ))}
                 <TextColorPicker />
+                <TextMarkerPicker />
                 <button
                     type="button"
                     aria-label="Link"

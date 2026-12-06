@@ -182,7 +182,7 @@ class ArticleController extends Controller
 
                     broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
 
-                    return response()->json(['content_version' => $document->content_version]);
+                    return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
                 }
                 if ($document->content_version !== $data['content_version']) {
                     return response()->json(['message' => 'Document was updated elsewhere.', 'document' => $document], 409);
@@ -192,7 +192,7 @@ class ArticleController extends Controller
 
                 broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
 
-                return response()->json(['content_version' => $document->content_version]);
+                return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
             });
         }
         $article->fill($data);

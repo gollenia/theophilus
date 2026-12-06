@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Workspace;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -42,6 +44,23 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'favorites' => function () use ($request) {
+                $workspace = $request->route('workspace');
+                $user = $request->user();
+                if (! $workspace instanceof Workspace || ! $user) {
+                    return [];
+                }
+
+                $isMember = $user->workspaces()->whereKey($workspace->id)->exists();
+
+                return $workspace->articles()
+                    ->whereExists(fn ($query) => $query->select(DB::raw('1'))->from('article_favorites')
+                        ->whereColumn('article_favorites.article_id', 'articles.id')->where('article_favorites.user_id', $user->id))
+                    ->when(! $isMember, fn (Builder $query) => $query->whereHas('shares', fn (Builder $shares) => $shares
+                        ->where('recipient_user_id', $user->id)->whereNotNull('accepted_at')))
+                    ->orderBy('title')->orderBy('id')
+                    ->get(['id', 'title', 'icon', 'icon_type']);
+            },
             'templates' => function () use ($request) {
                 $workspace = $request->route('workspace');
                 if (! $workspace instanceof Workspace || ! $request->user()?->workspaces()->whereKey($workspace->id)->exists()) {

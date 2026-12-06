@@ -4,6 +4,7 @@ use App\Http\Controllers\ArticleBlockController;
 use App\Http\Controllers\ArticleCommentController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\ArticleCoverImageController;
+use App\Http\Controllers\ArticleFavoriteController;
 use App\Http\Controllers\ArticleIconController;
 use App\Http\Controllers\ArticleSearchController;
 use App\Http\Controllers\ArticleTreeController;
@@ -110,6 +111,8 @@ Route::middleware('auth')->group(function () {
             ->name('collections.cells.update');
 
         Route::post('articles/{article}/duplicate', [ArticleController::class, 'duplicate'])->name('articles.duplicate');
+        Route::post('articles/{article}/favorite', [ArticleFavoriteController::class, 'store'])->name('articles.favorites.store');
+        Route::delete('articles/{article}/favorite', [ArticleFavoriteController::class, 'destroy'])->name('articles.favorites.destroy');
         Route::get('articles/{article}/print', [ArticleController::class, 'printView'])->name('articles.print');
         Route::patch('articles/{article}/layout', [ArticleController::class, 'updateLayout'])->name('articles.layout.update');
         Route::resource('articles', ArticleController::class)

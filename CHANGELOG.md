@@ -2,6 +2,35 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.13](https://github.com/gollenia/theophilus/releases/tag/v1.0.13) – 2026-12-06
+
+### Hinzugefügt
+
+- Persönliche Dokumentfavoriten mit eigener Seitenleisten-Section und Aktionen im Kontextmenü.
+- Aufklappbare Bereiche in Seitenleiste und Dokumentinspektor sowie ein Inhaltsverzeichnis mit Navigation zu Überschriften.
+- Dokumentinformationen mit Erstellungs- und Änderungsdatum, Wortzahl und geschätzter Lesezeit.
+- Farbiger Textmarker mit stiftähnlichem Effekt und angepassten Farben für Light und Dark Mode.
+
+### Geändert
+
+- Dokumentinspektor in Komponenten aufgeteilt; Kurzfassungen werden beim Verlassen des Eingabefelds gespeichert.
+- Annotationen mit neuer Farbpalette, farbiger Randlinie und lokal eingebundener Excalifont-Schrift dargestellt.
+- Textfarben an das aktive Theme angepasst, Callout-Farben und Listenabstände überarbeitet.
+- Dark Mode folgt beim Start dem System; ein manueller Wechsel bleibt bis zum Neuladen oder zur nächsten Systemänderung erhalten.
+- Vortragsmodus in die Titelleiste verschoben und bei Änderungen am Dokument aktualisiert.
+- Diagrammkomponenten von der Biome-Prüfung ausgenommen.
+
+## [v1.0.12](https://github.com/gollenia/theophilus/releases/tag/v1.0.12) – 2026-12-06
+
+- Seitenleiste unabhängig vom Dokument scrollbar gemacht.
+- Release-Images für AMD64 und ARM64 auf nativen Runnern bauen lassen.
+
+## [v1.0.11](https://github.com/gollenia/theophilus/releases/tag/v1.0.11) – 2026-12-06
+
+- Echtzeitaktualisierungen für Dokumente und Collections mit Laravel Reverb und Echo ergänzt.
+- Fußnotenblöcke sowie Block- und Seitenverweise mit optionaler Modalansicht hinzugefügt.
+- Blockaktionen, Suche und Bearbeitung von Collection-Einträgen verbessert.
+
 ## [v1.0.10](https://github.com/gollenia/theophilus/releases/tag/v1.0.10) – 2026-12-05
 
 ### Hinzugefügt

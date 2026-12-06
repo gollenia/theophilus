@@ -119,6 +119,7 @@ test('layout settings create a missing document without changing its initial con
 });
 
 test('stores a document update with an incremented version for an editor', function () {
+    $this->travelTo('2026-01-02 12:00:00');
     $editor = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
     $workspace->members()->attach($editor, ['role' => 'editor']);
@@ -128,7 +129,8 @@ test('stores a document update with an incremented version for an editor', funct
     $this->actingAs($editor)
         ->patchJson(route('articles.update', [$workspace, $article]), ['content' => [['type' => 'p', 'children' => [['text' => 'Hallo']]]], 'content_version' => 1])
         ->assertOk()
-        ->assertJsonPath('content_version', 2);
+        ->assertJsonPath('content_version', 2)
+        ->assertJsonPath('updated_at', '2026-01-02T12:00:00.000000Z');
 
     expect($article->document->fresh()->content)->toBe([['type' => 'p', 'children' => [['text' => 'Hallo']]]]);
 });
@@ -231,16 +233,31 @@ test('saves and reloads text color in a document', function () {
     $workspace->members()->attach($editor, ['role' => 'editor']);
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz']);
     $article->document()->create(['content' => []]);
-    $content = [['type' => 'p', 'children' => [['text' => 'Normal '], ['text' => 'Rot', 'color' => '#dc2626', 'bold' => true]]]];
+    $content = [['type' => 'p', 'children' => [['text' => 'Normal '], ['text' => 'Rot', 'color' => '#dc2626', 'bold' => true], ['text' => ' Sky', 'color' => 'var(--editor-text-sky)']]]];
 
     $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
 
     expect($article->document->fresh()->content)->toBe($content);
     $this->get(route('articles.show', [$workspace, $article]))->assertOk()
-        ->assertInertia(fn ($page) => $page->where('document.content.0.children.1.color', '#dc2626')->where('document.content.0.children.1.bold', true));
+        ->assertInertia(fn ($page) => $page->where('document.content.0.children.1.color', '#dc2626')->where('document.content.0.children.1.bold', true)->where('document.content.0.children.2.color', 'var(--editor-text-sky)'));
+});
+
+test('preserves a colored text marker alongside text formatting', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Notiz']);
+    $article->document()->create(['content' => []]);
+    $content = [['type' => 'p', 'children' => [['text' => 'Markiert', 'markerColor' => 'amber', 'bold' => true]]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+    expect($article->document->fresh()->content)->toBe($content);
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('document.content.0.children.0.markerColor', 'amber')->where('document.content.0.children.0.bold', true));
 });
 
 test('creates a missing document when saving an existing article', function () {
+    $this->travelTo('2026-01-02 12:00:00');
     $editor = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
     $workspace->members()->attach($editor, ['role' => 'editor']);
@@ -248,7 +265,7 @@ test('creates a missing document when saving an existing article', function () {
     $content = [['type' => 'p', 'children' => [['text' => 'Erster Inhalt']]]];
 
     $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])
-        ->assertOk()->assertJsonPath('content_version', 2);
+        ->assertOk()->assertJsonPath('content_version', 2)->assertJsonPath('updated_at', '2026-01-02T12:00:00.000000Z');
 
     expect($article->document()->firstOrFail()->content)->toBe($content);
     $this->patchJson(route('articles.update', [$workspace, $article]), ['content' => [], 'content_version' => 1])

@@ -31,6 +31,7 @@ interface WorkspaceShellProps {
     children: ReactNode;
     inspector?: ReactNode;
     inspectorOpenRequest?: number;
+    onOpenPresentation?: () => void;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }
@@ -43,6 +44,7 @@ export function WorkspaceShell({
     children,
     inspector,
     inspectorOpenRequest,
+    onOpenPresentation,
     workspace,
     workspaces,
 }: WorkspaceShellProps) {
@@ -211,6 +213,7 @@ export function WorkspaceShell({
                     workspace={workspace}
                     onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined}
                     inspectorOpen={inspectorOpen}
+                    onOpenPresentation={onOpenPresentation}
                 />
                 {shortcutError && (
                     <p role="alert" className="px-4 py-2 text-sm text-destructive">

@@ -18,3 +18,5 @@ export interface ArticleTreeItem {
     children: ArticleTreeItem[];
     default_template_id?: number | null;
 }
+
+export type FavoriteArticle = Pick<ArticleTreeItem, 'title' | 'icon' | 'icon_type'> & { id: number };

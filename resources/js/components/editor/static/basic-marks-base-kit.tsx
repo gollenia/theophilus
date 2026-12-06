@@ -13,8 +13,10 @@ import {
 import { CodeLeafStatic } from '@/components/editor/static/code-node-static';
 import { HighlightLeafStatic } from '@/components/editor/static/highlight-node-static';
 import { KbdLeafStatic } from '@/components/editor/static/kbd-node-static';
+import { BaseTextMarkerPlugin } from '@/components/editor/text-marker';
 
 export const BaseBasicMarksKit = [
+    BaseTextMarkerPlugin,
     BaseBoldPlugin,
     BaseItalicPlugin,
     BaseUnderlinePlugin,

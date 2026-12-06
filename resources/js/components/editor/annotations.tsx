@@ -5,15 +5,30 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Textarea } from '@/components/ui/textarea';
 
 export type Annotation = { id: number; block_id: string; body: string; annotation_color: string };
-export const annotationColors: Record<string, string> = {
-    yellow: '#fef08a',
-    red: '#fecaca',
-    orange: '#fed7aa',
-    green: '#bbf7d0',
-    blue: '#bfdbfe',
-    purple: '#e9d5ff',
-    gray: '#e5e7eb',
+export const annotationColors: Record<string, { background: string; border: string }> = {
+    red: { background: 'bg-red-400', border: 'border-l-red-400' },
+    orange: { background: 'bg-orange-400', border: 'border-l-orange-400' },
+    amber: { background: 'bg-amber-400', border: 'border-l-amber-400' },
+    yellow: { background: 'bg-yellow-400', border: 'border-l-yellow-400' },
+    lime: { background: 'bg-lime-400', border: 'border-l-lime-400' },
+    green: { background: 'bg-green-400', border: 'border-l-green-400' },
+    emerald: { background: 'bg-emerald-400', border: 'border-l-emerald-400' },
+    teal: { background: 'bg-teal-400', border: 'border-l-teal-400' },
+    cyan: { background: 'bg-cyan-400', border: 'border-l-cyan-400' },
+    sky: { background: 'bg-sky-400', border: 'border-l-sky-400' },
+    blue: { background: 'bg-blue-400', border: 'border-l-blue-400' },
+    indigo: { background: 'bg-indigo-400', border: 'border-l-indigo-400' },
+    violet: { background: 'bg-violet-400', border: 'border-l-violet-400' },
+    purple: { background: 'bg-purple-400', border: 'border-l-purple-400' },
+    fuchsia: { background: 'bg-fuchsia-400', border: 'border-l-fuchsia-400' },
+    pink: { background: 'bg-pink-400', border: 'border-l-pink-400' },
+    rose: { background: 'bg-rose-400', border: 'border-l-rose-400' },
+    neutral: { background: 'bg-neutral-400', border: 'border-l-neutral-400' },
 };
+
+export function annotationColor(name: string) {
+    return annotationColors[name === 'gray' ? 'neutral' : name] ?? annotationColors.neutral;
+}
 
 export function InlineAnnotation({
     item,
@@ -60,8 +75,7 @@ export function InlineAnnotation({
 
     return (
         <div
-            className="group/annotation relative rounded-md p-3 pr-9 text-xs text-black"
-            style={{ backgroundColor: annotationColors[item.annotation_color] }}
+            className={`group/annotation relative border-l-2 p-3 pr-9 text-xs text-black dark:text-white ${annotationColor(item.annotation_color).border}`}
             contentEditable={false}
         >
             {/* biome-ignore lint/a11y/useSemanticElements: A contenteditable textbox is required for direct inline editing. */}
@@ -75,7 +89,7 @@ export function InlineAnnotation({
                 aria-disabled={busy || undefined}
                 contentEditable={canEdit && !busy ? 'plaintext-only' : false}
                 suppressContentEditableWarning
-                className="min-w-0 whitespace-pre-wrap break-words rounded outline-none focus-visible:ring-2 focus-visible:ring-stone-700"
+                className="min-w-0 whitespace-pre-wrap break-words rounded font-['AnnotationExcalifont',sans-serif] outline-none focus-visible:ring-2 focus-visible:ring-stone-700"
                 onKeyDown={(event) => {
                     event.stopPropagation();
                     if (event.key === 'Escape') {
@@ -128,7 +142,7 @@ export function InlineAnnotation({
                 </div>
             )}
             {error && (
-                <p role="alert" className="mt-1 text-xs text-red-800">
+                <p role="alert" className="mt-1 text-xs text-red-800 dark:text-red-300">
                     {error}
                 </p>
             )}
@@ -187,7 +201,7 @@ export function AnnotationDialog({
                         onEditColor={() => {
                             setEditing(item.id);
                             setBody(item.body);
-                            setColor(item.annotation_color);
+                            setColor(item.annotation_color === 'gray' ? 'neutral' : item.annotation_color);
                         }}
                     />
                 ))}
@@ -208,21 +222,21 @@ export function AnnotationDialog({
                         </label>
                         <Textarea
                             id="annotation-body"
+                            className="font-['AnnotationExcalifont',sans-serif]"
                             value={body}
                             maxLength={10000}
                             onChange={(event) => setBody(event.target.value)}
                         />
                         <fieldset>
                             <legend className="text-sm">Farbe</legend>
-                            <div className="mt-2 flex gap-2">
+                            <div className="mt-2 flex flex-wrap gap-2">
                                 {Object.entries(annotationColors).map(([name, value]) => (
                                     <button
                                         key={name}
                                         type="button"
                                         aria-label={name}
                                         aria-pressed={color === name}
-                                        className="size-7 rounded-full border border-stone-400 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2"
-                                        style={{ backgroundColor: value }}
+                                        className={`size-7 rounded-full border border-stone-400 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 ${value.background}`}
                                         onClick={() => setColor(name)}
                                     />
                                 ))}

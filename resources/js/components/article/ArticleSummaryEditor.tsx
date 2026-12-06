@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useId, useRef, useState } from 'react';
+import { createSummarySaveQueue } from '@/components/article/summarySaveQueue';
 import { FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
@@ -17,51 +17,63 @@ export function ArticleSummaryEditor({
 }) {
     const id = useId();
     const [summary, setSummary] = useState(article.summary ?? '');
-    const [saved, setSaved] = useState(article.summary ?? '');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-
-    async function save() {
-        setSaving(true);
-        setError('');
-        try {
-            const response = await fetch(updateArticle.url({ workspace, article }), {
-                method: 'PATCH',
-                headers: csrfHeaders(),
-                body: JSON.stringify({ summary: summary.trim() || null }),
-            });
-            if (!response.ok) throw new Error();
-            const result = await response.json();
-            setSummary(result.summary ?? '');
-            setSaved(result.summary ?? '');
-        } catch {
-            setError('Die Kurzfassung konnte nicht gespeichert werden.');
-        } finally {
-            setSaving(false);
-        }
-    }
+    const latestSummary = useRef(summary);
+    const requestContext = useRef({ workspace, article });
+    requestContext.current = { workspace, article };
+    const [queue] = useState(() =>
+        createSummarySaveQueue({
+            initial: article.summary ?? '',
+            save: async (value) => {
+                const response = await fetch(updateArticle.url(requestContext.current), {
+                    method: 'PATCH',
+                    headers: csrfHeaders(),
+                    body: JSON.stringify({ summary: value || null }),
+                });
+                if (!response.ok) throw new Error();
+                const result: { summary: string | null } = await response.json();
+                return result.summary ?? '';
+            },
+            onSaved: (value, submitted) => {
+                if (latestSummary.current === submitted) {
+                    latestSummary.current = value;
+                    setSummary(value);
+                }
+            },
+            onError: () =>
+                setError(
+                    'Die Kurzfassung konnte nicht gespeichert werden. Verlasse das Feld erneut, um es noch einmal zu versuchen.',
+                ),
+            onSaving: setSaving,
+        }),
+    );
 
     return (
-        <div className="mt-5 space-y-2">
-            <FieldLabel htmlFor={id}>Kurzfassung</FieldLabel>
+        <div className="space-y-2 pt-4">
+            <FieldLabel htmlFor={id} className="sr-only">
+                Kurzfassung
+            </FieldLabel>
             <Textarea
                 id={id}
                 value={summary}
                 maxLength={2000}
-                disabled={!canEdit || saving}
-                onChange={(event) => setSummary(event.target.value)}
+                disabled={!canEdit}
+                onChange={(event) => {
+                    latestSummary.current = event.target.value;
+                    setSummary(event.target.value);
+                }}
+                onBlur={() => {
+                    if (!canEdit) return;
+                    setError('');
+                    void queue.submit(latestSummary.current);
+                }}
                 placeholder="Kurze Beschreibung der Seite"
             />
-            {canEdit && (
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={saving || summary === saved}
-                    onClick={() => void save()}
-                >
-                    {saving ? 'Speichern …' : 'Kurzfassung speichern'}
-                </Button>
+            {saving && (
+                <p role="status" className="text-xs text-muted-foreground">
+                    Speichern …
+                </p>
             )}
             {error && (
                 <p role="alert" className="text-sm text-destructive">

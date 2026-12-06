@@ -1,0 +1,139 @@
+import { FileText, Settings2 } from 'lucide-react';
+import { useId } from 'react';
+import { ArticleSummaryEditor } from '@/components/article/ArticleSummaryEditor';
+import { DocumentInformation } from '@/components/article/DocumentInformation';
+import { DocumentOutline } from '@/components/article/DocumentOutline';
+import type { HeaderLayout } from '@/components/article/useArticleLayout';
+import type { OutlineHeading } from '@/components/editor/document-outline';
+import ArticleIcon from '@/components/tree/ArticleIcon';
+import { FieldLabel } from '@/components/ui/field';
+import { InspectorSection } from '@/components/ui/inspector-section';
+import { Switch } from '@/components/ui/switch';
+import type { WorkspaceSummary } from '@/components/workspace/types';
+import { show as showArticleIcon } from '@/routes/articles/icon';
+
+export function DocumentInspector({
+    article,
+    workspace,
+    canEditDocument,
+    fullWidth,
+    headerLayout,
+    savingLayout,
+    layoutError,
+    changeFullWidth,
+    changeHeaderLayout,
+    headings,
+    onNavigateHeading,
+    statistics,
+    updatedAt,
+}: {
+    article: {
+        id: number;
+        title: string;
+        summary?: string | null;
+        icon?: string | null;
+        icon_type?: string | null;
+        is_template?: boolean;
+        created_at?: string | null;
+    };
+    workspace: WorkspaceSummary;
+    canEditDocument: boolean;
+    fullWidth: boolean;
+    headerLayout: HeaderLayout;
+    savingLayout: boolean;
+    layoutError: string;
+    changeFullWidth: (value: boolean) => Promise<void>;
+    changeHeaderLayout: (value: HeaderLayout) => Promise<void>;
+    headings: OutlineHeading[];
+    onNavigateHeading: (heading: OutlineHeading) => void;
+    statistics: { wordCount: number; readingMinutes: number };
+    updatedAt?: string | null;
+}) {
+    const fullWidthId = useId();
+    return (
+        <>
+            <div className="mt-2 flex items-center gap-2">
+                <ArticleIcon
+                    article={article}
+                    className="size-6 shrink-0 object-contain text-2xl"
+                    uploadUrl={showArticleIcon.url({ workspace, article })}
+                />
+                <p className="min-w-0 font-bold">{article.title || 'Unbenannt'}</p>
+            </div>
+            <div className="mt-5 [&>section+section]:-mt-px">
+                <DocumentInformation createdAt={article.created_at} updatedAt={updatedAt} {...statistics} />
+                <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
+                <InspectorSection title="Kurzfassung" icon={<FileText />}>
+                    <ArticleSummaryEditor
+                        key={article.id}
+                        article={article}
+                        workspace={workspace}
+                        canEdit={canEditDocument}
+                    />
+                </InspectorSection>
+                <InspectorSection title="Layout" icon={<Settings2 />}>
+                    <fieldset className="mt-2" disabled={!canEditDocument || savingLayout}>
+                        <legend className="text-sm font-medium">Header-Layout</legend>
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                            {(
+                                [
+                                    ['standard', 'Standard'],
+                                    ['cover', 'Titelbild'],
+                                ] as const
+                            ).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={headerLayout === value}
+                                    onClick={() => void changeHeaderLayout(value)}
+                                    className={`grid gap-2 rounded-lg border p-2 text-left text-xs transition-colors disabled:opacity-50 ${headerLayout === value ? 'border-primary bg-accent ring-1 ring-primary' : 'border-border hover:bg-accent'}`}
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className="overflow-hidden rounded border bg-background p-1.5"
+                                    >
+                                        <span
+                                            className={
+                                                value === 'cover'
+                                                    ? 'flex h-12 items-end rounded-sm bg-muted-foreground/30 p-1'
+                                                    : 'flex h-12 flex-col gap-1'
+                                            }
+                                        >
+                                            {value === 'standard' && (
+                                                <span className="h-5 rounded-sm bg-muted-foreground/30" />
+                                            )}
+                                            <span
+                                                className={
+                                                    value === 'cover'
+                                                        ? 'h-1.5 w-2/3 rounded bg-foreground/70'
+                                                        : 'h-1.5 w-2/3 rounded bg-foreground/50'
+                                                }
+                                            />
+                                        </span>
+                                        <span className="mt-1 block h-1 w-full rounded bg-muted-foreground/25" />
+                                        <span className="mt-1 block h-1 w-4/5 rounded bg-muted-foreground/25" />
+                                    </span>
+                                    <span>{label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <div className="mt-5 flex items-center justify-between gap-3">
+                        <FieldLabel htmlFor={fullWidthId}>Ganze Breite</FieldLabel>
+                        <Switch
+                            id={fullWidthId}
+                            checked={fullWidth}
+                            disabled={!canEditDocument || savingLayout}
+                            onCheckedChange={(checked) => void changeFullWidth(checked)}
+                        />
+                    </div>
+                    {layoutError && (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                            {layoutError}
+                        </p>
+                    )}
+                </InspectorSection>
+            </div>
+        </>
+    );
+}

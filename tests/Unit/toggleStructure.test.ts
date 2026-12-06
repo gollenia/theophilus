@@ -6,10 +6,24 @@ import { createPlateEditor } from 'platejs/react';
 import {
     adjacentBlockGroup,
     blockGroupEnd,
+    enclosingToggleIds,
     insertInsideToggle,
     moveBlockGroup,
     toggleContentIndent,
 } from '../../resources/js/components/editor/toggle-structure.ts';
+
+test('finds only toggle blocks enclosing a heading', () => {
+    const blocks = [
+        { id: 'outer', type: 'toggle' },
+        { id: 'inner', type: 'toggle', indent: 1 },
+        { type: 'h2', indent: 2 },
+        { type: 'h2', indent: 1 },
+        { type: 'h1' },
+    ];
+    assert.deepEqual(enclosingToggleIds(blocks, 2), ['outer', 'inner']);
+    assert.deepEqual(enclosingToggleIds(blocks, 3), ['outer']);
+    assert.deepEqual(enclosingToggleIds(blocks, 4), []);
+});
 
 test('keeps nested blocks and lists with their toggle when finding the next group', () => {
     const blocks = [

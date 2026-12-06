@@ -7,6 +7,7 @@ import {
     ContextMenuSeparator,
     ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { SidebarSection } from '@/components/workspace/SidebarSection';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
 import { show as workspaceShow, index as workspacesIndex } from '@/routes/workspaces';
@@ -23,18 +24,20 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
     const displayedWorkspaces = workspaces.slice(0, 4);
 
     return (
-        <section aria-label="Workspaces" className="mt-5">
-            <div className="mb-1 flex items-center justify-between px-2.5">
-                <p className="text-xs font-medium text-muted-foreground">Workspaces</p>
+        <SidebarSection
+            title="Workspaces"
+            sectionKey="workspaces"
+            action={
                 <Link
                     aria-label="Alle Workspaces anzeigen"
-                    className="text-xs text-muted-foreground hover:text-foreground"
+                    className="px-2.5 text-xs text-muted-foreground hover:text-foreground"
                     href={workspacesIndex()}
                 >
                     Alle
                 </Link>
-            </div>
-            <nav className="grid gap-0.5">
+            }
+        >
+            <nav className="mt-1 grid gap-0.5">
                 {displayedWorkspaces.map((item) => {
                     const workspaceLink = (
                         <Link
@@ -83,6 +86,6 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
                     Alle Workspaces anzeigen
                 </Link>
             )}
-        </section>
+        </SidebarSection>
     );
 }

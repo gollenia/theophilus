@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import "shadcn/tailwind.css";
+@import './annotation-font.css';
+@import './editor-marker.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -17,6 +19,89 @@
 .dark .code-block .hljs-number, .dark .code-block .hljs-literal, .dark .code-block .hljs-attr, .dark .code-block .hljs-variable { color: #93c5fd; }
 .dark .code-block .hljs-title, .dark .code-block .hljs-type, .dark .code-block .hljs-built_in { color: #d8b4fe; }
 .dark .code-block .hljs-deletion { color: #fca5a5; }
+
+:root {
+    --editor-text-red-light: oklch(57.7% 0.245 27.325);
+    --editor-text-red: var(--editor-text-red-light);
+    --editor-text-orange-light: oklch(70.5% 0.213 47.604);
+    --editor-text-orange: var(--editor-text-orange-light);
+    --editor-text-amber-light: oklch(76.9% 0.188 70.08);
+    --editor-text-amber: var(--editor-text-amber-light);
+    --editor-text-yellow-light: oklch(79.5% 0.184 86.047);
+    --editor-text-yellow: var(--editor-text-yellow-light);
+    --editor-text-lime-light: oklch(76.8% 0.233 130.85);
+    --editor-text-lime: var(--editor-text-lime-light);
+    --editor-text-green-light: oklch(72.3% 0.219 149.579);
+    --editor-text-green: var(--editor-text-green-light);
+    --editor-text-emerald-light: oklch(69.6% 0.17 162.48);
+    --editor-text-emerald: var(--editor-text-emerald-light);
+    --editor-text-teal-light: oklch(70.4% 0.14 182.503);
+    --editor-text-teal: var(--editor-text-teal-light);
+    --editor-text-cyan-light: oklch(71.5% 0.143 215.221);
+    --editor-text-cyan: var(--editor-text-cyan-light);
+    --editor-text-sky-light: oklch(68.5% 0.169 237.323);
+    --editor-text-sky: var(--editor-text-sky-light);
+    --editor-text-blue-light: oklch(48.8% 0.243 264.376);
+    --editor-text-blue: var(--editor-text-blue-light);
+    --editor-text-indigo-light: oklch(45.7% 0.24 277.023);
+    --editor-text-indigo: var(--editor-text-indigo-light);
+    --editor-text-violet-light: oklch(49.1% 0.27 292.581);
+    --editor-text-violet: var(--editor-text-violet-light);
+    --editor-text-purple-light: oklch(49.6% 0.265 301.924);
+    --editor-text-purple: var(--editor-text-purple-light);
+    --editor-text-fuchsia-light: oklch(51.8% 0.253 323.949);
+    --editor-text-fuchsia: var(--editor-text-fuchsia-light);
+    --editor-text-pink-light: oklch(52.5% 0.223 3.958);
+    --editor-text-pink: var(--editor-text-pink-light);
+    --editor-text-rose-light: oklch(51.4% 0.222 16.935);
+    --editor-text-rose: var(--editor-text-rose-light);
+    --editor-text-neutral-light: oklch(55.6% 0 none);
+    --editor-text-neutral: var(--editor-text-neutral-light);
+}
+
+.dark {
+    --editor-text-red: var(--color-red-400);
+    --editor-text-orange: var(--color-orange-400);
+    --editor-text-amber: var(--color-amber-400);
+    --editor-text-yellow: var(--color-yellow-400);
+    --editor-text-lime: var(--color-lime-400);
+    --editor-text-green: var(--color-green-400);
+    --editor-text-emerald: var(--color-emerald-400);
+    --editor-text-teal: var(--color-teal-400);
+    --editor-text-cyan: var(--color-cyan-400);
+    --editor-text-sky: var(--color-sky-400);
+    --editor-text-blue: var(--color-blue-400);
+    --editor-text-indigo: var(--color-indigo-400);
+    --editor-text-violet: var(--color-violet-400);
+    --editor-text-purple: var(--color-purple-400);
+    --editor-text-fuchsia: var(--color-fuchsia-400);
+    --editor-text-pink: var(--color-pink-400);
+    --editor-text-rose: var(--color-rose-400);
+    --editor-text-neutral: var(--color-neutral-400);
+}
+
+@media print {
+    html.dark {
+        --editor-text-red: var(--editor-text-red-light);
+        --editor-text-orange: var(--editor-text-orange-light);
+        --editor-text-amber: var(--editor-text-amber-light);
+        --editor-text-yellow: var(--editor-text-yellow-light);
+        --editor-text-lime: var(--editor-text-lime-light);
+        --editor-text-green: var(--editor-text-green-light);
+        --editor-text-emerald: var(--editor-text-emerald-light);
+        --editor-text-teal: var(--editor-text-teal-light);
+        --editor-text-cyan: var(--editor-text-cyan-light);
+        --editor-text-sky: var(--editor-text-sky-light);
+        --editor-text-blue: var(--editor-text-blue-light);
+        --editor-text-indigo: var(--editor-text-indigo-light);
+        --editor-text-violet: var(--editor-text-violet-light);
+        --editor-text-purple: var(--editor-text-purple-light);
+        --editor-text-fuchsia: var(--editor-text-fuchsia-light);
+        --editor-text-pink: var(--editor-text-pink-light);
+        --editor-text-rose: var(--editor-text-rose-light);
+        --editor-text-neutral: var(--editor-text-neutral-light);
+    }
+}
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

@@ -1,7 +1,13 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
     "files": {
-        "includes": ["**", "!!resources/js/actions", "!!resources/js/routes", "!!resources/js/wayfinder"]
+        "includes": [
+            "**",
+            "!!resources/js/actions",
+            "!!resources/js/routes",
+            "!!resources/js/wayfinder",
+            "!!resources/js/components/ui/charts"
+        ]
     },
     "formatter": {
         "indentStyle": "space",

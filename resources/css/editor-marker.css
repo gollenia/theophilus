@@ -1,0 +1,43 @@
+:root {
+    --editor-marker-red: oklch(88.5% 0.062 18.334);
+    --editor-marker-orange: oklch(90.1% 0.076 70.697);
+    --editor-marker-amber: oklch(92.4% 0.12 95.746);
+    --editor-marker-yellow: oklch(94.5% 0.129 101.54);
+    --editor-marker-lime: oklch(93.8% 0.127 124.321);
+    --editor-marker-green: oklch(92.5% 0.084 155.995);
+    --editor-marker-emerald: oklch(90.5% 0.093 164.15);
+    --editor-marker-teal: oklch(91% 0.096 180.426);
+    --editor-marker-cyan: oklch(91.7% 0.08 205.041);
+    --editor-marker-sky: oklch(90.1% 0.058 230.902);
+    --editor-marker-blue: oklch(88.2% 0.059 254.128);
+    --editor-marker-indigo: oklch(87% 0.065 274.039);
+    --editor-marker-violet: oklch(89.4% 0.057 293.283);
+    --editor-marker-purple: oklch(90.2% 0.063 306.703);
+    --editor-marker-fuchsia: oklch(90.3% 0.076 319.62);
+    --editor-marker-pink: oklch(89.9% 0.061 343.231);
+    --editor-marker-rose: oklch(89.2% 0.058 10.001);
+    --editor-marker-neutral: oklch(92.2% 0 none);
+}
+
+@media screen {
+    .dark {
+        --editor-marker-red: oklch(44.4% 0.177 26.899);
+        --editor-marker-orange: oklch(47% 0.157 37.304);
+        --editor-marker-amber: oklch(47.3% 0.137 46.201);
+        --editor-marker-yellow: oklch(47.6% 0.114 61.907);
+        --editor-marker-lime: oklch(45.3% 0.124 130.933);
+        --editor-marker-green: oklch(44.8% 0.119 151.328);
+        --editor-marker-emerald: oklch(43.2% 0.095 166.913);
+        --editor-marker-teal: oklch(43.7% 0.078 188.216);
+        --editor-marker-cyan: oklch(45% 0.085 224.283);
+        --editor-marker-sky: oklch(44.3% 0.11 240.79);
+        --editor-marker-blue: oklch(42.4% 0.199 265.638);
+        --editor-marker-indigo: oklch(39.8% 0.195 277.366);
+        --editor-marker-violet: oklch(43.2% 0.232 292.759);
+        --editor-marker-purple: oklch(43.8% 0.218 303.724);
+        --editor-marker-fuchsia: oklch(45.2% 0.211 324.591);
+        --editor-marker-pink: oklch(45.9% 0.187 3.815);
+        --editor-marker-rose: oklch(45.5% 0.188 13.697);
+        --editor-marker-neutral: oklch(26.9% 0 none);
+    }
+}

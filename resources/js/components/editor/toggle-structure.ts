@@ -1,6 +1,6 @@
 import type { PlateEditor } from 'platejs/react';
 
-export type IndentedBlock = { type?: unknown; indent?: unknown; listStyleType?: unknown };
+export type IndentedBlock = { id?: unknown; type?: unknown; indent?: unknown; listStyleType?: unknown };
 
 export function toggleContentIndent(blocks: IndentedBlock[], index: number): number | undefined {
     const depth = blockDepth(blocks[index]);
@@ -23,6 +23,17 @@ export function blockGroupEnd(blocks: IndentedBlock[], index: number): number {
     let end = index + 1;
     while (end < blocks.length && blockDepth(blocks[end]) > depth) end++;
     return end;
+}
+
+export function enclosingToggleIds(blocks: IndentedBlock[], index: number): string[] {
+    const ids: string[] = [];
+    for (let current = 0; current < index; current++) {
+        const block = blocks[current];
+        if (block.type === 'toggle' && typeof block.id === 'string' && blockGroupEnd(blocks, current) > index) {
+            ids.push(block.id);
+        }
+    }
+    return ids;
 }
 
 export function adjacentBlockGroup(blocks: IndentedBlock[], index: number, direction: -1 | 1): number | null {

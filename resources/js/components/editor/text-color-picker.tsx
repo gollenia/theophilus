@@ -2,18 +2,7 @@ import { FontColorPlugin } from '@platejs/basic-styles/react';
 import { ALargeSmall } from 'lucide-react';
 import { useEditorRef } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
-
-const colors = [
-    { label: 'Grau', value: '#6b7280' },
-    { label: 'Braun', value: '#92400e' },
-    { label: 'Rot', value: '#dc2626' },
-    { label: 'Orange', value: '#ea580c' },
-    { label: 'Gelb', value: '#a16207' },
-    { label: 'Grün', value: '#15803d' },
-    { label: 'Blau', value: '#2563eb' },
-    { label: 'Violett', value: '#9333ea' },
-    { label: 'Pink', value: '#db2777' },
-];
+import { annotationColors } from '@/components/editor/annotations';
 
 export function TextColorPicker() {
     const editor = useEditorRef();
@@ -71,19 +60,19 @@ export function TextColorPicker() {
                         Standardfarbe
                     </button>
                     <div className="mt-1 grid grid-cols-3 gap-1">
-                        {colors.map(({ label, value }) => (
+                        {Object.keys(annotationColors).map((name) => (
                             <button
-                                key={value}
+                                key={name}
                                 type="button"
-                                aria-label={label}
-                                title={label}
+                                aria-label={name}
+                                title={name}
                                 className="flex size-10 items-center justify-center rounded hover:bg-accent"
-                                onClick={() => setColor(value)}
+                                onClick={() => setColor(`var(--editor-text-${name})`)}
                             >
                                 <span
                                     aria-hidden="true"
                                     className="size-5 rounded-full border border-foreground/10"
-                                    style={{ backgroundColor: value }}
+                                    style={{ backgroundColor: `var(--editor-text-${name})` }}
                                 />
                             </button>
                         ))}

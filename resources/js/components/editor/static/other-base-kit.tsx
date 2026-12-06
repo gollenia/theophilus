@@ -11,19 +11,23 @@ import { icons } from 'lucide-react';
 import { NodeApi } from 'platejs';
 import { SlateElement, type SlateElementProps, SlateLeaf, type SlateLeafProps } from 'platejs/static';
 import { useEffect, useRef } from 'react';
+import { resolveCalloutColor } from '@/components/editor/callout-colors';
 import { youtubeVideoId } from '@/components/editor/youtube-url';
 
 function Callout(props: SlateElementProps) {
+    const color = resolveCalloutColor(props.element.backgroundColor);
     const icon = typeof props.element.icon === 'string' && props.element.icon ? props.element.icon : '💡';
     const Icon =
         props.element.iconType === 'lucide' && Object.hasOwn(icons, icon) ? icons[icon as keyof typeof icons] : null;
     return (
         <SlateElement
             {...props}
-            className="my-3 flex gap-3 rounded-md bg-muted p-4"
+            className={`my-3 flex gap-3 rounded-lg p-4 ${color?.className ?? 'bg-muted'}`}
             style={{
                 backgroundColor:
-                    typeof props.element.backgroundColor === 'string' ? props.element.backgroundColor : undefined,
+                    !color && typeof props.element.backgroundColor === 'string'
+                        ? props.element.backgroundColor
+                        : undefined,
             }}
         >
             <span aria-hidden="true">

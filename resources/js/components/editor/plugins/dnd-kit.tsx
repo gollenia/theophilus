@@ -17,7 +17,7 @@ import { MemoizedChildren, type PlateEditor, type PlateElementProps, type Render
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { type Annotation, annotationColors, InlineAnnotation } from '@/components/editor/annotations';
+import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
 import {
     adjacentBlockGroup,
     blockGroupEnd,
@@ -97,10 +97,10 @@ function CommentMarker({ element, top }: { element: TElement; top: number }) {
                 contentEditable={false}
                 aria-label={`${items.length} Annotationen anzeigen`}
                 title="Annotationen anzeigen"
-                style={{ top, backgroundColor: annotationColors[items[0].annotation_color] }}
+                style={{ top }}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => openComments(id)}
-                className={`absolute right-full flex size-6 -translate-x-12 items-center justify-center rounded text-stone-800 hover:opacity-80 ${!fullWidth ? 'xl:hidden' : ''}`}
+                className={`absolute right-full flex size-6 -translate-x-12 items-center justify-center border-l-2 bg-white text-stone-800 hover:opacity-80 ${annotationColor(items[0].annotation_color).border} ${!fullWidth ? 'xl:hidden' : ''}`}
             >
                 <MessageSquare className="size-4" />
             </button>

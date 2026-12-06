@@ -1,12 +1,15 @@
 import { FontColorPlugin } from '@platejs/basic-styles/react';
 import { CommentPlugin } from '@platejs/comment/react';
 import { triggerFloatingLink } from '@platejs/link/react';
+import { TogglePlugin } from '@platejs/toggle/react';
 import type { TElement, Value } from 'platejs';
 import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'platejs/react';
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
 import { ChildPagesKit } from '@/components/editor/child-pages';
+import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
+import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
@@ -27,7 +30,7 @@ import { TocKit } from '@/components/editor/plugins/toc-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
 import { Presentation } from '@/components/editor/static/presentation';
-import { toggleContentIndent } from '@/components/editor/toggle-structure';
+import { enclosingToggleIds, toggleContentIndent } from '@/components/editor/toggle-structure';
 import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
 import { MediaPicker } from '@/components/media/MediaPicker';
@@ -46,7 +49,7 @@ import {
 } from '@/routes/articles/annotations';
 
 type Document = { content: Value; content_version: number };
-export type PresentationHandle = { openPresentation: () => void };
+export type PresentationHandle = { openPresentation: () => void; navigateToHeading: (heading: OutlineHeading) => void };
 type Props = {
     article: { id: number; title: string };
     workspace: WorkspaceSummary;
@@ -60,6 +63,9 @@ type Props = {
     onSelectCallout: (editor: EditorInstance, element: TElement | null) => void;
     onSelectEquation: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: { type: string; path: number[] } | null) => void;
+    onOutlineChange: (headings: OutlineHeading[]) => void;
+    onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
+    onSavedAt: (updatedAt: string | null) => void;
 };
 
 export function PlateEditor({
@@ -70,6 +76,9 @@ export function PlateEditor({
     fullWidth,
     presentationRef,
     onBlockChange,
+    onOutlineChange,
+    onStatisticsChange,
+    onSavedAt,
     onSelectImage,
     onSelectTable,
     onSelectColumns,
@@ -106,10 +115,39 @@ export function PlateEditor({
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [referenceOpenInModal, setReferenceOpenInModal] = useState(false);
     const [presentationValue, setPresentationValue] = useState<Value | null>(null);
+    const updatePresentationValue = useCallback(
+        (value: Value) => {
+            setPresentationValue((current) => (current === null ? null : structuredClone(value)));
+            onOutlineChange(getDocumentOutline(value));
+            onStatisticsChange(getDocumentStatistics(value));
+        },
+        [onOutlineChange, onStatisticsChange],
+    );
+    useEffect(() => {
+        onOutlineChange(getDocumentOutline(editor.children));
+        onStatisticsChange(getDocumentStatistics(editor.children));
+    }, [editor, onOutlineChange, onStatisticsChange]);
     useImperativeHandle(
         presentationRef,
         () => ({
             openPresentation: () => setPresentationValue(structuredClone(editor.children)),
+            navigateToHeading: (heading) => {
+                const entry = heading.id
+                    ? editor.api.node<TElement>({ at: [], match: { id: heading.id } })
+                    : editor.api.node<TElement>(heading.path);
+                if (!entry || !/^h[1-6]$/.test(String(entry[0].type))) return;
+                const toggles = enclosingToggleIds(editor.children, entry[1][0]);
+                if (toggles.length) editor.getApi(TogglePlugin).toggle.toggleIds(toggles, true);
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                        const current = heading.id
+                            ? editor.api.node<TElement>({ at: [], match: { id: heading.id } })
+                            : editor.api.node<TElement>(heading.path);
+                        if (current)
+                            editor.api.toDOMNode(current[0])?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }),
+                );
+            },
         }),
         [editor],
     );
@@ -157,6 +195,8 @@ export function PlateEditor({
         workspace,
         article,
         initialDocument?.content_version ?? 1,
+        updatePresentationValue,
+        onSavedAt,
     );
     const { error: imageError, uploading, uploadImage } = useImageUpload(editor, workspace, article, savedSelection);
 
@@ -307,6 +347,7 @@ export function PlateEditor({
                                             );
                                         }}
                                         onValueChange={({ value }) => {
+                                            updatePresentationValue(value);
                                             if (canEdit) scheduleSave(value);
                                         }}
                                     >

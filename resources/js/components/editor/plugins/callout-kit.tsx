@@ -4,6 +4,7 @@ import type { TCalloutElement, TElement } from 'platejs';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { lazy, Suspense, useState } from 'react';
 
+import { resolveCalloutColor } from '@/components/editor/callout-colors';
 import { Button } from '@/components/ui/button';
 
 const IconSelectorDialog = lazy(() =>
@@ -13,6 +14,7 @@ const IconSelectorDialog = lazy(() =>
 function CalloutElement(props: PlateElementProps<TCalloutElement>) {
     const readOnly = useReadOnly();
     const [open, setOpen] = useState(false);
+    const color = resolveCalloutColor(props.element.backgroundColor);
     const icon = typeof props.element.icon === 'string' && props.element.icon ? props.element.icon : '💡';
     const Icon =
         props.element.iconType === 'lucide' && Object.hasOwn(icons, icon) ? icons[icon as keyof typeof icons] : null;
@@ -35,10 +37,12 @@ function CalloutElement(props: PlateElementProps<TCalloutElement>) {
     return (
         <PlateElement
             {...props}
-            className="my-3 flex gap-3 rounded-md bg-muted p-4"
+            className={`my-3 flex gap-3 rounded-lg p-4 ${color?.className ?? 'bg-muted'}`}
             style={{
                 backgroundColor:
-                    typeof props.element.backgroundColor === 'string' ? props.element.backgroundColor : undefined,
+                    !color && typeof props.element.backgroundColor === 'string'
+                        ? props.element.backgroundColor
+                        : undefined,
             }}
         >
             <div contentEditable={false} className="shrink-0">

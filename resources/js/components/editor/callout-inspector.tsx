@@ -1,18 +1,9 @@
 import type { TElement } from 'platejs';
 
+import { calloutColors, resolveCalloutColor } from '@/components/editor/callout-colors';
 import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Button } from '@/components/ui/button';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
-
-const colors = [
-    { label: 'Rot', value: 'color-mix(in srgb, #ef4444 14%, var(--background))' },
-    { label: 'Orange', value: 'color-mix(in srgb, #f97316 14%, var(--background))' },
-    { label: 'Gelb', value: 'color-mix(in srgb, #eab308 18%, var(--background))' },
-    { label: 'Grün', value: 'color-mix(in srgb, #22c55e 14%, var(--background))' },
-    { label: 'Blau', value: 'color-mix(in srgb, #3b82f6 14%, var(--background))' },
-    { label: 'Violett', value: 'color-mix(in srgb, #a855f7 14%, var(--background))' },
-    { label: 'Pink', value: 'color-mix(in srgb, #ec4899 14%, var(--background))' },
-];
 
 export function CalloutInspector({
     callout,
@@ -24,6 +15,7 @@ export function CalloutInspector({
     onChange: (callout: SelectedTable | null) => void;
 }) {
     const { editor, element } = callout;
+    const selectedColor = resolveCalloutColor(element.backgroundColor);
     function setColor(color: string | null) {
         const path =
             editor.api.findPath(element) ??
@@ -55,23 +47,22 @@ export function CalloutInspector({
                     >
                         Standard
                     </Button>
-                    {colors.map(({ label, value }) => (
+                    {calloutColors.map(({ key, label, className }) => (
                         <Button
-                            key={label}
+                            key={key}
                             type="button"
                             size="icon-sm"
                             variant="ghost"
                             aria-label={label}
                             title={label}
-                            aria-pressed={element.backgroundColor === value}
+                            aria-pressed={selectedColor?.key === key}
                             disabled={!canEdit}
-                            onClick={() => setColor(value)}
-                            className={element.backgroundColor === value ? 'ring-2 ring-ring' : ''}
+                            onClick={() => setColor(key)}
+                            className={selectedColor?.key === key ? 'ring-2 ring-ring' : ''}
                         >
                             <span
                                 aria-hidden="true"
-                                className="size-5 rounded-full border border-foreground/20"
-                                style={{ backgroundColor: value }}
+                                className={`size-5 rounded-full border border-foreground/20 ${className}`}
                             />
                         </Button>
                     ))}
