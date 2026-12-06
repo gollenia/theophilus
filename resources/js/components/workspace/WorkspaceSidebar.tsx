@@ -172,7 +172,7 @@ export function WorkspaceSidebar({
     }
     return (
         <aside
-            className={`flex shrink-0 flex-col border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
+            className={`sticky top-0 flex h-svh shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
         >
             <div className="flex items-center justify-between gap-1">
                 <Button
@@ -206,7 +206,7 @@ export function WorkspaceSidebar({
             </div>
 
             {!isCollapsed && (
-                <>
+                <div className="min-h-0 flex-1 overflow-y-auto">
                     <WorkspaceSearch workspace={workspace} />
                     <WorkspaceList
                         activeWorkspace={activeWorkspace}
@@ -215,7 +215,7 @@ export function WorkspaceSidebar({
                         onEditIcon={onEditWorkspaceIcon}
                         workspaces={workspaces}
                     />
-                    <div className="mt-5 min-h-0 flex-1 overflow-y-auto">
+                    <div className="mt-5">
                         <p className="px-2.5 text-xs font-medium text-muted-foreground">Dokumente</p>
                         {workspace ? (
                             <nav aria-label="Dokumente" className="mt-2">
@@ -337,7 +337,7 @@ export function WorkspaceSidebar({
                             </div>
                         )}
                     </div>
-                </>
+                </div>
             )}
         </aside>
     );
