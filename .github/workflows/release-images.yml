@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -24,18 +24,81 @@ jobs:
             suffix: ''
             context: .
             dockerfile: ./dockerfile
+            arch: amd64
+            runner: ubuntu-latest
+          - name: app
+            suffix: ''
+            context: .
+            dockerfile: ./dockerfile
+            arch: arm64
+            runner: ubuntu-24.04-arm
           - name: search
             suffix: -search
             context: ./semantic-search
             dockerfile: ./semantic-search/Dockerfile
-    name: Publish ${{ matrix.name }} image
+            arch: amd64
+            runner: ubuntu-latest
+          - name: search
+            suffix: -search
+            context: ./semantic-search
+            dockerfile: ./semantic-search/Dockerfile
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    name: Build ${{ matrix.name }} image (${{ matrix.arch }})
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare architecture image tag
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SUFFIX: ${{ matrix.suffix }}
+          ARCH: ${{ matrix.arch }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: echo "tag=ghcr.io/${REPOSITORY,,}${SUFFIX}:sha-${COMMIT_SHA}-${ARCH}" >> "$GITHUB_OUTPUT"
+      - name: Prepare image labels
+        id: metadata
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ghcr.io/${{ github.repository }}${{ matrix.suffix }}
+          flavor: latest=false
+          tags: |
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+            type=sha,format=long
+      - name: Build and publish
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: ${{ steps.image.outputs.tag }}
+          labels: ${{ steps.metadata.outputs.labels }}
+
+  merge:
+    name: Merge ${{ matrix.name }} architectures
+    needs: publish
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: app
+            suffix: ''
+          - name: search
+            suffix: -search
+    steps:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Log in to GitHub Container Registry
@@ -54,19 +117,28 @@ jobs:
             type=ref,event=tag
             type=semver,pattern={{version}}
             type=sha,format=long
-      - name: Build and publish
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.metadata.outputs.tags }}
-          labels: ${{ steps.metadata.outputs.labels }}
+      - name: Create multi-architecture image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SUFFIX: ${{ matrix.suffix }}
+          COMMIT_SHA: ${{ github.sha }}
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          image="ghcr.io/${REPOSITORY,,}${SUFFIX}"
+          tags=()
+          while IFS= read -r tag; do
+            if [ -n "$tag" ]; then
+              tags+=(--tag "$tag")
+            fi
+          done <<< "$IMAGE_TAGS"
+          [ "${#tags[@]}" -gt 0 ]
+          docker buildx imagetools create "${tags[@]}" \
+            "${image}:sha-${COMMIT_SHA}-amd64" \
+            "${image}:sha-${COMMIT_SHA}-arm64"
 
   release:
     name: Promote images
-    needs: publish
+    needs: merge
     runs-on: ubuntu-latest
     steps:
       - name: Set up Docker Buildx
