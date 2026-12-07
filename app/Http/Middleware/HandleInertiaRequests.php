@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -44,6 +45,27 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'sharedWorkspaces' => fn () => $request->user()?->workspaces()->wherePivotIn('role', ['viewer', 'editor'])
+                ->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']) ?? [],
+            'sharedArticles' => function () use ($request) {
+                $user = $request->user();
+                if (! $user instanceof User) {
+                    return [];
+                }
+
+                return $user->receivedArticleShares()->whereNotNull('accepted_at')
+                    ->whereHas('article', fn (Builder $query) => $query->where('is_template', false))
+                    ->with(['article:id,workspace_id,title,icon,icon_type', 'article.workspace:id,name,slug', 'inviter:id,name'])
+                    ->orderByDesc('updated_at')->get()->map(fn ($share) => [
+                        'id' => $share->article->id,
+                        'title' => $share->article->title,
+                        'icon' => $share->article->icon,
+                        'icon_type' => $share->article->icon_type,
+                        'workspace' => $share->article->workspace->only(['name', 'slug']),
+                        'inviter' => $share->inviter?->name,
+                        'permission' => $share->permission,
+                    ])->values();
+            },
             'favorites' => function () use ($request) {
                 $workspace = $request->route('workspace');
                 $user = $request->user();

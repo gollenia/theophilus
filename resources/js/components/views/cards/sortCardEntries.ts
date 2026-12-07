@@ -1,6 +1,19 @@
 import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
 
-export const cardSortableTypes = ['text', 'email', 'number', 'date', 'boolean', 'select'];
+export const cardSortableTypes = [
+    'text',
+    'email',
+    'number',
+    'rating',
+    'duration',
+    'url',
+    'person',
+    'date',
+    'historical_date',
+    'boolean',
+    'select',
+    'status',
+];
 
 export function sortCardEntries(
     entries: CollectionEntry[],
@@ -18,13 +31,19 @@ export function sortCardEntries(
     function value(entry: CollectionEntry, property: CollectionProperty): string | number | null {
         const stored = entry.property_values.find((item) => item.property_id === property.id);
         if (!stored) return null;
-        if (property.type === 'number') {
+        if (property.type === 'person') return stored.person?.name ?? null;
+        if (
+            property.type === 'number' ||
+            property.type === 'rating' ||
+            property.type === 'duration' ||
+            property.type === 'historical_date'
+        ) {
             if (stored.value_number === null || stored.value_number === '') return null;
             const number = Number(stored.value_number);
             return Number.isFinite(number) ? number : null;
         }
         if (property.type === 'boolean') return stored.value_boolean == null ? null : Number(stored.value_boolean);
-        if (property.type === 'select') return stored.options[0]?.position ?? null;
+        if (property.type === 'select' || property.type === 'status') return stored.options[0]?.position ?? null;
         const result = property.type === 'date' ? stored.value_date : stored.value_text;
         return result || null;
     }

@@ -47,15 +47,23 @@ class CollectionPropertyController extends Controller
             if (! array_key_exists('options', $data)) {
                 return;
             }
-            abort_unless(in_array($property->type, ['select', 'multi_select'], true), 422);
+            abort_unless(in_array($property->type, ['select', 'multi_select', 'status'], true), 422);
+            if ($property->type === 'status' && collect($options)->filter(fn ($option) => (bool) ($option['is_default'] ?? false))->count() > 1) {
+                throw ValidationException::withMessages(['options' => 'Nur ein Status kann Standard sein.']);
+            }
             $ids = collect($options)->pluck('id')->filter()->values();
             abort_unless($property->options()->whereIn('id', $ids)->count() === $ids->count(), 422);
             $property->options()->whereNotIn('id', $ids)->delete();
             foreach ($data['options'] as $position => $option) {
+                $attributes = ['label' => $option['label'], 'color' => $option['color'] ?? null, 'position' => $position];
+                if ($property->type === 'status') {
+                    $attributes['status_group'] = $option['status_group'];
+                    $attributes['is_default'] = (bool) $option['is_default'];
+                }
                 if (! empty($option['id'])) {
-                    $property->options()->whereKey($option['id'])->update(['label' => $option['label'], 'color' => $option['color'] ?? null, 'position' => $position]);
+                    $property->options()->whereKey($option['id'])->update($attributes);
                 } else {
-                    $property->options()->create(['value' => Str::uuid()->toString(), 'label' => $option['label'], 'color' => $option['color'] ?? null, 'position' => $position]);
+                    $property->options()->create(['value' => Str::uuid()->toString(), ...$attributes]);
                 }
             }
         });
@@ -176,7 +184,12 @@ class CollectionPropertyController extends Controller
                 $this->saveFormula($property, $request->string('expression')->toString(), $dependencies);
             }
 
-            foreach ($request->input('options', []) as $position => $label) {
+            if ($property->type === 'status') {
+                foreach ([['Nicht begonnen', 'todo', null, true], ['In Bearbeitung', 'in_progress', 'blue', false], ['Erledigt', 'done', 'green', false]] as $position => [$label, $group, $color, $isDefault]) {
+                    $property->options()->create(['value' => Str::uuid()->toString(), 'label' => $label, 'color' => $color, 'position' => $position, 'status_group' => $group, 'is_default' => $isDefault]);
+                }
+            }
+            foreach ($property->type === 'status' ? [] : $request->input('options', []) as $position => $label) {
                 $property->options()->create(['value' => Str::slug($label), 'label' => $label, 'color' => $request->input('option_colors.'.$position), 'position' => $position]);
             }
 

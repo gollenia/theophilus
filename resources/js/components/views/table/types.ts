@@ -2,11 +2,17 @@ export type PropertyType =
     | 'text'
     | 'number'
     | 'date'
+    | 'historical_date'
     | 'boolean'
     | 'select'
+    | 'status'
     | 'multi_select'
     | 'relation'
     | 'email'
+    | 'url'
+    | 'rating'
+    | 'duration'
+    | 'person'
     | 'location'
     | 'bible_reference'
     | 'formula';
@@ -16,6 +22,8 @@ export interface PropertyOption {
     label: string;
     color?: string | null;
     position: number;
+    status_group?: 'todo' | 'in_progress' | 'done' | null;
+    is_default?: boolean;
 }
 export interface CollectionProperty {
     id: number;
@@ -23,6 +31,7 @@ export interface CollectionProperty {
     type: PropertyType;
     options: PropertyOption[];
     formula?: { expression: string } | null;
+    people?: { id: number; name: string }[];
     configuration?: {
         decimal_places?: number;
         unit?: string | null;
@@ -40,6 +49,8 @@ export interface PropertyValue {
     latitude?: string | number | null;
     longitude?: string | number | null;
     property_id: number;
+    value_user_id?: number | null;
+    person?: { id: number; name: string } | null;
     value_text: string | null;
     value_number: number | string | null;
     value_boolean: boolean | null;

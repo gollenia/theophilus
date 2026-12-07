@@ -25,7 +25,7 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:text,number,date,boolean,select,multi_select,relation,email,location,formula,bible_reference'],
+            'type' => ['required', 'in:text,number,date,historical_date,boolean,select,status,multi_select,relation,email,url,rating,duration,person,location,formula,bible_reference'],
             'insert_relative_to' => ['required_with:insert_side', 'integer', 'min:0'],
             'insert_side' => ['required_with:insert_relative_to', 'in:left,right'],
             'decimal_places' => ['sometimes', $this->input('type') === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],
@@ -34,7 +34,7 @@ class StoreCollectionPropertyRequest extends FormRequest
             'options' => ['nullable', 'array'],
             'options.*' => ['required', 'string', 'max:255', 'distinct'],
             'option_colors' => ['nullable', 'array'],
-            'option_colors.*' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'option_colors.*' => ['nullable', 'regex:/^(?:#[0-9a-fA-F]{6}|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)$/'],
         ];
     }
 

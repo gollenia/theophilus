@@ -1,5 +1,15 @@
 import { isValid, parseISO } from 'date-fns';
 
+export function safeWebUrl(value: string | null | undefined): string | null {
+    if (!value) return null;
+    try {
+        const url = new URL(value);
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 export function parseDate(value: string | null): Date | undefined {
     if (!value) return undefined;
     const date = parseISO(value.slice(0, 10));
@@ -33,4 +43,18 @@ export function formatFormulaValue(value: string | number | boolean | null | und
     if (value == null) return '';
     if (typeof value === 'boolean') return value ? 'Ja' : 'Nein';
     return typeof value === 'number' && unit ? `${value} ${unit}` : String(value);
+}
+
+export function formatDuration(value: number | string | null | undefined): string {
+    if (value == null || value === '') return '';
+    const minutes = Number(value);
+    if (!Number.isSafeInteger(minutes) || minutes < 0 || minutes > 5999999) return '';
+    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+export function parseDuration(value: string): number | null | undefined {
+    if (!value.trim()) return null;
+    const match = /^(\d{1,5}):([0-5]\d)$/.exec(value.trim());
+    if (!match) return undefined;
+    return Number(match[1]) * 60 + Number(match[2]);
 }

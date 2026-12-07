@@ -188,3 +188,53 @@ test('gauge charts store a positive maximum and reject invalid ranges', function
     $widget['chart']['gauge_max'] = 0;
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
 });
+
+test('all text widget palette colors can be saved and loaded', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $colors = ['default', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'];
+    $widgets = collect($colors)->map(fn ($color, $index) => ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => $index * 3, 'w' => 4, 'h' => 3, 'color' => $color])->all();
+
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => $widgets])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe($widgets);
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('dashboard', $widgets));
+});
+
+test('chart count series save separate conditions and reject invalid conditions', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Messwerte']);
+    $number = $collection->properties()->create(['name' => 'Wert', 'key' => 'wert', 'type' => 'number']);
+    $status = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'status']);
+    $option = $status->options()->create(['label' => 'Erledigt', 'value' => 'done', 'status_group' => 'done']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Fremd', 'key' => 'fremd', 'type' => 'number']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'chart', 'collection_id' => $collection->id, 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 5, 'chart' => [
+        'chart_type' => 'bar', 'orientation' => 'vertical', 'category' => ['property_id' => null, 'date_interval' => null],
+        'series' => [
+            ['property_id' => null, 'aggregation' => 'count', 'label' => 'Über 100', 'filters' => [['field' => (string) $number->id, 'operator' => '>', 'value' => '100']]],
+            ['property_id' => null, 'aggregation' => 'count', 'label' => 'Erledigt', 'filters' => [['field' => (string) $status->id, 'operator' => '=', 'value' => (string) $option->id]]],
+        ],
+        'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
+    ]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('dashboard.0.chart.series.0.filters.0.value', '100'));
+    $invalid = $widget;
+    $invalid['chart']['series'][0]['filters'][0]['field'] = (string) $foreign->id;
+    $this->putJson($url, ['widgets' => [$invalid]])->assertUnprocessable();
+    $invalid = $widget;
+    $invalid['chart']['series'][0]['filters'][0]['value'] = 'nicht numerisch';
+    $this->putJson($url, ['widgets' => [$invalid]])->assertUnprocessable();
+    $invalid = $widget;
+    $invalid['chart']['series'][1]['filters'][0]['value'] = '999999';
+    $this->putJson($url, ['widgets' => [$invalid]])->assertUnprocessable();
+    $invalid = $widget;
+    $invalid['chart']['series'][0]['aggregation'] = 'sum';
+    $invalid['chart']['series'][0]['property_id'] = $number->id;
+    $this->putJson($url, ['widgets' => [$invalid]])->assertUnprocessable();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+});

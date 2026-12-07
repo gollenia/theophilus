@@ -12,9 +12,16 @@ interface ArticleTitleEditorProps {
     workspace: WorkspaceSummary;
     className?: string;
     onTitleChange?: (title: string) => void;
+    canEdit?: boolean;
 }
 
-export function ArticleTitleEditor({ article, workspace, className = '', onTitleChange }: ArticleTitleEditorProps) {
+export function ArticleTitleEditor({
+    article,
+    workspace,
+    className = '',
+    onTitleChange,
+    canEdit = true,
+}: ArticleTitleEditorProps) {
     const [savedTitle, setSavedTitle] = useState(article.title);
 
     useEffect(() => {
@@ -53,6 +60,14 @@ export function ArticleTitleEditor({ article, workspace, className = '', onTitle
             event.preventDefault();
             event.currentTarget.blur();
         }
+    }
+
+    if (!canEdit) {
+        return (
+            <h1 className={`${className} text-2xl font-semibold tracking-tight`}>
+                {article.title || 'Unbenannter Artikel'}
+            </h1>
+        );
     }
 
     return (

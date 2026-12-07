@@ -29,7 +29,7 @@ import { ViewToolbarSlot } from '../ViewToolbarSlot';
 type Board = { settings: { property_id?: number; order?: number[]; column_order?: string[] } | null } | null;
 type Props = {
     toolbarTarget: HTMLElement | null;
-    workspace: { slug: string; role?: string };
+    workspace: { slug: string; role?: string | null };
     collection: { id: number };
     entries: CollectionEntry[];
     properties: CollectionProperty[];
@@ -38,7 +38,7 @@ type Props = {
 
 export function CollectionBoardView({ toolbarTarget, workspace, collection, entries, properties, board }: Props) {
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
-    const selectProperties = properties.filter((property) => property.type === 'select');
+    const selectProperties = properties.filter((property) => property.type === 'select' || property.type === 'status');
     const property = selectProperties.find((item) => item.id === board?.settings?.property_id);
     const hiddenKey = `collection-board-hidden-properties:${workspace.slug}:${collection.id}`;
     const [hiddenIds, setHiddenIds] = useState<number[]>(() => {
@@ -143,8 +143,8 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                     <PropertyChoicePopover
                         icon={Group}
                         label="Gruppieren nach"
-                        placeholder="Select-Property auswählen"
-                        emptyMessage="Keine Select-Property vorhanden."
+                        placeholder="Status oder Select auswählen"
+                        emptyMessage="Keine Status- oder Select-Property vorhanden."
                         properties={selectProperties}
                         selectedId={property?.id}
                         pending={pending}
@@ -168,8 +168,8 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
             {!property ? (
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
                     {selectProperties.length
-                        ? 'Wähle eine Select-Property für die Spalten.'
-                        : 'Für das Board wird eine Select-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                        ? 'Wähle eine Status- oder Select-Property für die Spalten.'
+                        : 'Für das Board wird eine Status- oder Select-Property benötigt. Erstelle sie in der Tabellenansicht.'}
                 </p>
             ) : (
                 <Kanban

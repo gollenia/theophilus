@@ -456,3 +456,162 @@ test('rejects invalid units and units on other property types', function () {
     $this->actingAs($editor)->patchJson(route('collections.properties.update', [$workspace, $collection, $text]), ['name' => 'Text', 'unit' => 'kg'])->assertUnprocessable()->assertJsonValidationErrors('unit');
     $this->actingAs($editor)->postJson(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Text', 'type' => 'text', 'unit' => 'kg'])->assertUnprocessable()->assertJsonValidationErrors('unit');
 });
+
+test('historical date properties save validate and sort years across eras', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Datierung', 'type' => 'historical_date'])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'historical_date')->sole();
+    $later = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Später']);
+    $earlier = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Früher']);
+    $oldDate = json_encode(['year' => 500, 'era' => 'bce', 'approximate' => true], JSON_THROW_ON_ERROR);
+    $newDate = json_encode(['year' => 1, 'era' => 'ce', 'approximate' => false], JSON_THROW_ON_ERROR);
+    $url = route('collections.cells.update', [$workspace, $collection, $earlier, $property]);
+    $this->putJson($url, ['revision' => 0, 'value' => $oldDate])->assertOk()->assertJsonPath('value_text', $oldDate);
+    $this->putJson(route('collections.cells.update', [$workspace, $collection, $later, $property]), ['revision' => 0, 'value' => $newDate])->assertOk();
+    $this->assertDatabaseHas('property_values', ['article_id' => $earlier->id, 'property_id' => $property->id, 'value_number' => -499]);
+    $view->update(['query_definition' => ['sorts' => [['property_id' => $property->id, 'direction' => 'asc']]]]);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.id', $earlier->id)->where('entries.1.id', $later->id));
+    foreach ([['year' => 0, 'era' => 'bce', 'approximate' => false], ['year' => 1, 'era' => 'invalid', 'approximate' => false], ['year' => 1, 'era' => 'ce', 'approximate' => 'yes']] as $invalid) {
+        $this->putJson($url, ['revision' => 1, 'value' => json_encode($invalid, JSON_THROW_ON_ERROR)])->assertUnprocessable()->assertJsonValidationErrors('value');
+    }
+    $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_text', null)->assertJsonPath('value_number', null);
+});
+
+test('status properties provide grouped defaults for new entries and allow changing status', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Status', 'type' => 'status'])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'status')->with('options')->sole();
+    expect($property->options->pluck('status_group')->all())->toBe(['todo', 'in_progress', 'done']);
+    expect($property->options->where('is_default', true)->sole()->label)->toBe('Nicht begonnen');
+    $this->post(route('collections.entries.store', [$workspace, $collection]))->assertRedirect();
+    $article = $collection->articles()->sole();
+    $value = $article->propertyValues()->where('property_id', $property->id)->sole();
+    expect($value->options()->sole()->label)->toBe('Nicht begonnen');
+    $done = $property->options->firstWhere('status_group', 'done');
+    $this->putJson(route('collections.cells.update', [$workspace, $collection, $article, $property]), ['revision' => 0, 'option_id' => $done->id])->assertOk();
+    expect($value->fresh()->options()->sole()->id)->toBe($done->id);
+});
+
+test('status options validate groups and a single default when edited', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Status', 'type' => 'status'])->assertRedirect();
+    $property = $collection->properties()->where('type', 'status')->with('options')->sole();
+    $options = $property->options->map(fn ($option) => ['id' => $option->id, 'label' => $option->label, 'color' => $option->color, 'status_group' => $option->status_group, 'is_default' => $option->is_default])->all();
+    $options[0]['status_group'] = 'done';
+    $options[0]['is_default'] = false;
+    $options[1]['is_default'] = true;
+    $url = route('collections.properties.update', [$workspace, $collection, $property]);
+    $this->patchJson($url, ['name' => 'Status', 'options' => $options])->assertOk();
+    expect($property->options()->where('is_default', true)->sole()->id)->toBe($options[1]['id']);
+    $this->post(route('collections.entries.store', [$workspace, $collection]))->assertRedirect();
+    expect($collection->articles()->sole()->propertyValues()->sole()->options()->sole()->id)->toBe($options[1]['id']);
+    $options[0]['is_default'] = true;
+    $this->patchJson($url, ['name' => 'Status', 'options' => $options])->assertUnprocessable()->assertJsonValidationErrors('options');
+    $options[0]['is_default'] = false;
+    $options[0]['status_group'] = 'invalid';
+    $this->patchJson($url, ['name' => 'Status', 'options' => $options])->assertUnprocessable()->assertJsonValidationErrors('options.0.status_group');
+});
+
+test('status colors accept the tailwind palette and existing hex colors but reject other values', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Status', 'type' => 'status'])->assertRedirect();
+    $property = $collection->properties()->where('type', 'status')->with('options')->sole();
+    $options = $property->options->map(fn ($option) => ['id' => $option->id, 'label' => $option->label, 'color' => $option->color, 'status_group' => $option->status_group, 'is_default' => $option->is_default])->all();
+    $options[0]['color'] = 'violet';
+    $options[1]['color'] = '#3b82f6';
+    $url = route('collections.properties.update', [$workspace, $collection, $property]);
+    $this->patchJson($url, ['name' => 'Status', 'options' => $options])->assertOk();
+    expect($property->options()->findOrFail($options[0]['id'])->color)->toBe('violet');
+    expect($property->options()->findOrFail($options[1]['id'])->color)->toBe('#3b82f6');
+    $options[0]['color'] = 'unlisted';
+    $this->patchJson($url, ['name' => 'Status', 'options' => $options])->assertUnprocessable()->assertJsonValidationErrors('options.0.color');
+});
+
+test('multi select options accept tailwind colors and preserve existing hex colors', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), [
+        'name' => 'Tags', 'type' => 'multi_select', 'options' => ['Neu', 'Alt'], 'option_colors' => ['violet', '#123456'],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'multi_select')->with('options')->sole();
+    expect($property->options->pluck('color')->all())->toBe(['violet', '#123456']);
+    $options = $property->options->map(fn ($option) => ['id' => $option->id, 'label' => $option->label, 'color' => $option->color])->all();
+    $options[0]['color'] = 'sky';
+    $url = route('collections.properties.update', [$workspace, $collection, $property]);
+    $this->patchJson($url, ['name' => 'Tags', 'options' => $options])->assertOk();
+    expect($property->options()->orderBy('position')->pluck('color')->all())->toBe(['sky', '#123456']);
+    $options[0]['color'] = 'invalid';
+    $this->patchJson($url, ['name' => 'Tags', 'options' => $options])->assertUnprocessable()->assertJsonValidationErrors('options.0.color');
+});
+
+test('select properties accept palette colors while preserving existing colors', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), [
+        'name' => 'Auswahl', 'type' => 'select', 'options' => ['Erste', 'Zweite'], 'option_colors' => ['blue', '#123456'],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'select')->with('options')->sole();
+    expect($property->options->pluck('color')->all())->toBe(['blue', '#123456']);
+    $options = $property->options->map(fn ($option) => ['id' => $option->id, 'label' => $option->label, 'color' => $option->color])->all();
+    $options[0]['color'] = 'rose';
+    $url = route('collections.properties.update', [$workspace, $collection, $property]);
+    $this->patchJson($url, ['name' => 'Auswahl', 'options' => $options])->assertOk();
+    expect($property->options()->orderBy('position')->pluck('color')->all())->toBe(['rose', '#123456']);
+    $options[0]['color'] = 'invalid';
+    $this->patchJson($url, ['name' => 'Auswahl', 'options' => $options])->assertUnprocessable()->assertJsonValidationErrors('options.0.color');
+});
+
+test('url properties accept safe web addresses and reject other schemes', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Link', 'type' => 'url'])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'url')->sole();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $this->putJson($url, ['revision' => 0, 'value' => 'https://example.org/page'])->assertOk()->assertJsonPath('value_text', 'https://example.org/page');
+    $this->putJson($url, ['revision' => 1, 'value' => 'javascript:alert(1)'])->assertUnprocessable()->assertJsonValidationErrors('value');
+    $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_text', null);
+});
+
+test('ratings save one to five stars and can be cleared', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Bewertung', 'type' => 'rating'])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'rating')->sole();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $this->putJson($url, ['revision' => 0, 'value' => 5])->assertOk();
+    expect((int) $article->propertyValues()->sole()->value_number)->toBe(5);
+    foreach ([0, 6, 2.5] as $invalid) {
+        $this->putJson($url, ['revision' => 1, 'value' => $invalid])->assertUnprocessable()->assertJsonValidationErrors('value');
+    }
+    $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_number', null);
+});
+
+test('duration properties save whole minutes and reject invalid values', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Dauer', 'type' => 'duration'])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'duration')->sole();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $this->putJson($url, ['revision' => 0, 'value' => 90])->assertOk();
+    expect((int) $article->propertyValues()->sole()->value_number)->toBe(90);
+    foreach ([-1, 1.5, 6000000] as $invalid) {
+        $this->putJson($url, ['revision' => 1, 'value' => $invalid])->assertUnprocessable()->assertJsonValidationErrors('value');
+    }
+    $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_number', null);
+});
+
+test('person properties only assign workspace members and expose their names', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $member = User::factory()->create(['name' => 'Mitglied']);
+    $outsider = User::factory()->create(['name' => 'Außenstehend']);
+    $workspace->members()->attach($member, ['role' => 'viewer']);
+    $this->actingAs($editor)->post(route('collections.properties.store', [$workspace, $collection]), ['name' => 'Person', 'type' => 'person'])->assertRedirect()->assertSessionHasNoErrors();
+    $property = $collection->properties()->where('type', 'person')->sole();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
+    $this->putJson($url, ['revision' => 0, 'value' => $member->id])->assertOk()->assertJsonPath('person.name', 'Mitglied');
+    $this->putJson($url, ['revision' => 1, 'value' => $outsider->id])->assertUnprocessable();
+    expect($article->propertyValues()->sole()->value_user_id)->toBe($member->id);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page->where('entries.0.property_values.0.person.name', 'Mitglied')->where('properties.0.people', fn ($people) => collect($people)->contains('id', $member->id) && ! collect($people)->contains('id', $outsider->id)));
+    $this->get(route('articles.show', [$workspace, $article]))->assertInertia(fn ($page) => $page->where('propertyInspector.entry.property_values.0.person.name', 'Mitglied'));
+    $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_user_id', null);
+    $this->actingAs($member)->putJson($url, ['revision' => 2, 'value' => $editor->id])->assertForbidden();
+});

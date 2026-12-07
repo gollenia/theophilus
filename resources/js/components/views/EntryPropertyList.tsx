@@ -1,6 +1,7 @@
 import { parseBibleReference } from './table/cells/BibleReferenceEditor';
+import { formatHistoricalDate } from './table/historicalDate';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
-import { formatDate, formatFormulaValue, formatNumber } from './table/propertyFormatting';
+import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './table/propertyFormatting';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
 export function displayValue(entry: CollectionEntry, property: CollectionProperty): string {
@@ -17,6 +18,13 @@ export function displayValue(entry: CollectionEntry, property: CollectionPropert
             .join(', ');
     if (!value) return '';
     if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
+    if (property.type === 'person') return value.person?.name ?? '';
+    if (property.type === 'duration') return formatDuration(value.value_number);
+    if (property.type === 'rating') {
+        const rating = Number(value.value_number);
+        return value.value_number == null ? '' : `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`;
+    }
+    if (property.type === 'historical_date') return formatHistoricalDate(value.value_text);
     if (property.type === 'number')
         return formatNumber(
             value.value_number,
@@ -25,7 +33,7 @@ export function displayValue(entry: CollectionEntry, property: CollectionPropert
         );
     if (property.type === 'date') return formatDate(value.value_date);
     if (property.type === 'boolean') return value.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
-    if (property.type === 'select' || property.type === 'multi_select')
+    if (property.type === 'select' || property.type === 'multi_select' || property.type === 'status')
         return value.options.map((option) => option.label).join(', ');
     return value.value_text ?? '';
 }
@@ -46,7 +54,7 @@ export function EntryPropertyList({
             {properties.map((property) => {
                 const value = displayValue(entry, property);
                 const options =
-                    property.type === 'select' || property.type === 'multi_select'
+                    property.type === 'select' || property.type === 'multi_select' || property.type === 'status'
                         ? entry.property_values.find((item) => item.property_id === property.id)?.options
                         : undefined;
                 return value === '' ? null : (
@@ -66,6 +74,16 @@ export function EntryPropertyList({
                                         <PropertyOptionBadge key={option.id} option={option} />
                                     ))}
                                 </span>
+                            ) : property.type === 'url' && safeWebUrl(value) ? (
+                                <a
+                                    href={safeWebUrl(value) ?? undefined}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block truncate underline"
+                                    onClick={(event) => event.stopPropagation()}
+                                >
+                                    {value}
+                                </a>
                             ) : (
                                 <span className="block truncate">{value}</span>
                             )}

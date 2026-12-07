@@ -4,9 +4,11 @@ import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useId, useRef, useState } from 'react';
 import { CalloutInspector } from '@/components/editor/callout-inspector';
+import { ChartBlockInspector } from '@/components/editor/chart-block-inspector';
 import { ColumnInspector } from '@/components/editor/column-inspector';
 import { EquationInspector } from '@/components/editor/equation-inspector';
 import { imageLinkUrl } from '@/components/editor/image-link';
+import { MermaidInspector } from '@/components/editor/mermaid-inspector';
 import { type SelectedTable, TableInspector } from '@/components/editor/table-inspector';
 import { MediaPicker } from '@/components/media/MediaPicker';
 import { Button } from '@/components/ui/button';
@@ -26,6 +28,8 @@ type Props = {
     columns: SelectedTable | null;
     callout: SelectedTable | null;
     equation: SelectedTable | null;
+    mermaid: SelectedTable | null;
+    chart: SelectedTable | null;
     workspace: { slug: string };
     article: { id: number };
     canEdit: boolean;
@@ -34,6 +38,8 @@ type Props = {
     onColumnsChange: (columns: SelectedTable | null) => void;
     onCalloutChange: (callout: SelectedTable | null) => void;
     onEquationChange: (equation: SelectedTable | null) => void;
+    onMermaidChange: (mermaid: SelectedTable | null) => void;
+    onChartChange: (chart: SelectedTable | null) => void;
 };
 
 export function BlockInspector({
@@ -43,6 +49,8 @@ export function BlockInspector({
     columns,
     callout,
     equation,
+    mermaid,
+    chart,
     workspace,
     article,
     canEdit,
@@ -51,6 +59,8 @@ export function BlockInspector({
     onColumnsChange,
     onCalloutChange,
     onEquationChange,
+    onMermaidChange,
+    onChartChange,
 }: Props) {
     const altId = useId();
     const borderId = useId();
@@ -64,6 +74,9 @@ export function BlockInspector({
     const [error, setError] = useState('');
     const [mediaOpen, setMediaOpen] = useState(false);
 
+    if (chart)
+        return <ChartBlockInspector chart={chart} workspace={workspace} canEdit={canEdit} onChange={onChartChange} />;
+    if (mermaid) return <MermaidInspector mermaid={mermaid} canEdit={canEdit} onChange={onMermaidChange} />;
     if (equation) return <EquationInspector equation={equation} canEdit={canEdit} onChange={onEquationChange} />;
     if (table) return <TableInspector table={table} canEdit={canEdit} onChange={onTableChange} />;
     if (!image && callout) return <CalloutInspector callout={callout} canEdit={canEdit} onChange={onCalloutChange} />;

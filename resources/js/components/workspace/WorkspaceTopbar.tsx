@@ -16,6 +16,7 @@ import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
+import { colorStyle } from '@/lib/color-palette';
 import { isDarkMode, setDarkMode, subscribeToThemeChanges } from '@/lib/theme';
 import { logout } from '@/routes';
 import { show as showArticle } from '@/routes/articles';
@@ -79,14 +80,21 @@ export function WorkspaceTopbar({
     return (
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
-                {workspace && (
+                {workspace?.role && (
                     <Link
-                        className="shrink-0 text-muted-foreground hover:text-foreground"
+                        className="flex shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
                         href={workspaceShow(workspace)}
                     >
+                        {workspace.color && (
+                            <span
+                                aria-hidden="true"
+                                className={`size-2 shrink-0 rounded-full ${colorStyle(workspace.color).dot}`}
+                            />
+                        )}
                         {workspace.name}
                     </Link>
                 )}
+                {workspace && !workspace.role && <span className="text-muted-foreground">{workspace.name}</span>}
                 {workspace &&
                     navigationPath.map((node, index) => {
                         const current =

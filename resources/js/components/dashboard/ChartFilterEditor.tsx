@@ -60,7 +60,7 @@ function Selector({
 }
 
 function ValueEditor({ value, handleOnChange, inputType, values, fieldData }: ValueEditorProps) {
-    if (fieldData.type === 'boolean' || fieldData.type === 'select') {
+    if (fieldData.type === 'boolean' || fieldData.type === 'select' || fieldData.type === 'status') {
         const options = (values ?? []) as { name: string; label: string }[];
         return (
             <Selector
@@ -85,19 +85,23 @@ export function ChartFilterEditor({
     properties,
     filters,
     onChange,
+    heading = 'Filter',
 }: {
     properties: CollectionProperty[];
     filters: ChartFilter[];
     onChange: (filters: ChartFilter[]) => void;
+    heading?: string;
 }) {
     const fields = properties
-        .filter((property) => ['text', 'number', 'date', 'boolean', 'select'].includes(property.type))
+        .filter((property) =>
+            ['text', 'number', 'formula', 'date', 'boolean', 'select', 'status'].includes(property.type),
+        )
         .map((property) => ({
             name: String(property.id),
             label: property.name,
             type: property.type,
             inputType:
-                property.type === 'number'
+                property.type === 'number' || property.type === 'formula'
                     ? ('number' as const)
                     : property.type === 'date'
                       ? ('date' as const)
@@ -116,7 +120,7 @@ export function ChartFilterEditor({
                           { name: '!=', label: 'ist nicht' },
                           { name: 'contains', label: 'enthält' },
                       ]
-                    : ['number', 'date'].includes(property.type)
+                    : ['number', 'formula', 'date'].includes(property.type)
                       ? [
                             { name: '=', label: 'ist' },
                             { name: '!=', label: 'ist nicht' },
@@ -133,7 +137,7 @@ export function ChartFilterEditor({
     const query: RuleGroupType = { combinator: 'and', rules: filters.map((filter) => ({ ...filter })) };
     return (
         <div className="space-y-2">
-            <p className="text-sm font-medium">Filter</p>
+            <p className="text-sm font-medium">{heading}</p>
             <p className="text-xs text-muted-foreground">Alle Bedingungen müssen zutreffen.</p>
             <QueryBuilder
                 fields={fields}

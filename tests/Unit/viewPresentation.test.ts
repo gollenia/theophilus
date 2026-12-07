@@ -12,6 +12,8 @@ test('restores the last selected view independently for each collection', () => 
     assert.equal(readViewPresentation(storage, 'workspace:2'), 'cards');
     saveViewPresentation(storage, 'workspace:calendar', 'calendar');
     assert.equal(readViewPresentation(storage, 'workspace:calendar'), 'calendar');
+    saveViewPresentation(storage, 'workspace:gantt', 'gantt');
+    assert.equal(readViewPresentation(storage, 'workspace:gantt'), 'gantt');
     assert.equal(readViewPresentation(storage, 'workspace:3'), 'table');
     saveViewPresentation(storage, 'workspace:1', 'table');
     assert.equal(readViewPresentation(storage, 'workspace:1'), 'table');
@@ -25,4 +27,5 @@ test('falls back to the table for invalid, unavailable, or inaccessible saved vi
     assert.doesNotThrow(() => saveViewPresentation(storage, 'collection', 'board'));
     assert.equal(availableViewPresentation('board', ['table', 'cards']), 'table');
     assert.equal(availableViewPresentation('cards', ['table', 'cards']), 'cards');
+    assert.equal(availableViewPresentation('gantt', ['table', 'gantt']), 'gantt');
 });

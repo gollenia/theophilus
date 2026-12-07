@@ -12,9 +12,11 @@ import {
     Pencil,
     PencilLine,
     Printer,
+    Share2,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { ShareArticleDialog } from '@/components/article/ShareArticleDialog';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
 import {
@@ -71,6 +73,7 @@ const TreeNode = ({
     const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [isIconDialogOpen, setIsIconDialogOpen] = useState(false);
+    const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
     const isArticle = node.data.type === 'article';
     const resource = { ...node.data, id: node.data.resource_id };
     const articleIconUrl = isArticle ? showArticleIcon.url({ workspace, article: resource }) : undefined;
@@ -197,6 +200,12 @@ const TreeNode = ({
                         />
                     )}
                     {isArticle && !isTemplate && (workspace.role === 'owner' || workspace.role === 'editor') && (
+                        <ContextMenuItem onClick={() => window.setTimeout(() => setIsShareDialogOpen(true), 0)}>
+                            <Share2 aria-hidden="true" className="size-4" />
+                            Teilen
+                        </ContextMenuItem>
+                    )}
+                    {isArticle && !isTemplate && (workspace.role === 'owner' || workspace.role === 'editor') && (
                         <ContextMenuItem
                             onClick={() => router.post(storeTemplate.url({ workspace }), { source_id: resource.id })}
                         >
@@ -283,6 +292,9 @@ const TreeNode = ({
                 onRenameOpenChange={setIsRenameDialogOpen}
                 onDeleteOpenChange={setIsDeleteDialogOpen}
             />
+            {isArticle && isShareDialogOpen && (
+                <ShareArticleDialog article={resource} workspace={workspace} open onOpenChange={setIsShareDialogOpen} />
+            )}
             {isArticle && isIconDialogOpen && (
                 <IconSelector
                     article={resource}

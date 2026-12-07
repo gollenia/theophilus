@@ -11,11 +11,13 @@ import { getDocumentOutline, type OutlineHeading } from '@/components/editor/doc
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
+import ArticleIcon from '@/components/tree/ArticleIcon';
 
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { print as printArticle } from '@/routes/articles';
+import { show as showArticleIcon } from '@/routes/articles/icon';
 
 interface Article {
     id: number;
@@ -72,6 +74,8 @@ export default function ArticleShow({
     const [selectedEquation, setSelectedEquation] = useState<{ editor: EditorInstance; element: TElement } | null>(
         null,
     );
+    const [selectedMermaid, setSelectedMermaid] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedChart, setSelectedChart] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [inspectorTab, setInspectorTab] = useState('document');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
     const presentationRef = useRef<PresentationHandle>(null);
@@ -185,6 +189,8 @@ export default function ArticleShow({
                             columns: selectedColumns,
                             callout: selectedCallout,
                             equation: selectedEquation,
+                            mermaid: selectedMermaid,
+                            chart: selectedChart,
                             workspace,
                             article,
                             canEdit: canEditDocument,
@@ -193,6 +199,8 @@ export default function ArticleShow({
                             onColumnsChange: setSelectedColumns,
                             onCalloutChange: setSelectedCallout,
                             onEquationChange: setSelectedEquation,
+                            onMermaidChange: setSelectedMermaid,
+                            onChartChange: setSelectedChart,
                         }}
                         properties={propertyInspector}
                     />
@@ -214,11 +222,20 @@ export default function ArticleShow({
                         variant="cover"
                     >
                         <div className="px-6 pt-20 pb-5 sm:px-10">
-                            <IconSelector article={article} workspace={workspace} cover />
+                            {canEditDocument ? (
+                                <IconSelector article={article} workspace={workspace} cover />
+                            ) : (
+                                <ArticleIcon
+                                    article={article}
+                                    className="size-12 text-white"
+                                    uploadUrl={showArticleIcon.url({ workspace, article })}
+                                />
+                            )}
                             <ArticleTitleEditor
                                 article={article}
                                 workspace={workspace}
                                 className="text-white"
+                                canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
                             />
                         </div>
@@ -230,10 +247,19 @@ export default function ArticleShow({
                     {headerLayout === 'standard' && (
                         <>
                             <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} />
-                            <IconSelector article={article} workspace={workspace} />
+                            {canEditDocument ? (
+                                <IconSelector article={article} workspace={workspace} />
+                            ) : (
+                                <ArticleIcon
+                                    article={article}
+                                    className="size-12 text-muted-foreground"
+                                    uploadUrl={showArticleIcon.url({ workspace, article })}
+                                />
+                            )}
                             <ArticleTitleEditor
                                 article={article}
                                 workspace={workspace}
+                                canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
                             />
                         </>
@@ -281,6 +307,20 @@ export default function ArticleShow({
                         }}
                         onSelectEquation={(editor, element) => {
                             setSelectedEquation(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
+                        onSelectMermaid={(editor, element) => {
+                            setSelectedMermaid(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
+                        onSelectChart={(editor, element) => {
+                            setSelectedChart(element ? { editor, element } : null);
                             if (element) {
                                 setInspectorTab('block');
                                 setInspectorOpenRequest((value) => value + 1);

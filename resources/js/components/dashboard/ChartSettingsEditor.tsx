@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CollectionProperty } from '@/components/views/table/types';
+import { ChartFilterEditor } from './ChartFilterEditor';
 import type { ChartSettings } from './chartData';
 
 function Choice({
@@ -126,6 +127,7 @@ export function ChartSettingsEditor({
                                 updateSeries(index, {
                                     aggregation: value as typeof series.aggregation,
                                     property_id: value === 'count' ? null : (numeric[0]?.id ?? null),
+                                    filters: value === 'count' ? (series.filters ?? []) : [],
                                 })
                             }
                         />
@@ -138,6 +140,14 @@ export function ChartSettingsEditor({
                                     label: property.name,
                                 }))}
                                 onChange={(value) => updateSeries(index, { property_id: Number(value) })}
+                            />
+                        )}
+                        {series.aggregation === 'count' && (
+                            <ChartFilterEditor
+                                heading="Nur zählen, wenn"
+                                properties={properties}
+                                filters={series.filters ?? []}
+                                onChange={(filters) => updateSeries(index, { filters })}
                             />
                         )}
                         <Input

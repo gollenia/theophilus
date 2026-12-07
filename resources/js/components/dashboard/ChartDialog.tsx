@@ -56,20 +56,24 @@ export function ChartDialog({
     }, [open, table, collectionId, previewError]);
     const properties =
         table?.properties ?? collections.find((collection) => collection.id === collectionId)?.properties ?? [];
-    const invalidFilters =
-        (settings.filters?.length ?? 0) > 20 ||
-        (settings.filters ?? []).some((filter) => {
-            const property = properties.find((item) => String(item.id) === filter.field);
-            return (
-                !property ||
-                !filter.operator ||
-                !filter.value.trim() ||
-                (property.type === 'number' && !Number.isFinite(Number(filter.value))) ||
-                (property.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(filter.value)) ||
-                (property.type === 'boolean' && !['true', 'false'].includes(filter.value)) ||
-                (property.type === 'select' && !property.options?.some((option) => String(option.id) === filter.value))
-            );
-        });
+    const filterGroups = [settings.filters ?? [], ...settings.series.map((series) => series.filters ?? [])];
+    const invalidFilters = filterGroups.some(
+        (filters) =>
+            filters.length > 20 ||
+            filters.some((filter) => {
+                const property = properties.find((item) => String(item.id) === filter.field);
+                return (
+                    !property ||
+                    !filter.operator ||
+                    !filter.value.trim() ||
+                    (['number', 'formula'].includes(property.type) && !Number.isFinite(Number(filter.value))) ||
+                    (property.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(filter.value)) ||
+                    (property.type === 'boolean' && !['true', 'false'].includes(filter.value)) ||
+                    (['select', 'status'].includes(property.type) &&
+                        !property.options?.some((option) => String(option.id) === filter.value))
+                );
+            }),
+    );
     return (
         <>
             <Button

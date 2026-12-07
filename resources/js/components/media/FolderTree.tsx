@@ -54,6 +54,9 @@ type Props = {
     onDropItem?: (kind: 'asset' | 'folder', id: number, folderId: number | null) => void;
     onFolderAction?: (action: 'create' | 'rename' | 'delete', folder: MediaFolder) => void;
     indentationOffset?: number;
+    allLabel?: string;
+    ariaLabel?: string;
+    dragType?: string;
 };
 
 export function FolderTree({
@@ -64,6 +67,9 @@ export function FolderTree({
     onDropItem,
     onFolderAction,
     indentationOffset = 0,
+    allLabel = 'Alle Medien',
+    ariaLabel = 'Medienordner',
+    dragType = 'application/x-media-item',
 }: Props) {
     const [expanded, setExpanded] = useState<string[]>([]);
     const items = useMemo<TreeNodeNested<Node>[]>(() => {
@@ -78,11 +84,11 @@ export function FolderTree({
                 }));
         }
         return [
-            { id: 'all', data: { name: 'Alle Medien', selection: 'all' } },
+            { id: 'all', data: { name: allLabel, selection: 'all' } },
             ...children(null),
             { id: 'unfiled', data: { name: 'Unsortiert', selection: 'unfiled' } },
         ];
-    }, [folders]);
+    }, [folders, allLabel]);
 
     useEffect(() => {
         if (typeof selected !== 'number') return;
@@ -99,7 +105,7 @@ export function FolderTree({
         event.preventDefault();
         event.stopPropagation();
         try {
-            const item = JSON.parse(event.dataTransfer.getData('application/x-media-item')) as {
+            const item = JSON.parse(event.dataTransfer.getData(dragType)) as {
                 kind: 'asset' | 'folder';
                 id: number;
             };
@@ -159,10 +165,7 @@ export function FolderTree({
                     onDragStart={(event) => {
                         if (!folder) return;
                         event.stopPropagation();
-                        event.dataTransfer.setData(
-                            'application/x-media-item',
-                            JSON.stringify({ kind: 'folder', id: folder.id }),
-                        );
+                        event.dataTransfer.setData(dragType, JSON.stringify({ kind: 'folder', id: folder.id }));
                     }}
                     onDragOver={canReceive ? (event) => event.preventDefault() : undefined}
                     onDrop={canReceive ? (event) => drop(event, target) : undefined}
@@ -219,7 +222,7 @@ export function FolderTree({
 
     return (
         <TreeView
-            aria-label="Medienordner"
+            aria-label={ariaLabel}
             showGuideLines={false}
             className="space-y-0.5"
             items={items}

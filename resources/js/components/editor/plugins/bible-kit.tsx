@@ -3,6 +3,8 @@ import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
 
+import { BibleText } from '@/components/editor/bible-text';
+import { insertInsideToggle } from '@/components/editor/toggle-structure';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -21,7 +23,8 @@ export type BibleReference = {
 };
 export type Reference = TElement & BibleReference;
 type Schema = { id: string; name: string; order: number; verses: Record<string, number> };
-type Verse = { chapter: number; verse: number; text: string };
+export type BibleVerse = { chapter: number; verse: number; text: string };
+export type BibleTextReference = Reference & { verses: BibleVerse[] };
 export const BibleContext = createContext<{ edit: (element: Reference) => void }>({ edit: () => {} });
 
 async function request(query: Record<string, string | number>) {
@@ -44,6 +47,23 @@ function BibleElement(props: PlateElementProps<Reference>) {
     );
 }
 
+function BibleTextElement(props: PlateElementProps<BibleTextReference>) {
+    const { edit } = useContext(BibleContext);
+    const readOnly = useReadOnly();
+    return (
+        <PlateElement {...props}>
+            <div contentEditable={false}>
+                <BibleText
+                    reference={props.element}
+                    verses={props.element.verses ?? []}
+                    onEdit={readOnly ? undefined : () => edit(props.element)}
+                />
+            </div>
+            {props.children}
+        </PlateElement>
+    );
+}
+
 export function BibleReferencePopover({
     reference: element,
     onEdit,
@@ -52,7 +72,7 @@ export function BibleReferencePopover({
     onEdit?: () => void;
 }) {
     const [open, setOpen] = useState(false);
-    const [verses, setVerses] = useState<Verse[] | null>(null);
+    const [verses, setVerses] = useState<BibleVerse[] | null>(null);
     const [error, setError] = useState('');
     useEffect(() => {
         if (!open) return;
@@ -148,6 +168,10 @@ export const BibleKit = [
         key: 'bible_reference',
         node: { isElement: true, isInline: true, isVoid: true },
     }).withComponent(BibleElement),
+    createPlatePlugin({
+        key: 'bible_text',
+        node: { isElement: true, isVoid: true },
+    }).withComponent(BibleTextElement),
 ];
 
 export function BibleDialog({
@@ -157,6 +181,7 @@ export function BibleDialog({
     onClose,
     onSelect,
     onClear,
+    mode = 'reference',
 }: {
     editor?: PlateEditor;
     selection?: PlateEditor['selection'];
@@ -164,6 +189,7 @@ export function BibleDialog({
     onClose: () => void;
     onSelect?: (reference: BibleReference) => void;
     onClear?: () => void;
+    mode?: 'reference' | 'text';
 }) {
     const uid = useId();
     const [translation, setTranslation] = useState(initial?.translation ?? 'de');
@@ -226,10 +252,19 @@ export function BibleDialog({
                         ? editor.api.node<TElement>({ at: [], match: { id: initial.id } })?.[1]
                         : undefined);
                 if (!path) throw new Error();
-                editor.tf.setNodes(values, { at: path });
+                editor.tf.setNodes(mode === 'text' ? { ...values, verses: data.verses } : values, { at: path });
             } else if (editor) {
                 if (selection) editor.tf.select(selection);
-                editor.tf.insertNodes({ type: 'bible_reference', ...values, children: [{ text: '' }] });
+                if (mode === 'text') {
+                    insertInsideToggle(editor, () =>
+                        editor.tf.insertNodes(
+                            { type: 'bible_text', ...values, verses: data.verses, children: [{ text: '' }] },
+                            { select: true },
+                        ),
+                    );
+                } else {
+                    editor.tf.insertNodes({ type: 'bible_reference', ...values, children: [{ text: '' }] });
+                }
             }
             onClose();
         } catch {
@@ -247,7 +282,7 @@ export function BibleDialog({
         >
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Bibelstelle</DialogTitle>
+                    <DialogTitle>{mode === 'text' ? 'Bibeltext' : 'Bibelstelle'}</DialogTitle>
                     <DialogDescription>Wähle die gewünschte Stelle aus.</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">

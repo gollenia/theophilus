@@ -77,7 +77,7 @@ test('removes an additional view without deleting entries and can restore its se
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table']));
     $this->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => $type])->assertOk()->assertJsonPath('id', $view->id);
     expect($view->fresh()->settings)->toBe(['example' => 'preserved']);
-})->with(['cards', 'board', 'timeline', 'map', 'calendar']);
+})->with(['cards', 'board', 'timeline', 'map', 'calendar', 'gantt']);
 
 test('rejects deleting the table and unsupported or missing view types', function (?string $type) {
     [$user, $workspace, $collection] = availableViewsFixture();
@@ -114,7 +114,7 @@ test('renames a view and exposes the saved name on the collection', function (st
     $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), ['presentation_type' => $type, 'name' => 'Meine Ansicht'])->assertOk()->assertJsonPath('name', 'Meine Ansicht');
     expect($collection->views()->where('presentation_type', $type)->firstOrFail()->name)->toBe('Meine Ansicht');
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewNames.$type", 'Meine Ansicht'));
-})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar']);
+})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt']);
 
 test('rejects invalid view names and types', function (array $data, string $field) {
     [$user, $workspace, $collection] = availableViewsFixture();
@@ -168,6 +168,36 @@ test('creates and configures a calendar with a date property while preserving ot
     $this->putJson(route('collections.calendar.configure', [$workspace, $collection]), ['property_id' => $property->id])->assertOk();
     expect($calendar->fresh()->settings)->toBe(['icon' => 'Star', 'icon_type' => 'lucide', 'property_id' => $property->id]);
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table', 'calendar'])->where('calendarView.settings.property_id', $property->id));
+});
+
+test('creates a gantt view and saves both date properties while preserving settings', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $this->actingAs($user)->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => 'gantt'])->assertOk()->assertJsonPath('name', 'Gantt');
+    $view = $collection->views()->where('presentation_type', 'gantt')->sole();
+    $view->update(['settings' => ['icon' => 'Star', 'icon_type' => 'lucide']]);
+    $start = $collection->properties()->create(['name' => 'Beginn', 'key' => 'beginn', 'type' => 'date']);
+    $end = $collection->properties()->create(['name' => 'Ende', 'key' => 'ende', 'type' => 'date']);
+    $url = route('collections.gantt.configure', [$workspace, $collection]);
+    $this->putJson($url, ['start_property_id' => $start->id])->assertOk();
+    $this->putJson($url, ['end_property_id' => $end->id])->assertOk();
+    expect($view->fresh()->settings)->toBe(['icon' => 'Star', 'icon_type' => 'lucide', 'start_property_id' => $start->id, 'end_property_id' => $end->id]);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table', 'gantt'])->where('ganttView.settings.start_property_id', $start->id)->where('ganttView.settings.end_property_id', $end->id));
+});
+
+test('rejects unauthorized, foreign and invalid gantt date settings', function () {
+    [$user, $workspace, $collection] = availableViewsFixture('viewer');
+    $view = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Gantt', 'presentation_type' => 'gantt']);
+    $date = $collection->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+    $text = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Datum', 'key' => 'datum', 'type' => 'date']);
+    $url = route('collections.gantt.configure', [$workspace, $collection]);
+    $this->actingAs($user)->putJson($url, ['start_property_id' => $date->id])->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->putJson($url, ['start_property_id' => $text->id])->assertUnprocessable();
+    $this->putJson($url, ['start_property_id' => $date->id, 'end_property_id' => $foreign->id])->assertUnprocessable();
+    $this->putJson($url, [])->assertUnprocessable()->assertJsonValidationErrors(['start_property_id', 'end_property_id']);
+    expect($view->fresh()->settings)->toBeNull();
 });
 
 test('rejects unauthorized and invalid calendar configuration', function () {
@@ -250,4 +280,25 @@ test('rejects invalid or unauthorized view icon changes', function () {
     $other = Workspace::query()->create(['name' => 'Andere', 'slug' => 'andere']);
     $this->patchJson(route('collections.view.icon', [$other, $collection]), ['presentation_type' => 'table', 'icon_type' => 'emoji', 'icon' => '📌'])->assertNotFound();
     expect($collection->views()->where('presentation_type', 'table')->firstOrFail()->settings)->toBeNull();
+});
+
+test('gantt range and scrolling settings are saved and validated', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $view = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Gantt', 'presentation_type' => 'gantt', 'settings' => ['icon' => 'Star']]);
+    $url = route('collections.gantt.configure', [$workspace, $collection]);
+    $this->actingAs($user)->putJson($url, ['range_start' => '2026-01-01', 'range_end' => '2026-12-31', 'visible_months' => 3, 'initial_position' => 'today'])->assertOk();
+    expect($view->fresh()->settings)->toMatchArray(['icon' => 'Star', 'range_start' => '2026-01-01', 'range_end' => '2026-12-31', 'visible_months' => 3, 'initial_position' => 'today']);
+    $this->putJson($url, ['range_start' => '2027-01-01'])->assertUnprocessable()->assertJsonValidationErrors('range_end');
+    $this->putJson($url, ['visible_months' => 2])->assertUnprocessable()->assertJsonValidationErrors('visible_months');
+    $this->putJson($url, ['range_end' => '2026-02-30'])->assertUnprocessable()->assertJsonValidationErrors('range_end');
+    $this->putJson($url, ['range_start' => null, 'range_end' => null, 'visible_months' => null, 'initial_position' => 'start'])->assertOk();
+    expect($view->fresh()->settings)->toMatchArray(['range_start' => null, 'range_end' => null, 'visible_months' => null, 'initial_position' => 'start']);
+});
+
+test('historical date properties are accepted for gantt views', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Gantt', 'presentation_type' => 'gantt']);
+    $property = $collection->properties()->create(['name' => 'Datierung', 'key' => 'datierung', 'type' => 'historical_date']);
+    $this->actingAs($user)->putJson(route('collections.gantt.configure', [$workspace, $collection]), ['start_property_id' => $property->id, 'end_property_id' => $property->id, 'visible_months' => 12000])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn (Assert $page) => $page->where('ganttView.settings.start_property_id', $property->id)->where('ganttView.settings.visible_months', 12000));
 });

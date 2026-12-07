@@ -29,7 +29,11 @@ class UpdateCollectionCellRequest extends FormRequest
             'revision' => ['required', 'integer', 'min:0'],
             'value' => match ($this->property()?->type) {
                 'email' => ['nullable', 'string', 'email', 'max:255'],
-                'bible_reference' => ['nullable', 'string', 'json', 'max:2048'],
+                'url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
+                'rating' => ['nullable', 'integer', 'between:1,5'],
+                'duration' => ['nullable', 'integer', 'between:0,5999999'],
+                'person' => ['nullable', 'integer', 'min:1'],
+                'bible_reference', 'historical_date' => ['nullable', 'string', 'json', 'max:2048'],
                 default => ['nullable'],
             },
             'location' => ['nullable', 'array'],
@@ -48,6 +52,17 @@ class UpdateCollectionCellRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
+            if ($this->property()?->type === 'historical_date' && $this->input('value') !== null && ! $validator->errors()->has('value')) {
+                $date = json_decode($this->input('value'), true);
+                if (! is_array($date) || ! is_int($date['year'] ?? null) || ! is_bool($date['approximate'] ?? null) || \Illuminate\Support\Facades\Validator::make(['date' => $date], [
+                    'date' => ['required', 'array:year,era,approximate'],
+                    'date.year' => ['required', 'integer', 'between:1,9999'],
+                    'date.era' => ['required', Rule::in(['bce', 'ce'])],
+                    'date.approximate' => ['required', 'boolean'],
+                ])->fails()) {
+                    $validator->errors()->add('value', 'Bitte ein gültiges historisches Datum eingeben.');
+                }
+            }
             if ($this->property()?->type !== 'bible_reference' || $this->input('value') === null || $validator->errors()->has('value')) {
                 return;
             }

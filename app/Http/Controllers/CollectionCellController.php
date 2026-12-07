@@ -60,12 +60,18 @@ class CollectionCellController extends Controller
         $value->value_number = null;
         $value->value_date = null;
         $value->value_boolean = null;
+        $value->value_user_id = null;
+        if ($property->type === 'person' && $request->input('value') !== null) {
+            $personId = $request->integer('value');
+            abort_unless($personId > 0 && $workspace->members()->whereKey($personId)->exists(), 422);
+            $value->value_user_id = $personId;
+        }
         match ($property->type) {
-            'number' => $value->value_number = $request->input('value'),
+            'number', 'rating', 'duration' => $value->value_number = $request->input('value'),
             'date' => $value->value_date = $request->input('value'),
             'boolean' => $value->value_boolean = $request->boolean('value'),
-            'multi_select', 'location' => null,
-            'select' => $this->storeSelectedOption($request, $property, $value),
+            'multi_select', 'location', 'person' => null,
+            'select', 'status' => $this->storeSelectedOption($request, $property, $value),
             default => $value->value_text = $request->input('value'),
         };
         if ($property->type === 'location' && $request->input('location') !== null) {
@@ -73,8 +79,12 @@ class CollectionCellController extends Controller
             $value->latitude = $request->input('location.latitude');
             $value->longitude = $request->input('location.longitude');
         }
+        if ($property->type === 'historical_date' && $request->input('value') !== null) {
+            $date = json_decode($request->input('value'), true);
+            $value->value_number = $date['era'] === 'bce' ? 1 - (int) $date['year'] : (int) $date['year'];
+        }
         $value->save();
-        if ($property->type === 'select') {
+        if (in_array($property->type, ['select', 'status'], true)) {
             $value->options()->sync($request->input('option_id') ? [$request->integer('option_id')] : []);
         }
 
@@ -82,7 +92,7 @@ class CollectionCellController extends Controller
             $value->options()->sync($optionIds);
         }
 
-        return response()->json($value->load('options'));
+        return response()->json($value->load(['options', 'person:id,name']));
     }
 
     private function storeSelectedOption(UpdateCollectionCellRequest $request, Property $property, PropertyValue $value): void

@@ -1,8 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
-
+import { Copy, ExternalLink, Link2, Pencil, PencilLine, Trash2 } from 'lucide-react';
 import ArticleIcon from '@/components/tree/ArticleIcon';
-import { Button } from '@/components/ui/button';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import type { CollectionEntry } from '../types';
 
 export function TitleCell({
@@ -11,56 +10,59 @@ export function TitleCell({
     iconUrl,
     onEdit,
     onDelete,
+    onIcon,
+    onCopy,
+    onDuplicate,
 }: {
     entry: CollectionEntry;
     articleUrl: string;
     iconUrl: string;
     onEdit?: () => void;
     onDelete?: () => void;
+    onIcon?: () => void;
+    onCopy: () => void;
+    onDuplicate?: () => void;
 }) {
-    const title = entry.title;
     return (
-        <div className="flex h-full items-center gap-1">
-            <ArticleIcon article={entry} uploadUrl={iconUrl} />
-            <Link
-                href={articleUrl}
-                className="min-w-0 flex-1 truncate hover:underline"
-                onClick={(event) => event.stopPropagation()}
-            >
-                {title || 'Unbenannt'}
-            </Link>
-            {onEdit && (
-                <Button
-                    type="button"
-                    aria-label={`${title || 'Unbenannt'} umbenennen`}
-                    title="Titel bearbeiten"
-                    size="icon-xs"
-                    variant="ghost"
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        onEdit();
-                    }}
-                    onDoubleClick={(event) => event.stopPropagation()}
+        <ContextMenu>
+            <ContextMenuTrigger className="flex h-full min-w-0 items-center gap-1">
+                <ArticleIcon article={entry} uploadUrl={iconUrl} />
+                <Link
+                    href={articleUrl}
+                    className="min-w-0 flex-1 truncate hover:underline"
+                    onClick={(event) => event.stopPropagation()}
                 >
-                    <Pencil />
-                </Button>
-            )}
-            {onDelete && (
-                <Button
-                    type="button"
-                    aria-label={`${title || 'Unbenannt'} löschen`}
-                    title="Eintrag löschen"
-                    size="icon-xs"
-                    variant="ghost"
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        onDelete();
-                    }}
-                    onDoubleClick={(event) => event.stopPropagation()}
-                >
-                    <Trash2 />
-                </Button>
-            )}
-        </div>
+                    {entry.title || 'Unbenannt'}
+                </Link>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+                <ContextMenuItem render={<Link href={articleUrl} />}>
+                    <ExternalLink /> Öffnen
+                </ContextMenuItem>
+                {onEdit && (
+                    <ContextMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
+                        <Pencil /> Umbenennen
+                    </ContextMenuItem>
+                )}
+                {onDelete && (
+                    <ContextMenuItem variant="destructive" onClick={() => window.setTimeout(onDelete, 0)}>
+                        <Trash2 /> Löschen
+                    </ContextMenuItem>
+                )}
+                {onIcon && (
+                    <ContextMenuItem onClick={() => window.setTimeout(onIcon, 0)}>
+                        <PencilLine /> Icon ändern
+                    </ContextMenuItem>
+                )}
+                <ContextMenuItem onClick={onCopy}>
+                    <Link2 /> Link kopieren
+                </ContextMenuItem>
+                {onDuplicate && (
+                    <ContextMenuItem onClick={onDuplicate}>
+                        <Copy /> Duplizieren
+                    </ContextMenuItem>
+                )}
+            </ContextMenuContent>
+        </ContextMenu>
     );
 }

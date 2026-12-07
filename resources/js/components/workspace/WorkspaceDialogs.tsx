@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { WorkspaceSummary } from '@/components/workspace/types';
+import { WorkspaceColorPicker } from '@/components/workspace/WorkspaceColorPicker';
 import { store as articleStore } from '@/routes/articles';
 import { store as collectionStore } from '@/routes/collections';
 import { destroy as workspaceDestroy, store as workspaceStore, update as workspaceUpdate } from '@/routes/workspaces';
@@ -29,7 +30,7 @@ interface CreateWorkspaceDialogProps {
 }
 
 export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDialogProps) {
-    const form = useForm({ name: '', icon: '', description: '' });
+    const form = useForm({ name: '', icon: '', description: '', color: null as string | null });
     const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
 
     useEffect(() => {
@@ -76,6 +77,11 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDia
                             <p className="text-sm text-destructive">{form.errors.description}</p>
                         )}
                     </div>
+                    <WorkspaceColorPicker
+                        value={form.data.color}
+                        onChange={(color) => form.setData('color', color)}
+                        error={form.errors.color}
+                    />
                     <DialogFooter>
                         <Button disabled={form.processing} type="submit">
                             Workspace erstellen
@@ -259,11 +265,19 @@ interface RenameWorkspaceDialogProps {
 }
 
 export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameWorkspaceDialogProps) {
-    const form = useForm({ name: workspace.name, description: workspace.description ?? '' });
+    const form = useForm({
+        name: workspace.name,
+        description: workspace.description ?? '',
+        color: workspace.color ?? (null as string | null),
+    });
 
     useEffect(() => {
         if (open) {
-            form.setData({ name: workspace.name, description: workspace.description ?? '' });
+            form.setData({
+                name: workspace.name,
+                description: workspace.description ?? '',
+                color: workspace.color ?? null,
+            });
             form.clearErrors();
         }
     }, [workspace, open, form.setData, form.clearErrors]);
@@ -278,7 +292,9 @@ export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameW
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Workspace bearbeiten</DialogTitle>
-                    <DialogDescription>Ändere den Namen und die Beschreibung dieses Workspaces.</DialogDescription>
+                    <DialogDescription>
+                        Ändere den Namen, die Beschreibung und die Farbe dieses Workspaces.
+                    </DialogDescription>
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
                     <div className="grid gap-2">
@@ -307,6 +323,11 @@ export function RenameWorkspaceDialog({ workspace, open, onOpenChange }: RenameW
                             <p className="text-sm text-destructive">{form.errors.description}</p>
                         )}
                     </div>
+                    <WorkspaceColorPicker
+                        value={form.data.color}
+                        onChange={(color) => form.setData('color', color)}
+                        error={form.errors.color}
+                    />
                     <DialogFooter>
                         <Button disabled={form.processing} type="submit">
                             Speichern

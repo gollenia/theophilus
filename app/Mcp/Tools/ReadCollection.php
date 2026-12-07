@@ -34,7 +34,7 @@ class ReadCollection extends Tool
         $properties = $collection->properties()->with('options')->orderBy('position')->orderBy('id')->get();
         $page = (int) ($data['page'] ?? 1);
         $rows = $collection->articles()->where('workspace_id', $collection->workspace_id)->where('is_template', false)
-            ->with(['propertyValues' => fn ($query) => $query->whereIn('property_id', $properties->modelKeys()), 'propertyValues.options'])
+            ->with(['propertyValues' => fn ($query) => $query->whereIn('property_id', $properties->modelKeys()), 'propertyValues.options', 'propertyValues.person:id,name'])
             ->orderBy('id')->simplePaginate(50, ['id', 'title', 'updated_at'], 'page', $page);
 
         return Response::json([
@@ -46,7 +46,8 @@ class ReadCollection extends Tool
             'entries' => collect($rows->items())->map(fn (Article $article) => [
                 ...$article->only(['id', 'title', 'updated_at']),
                 'values' => $article->propertyValues->map(fn (PropertyValue $value) => [
-                    ...$value->only(['property_id', 'value_text', 'value_number', 'value_boolean', 'value_date', 'value_datetime']),
+                    ...$value->only(['property_id', 'value_text', 'value_number', 'value_boolean', 'value_date', 'value_datetime', 'value_user_id']),
+                    'person' => $value->person?->only(['id', 'name']),
                     'options' => $value->options->map(fn ($option) => $option->only(['id', 'value', 'label']))->all(),
                 ])->all(),
             ])->all(),

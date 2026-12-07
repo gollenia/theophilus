@@ -14,9 +14,9 @@ class McpSettingsController extends Controller
     public function index(Request $request): Response
     {
         $workspaces = $request->user()->workspaces()->orderBy('name')
-            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'mcp_read_enabled', 'mcp_write_enabled'])
+            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color', 'mcp_read_enabled', 'mcp_write_enabled'])
             ->map(fn (Workspace $workspace): array => [
-                ...$workspace->only(['id', 'name', 'slug', 'icon', 'icon_type', 'description', 'mcp_read_enabled', 'mcp_write_enabled']),
+                ...$workspace->only(['id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color', 'mcp_read_enabled', 'mcp_write_enabled']),
                 'role' => $workspace->getRelationValue('pivot')->getAttribute('role'),
             ]);
 

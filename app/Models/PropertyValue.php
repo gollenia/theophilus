@@ -23,6 +23,12 @@ class PropertyValue extends Model
         return $this->belongsTo(Article::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function person(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'value_user_id');
+    }
+
     /** @return BelongsTo<Property, $this> */
     public function property(): BelongsTo
     {

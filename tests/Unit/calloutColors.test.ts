@@ -12,10 +12,10 @@ test('resolves saved callout colors to the new matching palette', () => {
         ['color-mix(in srgb, #a855f7 14%, var(--background))', 'bg-purple-100 text-purple-900'],
         ['color-mix(in srgb, #ec4899 14%, var(--background))', 'bg-rose-100 text-rose-900'],
     ]) {
-        assert.equal(resolveCalloutColor(previous)?.className, expected);
+        assert.ok(resolveCalloutColor(previous)?.className.startsWith(`${expected} `));
     }
-    assert.equal(calloutColors.length, 6);
-    assert.equal(resolveCalloutColor('sky')?.className, 'bg-sky-100 text-sky-900');
+    assert.equal(calloutColors.length, 18);
+    assert.ok(resolveCalloutColor('sky')?.className.startsWith('bg-sky-100 text-sky-900 '));
     assert.equal(resolveCalloutColor('#abcdef'), undefined);
     assert.equal(resolveCalloutColor(null), undefined);
 });

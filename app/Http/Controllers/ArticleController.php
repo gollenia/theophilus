@@ -10,9 +10,11 @@ use App\Models\ArticleDocument;
 use App\Models\MediaAsset;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceFile;
 use App\Services\CopyTemplateDocument;
 use App\Services\DuplicateTreeItem;
 use App\Services\FormulaService;
+use App\Services\WorkspaceFileUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +58,11 @@ class ArticleController extends Controller
         if ($article->collection_id && request()->user()->workspaces()->whereKey($workspace->id)->exists()) {
             $collection = $article->collection()->with(['properties.options', 'properties.formula'])->first();
             if ($collection && $collection->workspace_id === $workspace->id) {
-                $article->load(['propertyValues.options', 'outgoingRelations.targetArticle']);
+                if ($collection->properties->contains('type', 'person')) {
+                    $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
+                    $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
+                }
+                $article->load(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
                 $results = [];
                 foreach ($collection->properties->where('type', 'formula') as $property) {
                     try {
@@ -92,10 +98,10 @@ class ArticleController extends Controller
             'document' => $document,
             'canEditDocument' => Gate::allows('update', $article),
             'canEditCoverImage' => Gate::allows('update', $article),
-            'articles' => fn () => $workspace->navigationTree(),
+            'articles' => fn () => request()->user()->workspaces()->whereKey($workspace->id)->exists() ? $workspace->navigationTree() : [],
             'workspaces' => request()->user()->workspaces()
                 ->orderBy('name')
-                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description'])
+                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
                 ->map(fn (Workspace $workspace): array => $this->workspaceSummary($workspace)),
         ]);
     }
@@ -162,7 +168,7 @@ class ArticleController extends Controller
         Gate::authorize('update', $article);
         $data = $request->validated();
         if (array_key_exists('content', $data)) {
-            return DB::transaction(function () use ($article, $data): JsonResponse {
+            return DB::transaction(function () use ($article, $data, $request): JsonResponse {
                 Workspace::query()->whereKey($article->workspace_id)->lockForUpdate()->firstOrFail();
                 $assetIds = $this->documentMediaIds($data['content']);
                 if (MediaAsset::query()->where('workspace_id', $article->workspace_id)->whereIn('id', $assetIds)->count() !== count($assetIds)) {
@@ -170,6 +176,22 @@ class ArticleController extends Controller
                 }
                 Article::query()->whereKey($article->getKey())->lockForUpdate()->firstOrFail();
                 $document = $article->document()->lockForUpdate()->first();
+                $existingContent = $document === null ? [] : ($document->content ?? []);
+                if (! $request->user()->workspaces()->whereKey($article->workspace_id)->exists()) {
+                    $newAssetIds = array_diff($assetIds, $this->documentMediaIds($existingContent));
+                    if ($newAssetIds !== [] && MediaAsset::query()->whereIn('id', $newAssetIds)->where('uploaded_by', $request->user()->id)->count() !== count($newAssetIds)) {
+                        throw ValidationException::withMessages(['content' => 'Du kannst keine fremden Medien aus diesem Workspace hinzufügen.']);
+                    }
+                }
+                $fileUsage = app(WorkspaceFileUsage::class);
+                $fileIds = $fileUsage->ids($data['content']);
+                if (WorkspaceFile::query()->where('workspace_id', $article->workspace_id)->whereIn('id', $fileIds)->count() !== count($fileIds)) {
+                    throw ValidationException::withMessages(['content' => 'Eine verwendete Datei ist nicht mehr verfügbar.']);
+                }
+                if ($fileIds !== [] && ! $request->user()->workspaces()->whereKey($article->workspace_id)->exists()
+                    && array_diff($fileIds, $fileUsage->ids($existingContent)) !== []) {
+                    throw ValidationException::withMessages(['content' => 'Du kannst keine Dateien aus diesem Workspace hinzufügen.']);
+                }
                 if ($document === null) {
                     if ($data['content_version'] !== 1) {
                         return response()->json(['message' => 'Document was updated elsewhere.', 'document' => null], 409);
@@ -312,7 +334,7 @@ class ArticleController extends Controller
         return redirect()->route($isTemplate ? 'templates.index' : 'workspaces.show', $workspace, 303);
     }
 
-    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string} */
+    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, color: string|null, role: string|null} */
     private function workspaceSummary(Workspace $workspace): array
     {
         // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
@@ -322,10 +344,11 @@ class ArticleController extends Controller
         return [
             'id' => $workspace->id,
             'name' => $workspace->name,
-            'description' => $workspace->description,
+            'description' => $role ? $workspace->description : null,
             'slug' => $workspace->slug,
             'icon' => $workspace->icon,
             'icon_type' => $workspace->icon_type,
+            'color' => $workspace->color,
             'role' => $role,
         ];
     }

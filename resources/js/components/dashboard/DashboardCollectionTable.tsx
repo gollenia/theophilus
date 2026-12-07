@@ -72,7 +72,7 @@ export function DashboardCollectionTable({
                             </span>
                         );
                     }
-                    if (property.type === 'select' || property.type === 'multi_select') {
+                    if (property.type === 'select' || property.type === 'multi_select' || property.type === 'status') {
                         const options =
                             entry.property_values.find((value) => value.property_id === property.id)?.options ?? [];
                         return (

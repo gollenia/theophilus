@@ -1,0 +1,248 @@
+import type { TElement } from 'platejs';
+import { useEffect, useId, useState } from 'react';
+import { ChartFilterEditor } from '@/components/dashboard/ChartFilterEditor';
+import { ChartSettingsEditor } from '@/components/dashboard/ChartSettingsEditor';
+import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/chartData';
+import { getChartSettings, getManualChartData, type ManualChartData } from '@/components/editor/chart-block-data';
+import { useChartCollection } from '@/components/editor/chart-collection';
+import { ChartDataDialog } from '@/components/editor/chart-data-dialog';
+import type { SelectedTable } from '@/components/editor/table-inspector';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { index } from '@/routes/chart-data';
+
+const chartTypes = { bar: 'Säulen', line: 'Linien', area: 'Flächen', pie: 'Kreis', gauge: 'Gauge' };
+export function ChartBlockInspector({
+    chart,
+    workspace,
+    canEdit,
+    onChange,
+}: {
+    chart: SelectedTable;
+    workspace: { slug: string };
+    canEdit: boolean;
+    onChange: (chart: SelectedTable | null) => void;
+}) {
+    const { editor, element } = chart;
+    const legendId = useId();
+    const gridId = useId();
+    const gaugeId = useId();
+    const source = element.source === 'collection' ? 'collection' : 'manual';
+    const collectionId = typeof element.collectionId === 'number' ? element.collectionId : null;
+    const settings = getChartSettings(element.settings);
+    const manual = getManualChartData(element.manualData);
+    const [editing, setEditing] = useState(false);
+    const [collections, setCollections] = useState<{ id: number; name: string }[]>([]);
+    const [loadError, setLoadError] = useState(false);
+    const collection = useChartCollection(workspace.slug, source === 'collection' ? collectionId : null);
+    useEffect(() => {
+        if (source !== 'collection') return;
+        const controller = new AbortController();
+        fetch(index.url({ workspace: workspace.slug }), {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        })
+            .then((response) => {
+                if (!response.ok) throw new Error();
+                return response.json();
+            })
+            .then((items) => {
+                setCollections(items);
+                setLoadError(false);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setLoadError(true);
+            });
+        return () => controller.abort();
+    }, [workspace.slug, source]);
+    function update(properties: Record<string, unknown>) {
+        const path =
+            editor.api.findPath(element) ??
+            (typeof element.id === 'string'
+                ? editor.api.node<TElement>({ at: [], match: { id: element.id } })?.[1]
+                : undefined);
+        if (!path) return;
+        editor.tf.setNodes(properties, { at: path });
+        const updated = editor.api.node<TElement>(path);
+        if (updated) onChange({ editor, element: updated[0] });
+    }
+    function setSettings(next: ChartSettings) {
+        update({ settings: next });
+    }
+    return (
+        <section className="space-y-4">
+            <h3 className="text-sm font-semibold">Diagramm</h3>
+            <div className="space-y-1">
+                <span className="text-xs font-medium">Datenquelle</span>
+                <Select
+                    items={{ manual: 'Eigene Daten', collection: 'Collection' }}
+                    value={source}
+                    disabled={!canEdit}
+                    onValueChange={(value) => {
+                        if (value) update({ source: value });
+                    }}
+                >
+                    <SelectTrigger className="w-full" aria-label="Datenquelle">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="manual">Eigene Daten</SelectItem>
+                        <SelectItem value="collection">Collection</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            {source === 'manual' ? (
+                <>
+                    <Button type="button" variant="outline" disabled={!canEdit} onClick={() => setEditing(true)}>
+                        Daten bearbeiten
+                    </Button>
+                    <div className="space-y-1">
+                        <span className="text-xs font-medium">Diagrammtyp</span>
+                        <Select
+                            items={chartTypes}
+                            value={settings.chart_type}
+                            disabled={!canEdit}
+                            onValueChange={(value) => {
+                                if (value && value in chartTypes)
+                                    setSettings({ ...settings, chart_type: value as ChartSettings['chart_type'] });
+                            }}
+                        >
+                            <SelectTrigger aria-label="Diagrammtyp" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Object.entries(chartTypes).map(([value, label]) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    {settings.chart_type === 'bar' && (
+                        <div className="space-y-1">
+                            <span className="text-xs font-medium">Ausrichtung</span>
+                            <Select
+                                items={{ vertical: 'Senkrecht', horizontal: 'Waagrecht' }}
+                                value={settings.orientation}
+                                disabled={!canEdit}
+                                onValueChange={(value) => {
+                                    if (value === 'vertical' || value === 'horizontal')
+                                        setSettings({ ...settings, orientation: value });
+                                }}
+                            >
+                                <SelectTrigger aria-label="Ausrichtung" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="vertical">Senkrecht</SelectItem>
+                                    <SelectItem value="horizontal">Waagrecht</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                    {settings.chart_type === 'gauge' && (
+                        <label htmlFor={gaugeId} className="block text-sm">
+                            Maximalwert
+                            <Input
+                                id={gaugeId}
+                                type="number"
+                                min="0.000001"
+                                disabled={!canEdit}
+                                value={settings.gauge_max ?? 100}
+                                onChange={(event) => {
+                                    const max = Number(event.target.value);
+                                    if (max > 0) setSettings({ ...settings, gauge_max: max });
+                                }}
+                            />
+                        </label>
+                    )}
+                    <label htmlFor={legendId} className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                            id={legendId}
+                            checked={settings.show_legend}
+                            disabled={!canEdit}
+                            onCheckedChange={(checked) => setSettings({ ...settings, show_legend: checked === true })}
+                        />
+                        Legende anzeigen
+                    </label>
+                    {!['pie', 'gauge'].includes(settings.chart_type) && (
+                        <label htmlFor={gridId} className="flex items-center gap-2 text-sm">
+                            <Checkbox
+                                id={gridId}
+                                checked={settings.show_grid}
+                                disabled={!canEdit}
+                                onCheckedChange={(checked) => setSettings({ ...settings, show_grid: checked === true })}
+                            />
+                            Raster anzeigen
+                        </label>
+                    )}
+                    {editing && (
+                        <ChartDataDialog
+                            initial={manual}
+                            onClose={() => setEditing(false)}
+                            onSave={(data: ManualChartData) => {
+                                update({ manualData: data });
+                                setEditing(false);
+                            }}
+                        />
+                    )}
+                </>
+            ) : (
+                <>
+                    <div className="space-y-1">
+                        <span className="text-xs font-medium">Collection</span>
+                        <Select
+                            items={Object.fromEntries(collections.map((item) => [String(item.id), item.name]))}
+                            value={collectionId === null ? null : String(collectionId)}
+                            disabled={!canEdit}
+                            onValueChange={(value) => {
+                                if (value)
+                                    update({
+                                        collectionId: Number(value),
+                                        settings: { ...defaultChartSettings, chart_type: settings.chart_type },
+                                    });
+                            }}
+                        >
+                            <SelectTrigger aria-label="Collection" className="w-full">
+                                <SelectValue placeholder="Collection auswählen" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {collections.map((item) => (
+                                    <SelectItem key={item.id} value={String(item.id)}>
+                                        {item.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    {(loadError || collection.error) && (
+                        <p role="alert" className="text-sm text-destructive">
+                            Collection-Daten konnten nicht geladen werden.
+                        </p>
+                    )}
+                    {collection.data && (
+                        <div aria-disabled={!canEdit}>
+                            <ChartFilterEditor
+                                properties={collection.data.properties}
+                                filters={settings.filters ?? []}
+                                onChange={(filters) => {
+                                    if (canEdit) setSettings({ ...settings, filters });
+                                }}
+                            />
+                            <ChartSettingsEditor
+                                properties={collection.data.properties}
+                                settings={settings}
+                                onChange={(next) => {
+                                    if (canEdit) setSettings(next);
+                                }}
+                            />
+                        </div>
+                    )}
+                </>
+            )}
+        </section>
+    );
+}

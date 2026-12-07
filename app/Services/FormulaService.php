@@ -91,7 +91,7 @@ class FormulaService
                 'number' => $value?->value_number === null ? null : (float) $value->value_number,
                 'boolean' => $value?->value_boolean,
                 'date' => $value?->value_date?->format('Y-m-d'),
-                'select' => $value?->options->first()?->label,
+                'select', 'status' => $value?->options->first()?->label,
                 'multi_select' => $value?->options->pluck('label')->all() ?: null,
                 'relation' => ($article->relationLoaded('outgoingRelations') ? $article->outgoingRelations->where('property_id', $property->id)->isNotEmpty() : $article->outgoingRelations()->where('property_id', $property->id)->exists()) ? true : null,
                 default => $value?->value_text,

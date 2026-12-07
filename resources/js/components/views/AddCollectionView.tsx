@@ -1,4 +1,14 @@
-import { CalendarDays, Columns3, LayoutGrid, List, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
+import {
+    CalendarDays,
+    ChartGantt,
+    Columns3,
+    LayoutGrid,
+    List,
+    ListTree,
+    Map as MapIcon,
+    Plus,
+    Table2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -9,24 +19,28 @@ export function AddCollectionView({
     hasTimeline,
     hasMap,
     hasCalendar,
+    hasGantt,
     pending,
     onAddCards,
     onAddBoard,
     onAddTimeline,
     onAddMap,
     onAddCalendar,
+    onAddGantt,
 }: {
     hasCards: boolean;
     hasBoard: boolean;
     hasTimeline: boolean;
     hasMap: boolean;
     hasCalendar: boolean;
+    hasGantt: boolean;
     pending: boolean;
     onAddCards: () => void;
     onAddBoard: () => void;
     onAddTimeline: () => void;
     onAddMap: () => void;
     onAddCalendar: () => void;
+    onAddGantt: () => void;
 }) {
     const [open, setOpen] = useState(false);
     const choices = [
@@ -52,6 +66,13 @@ export function AddCollectionView({
             reason: hasTimeline ? 'Bereits vorhanden' : undefined,
             action: onAddTimeline,
             onAddMap,
+        },
+        {
+            label: 'Gantt',
+            icon: ChartGantt,
+            disabled: hasGantt || pending,
+            reason: hasGantt ? 'Bereits vorhanden' : undefined,
+            action: onAddGantt,
         },
         {
             label: 'Kalender',

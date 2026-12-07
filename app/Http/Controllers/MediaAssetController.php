@@ -36,7 +36,7 @@ class MediaAssetController extends Controller
     {
         $memberships = $request->user()->workspaces()
             ->orderBy('name')
-            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description']);
+            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']);
         $activeWorkspace = $memberships->firstWhere('id', $workspace->id);
         abort_unless($activeWorkspace !== null, 403);
 
@@ -46,7 +46,7 @@ class MediaAssetController extends Controller
             'description' => $item->description,
             'slug' => $item->slug,
             'icon' => $item->icon,
-            'icon_type' => $item->icon_type,
+            'icon_type' => $item->icon_type, 'color' => $item->color,
             'role' => $item->getRelationValue('pivot')->role,
         ]);
 

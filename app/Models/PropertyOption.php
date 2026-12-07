@@ -6,12 +6,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['value', 'label', 'color', 'position', 'is_archived'])]
+#[Fillable(['value', 'label', 'color', 'position', 'is_archived', 'status_group', 'is_default'])]
 class PropertyOption extends Model
 {
     protected function casts(): array
     {
-        return ['is_archived' => 'boolean'];
+        return ['is_archived' => 'boolean', 'is_default' => 'boolean'];
     }
 
     /** @return BelongsTo<Property, $this> */

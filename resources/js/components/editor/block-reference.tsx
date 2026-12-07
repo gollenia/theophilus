@@ -14,14 +14,17 @@ import { parseBlockLink } from '@/components/editor/block-link';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleKit } from '@/components/editor/plugins/bible-kit';
 import { CalloutKit } from '@/components/editor/plugins/callout-kit';
+import { ChartBlockKit } from '@/components/editor/plugins/chart-block-kit';
 import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit';
 import { ColumnKit } from '@/components/editor/plugins/column-kit';
 import { ContentBlocksKit } from '@/components/editor/plugins/content-blocks-kit';
 import { EquationKit } from '@/components/editor/plugins/equation-kit';
 import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
+import { FileBlockKit } from '@/components/editor/plugins/file-block-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
+import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
@@ -63,6 +66,9 @@ function BlockContent({
         plugins: [
             ...BasicNodesKit,
             ...MusicKit,
+            ...MermaidKit,
+            ...FileBlockKit,
+            ...ChartBlockKit,
             FontColorPlugin,
             ...ContentBlocksKit,
             ...CodeBlockKit,

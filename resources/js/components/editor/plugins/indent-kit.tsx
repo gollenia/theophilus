@@ -21,6 +21,9 @@ export const IndentKit = [
                 KEYS.toc,
                 KEYS.excalidraw,
                 'block_embed',
+                'mermaid',
+                'chart',
+                'file',
             ],
         },
         options: {

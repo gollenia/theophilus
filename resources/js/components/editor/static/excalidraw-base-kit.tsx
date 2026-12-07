@@ -47,6 +47,7 @@ function ExcalidrawStatic(props: SlateElementProps<TExcalidrawElement>) {
                 <p
                     className="text-sm text-muted-foreground"
                     role={status === 'error' ? 'alert' : status === 'loading' ? 'status' : undefined}
+                    data-print-loading={status === 'loading' ? '' : undefined}
                 >
                     {status === 'loading'
                         ? 'Zeichnung wird geladen …'

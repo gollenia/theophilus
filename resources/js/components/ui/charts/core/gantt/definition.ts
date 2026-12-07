@@ -272,10 +272,10 @@ const daysBetween = (start: Date, end: Date): number =>
 const percent = (value: number): string => `${Math.round(value * 100)}%`;
 const NONE = 'transparent';
 
-function laneRows(lane: Lane): TooltipRow[] {
+function laneRows(lane: Lane, formatDate: (date: Date) => string = (date) => shortDateFmt.format(date)): TooltipRow[] {
     if (lane.kind === 'milestone') {
         return [
-            { color: lane.color, label: 'Date', value: shortDateFmt.format(lane.start) },
+            { color: lane.color, label: 'Date', value: formatDate(lane.start) },
             ...(lane.after.length > 0 ? [{ color: NONE, label: 'After', value: lane.after.join(', ') }] : []),
         ];
     }
@@ -284,8 +284,8 @@ function laneRows(lane: Lane): TooltipRow[] {
         rows.push({ color: lane.color, label: 'Progress', value: percent(lane.progress) });
     }
     rows.push(
-        { color: rows.length === 0 ? lane.color : NONE, label: 'Start', value: shortDateFmt.format(lane.start) },
-        { color: NONE, label: 'End', value: shortDateFmt.format(lane.end) },
+        { color: rows.length === 0 ? lane.color : NONE, label: 'Start', value: formatDate(lane.start) },
+        { color: NONE, label: 'End', value: formatDate(lane.end) },
         { color: NONE, label: 'Duration', value: plural(daysBetween(lane.start, lane.end), 'day') },
     );
     if (lane.kind === 'phase') {
@@ -432,7 +432,7 @@ function createGanttBuilder(): PlotFamily<GanttProps>['build'] {
                     ((xAxis !== undefined && !axisTop) || (todayDate !== undefined && todayLabel !== '') ? 36 : 12),
                 left: (props.margin?.left ?? DEFAULT_MARGIN.left / 4) + labelWidth,
             };
-            const domain = timeDomain(lanes, todayDate);
+            const domain = props.timeRange ? [...props.timeRange] as [Date, Date] : timeDomain(lanes, todayDate);
             const enter = plotEnter(props);
             const delayOf = stagger(enter, lanes.length);
             const barSize = Math.min(1, Math.max(0.1, tasks?.barSize ?? 0.56));
@@ -761,7 +761,7 @@ function createGanttBuilder(): PlotFamily<GanttProps>['build'] {
                 datum: lane.row,
                 index: lane.dataIndex,
                 title: lane.name,
-                rows: laneRows(lane),
+                rows: laneRows(lane, props.formatDate),
             }));
             const reveal = enter.animate ? enter.durationMs : 0;
             const css = [

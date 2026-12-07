@@ -1,35 +1,32 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Columns3, MoreHorizontal, Settings2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3, Settings2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
+import { DurationEditor } from './cells/DurationCell';
+import { HistoricalDateEditor } from './cells/HistoricalDateEditor';
 import { LocationEditor } from './cells/LocationEditor';
 import { MultiSelectEditor } from './cells/MultiSelectEditor';
 import { NumberEditor } from './cells/NumberCell';
+import { RatingCell } from './cells/RatingCell';
 import { RelationEditor } from './cells/RelationEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
 import { TitleEditor } from './cells/TitleEditor';
+import { formatHistoricalDate } from './historicalDate';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
-import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
+import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './propertyFormatting';
 import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
 
 interface Props {
@@ -39,6 +36,9 @@ interface Props {
     onSort: (propertyId: number) => void;
     onSortDirection: (propertyId: number, direction: 'asc' | 'desc') => void;
     onDeleteEntry?: (entry: CollectionEntry) => void;
+    onIconEntry: (entry: CollectionEntry) => void;
+    onCopyEntry: (entry: CollectionEntry) => void;
+    onDuplicateEntry: (entry: CollectionEntry) => void;
     onCreateEntry: () => void;
     newEntryId: number | null;
     onNewEntryFocused: () => void;
@@ -61,7 +61,7 @@ interface Props {
         optionIds?: number[],
     ) => void;
     onColumnsReorder: (source: string, target: string) => void;
-    onAddProperty: (propertyId: number, side: 'left' | 'right') => void;
+    onAddProperty: (propertyId: number, side: 'left' | 'right', anchor: HTMLElement) => void;
     onIconChange: (property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string) => void;
     onEditProperty: (property: CollectionProperty) => void;
     onEditTitleProperty: () => void;
@@ -86,7 +86,6 @@ function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
 const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
 function ColumnMenu({
-    name,
     canEdit,
     sortable,
     sorting,
@@ -96,16 +95,19 @@ function ColumnMenu({
     onInsert,
     children,
 }: {
-    name: string;
     canEdit: boolean;
     sortable: boolean;
     sorting: boolean;
     titleColumn: boolean;
     onEdit: () => void;
     onSort: (direction: 'asc' | 'desc') => void;
-    onInsert: (side: 'left' | 'right') => void;
+    onInsert: (side: 'left' | 'right', anchor: HTMLElement) => void;
     children: ReactNode;
 }) {
+    const anchorRef = useRef<HTMLDivElement>(null);
+    const insert = (side: 'left' | 'right') => {
+        if (anchorRef.current) onInsert(side, anchorRef.current);
+    };
     const actions = [
         { label: 'Bearbeiten', icon: Settings2, disabled: !canEdit, run: onEdit },
         {
@@ -124,43 +126,14 @@ function ColumnMenu({
             label: 'Property links einfügen',
             icon: Columns3,
             disabled: !canEdit || titleColumn,
-            run: () => onInsert('left'),
+            run: () => insert('left'),
         },
-        { label: 'Property rechts einfügen', icon: Columns3, disabled: !canEdit, run: () => onInsert('right') },
+        { label: 'Property rechts einfügen', icon: Columns3, disabled: !canEdit, run: () => insert('right') },
     ];
     return (
         <ContextMenu>
-            <ContextMenuTrigger className="flex w-full min-w-0 items-center gap-1">
+            <ContextMenuTrigger ref={anchorRef} className="flex w-full min-w-0 items-center gap-1">
                 {children}
-                {canEdit && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    size="icon-xs"
-                                    variant="ghost"
-                                    aria-label={`${name}: Spaltenmenü`}
-                                    onClick={(event) => event.stopPropagation()}
-                                />
-                            }
-                        >
-                            <MoreHorizontal />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            {actions.map(({ label, icon: Icon, disabled, run }) => (
-                                <DropdownMenuItem
-                                    key={label}
-                                    disabled={disabled}
-                                    onClick={() => window.setTimeout(run, 0)}
-                                >
-                                    <Icon />
-                                    {label}
-                                </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                )}
             </ContextMenuTrigger>
             <ContextMenuContent>
                 {actions.map(({ label, icon: Icon, disabled, run }) => (
@@ -181,6 +154,9 @@ export function CollectionTableGrid({
     onSort,
     onSortDirection,
     onDeleteEntry,
+    onIconEntry,
+    onCopyEntry,
+    onDuplicateEntry,
     onCreateEntry,
     newEntryId,
     onNewEntryFocused,
@@ -225,14 +201,13 @@ export function CollectionTableGrid({
             resizable: true,
             renderHeaderCell: () => (
                 <ColumnMenu
-                    name="Titel"
                     canEdit={canEdit}
                     sortable
                     sorting={sorting}
                     titleColumn
                     onEdit={onEditTitleProperty}
                     onSort={(direction) => onSortDirection(0, direction)}
-                    onInsert={(side) => onAddProperty(0, side)}
+                    onInsert={(side, anchor) => onAddProperty(0, side, anchor)}
                 >
                     <button
                         type="button"
@@ -269,6 +244,9 @@ export function CollectionTableGrid({
                                 : undefined
                         }
                         onDelete={onDeleteEntry ? () => onDeleteEntry(row) : undefined}
+                        onIcon={canEdit ? () => onIconEntry(row) : undefined}
+                        onCopy={() => onCopyEntry(row)}
+                        onDuplicate={canEdit ? () => onDuplicateEntry(row) : undefined}
                     />
                 ),
             renderEditCell: ({ row, onClose }) => (
@@ -284,14 +262,13 @@ export function CollectionTableGrid({
                 draggable: true,
                 renderHeaderCell: () => (
                     <ColumnMenu
-                        name={property.name}
                         canEdit={canEdit}
                         sortable={property.type !== 'formula'}
                         sorting={sorting}
                         titleColumn={false}
                         onEdit={() => onEditProperty(property)}
                         onSort={(direction) => onSortDirection(property.id, direction)}
-                        onInsert={(side) => onAddProperty(property.id, side)}
+                        onInsert={(side, anchor) => onAddProperty(property.id, side, anchor)}
                     >
                         <PropertyIconSelector
                             property={property}
@@ -334,6 +311,25 @@ export function CollectionTableGrid({
                         const result = row.formula_results?.[property.id];
                         return result?.error ? '' : formatFormulaValue(result?.value, property.configuration?.unit);
                     }
+                    if (property.type === 'rating')
+                        return (
+                            <RatingCell
+                                value={value?.value_number}
+                                onChange={canEdit ? (next) => onValueSave(row, property, next) : undefined}
+                            />
+                        );
+                    if (property.type === 'url' && safeWebUrl(value?.value_text))
+                        return (
+                            <a
+                                href={safeWebUrl(value?.value_text) ?? undefined}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(event) => event.stopPropagation()}
+                                className="truncate underline"
+                            >
+                                {value?.value_text}
+                            </a>
+                        );
                     if (property.type === 'email' && value?.value_text)
                         return (
                             <a
@@ -363,6 +359,9 @@ export function CollectionTableGrid({
                                     ))}
                             </div>
                         );
+                    if (property.type === 'historical_date') return formatHistoricalDate(value?.value_text);
+                    if (property.type === 'person') return value?.person?.name ?? '';
+                    if (property.type === 'duration') return formatDuration(value?.value_number);
                     if (property.type === 'date') return formatDate(value?.value_date);
                     if (property.type === 'number')
                         return formatNumber(
@@ -377,7 +376,7 @@ export function CollectionTableGrid({
                                 onChange={(next) => onValueSave(row, property, next)}
                             />
                         );
-                    if (property.type === 'select' || property.type === 'multi_select')
+                    if (property.type === 'select' || property.type === 'multi_select' || property.type === 'status')
                         return (
                             <div className="flex items-center gap-1 overflow-hidden">
                                 {value?.options.map((option) => (
@@ -388,7 +387,7 @@ export function CollectionTableGrid({
                     return value?.value_text ?? value?.value_number?.toString() ?? value?.value_date ?? '';
                 },
                 renderEditCell:
-                    property.type === 'formula'
+                    property.type === 'formula' || property.type === 'rating'
                         ? undefined
                         : ({ row, onClose }) => {
                               const value = propertyValue(row, property.id);
@@ -420,10 +419,39 @@ export function CollectionTableGrid({
                                           onSave={(ids) => onRelationsSave(row, property, ids)}
                                       />
                                   );
+                              if (property.type === 'person')
+                                  return (
+                                      <SelectEditor
+                                          options={(property.people ?? []).map((person, position) => ({
+                                              id: person.id,
+                                              label: person.name,
+                                              position,
+                                          }))}
+                                          selectedId={value?.value_user_id ?? undefined}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                      />
+                                  );
+                              if (property.type === 'duration')
+                                  return (
+                                      <DurationEditor
+                                          value={value?.value_number ?? null}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                      />
+                                  );
                               if (property.type === 'number')
                                   return (
                                       <NumberEditor
                                           value={value?.value_number ?? null}
+                                          onClose={onClose}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                      />
+                                  );
+                              if (property.type === 'historical_date')
+                                  return (
+                                      <HistoricalDateEditor
+                                          value={value?.value_text}
                                           onClose={onClose}
                                           onSave={(next) => onValueSave(row, property, next)}
                                       />
@@ -446,10 +474,11 @@ export function CollectionTableGrid({
                                           onSave={(ids) => onValueSave(row, property, null, null, ids)}
                                       />
                                   );
-                              if (property.type === 'select')
+                              if (property.type === 'select' || property.type === 'status')
                                   return (
                                       <SelectEditor
                                           options={property.options}
+                                          status={property.type === 'status'}
                                           selectedId={value?.options[0]?.id}
                                           onClose={onClose}
                                           onSave={(next) => onValueSave(row, property, null, next)}

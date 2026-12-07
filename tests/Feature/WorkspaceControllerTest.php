@@ -97,3 +97,31 @@ test('permanently deletes a workspace and its articles for an owner', function (
     $this->assertDatabaseMissing('articles', ['id' => $article->id]);
     Queue::assertPushed(GenerateArticleEmbeddings::class, fn (GenerateArticleEmbeddings $job): bool => $job->articleId === $article->id);
 });
+
+test('workspace colors can be created, updated, cleared and displayed', function () {
+    $owner = User::factory()->create();
+    $this->actingAs($owner)->post(route('workspaces.store'), ['name' => 'Farben', 'color' => 'blue'])->assertRedirect();
+    $workspace = $owner->workspaces()->where('name', 'Farben')->sole();
+    expect($workspace->color)->toBe('blue');
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('workspaces', fn ($items) => collect($items)->contains(fn ($item) => $item['id'] === $workspace->id && $item['color'] === 'blue')));
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('workspace.color', 'blue'));
+    $this->put(route('workspaces.update', $workspace), ['name' => 'Farben', 'color' => 'rose'])->assertRedirect();
+    expect($workspace->fresh()->color)->toBe('rose');
+    $this->put(route('workspaces.update', $workspace), ['name' => 'Farben'])->assertRedirect();
+    expect($workspace->fresh()->color)->toBe('rose');
+    $this->put(route('workspaces.update', $workspace), ['name' => 'Farben', 'color' => null])->assertRedirect();
+    expect($workspace->fresh()->color)->toBeNull();
+});
+
+test('workspace colors reject invalid values and cannot be changed by editors', function () {
+    $owner = User::factory()->create();
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Farben', 'slug' => 'farben', 'color' => 'blue']);
+    $workspace->members()->attach($owner, ['role' => 'owner']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+
+    $this->actingAs($owner)->postJson(route('workspaces.store'), ['name' => 'Ungültig', 'color' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('color');
+    $this->putJson(route('workspaces.update', $workspace), ['name' => $workspace->name, 'color' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('color');
+    $this->actingAs($editor)->put(route('workspaces.update', $workspace), ['name' => $workspace->name, 'color' => 'rose'])->assertForbidden();
+    expect($workspace->fresh()->color)->toBe('blue');
+});

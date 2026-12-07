@@ -24,7 +24,9 @@ class UpdateCollectionPropertyRequest extends FormRequest
             'options' => ['sometimes', 'array'],
             'options.*.id' => ['nullable', 'integer', 'distinct'],
             'options.*.label' => ['required', 'string', 'max:255', 'distinct'],
-            'options.*.color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'options.*.status_group' => [$this->property()?->type === 'status' ? 'required' : 'prohibited', 'in:todo,in_progress,done'],
+            'options.*.is_default' => [$this->property()?->type === 'status' ? 'required' : 'prohibited', 'boolean'],
+            'options.*.color' => ['nullable', 'regex:/^(?:#[0-9a-fA-F]{6}|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)$/'],
         ];
     }
 

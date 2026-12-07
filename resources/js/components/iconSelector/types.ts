@@ -9,5 +9,5 @@ export interface IconSelectorArticle {
 
 export interface IconSelectorProps {
     article: IconSelectorArticle;
-    workspace: WorkspaceSummary;
+    workspace: Pick<WorkspaceSummary, 'slug'>;
 }

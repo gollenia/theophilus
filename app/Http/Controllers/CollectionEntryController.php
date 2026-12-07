@@ -5,17 +5,36 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCollectionEntryRequest;
 use App\Models\Article;
 use App\Models\Collection;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\CopyTemplateDocument;
+use App\Services\DuplicateTreeItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class CollectionEntryController extends Controller
 {
+    public function duplicate(Request $request, Workspace $workspace, Collection $collection, Article $article, DuplicateTreeItem $duplicator): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        abort_unless($collection->workspace_id === $workspace->id && $article->workspace_id === $workspace->id && $article->collection_id === $collection->id, 404);
+        abort_unless($user->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        try {
+            $duplicator->entry($article, $user);
+        } catch (\Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['duplicate' => 'Der Eintrag konnte nicht vollständig dupliziert werden.']);
+        }
+
+        return back();
+    }
+
     public function store(StoreCollectionEntryRequest $request, Workspace $workspace, Collection $collection, CopyTemplateDocument $copier): RedirectResponse|JsonResponse
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
@@ -39,6 +58,12 @@ class CollectionEntryController extends Controller
                 $copier->copy($template, $article);
             } else {
                 $article->document()->create(['content' => []]);
+            }
+            foreach ($collection->properties()->where('type', 'status')->with(['options' => fn ($query) => $query->where('is_default', true)])->get() as $property) {
+                $option = $property->options->first();
+                if ($option) {
+                    $article->propertyValues()->forceCreate(['property_id' => $property->id])->options()->sync([$option->id]);
+                }
             }
             if ($location !== null) {
                 $article->propertyValues()->forceCreate([

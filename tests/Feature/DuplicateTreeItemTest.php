@@ -94,3 +94,45 @@ test('copies selected options, relations and uploaded images independently', fun
     expect($newFirst->cover_image_path)->not->toBe($path);
     Storage::disk('local')->assertExists([$path, $newFirst->cover_image_path]);
 });
+
+test('duplicates a collection entry with its document properties relations and uploaded icon', function () {
+    Storage::fake('local');
+    [$user, $workspace, $collection] = duplicateFixture();
+    $select = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'select']);
+    $option = $select->options()->create(['value' => 'offen', 'label' => 'Offen']);
+    $relation = $collection->properties()->create(['name' => 'Relation', 'key' => 'relation', 'type' => 'relation']);
+    $source = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $target = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Ziel']);
+    $source->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Inhalt']]]]]);
+    $icon = UploadedFile::fake()->image('icon.png')->store('article-icons', 'local');
+    $source->forceFill(['icon_type' => 'upload', 'icon_path' => $icon])->save();
+    $value = $source->propertyValues()->forceCreate(['property_id' => $select->id, 'revision' => 3]);
+    $value->options()->attach($option);
+    $source->outgoingRelations()->forceCreate(['target_article_id' => $target->id, 'property_id' => $relation->id]);
+    $this->actingAs($user)->from(route('collections.show', [$workspace, $collection]))->post(route('collections.entries.duplicate', [$workspace, $collection, $source]))->assertRedirect(route('collections.show', [$workspace, $collection]));
+    $copy = $collection->articles()->where('title', 'Eintrag (Kopie)')->sole();
+    expect($copy->document->content)->toBe($source->document->content);
+    expect($copy->propertyValues()->sole()->options()->sole()->id)->toBe($option->id);
+    expect($copy->propertyValues()->sole()->revision)->toBe(0);
+    expect($copy->outgoingRelations()->sole()->target_article_id)->toBe($target->id);
+    expect($copy->icon_path)->not->toBe($icon);
+    Storage::disk('local')->assertExists([$icon, $copy->icon_path]);
+});
+
+test('collection entry duplication checks role and collection boundaries', function () {
+    [$user, $workspace, $collection] = duplicateFixture();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $this->actingAs($user)->post(route('collections.entries.duplicate', [$workspace, $other, $article]))->assertNotFound();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'viewer']);
+    $this->post(route('collections.entries.duplicate', [$workspace, $collection, $article]))->assertForbidden();
+    expect($collection->articles()->count())->toBe(1);
+});
+
+test('collection entry duplication rolls back when an uploaded file cannot be copied', function () {
+    Storage::fake('local');
+    [$user, $workspace, $collection] = duplicateFixture();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag', 'icon_type' => 'upload', 'icon_path' => 'missing/icon.png']);
+    $this->actingAs($user)->from(route('collections.show', [$workspace, $collection]))->post(route('collections.entries.duplicate', [$workspace, $collection, $article]))->assertRedirect()->assertSessionHasErrors('duplicate');
+    expect($collection->articles()->count())->toBe(1);
+});

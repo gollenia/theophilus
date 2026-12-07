@@ -10,12 +10,15 @@ import { TogglePlugin } from '@platejs/toggle/react';
 import {
     Blocks,
     BookOpen,
+    ChartNoAxesColumn,
     ChevronRight,
     Code2,
     Columns2,
     Columns3,
+    FileDown,
     FileText,
     Footprints,
+    GitFork,
     Heading1,
     Heading2,
     Heading3,
@@ -41,6 +44,7 @@ import {
 import { KEYS, type TComboboxInputElement } from 'platejs';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { MERMAID_EXAMPLE } from '@/components/editor/plugins/mermaid-kit';
 import { insertInsideToggle, toggleContentIndent } from '@/components/editor/toggle-structure';
 import {
     InlineCombobox,
@@ -73,11 +77,13 @@ export const SlashActions = createContext<{
     openReference: () => void;
     openLink: () => void;
     openImage: () => void;
-    openBible: () => void;
+    openFile: () => void;
+    openBible: (mode: 'reference' | 'text') => void;
 }>({
     openReference: () => {},
     openLink: () => {},
     openImage: () => {},
+    openFile: () => {},
     openBible: () => {},
 });
 
@@ -296,10 +302,19 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="bibelstelle"
                             label="Bibelstelle"
                             keywords={['bibel', 'bible', 'vers']}
-                            onClick={actions.openBible}
+                            onClick={() => actions.openBible('reference')}
                         >
                             <ItemIcon icon={BookOpen} />
                             Bibelstelle
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="bibeltext"
+                            label="Bibeltext"
+                            keywords={['bibel', 'bible', 'verse']}
+                            onClick={() => actions.openBible('text')}
+                        >
+                            <ItemIcon icon={BookOpen} />
+                            Bibeltext
                         </InlineComboboxItem>
                     </InlineComboboxGroup>
                     <InlineComboboxGroup>
@@ -307,6 +322,15 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         <InlineComboboxItem value="image" label="Bild" onClick={actions.openImage}>
                             <ItemIcon icon={Image} />
                             Bild
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="datei"
+                            label="Datei"
+                            keywords={['download', 'file', 'anhang', 'pdf']}
+                            onClick={actions.openFile}
+                        >
+                            <ItemIcon icon={FileDown} />
+                            Datei
                         </InlineComboboxItem>
                         <InlineComboboxItem
                             value="youtube"
@@ -350,6 +374,38 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={PencilRuler} />
                             Zeichnung
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="mermaid"
+                            label="Mermaid"
+                            keywords={['diagramm', 'flussdiagramm', 'flowchart']}
+                            onClick={() =>
+                                insertInsideToggle(editor, () =>
+                                    editor.tf.insertNodes(
+                                        { type: 'mermaid', source: MERMAID_EXAMPLE, children: [{ text: '' }] },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={GitFork} />
+                            Mermaid
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="chart"
+                            label="Diagramm"
+                            keywords={['chart', 'diagramm', 'daten', 'balken']}
+                            onClick={() =>
+                                insertInsideToggle(editor, () =>
+                                    editor.tf.insertNodes(
+                                        { type: 'chart', source: 'manual', children: [{ text: '' }] },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={ChartNoAxesColumn} />
+                            Diagramm
                         </InlineComboboxItem>
                     </InlineComboboxGroup>
                 </InlineComboboxContent>

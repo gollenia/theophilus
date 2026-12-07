@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.14](https://github.com/gollenia/theophilus/releases/tag/v1.0.14) – 2026-12-07
+
+### Hinzugefügt
+
+- Dokumente und Workspaces mit anderen Nutzern teilen, Schreibzugriff verwalten und Freigaben in der Seitenleiste unter „Geteilt“ öffnen.
+- Dateimanager mit Ordnern, Sortierung, Kontextmenü und Downloads sowie einen Block für Dateianhänge ergänzt.
+- Editorblöcke für direkt eingefügten Bibeltext, Mermaid-Diagramme und Diagramme mit manuellen oder Collection-Daten ergänzt.
+- Collection-Eigenschaften für Status, historische Daten, URLs, Zeitdauer, Personen und Sternebewertungen eingeführt.
+- Gantt-Ansicht mit konfigurierbarem Zeitraum, manuellen Grenzen und großen historischen Zeitskalen erweitert.
+- Bedingte Zählungen für Diagramme und zusätzliche Filtermöglichkeiten für Dashboard-Widgets ergänzt.
+
+### Geändert
+
+- Workspace-Farben und eine wiederverwendbare Farbauswahl mit Tailwind-Farben für Eigenschaften und Widgets eingeführt.
+- Collection-Tabellen, Property-Auswahl und Kontextmenüs sowie die Bearbeitung von Status- und Auswahloptionen überarbeitet.
+- Darstellung und Bearbeitung von Widgets, Dokumentblöcken und Diagrammen verbessert; Druckansicht für Diagramme korrigiert.
+- Dokumentfreigaben auf die jeweils berechtigten Inhalte beschränkt und die Seitenleiste für Nutzer ohne Workspace angepasst.
+
 ## [v1.0.13](https://github.com/gollenia/theophilus/releases/tag/v1.0.13) – 2026-12-06
 
 ### Hinzugefügt

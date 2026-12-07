@@ -25,7 +25,7 @@ import { orderTimelineEntries } from './timelineEntries';
 
 type Props = {
     toolbarTarget: HTMLElement | null;
-    workspace: { slug: string; role?: string };
+    workspace: { slug: string; role?: string | null };
     collection: { id: number };
     entries: CollectionEntry[];
     properties: CollectionProperty[];

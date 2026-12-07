@@ -1,9 +1,14 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
-import { update as updateArticle } from '@/routes/articles';
-import { destroy as destroyEntry, store as storeEntry } from '@/routes/collections/entries';
+import { show as showArticle, update as updateArticle } from '@/routes/articles';
+import {
+    destroy as destroyEntry,
+    duplicate as duplicateEntry,
+    store as storeEntry,
+} from '@/routes/collections/entries';
 import {
     deletion as deletionProperty,
     destroy as destroyProperty,
@@ -34,7 +39,7 @@ interface Props {
     toolbarTarget: HTMLElement | null;
     formulaProperties: CollectionProperty[];
     collection: { id: number; default_template_id?: number | null };
-    workspace: { slug: string; role?: string };
+    workspace: { slug: string; role?: string | null };
     entries: CollectionEntry[];
     properties: CollectionProperty[];
     view: { query_definition: { sorts?: SortRule[] } | null };
@@ -53,9 +58,11 @@ export function CollectionTableView({
     const [dependentFormulas, setDependentFormulas] = useState<{ id: number; name: string }[] | null>(null);
     const [deletePropertyError, setDeletePropertyError] = useState('');
     const [deletingProperty, setDeletingProperty] = useState(false);
+    const [iconEntry, setIconEntry] = useState<CollectionEntry | null>(null);
     const [entryToDelete, setEntryToDelete] = useState<CollectionEntry | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const creatingEntry = useRef(false);
+    const duplicatingEntry = useRef(false);
     const [newEntryId, setNewEntryId] = useState<number | null>(null);
     const [formulaError, setFormulaError] = useState<string | null>(null);
     const [entries, setEntries] = useState(initialEntries);
@@ -64,6 +71,7 @@ export function CollectionTableView({
     const [sorting, setSorting] = useState(false);
     const sortingRef = useRef(false);
     const [isPropertyDialogOpen, setIsPropertyDialogOpen] = useState(false);
+    const [propertyAnchor, setPropertyAnchor] = useState<HTMLElement | null>(null);
     const [insertPosition, setInsertPosition] = useState<{
         insert_relative_to: number;
         insert_side: 'left' | 'right';
@@ -123,6 +131,30 @@ export function CollectionTableView({
                 },
                 onFinish: () => {
                     creatingEntry.current = false;
+                },
+            },
+        );
+    }
+    async function copyEntryLink(entry: CollectionEntry): Promise<void> {
+        try {
+            const url = new URL(showArticle.url({ workspace, article: entry }), window.location.origin);
+            await navigator.clipboard.writeText(url.href);
+        } catch {
+            setError('Der Link konnte nicht kopiert werden.');
+        }
+    }
+    function duplicateCollectionEntry(entry: CollectionEntry): void {
+        if (duplicatingEntry.current) return;
+        duplicatingEntry.current = true;
+        setError(null);
+        router.post(
+            duplicateEntry.url({ workspace, collection, article: entry }),
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) => setError(errors.duplicate ?? 'Der Eintrag konnte nicht dupliziert werden.'),
+                onFinish: () => {
+                    duplicatingEntry.current = false;
                 },
             },
         );
@@ -239,16 +271,26 @@ export function CollectionTableView({
         const previous = entries;
         const nextValue: PropertyValue = {
             property_id: property.id,
+            value_user_id: property.type === 'person' ? (value as number | null) : null,
+            person:
+                property.type === 'person' ? (property.people?.find((person) => person.id === value) ?? null) : null,
             revision: entry.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
             value_text:
-                property.type === 'text' || property.type === 'email' || property.type === 'bible_reference'
+                property.type === 'text' ||
+                property.type === 'email' ||
+                property.type === 'url' ||
+                property.type === 'bible_reference' ||
+                property.type === 'historical_date'
                     ? (value as string | null)
                     : null,
-            value_number: property.type === 'number' ? (value as number | null) : null,
+            value_number:
+                property.type === 'number' || property.type === 'rating' || property.type === 'duration'
+                    ? (value as number | null)
+                    : null,
             value_date: property.type === 'date' ? (value as string | null) : null,
             value_boolean: property.type === 'boolean' ? (value as boolean) : null,
             options:
-                property.type === 'select' && optionId
+                (property.type === 'select' || property.type === 'status') && optionId
                     ? property.options.filter((option) => option.id === optionId)
                     : property.type === 'multi_select'
                       ? property.options.filter((option) => optionIds?.includes(option.id))
@@ -403,8 +445,9 @@ export function CollectionTableView({
     function sortColumnDirection(propertyId: number, direction: 'asc' | 'desc'): void {
         void saveSorts([{ property_id: propertyId, direction }]);
     }
-    function insertProperty(propertyId: number, side: 'left' | 'right'): void {
+    function insertProperty(propertyId: number, side: 'left' | 'right', anchor: HTMLElement): void {
         setInsertPosition({ insert_relative_to: propertyId, insert_side: side });
+        setPropertyAnchor(anchor);
         setFormulaError(null);
         setIsPropertyDialogOpen(true);
     }
@@ -453,7 +496,13 @@ export function CollectionTableView({
     async function savePropertyName(
         property: CollectionProperty,
         name: string,
-        options?: { id?: number; label: string; color: string | null }[],
+        options?: {
+            id?: number;
+            label: string;
+            color: string | null;
+            status_group?: 'todo' | 'in_progress' | 'done' | null;
+            is_default?: boolean;
+        }[],
         expression?: string,
         decimalPlaces?: number,
         unit?: string | null,
@@ -508,6 +557,9 @@ export function CollectionTableView({
                 onSort={sortColumn}
                 onSortDirection={sortColumnDirection}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
+                onIconEntry={setIconEntry}
+                onCopyEntry={(entry) => void copyEntryLink(entry)}
+                onDuplicateEntry={duplicateCollectionEntry}
                 onCreateEntry={() =>
                     collection.default_template_id
                         ? createEntry(collection.default_template_id)
@@ -542,6 +594,17 @@ export function CollectionTableView({
                 onConfirm={() => void deleteProperty()}
                 onRetry={() => propertyToDelete && void preparePropertyDeletion(propertyToDelete)}
             />
+            {iconEntry && (
+                <IconSelector
+                    article={iconEntry}
+                    workspace={workspace}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setIconEntry(null);
+                    }}
+                    showTrigger={false}
+                />
+            )}
             <DeleteEntryDialog
                 entry={entryToDelete}
                 isDeleting={isDeleting}
@@ -549,6 +612,7 @@ export function CollectionTableView({
                 onDelete={() => void deleteEntry()}
             />
             <AddPropertyDialog
+                anchor={propertyAnchor}
                 properties={formulaProperties}
                 error={formulaError}
                 open={isPropertyDialogOpen}

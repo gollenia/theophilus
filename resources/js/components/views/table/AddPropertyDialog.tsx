@@ -1,9 +1,10 @@
-import { Plus, X } from 'lucide-react';
+import { ChevronsUpDown, Plus, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ColorPicker } from '@/components/ui/color-picker';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
 import { propertyTypes } from './propertyTypes';
@@ -16,7 +17,9 @@ export function AddPropertyDialog({
     onSubmit,
     properties,
     error,
+    anchor,
 }: {
+    anchor: HTMLElement | null;
     properties: CollectionProperty[];
     error?: string | null;
     open: boolean;
@@ -36,12 +39,15 @@ export function AddPropertyDialog({
     const [expression, setExpression] = useState('');
     const [name, setName] = useState('');
     const [type, setType] = useState<PropertyType>('text');
+    const [typeOpen, setTypeOpen] = useState(false);
+    const TypeIcon = propertyTypes[type].icon;
     const nextOptionId = useRef(1);
     const [options, setOptions] = useState([{ id: 0, label: '', color: null as string | null }]);
     useEffect(() => {
         if (open) {
             setName('');
             setType('text');
+            setTypeOpen(false);
             setDecimalPlaces(0);
             setUnit('');
             setExpression('');
@@ -63,11 +69,13 @@ export function AddPropertyDialog({
         });
     }
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Property hinzufügen</DialogTitle>
-                </DialogHeader>
+        <Popover open={open} onOpenChange={onOpenChange}>
+            <PopoverContent
+                anchor={anchor}
+                align="start"
+                className="w-80 max-h-[min(80vh,var(--available-height))] overflow-y-auto"
+            >
+                <PopoverTitle>Property hinzufügen</PopoverTitle>
                 <form className="grid gap-4" onSubmit={submit}>
                     <Input
                         autoFocus
@@ -75,31 +83,55 @@ export function AddPropertyDialog({
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                     />
-                    <Select
-                        items={Object.fromEntries(
-                            Object.entries(propertyTypes).map(([key, item]) => [key, item.label]),
-                        )}
-                        value={type}
-                        onValueChange={(value) => {
-                            if (value !== null) setType(value as PropertyType);
-                        }}
-                    >
-                        <SelectTrigger className="w-full">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {(
-                                Object.entries(propertyTypes) as [PropertyType, (typeof propertyTypes)[PropertyType]][]
-                            ).map(([propertyType, { label, icon: Icon }]) => (
-                                <SelectItem key={propertyType} value={propertyType}>
+                    <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+                        <PopoverTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    role="combobox"
+                                    aria-label="Property-Typ"
+                                    aria-expanded={typeOpen}
+                                    className="w-full justify-between"
+                                >
                                     <span className="flex items-center gap-2">
-                                        <Icon aria-hidden="true" className="size-4" />
-                                        {label}
+                                        <TypeIcon aria-hidden="true" className="size-4" />
+                                        {propertyTypes[type].label}
                                     </span>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                                    <ChevronsUpDown aria-hidden="true" className="size-4 opacity-50" />
+                                </Button>
+                            }
+                        />
+                        <PopoverContent align="start" className="w-72 gap-0 p-0">
+                            <Command>
+                                <CommandInput placeholder="Property-Typ suchen …" aria-label="Property-Typ suchen" />
+                                <CommandList>
+                                    <CommandEmpty>Kein Property-Typ gefunden.</CommandEmpty>
+                                    <CommandGroup>
+                                        {(
+                                            Object.entries(propertyTypes) as [
+                                                PropertyType,
+                                                (typeof propertyTypes)[PropertyType],
+                                            ][]
+                                        ).map(([propertyType, { label, icon: Icon }]) => (
+                                            <CommandItem
+                                                key={propertyType}
+                                                value={`${label} ${propertyType}`}
+                                                onSelect={() => {
+                                                    setType(propertyType);
+                                                    setTypeOpen(false);
+                                                }}
+                                                data-checked={type === propertyType}
+                                            >
+                                                <Icon aria-hidden="true" className="size-4" />
+                                                {label}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                     {type === 'number' && <DecimalPlacesSelect value={decimalPlaces} onChange={setDecimalPlaces} />}
                     {(type === 'number' || type === 'formula') && <UnitInput value={unit} onChange={setUnit} />}
                     {type === 'formula' && (
@@ -114,14 +146,13 @@ export function AddPropertyDialog({
                         <div className="grid gap-2">
                             {options.map((option, index) => (
                                 <div className="flex gap-2" key={option.id}>
-                                    <input
-                                        type="color"
-                                        aria-label={`Farbe für ${option.label || 'Option'}`}
-                                        value={option.color ?? '#94a3b8'}
-                                        onChange={(event) =>
+                                    <ColorPicker
+                                        label={`Farbe für ${option.label || 'Option'}`}
+                                        value={option.color}
+                                        onChange={(color) =>
                                             setOptions(
                                                 options.map((item, itemIndex) =>
-                                                    itemIndex === index ? { ...item, color: event.target.value } : item,
+                                                    itemIndex === index ? { ...item, color } : item,
                                                 ),
                                             )
                                         }
@@ -169,11 +200,11 @@ export function AddPropertyDialog({
                             {error}
                         </p>
                     )}
-                    <DialogFooter>
+                    <div className="flex justify-end">
                         <Button type="submit">Hinzufügen</Button>
-                    </DialogFooter>
+                    </div>
                 </form>
-            </DialogContent>
-        </Dialog>
+            </PopoverContent>
+        </Popover>
     );
 }

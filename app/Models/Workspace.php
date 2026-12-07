@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 
 /** @property array<int, array<string, mixed>>|null $dashboard */
-#[Fillable(['name', 'slug', 'icon', 'icon_type', 'description'])]
+#[Fillable(['name', 'slug', 'icon', 'icon_type', 'description', 'color'])]
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */

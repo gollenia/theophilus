@@ -11,6 +11,7 @@ export type ChartSettings = {
         property_id: number | null;
         aggregation: 'count' | 'sum' | 'avg' | 'min' | 'max';
         label: string | null;
+        filters?: ChartFilter[];
     }[];
     sort: { by: 'category' | 'value'; direction: 'asc' | 'desc' };
     limit: number | null;
@@ -64,7 +65,7 @@ export function chartData(
         if (!values) continue;
         settings.series.forEach((series, index) => {
             if (series.aggregation === 'count') {
-                values[index].push(1);
+                if (matchesChartFilters(entry, properties, series.filters ?? [])) values[index].push(1);
                 return;
             }
             const property = properties.find((item) => item.id === series.property_id);

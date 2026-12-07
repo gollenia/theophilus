@@ -44,6 +44,7 @@ export function useCollectionRealtime(collectionId: number) {
                     'boardView',
                     'mapView',
                     'calendarView',
+                    'ganttView',
                     'timelineView',
                     'availableViews',
                     'viewNames',

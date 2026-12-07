@@ -90,7 +90,7 @@ function FitMapHeight() {
 
 type Props = {
     toolbarTarget: HTMLElement | null;
-    workspace: { slug: string; role?: string };
+    workspace: { slug: string; role?: string | null };
     collection: { id: number; default_template_id?: number | null };
     entries: CollectionEntry[];
     properties: CollectionProperty[];

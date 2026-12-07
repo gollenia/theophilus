@@ -30,11 +30,11 @@ class CollectionController extends Controller
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
         $view = $collection->views()->where('presentation_type', 'table')->with(['columns.property.options', 'columns.property.formula'])->firstOrFail();
-        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
+        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
         $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
         $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         $sorts = $view->query_definition['sorts'] ?? [];
-        $entries = $collection->articles()->with(['propertyValues.options', 'outgoingRelations.targetArticle']);
+        $entries = $collection->articles()->with(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
 
         foreach ($sorts as $sort) {
             if (isset($sort['property_id']) && (int) $sort['property_id'] === 0) {
@@ -51,7 +51,7 @@ class CollectionController extends Controller
                 continue;
             }
 
-            if ($property->type === 'select' || $property->type === 'multi_select') {
+            if (in_array($property->type, ['select', 'multi_select', 'status'], true)) {
                 $entries->orderBy(
                     PropertyOption::query()
                         ->select('property_options.position')
@@ -80,8 +80,18 @@ class CollectionController extends Controller
                 continue;
             }
 
+            if ($property->type === 'person') {
+                $entries->orderBy(
+                    PropertyValue::query()->select('users.name')->join('users', 'users.id', '=', 'property_values.value_user_id')
+                        ->whereColumn('property_values.article_id', 'articles.id')->where('property_values.property_id', $property->id),
+                    $sort['direction'] === 'desc' ? 'desc' : 'asc',
+                );
+
+                continue;
+            }
+
             $column = match ($property->type) {
-                'number' => 'value_number',
+                'number', 'historical_date', 'rating', 'duration' => 'value_number',
                 'date' => 'value_date',
                 'boolean' => 'value_boolean',
                 default => 'value_text',
@@ -100,6 +110,11 @@ class CollectionController extends Controller
         }
 
         $collection->load(['properties.options', 'properties.formula']);
+        if ($collection->properties->contains('type', 'person')) {
+            $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
+            $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
+            $view->columns->pluck('property')->filter()->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
+        }
         $formulas = $collection->properties->where('type', 'formula');
         $rows = $entries->get();
         foreach ($rows as $entry) {
@@ -125,6 +140,7 @@ class CollectionController extends Controller
             'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),
             'mapView' => $collection->views()->where('presentation_type', 'map')->whereNull('archived_at')->first(['id', 'settings']),
             'calendarView' => $collection->views()->where('presentation_type', 'calendar')->whereNull('archived_at')->first(['id', 'settings']),
+            'ganttView' => $collection->views()->where('presentation_type', 'gantt')->whereNull('archived_at')->first(['id', 'settings']),
             'availableViews' => $availableViews,
             'viewNames' => $viewNames,
             'viewIcons' => $viewIcons,
@@ -134,7 +150,7 @@ class CollectionController extends Controller
             'entries' => $rows,
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()->orderBy('name')
-                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description'])
+                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
                 ->map(fn (Workspace $item): array => $this->workspaceSummary($item)),
         ]);
     }
@@ -203,7 +219,7 @@ class CollectionController extends Controller
         return redirect()->route('workspaces.show', $workspace, 303);
     }
 
-    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, role: string} */
+    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, color: string|null, role: string} */
     private function workspaceSummary(Workspace $workspace): array
     {
         return [
@@ -213,6 +229,7 @@ class CollectionController extends Controller
             'slug' => $workspace->slug,
             'icon' => $workspace->icon,
             'icon_type' => $workspace->icon_type,
+            'color' => $workspace->color,
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'role' => $workspace->pivot?->role ?? request()->user()->workspaces()->whereKey($workspace->id)->value('workspace_user.role'),
         ];

@@ -5,7 +5,8 @@ export interface WorkspaceSummary {
     slug: string;
     icon?: string | null;
     icon_type?: string | null;
-    role?: 'owner' | 'editor' | 'viewer';
+    color?: string | null;
+    role?: 'owner' | 'editor' | 'viewer' | null;
 }
 
 export interface ArticleTreeItem {

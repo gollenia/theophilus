@@ -178,7 +178,7 @@ export default function WorkspaceShow({
                         {widgets.map((widget) => (
                             <div
                                 key={widget.id}
-                                className={`flex flex-col overflow-hidden rounded-lg border border-neutral-300 text-card-foreground dark:border-border ${widget.type === 'text' ? (textWidgetColors[widget.color ?? 'default']?.className ?? 'bg-card') : 'bg-card'}`}
+                                className={`flex flex-col overflow-hidden rounded-lg border text-card-foreground ${widget.type === 'text' ? (textWidgetColors[widget.color ?? 'default']?.className ?? textWidgetColors.default.className) : 'bg-card border-neutral-300 dark:border-border'}`}
                             >
                                 <WorkspaceWidgetHeader
                                     widget={widget}
@@ -238,33 +238,6 @@ export default function WorkspaceShow({
                                                 editing={editing}
                                                 change={change}
                                             />
-                                        )}
-                                        {editing && (
-                                            <div
-                                                className={`mt-2 flex flex-wrap gap-1 ${widget.type === 'newest' || widget.type === 'recent' ? 'px-4' : ''}`}
-                                            >
-                                                {(
-                                                    [
-                                                        ['↑', -1],
-                                                        ['↓', 1],
-                                                    ] as const
-                                                ).map(([label, dy]) => (
-                                                    <Button
-                                                        key={label}
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="h-7 px-2 text-xs"
-                                                        onClick={() =>
-                                                            change(widget.id, {
-                                                                y: Math.max(0, widget.y + dy),
-                                                            })
-                                                        }
-                                                    >
-                                                        {label}
-                                                    </Button>
-                                                ))}
-                                            </div>
                                         )}
                                     </div>
                                 )}

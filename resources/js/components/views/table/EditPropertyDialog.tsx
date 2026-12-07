@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ColorPicker } from '@/components/ui/color-picker';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +9,13 @@ import { FormulaEditor } from './FormulaEditor';
 import type { CollectionProperty } from './types';
 import { UnitInput } from './UnitInput';
 
-type Option = { id?: number; label: string; color: string | null };
+type Option = {
+    id?: number;
+    label: string;
+    color: string | null;
+    status_group?: 'todo' | 'in_progress' | 'done' | null;
+    is_default?: boolean;
+};
 export function EditPropertyDialog({
     open,
     property,
@@ -44,15 +51,21 @@ export function EditPropertyDialog({
         setExpression(property?.formula?.expression ?? '');
         setName(property?.name ?? '');
         setOptions(
-            property?.options.map((option) => ({ id: option.id, label: option.label, color: option.color ?? null })) ??
-                [],
+            property?.options.map((option) => ({
+                id: option.id,
+                label: option.label,
+                color: option.color ?? null,
+                ...(property.type === 'status'
+                    ? { status_group: option.status_group ?? 'todo', is_default: option.is_default ?? false }
+                    : {}),
+            })) ?? [],
         );
     }, [property]);
     if (!property) return null;
-    const hasOptions = property.type === 'select' || property.type === 'multi_select';
+    const hasOptions = property.type === 'select' || property.type === 'multi_select' || property.type === 'status';
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
+            <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>Eigenschaft bearbeiten</DialogTitle>
                 </DialogHeader>
@@ -77,44 +90,111 @@ export function EditPropertyDialog({
                     {hasOptions && (
                         <>
                             <p className="text-sm">Optionen (gelöschte Optionen werden aus allen Einträgen entfernt)</p>
-                            {options.map((option, index) => (
-                                <div className="flex gap-2" key={option.id ?? `new-${index}`}>
+                            {property.type === 'status' && (
+                                <label className="flex items-center gap-2 text-sm">
                                     <input
-                                        aria-label={`Farbe für ${option.label || 'Option'}`}
-                                        type="color"
-                                        value={option.color ?? '#94a3b8'}
-                                        onChange={(event) =>
-                                            setOptions(
-                                                options.map((item, i) =>
-                                                    i === index ? { ...item, color: event.target.value } : item,
-                                                ),
-                                            )
+                                        type="radio"
+                                        name="status-default"
+                                        checked={!options.some((option) => option.is_default)}
+                                        onChange={() =>
+                                            setOptions(options.map((option) => ({ ...option, is_default: false })))
                                         }
                                     />
-                                    <Input
-                                        aria-label="Optionsname"
-                                        value={option.label}
-                                        onChange={(event) =>
-                                            setOptions(
-                                                options.map((item, i) =>
-                                                    i === index ? { ...item, label: event.target.value } : item,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setOptions(options.filter((_, i) => i !== index))}
-                                    >
-                                        Löschen
-                                    </Button>
+                                    Kein Standard
+                                </label>
+                            )}
+                            {options.map((option, index) => (
+                                <div className="grid gap-2" key={option.id ?? `new-${index}`}>
+                                    <div className="flex gap-2">
+                                        <ColorPicker
+                                            label={`Farbe für ${option.label || 'Option'}`}
+                                            value={option.color}
+                                            onChange={(color) =>
+                                                setOptions(
+                                                    options.map((item, i) => (i === index ? { ...item, color } : item)),
+                                                )
+                                            }
+                                        />
+                                        <Input
+                                            aria-label="Optionsname"
+                                            value={option.label}
+                                            onChange={(event) =>
+                                                setOptions(
+                                                    options.map((item, i) =>
+                                                        i === index ? { ...item, label: event.target.value } : item,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => setOptions(options.filter((_, i) => i !== index))}
+                                        >
+                                            Löschen
+                                        </Button>
+                                    </div>
+                                    {property.type === 'status' && (
+                                        <div className="flex items-center gap-3 text-sm">
+                                            <select
+                                                aria-label={`Gruppe für ${option.label || 'Status'}`}
+                                                value={option.status_group ?? 'todo'}
+                                                className="rounded-md border bg-background px-2 py-1"
+                                                onChange={(event) =>
+                                                    setOptions(
+                                                        options.map((item, i) =>
+                                                            i === index
+                                                                ? {
+                                                                      ...item,
+                                                                      status_group: event.target.value as
+                                                                          | 'todo'
+                                                                          | 'in_progress'
+                                                                          | 'done',
+                                                                  }
+                                                                : item,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                <option value="todo">To-do</option>
+                                                <option value="in_progress">In Bearbeitung</option>
+                                                <option value="done">Abgeschlossen</option>
+                                            </select>
+                                            <label className="flex items-center gap-1">
+                                                <input
+                                                    type="radio"
+                                                    name="status-default"
+                                                    checked={option.is_default ?? false}
+                                                    onChange={() =>
+                                                        setOptions(
+                                                            options.map((item, i) => ({
+                                                                ...item,
+                                                                is_default: i === index,
+                                                            })),
+                                                        )
+                                                    }
+                                                />{' '}
+                                                Standard
+                                            </label>
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => setOptions([...options, { label: '', color: null }])}
+                                onClick={() =>
+                                    setOptions([
+                                        ...options,
+                                        {
+                                            label: '',
+                                            color: null,
+                                            ...(property.type === 'status'
+                                                ? { status_group: 'todo' as const, is_default: false }
+                                                : {}),
+                                        },
+                                    ])
+                                }
                             >
                                 Option hinzufügen
                             </Button>

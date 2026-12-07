@@ -20,6 +20,8 @@ import { index as mediaIndex, options as mediaOptions, move as moveMedia } from 
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
 import { FavoriteList } from './FavoriteList';
+import { FileSidebar } from './FileSidebar';
+import { SharedArticleList } from './SharedArticleList';
 import { SidebarSection } from './SidebarSection';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
 import { WorkspaceCreateMenu } from './WorkspaceCreateMenu';
@@ -76,6 +78,7 @@ export function WorkspaceSidebar({
     const [folderError, setFolderError] = useState('');
     const [folderRefresh, setFolderRefresh] = useState(0);
     const workspaceSlug = workspace?.slug;
+    const isMember = Boolean(workspace?.role);
     const currentFolders =
         activeMedia && Array.isArray(page.props.folders)
             ? (page.props.folders as MediaFolder[])
@@ -84,7 +87,7 @@ export function WorkspaceSidebar({
               : [];
     // biome-ignore lint/correctness/useExhaustiveDependencies: refresh after folder mutations on other pages.
     useEffect(() => {
-        if (!workspaceSlug || activeMedia) return;
+        if (!workspaceSlug || !isMember || activeMedia) return;
         const controller = new AbortController();
         fetch(mediaOptions.url({ workspace: workspaceSlug }), {
             headers: { Accept: 'application/json' },
@@ -99,7 +102,7 @@ export function WorkspaceSidebar({
                 if (!controller.signal.aborted) setSidebarData({ slug: workspaceSlug, folders: [] });
             });
         return () => controller.abort();
-    }, [workspaceSlug, activeMedia, folderRefresh]);
+    }, [workspaceSlug, isMember, activeMedia, folderRefresh]);
 
     function selectFolder(folder: FolderSelection) {
         if (!workspace) return;
@@ -198,7 +201,7 @@ export function WorkspaceSidebar({
                             <Inbox aria-hidden="true" />
                         </Button>
                         <WorkspaceCreateMenu
-                            hasWorkspace={Boolean(workspace)}
+                            hasWorkspace={isMember}
                             onCreateArticle={onCreateArticle}
                             onCreateCollection={onCreateCollection}
                             onCreateWorkspace={onCreateWorkspace}
@@ -209,7 +212,7 @@ export function WorkspaceSidebar({
 
             {!isCollapsed && (
                 <div className="min-h-0 flex-1 overflow-y-auto">
-                    <WorkspaceSearch workspace={workspace} />
+                    <WorkspaceSearch workspace={isMember ? workspace : undefined} />
                     <WorkspaceList
                         activeWorkspace={activeWorkspace}
                         onDelete={onDeleteWorkspace}
@@ -217,9 +220,10 @@ export function WorkspaceSidebar({
                         onEditIcon={onEditWorkspaceIcon}
                         workspaces={workspaces}
                     />
-                    {workspace && <FavoriteList workspace={workspace} activeArticleId={activeArticleId} />}
-                    <SidebarSection title="Dokumente" sectionKey="documents">
-                        {workspace ? (
+                    <SharedArticleList activeArticleId={activeArticleId} />
+                    {workspace && isMember && <FavoriteList workspace={workspace} activeArticleId={activeArticleId} />}
+                    {workspace && isMember && (
+                        <SidebarSection title="Dokumente" sectionKey="documents">
                             <nav aria-label="Dokumente" className="mt-2">
                                 <DocumentTree
                                     key={workspace.id}
@@ -231,11 +235,9 @@ export function WorkspaceSidebar({
                                     workspace={workspace}
                                 />
                             </nav>
-                        ) : (
-                            <p className="px-2.5 pt-2 text-sm text-muted-foreground">Wähle einen Workspace aus.</p>
-                        )}
-                    </SidebarSection>
-                    {workspace && (
+                        </SidebarSection>
+                    )}
+                    {workspace && isMember && (
                         <SidebarSection title="Extras" sectionKey="extras" className="mt-6">
                             <ContextMenu>
                                 <ContextMenuTrigger>
@@ -332,6 +334,7 @@ export function WorkspaceSidebar({
                                     )}
                                 </div>
                             )}
+                            <FileSidebar workspace={workspace} />
                         </SidebarSection>
                     )}
                 </div>

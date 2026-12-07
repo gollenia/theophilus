@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { CalendarDays, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
+import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -32,6 +32,7 @@ import {
 
 const CollectionMapView = lazy(() => import('@/components/views/map/CollectionMapView'));
 const CollectionCalendarView = lazy(() => import('@/components/views/calendar/CollectionCalendarView'));
+const CollectionGanttView = lazy(() => import('@/components/views/gantt/CollectionGanttView'));
 
 interface Collection {
     id: number;
@@ -56,6 +57,7 @@ interface CollectionShowProps {
     viewIcons: Partial<Record<ViewPresentation, { icon: string | null; icon_type: 'emoji' | 'lucide' | null }>>;
     mapView: { settings: { property_id?: number } | null } | null;
     calendarView: { settings: { property_id?: number } | null } | null;
+    ganttView: { settings: { start_property_id?: number; end_property_id?: number } | null } | null;
     timelineView: { settings: { property_id?: number } | null } | null;
     boardView: { settings: { property_id?: number; order?: number[] } | null } | null;
     view: { query_definition: { sorts?: SortRule[] } | null };
@@ -79,6 +81,7 @@ function CollectionShowContent({
     timelineView,
     mapView,
     calendarView,
+    ganttView,
     view,
     workspace,
     workspaces,
@@ -147,8 +150,9 @@ function CollectionShowContent({
     const hasTimeline = availableViews.includes('timeline');
     const hasMap = availableViews.includes('map');
     const hasCalendar = availableViews.includes('calendar');
+    const hasGantt = availableViews.includes('gantt');
     const activePresentation = availableViewPresentation(presentation, availableViews);
-    async function addView(type: 'cards' | 'board' | 'timeline' | 'map' | 'calendar') {
+    async function addView(type: Exclude<ViewPresentation, 'table'>) {
         if (addingView) return;
         setAddingView(true);
         setViewError('');
@@ -164,6 +168,7 @@ function CollectionShowContent({
                     'timelineView',
                     'mapView',
                     'calendarView',
+                    'ganttView',
                 ],
                 onSuccess: () => setPresentation(type),
             });
@@ -198,6 +203,7 @@ function CollectionShowContent({
                 'timelineView',
                 'mapView',
                 'calendarView',
+                'ganttView',
             ],
         });
     }
@@ -209,6 +215,7 @@ function CollectionShowContent({
         { type: 'timeline', icon: ListTree, fallback: 'Timeline' },
         { type: 'map', icon: MapIcon, fallback: 'Karte' },
         { type: 'calendar', icon: CalendarDays, fallback: 'Kalender' },
+        { type: 'gantt', icon: ChartGantt, fallback: 'Gantt' },
     ] as const;
     return (
         <>
@@ -301,6 +308,8 @@ function CollectionShowContent({
                                     ))}
                                 {(workspace.role === 'owner' || workspace.role === 'editor') && (
                                     <AddCollectionView
+                                        hasGantt={hasGantt}
+                                        onAddGantt={() => void addView('gantt')}
                                         hasCalendar={hasCalendar}
                                         onAddCalendar={() => void addView('calendar')}
                                         hasMap={hasMap}
@@ -378,6 +387,19 @@ function CollectionShowContent({
                                 properties={cardProperties}
                                 timeline={timelineView}
                             />
+                        ) : activePresentation === 'gantt' ? (
+                            <Suspense
+                                fallback={<p className="text-sm text-muted-foreground">Gantt-Ansicht wird geladen …</p>}
+                            >
+                                <CollectionGanttView
+                                    toolbarTarget={toolbarTarget}
+                                    workspace={workspace}
+                                    collection={collection}
+                                    entries={entries}
+                                    properties={cardProperties}
+                                    ganttView={ganttView}
+                                />
+                            </Suspense>
                         ) : activePresentation === 'calendar' ? (
                             <Suspense
                                 fallback={<p className="text-sm text-muted-foreground">Kalender wird geladen …</p>}

@@ -1,11 +1,18 @@
-export type ViewPresentation = 'table' | 'cards' | 'board' | 'timeline' | 'map' | 'calendar';
+export type ViewPresentation = 'table' | 'cards' | 'board' | 'timeline' | 'map' | 'calendar' | 'gantt';
 
 type ViewStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function readViewPresentation(storage: ViewStorage, key: string): ViewPresentation {
     try {
         const value = storage.getItem(key);
-        if (value === 'cards' || value === 'board' || value === 'timeline' || value === 'map' || value === 'calendar')
+        if (
+            value === 'cards' ||
+            value === 'board' ||
+            value === 'timeline' ||
+            value === 'map' ||
+            value === 'calendar' ||
+            value === 'gantt'
+        )
             return value;
     } catch {
         /* Storage may be unavailable. */

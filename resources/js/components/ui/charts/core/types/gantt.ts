@@ -37,6 +37,9 @@ export interface GanttChartProps<Node, Style> extends PlotLoadingProps {
     readonly rowHeight?: number;
     /** Width in px below which the schedule stops shrinking and scrolls sideways instead, so a long plan stays readable on a phone. */
     readonly minWidth?: number;
+    /** Explicit time axis bounds. */
+    readonly timeRange?: readonly [Date, Date];
+    readonly formatDate?: (date: Date) => string;
     /** Space around the plot in px. The task labels' gutter is `GanttYAxis`' `width`, added to `left`. */
     readonly margin?: Partial<ChartMargin>;
     /**

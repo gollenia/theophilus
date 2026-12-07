@@ -1,4 +1,12 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { PropertyOptionBadge } from '../PropertyOptionBadge';
 import type { PropertyOption } from '../types';
 
@@ -7,11 +15,13 @@ export function SelectEditor({
     selectedId,
     onSave,
     onClose,
+    status = false,
 }: {
     options: PropertyOption[];
     selectedId?: number;
     onSave: (optionId: number | null) => void;
     onClose: (save?: boolean) => void;
+    status?: boolean;
 }) {
     return (
         <Select
@@ -32,11 +42,30 @@ export function SelectEditor({
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="none">Keine Auswahl</SelectItem>
-                {options.map((option) => (
-                    <SelectItem key={option.id} value={option.id.toString()}>
-                        <PropertyOptionBadge option={option} />
-                    </SelectItem>
-                ))}
+                {status
+                    ? (['todo', 'in_progress', 'done'] as const).map((group) => (
+                          <SelectGroup key={group}>
+                              <SelectLabel>
+                                  {group === 'todo'
+                                      ? 'To-do'
+                                      : group === 'in_progress'
+                                        ? 'In Bearbeitung'
+                                        : 'Abgeschlossen'}
+                              </SelectLabel>
+                              {options
+                                  .filter((option) => option.status_group === group)
+                                  .map((option) => (
+                                      <SelectItem key={option.id} value={option.id.toString()}>
+                                          <PropertyOptionBadge option={option} />
+                                      </SelectItem>
+                                  ))}
+                          </SelectGroup>
+                      ))
+                    : options.map((option) => (
+                          <SelectItem key={option.id} value={option.id.toString()}>
+                              <PropertyOptionBadge option={option} />
+                          </SelectItem>
+                      ))}
             </SelectContent>
         </Select>
     );

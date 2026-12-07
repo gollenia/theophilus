@@ -1,7 +1,6 @@
+import { ColorPicker } from '@/components/ui/color-picker';
 import { Textarea } from '@/components/ui/textarea';
-import { WidgetSelect } from './DashboardWidgetSelect';
 import type { Widget } from './dashboardTypes';
-import { textWidgetColors } from './textWidgetColors';
 export function TextWidget({
     widget,
     editing,
@@ -16,17 +15,11 @@ export function TextWidget({
             {editing && widget.type === 'text' && (
                 <div className="mb-2 space-y-1 text-xs">
                     <span>Farbe</span>
-                    <WidgetSelect
+                    <ColorPicker
                         label="Widgetfarbe"
-                        value={widget.color ?? 'default'}
-                        options={Object.entries(textWidgetColors).map(([value, color]) => ({
-                            value,
-                            label: color.label,
-                        }))}
+                        value={widget.color ?? null}
                         onChange={(value) =>
-                            change(widget.id, {
-                                color: value as NonNullable<Widget['color']>,
-                            })
+                            change(widget.id, { color: (value ?? 'default') as NonNullable<Widget['color']> })
                         }
                     />
                 </div>

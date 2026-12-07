@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import type { Value } from 'platejs';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getPrintReadiness } from '@/components/editor/print-readiness';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
 import { Button } from '@/components/ui/button';
@@ -59,21 +60,7 @@ export default function PrintArticle({
         if (!element) return;
         function check() {
             if (!element) return;
-            const images = Array.from(element.querySelectorAll('img'));
-            if (
-                element.querySelector('[role="alert"]') ||
-                images.some((image) => image.complete && image.naturalWidth === 0)
-            ) {
-                setState('error');
-            } else if (
-                !fontsReady ||
-                element.querySelector('[role="status"]') ||
-                images.some((image) => !image.complete)
-            ) {
-                setState('loading');
-            } else {
-                setState('ready');
-            }
+            setState(getPrintReadiness(element, fontsReady));
         }
         const observer = new MutationObserver(check);
         observer.observe(element, { childList: true, subtree: true, attributes: true });

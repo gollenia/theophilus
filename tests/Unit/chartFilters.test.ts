@@ -51,3 +51,33 @@ test('all chart filters match raw values before aggregation', () => {
     assert.equal(matchesChartFilters(entry, properties, [{ field: '6', operator: '!=', value: 'x' }]), false);
     assert.equal(matchesChartFilters(entry, properties, []), true);
 });
+
+test('numeric formula and status conditions use computed values and ignore errors or missing values', () => {
+    const extra: CollectionProperty[] = [
+        { id: 6, name: 'Formel', type: 'formula', options: [] },
+        { id: 7, name: 'Status', type: 'status', options: [] },
+    ];
+    const example: CollectionEntry = {
+        ...entry,
+        formula_results: { 6: { value: 1200, error: null } },
+        property_values: [...entry.property_values, value(7, { options: [{ id: 8, label: 'Erledigt', position: 0 }] })],
+    };
+    const conditions = [{ field: '6', operator: '>', value: '1000' }, { field: '7', operator: '=', value: '8' }];
+    assert.equal(matchesChartFilters(example, [...properties, ...extra], conditions), true);
+    assert.equal(matchesChartFilters({ ...example, formula_results: { 6: { value: null, error: 'Fehler' } } }, [...properties, ...extra], conditions), false);
+    assert.equal(matchesChartFilters({ ...example, formula_results: {} }, [...properties, ...extra], conditions), false);
+});
+
+test('independent counting conditions separate threshold matches and exclude missing values', () => {
+    const entries: CollectionEntry[] = [
+        { ...entry, id: 1 },
+        { ...entry, id: 2, property_values: [value(2, { value_number: '1000' })] },
+        { ...entry, id: 3, property_values: [value(2, { value_number: '400' })] },
+        { ...entry, id: 4, property_values: [] },
+    ];
+    const above = [{ field: '2', operator: '>', value: '1000' }];
+    const atMost = [{ field: '2', operator: '<=', value: '1000' }];
+    assert.equal(entries.filter((item) => matchesChartFilters(item, properties, above)).length, 1);
+    assert.equal(entries.filter((item) => matchesChartFilters(item, properties, atMost)).length, 2);
+    assert.equal(entries.filter((item) => matchesChartFilters(item, properties, [])).length, 4);
+});

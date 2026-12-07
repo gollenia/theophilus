@@ -14,16 +14,19 @@ import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
 import { CalloutKit } from '@/components/editor/plugins/callout-kit';
+import { ChartBlockContext, ChartBlockKit } from '@/components/editor/plugins/chart-block-kit';
 import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit';
 import { ColumnKit } from '@/components/editor/plugins/column-kit';
 import { ContentBlocksKit } from '@/components/editor/plugins/content-blocks-kit';
 import { BlockCommentContext, DndKit } from '@/components/editor/plugins/dnd-kit';
 import { EquationContext, EquationKit } from '@/components/editor/plugins/equation-kit';
 import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
+import { FileBlockContext, FileBlockKit } from '@/components/editor/plugins/file-block-kit';
 import { FootnoteKit } from '@/components/editor/plugins/footnote-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
+import { MermaidContext, MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { SlashKit } from '@/components/editor/plugins/slash-kit';
 import { TocKit } from '@/components/editor/plugins/toc-kit';
@@ -33,6 +36,7 @@ import { Presentation } from '@/components/editor/static/presentation';
 import { enclosingToggleIds, toggleContentIndent } from '@/components/editor/toggle-structure';
 import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
+import { FilePicker } from '@/components/files/FilePicker';
 import { MediaPicker } from '@/components/media/MediaPicker';
 import { Editor, EditorContainer } from '@/components/ui/editor';
 import { SlashActions } from '@/components/ui/slash-node';
@@ -62,6 +66,8 @@ type Props = {
     onSelectColumns: (editor: EditorInstance, element: TElement | null) => void;
     onSelectCallout: (editor: EditorInstance, element: TElement | null) => void;
     onSelectEquation: (editor: EditorInstance, element: TElement | null) => void;
+    onSelectMermaid: (editor: EditorInstance, element: TElement | null) => void;
+    onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: { type: string; path: number[] } | null) => void;
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
@@ -84,6 +90,8 @@ export function PlateEditor({
     onSelectColumns,
     onSelectCallout,
     onSelectEquation,
+    onSelectMermaid,
+    onSelectChart,
 }: Props) {
     const editor = usePlateEditor({
         plugins: [
@@ -103,6 +111,9 @@ export function PlateEditor({
             ...TocKit,
             ...YoutubeKit,
             ...MusicKit,
+            ...MermaidKit,
+            ...FileBlockKit,
+            ...ChartBlockKit,
             ...EquationKit,
             ...ExcalidrawKit,
             ...FootnoteKit,
@@ -152,7 +163,10 @@ export function PlateEditor({
         [editor],
     );
     const [mediaOpen, setMediaOpen] = useState(false);
+    const [fileOpen, setFileOpen] = useState(false);
+    const [fileInitial, setFileInitial] = useState<TElement | null>(null);
     const [bibleOpen, setBibleOpen] = useState(false);
+    const [bibleMode, setBibleMode] = useState<'reference' | 'text'>('reference');
     const [bibleInitial, setBibleInitial] = useState<Reference | null>(null);
     const [commentBlockId, setCommentBlockId] = useState<string | null>(null);
     const [annotations, setAnnotations] = useState<Annotation[]>([]);
@@ -189,6 +203,8 @@ export function PlateEditor({
     const selectedColumnsId = useRef<unknown>(null);
     const selectedCalloutId = useRef<unknown>(null);
     const selectedEquationId = useRef<unknown>(null);
+    const selectedMermaidId = useRef<unknown>(null);
+    const selectedChartId = useRef<unknown>(null);
     const imageInput = useRef<HTMLInputElement>(null);
     const { status, canRetry, scheduleSave, retrySave, saveNow } = useDocumentSave(
         editor,
@@ -248,6 +264,7 @@ export function PlateEditor({
                         value={{
                             edit: (element) => {
                                 setBibleInitial(element);
+                                setBibleMode(element.type === 'bible_text' ? 'text' : 'reference');
                                 setBibleOpen(true);
                             },
                         }}
@@ -297,9 +314,15 @@ export function PlateEditor({
                                             savedSelection.current = editor.selection;
                                             setMediaOpen(true);
                                         },
-                                        openBible: () => {
+                                        openFile: () => {
+                                            savedSelection.current = editor.selection;
+                                            setFileInitial(null);
+                                            setFileOpen(true);
+                                        },
+                                        openBible: (mode) => {
                                             savedSelection.current = editor.selection;
                                             setBibleInitial(null);
+                                            setBibleMode(mode);
                                             setBibleOpen(true);
                                         },
                                     }}
@@ -308,6 +331,23 @@ export function PlateEditor({
                                         editor={editor}
                                         readOnly={!canEdit}
                                         onSelectionChange={() => {
+                                            const mermaid = editor.api.above<TElement>({
+                                                match: { type: 'mermaid' },
+                                            });
+                                            const mermaidId = mermaid?.[0].id ?? null;
+                                            const editingInInspector = document.activeElement?.closest(
+                                                '[aria-label="Inspector"], [data-slot="dialog-content"]',
+                                            );
+                                            const chart = editor.api.above<TElement>({ match: { type: 'chart' } });
+                                            const chartId = chart?.[0].id ?? null;
+                                            if (!editingInInspector && chartId !== selectedChartId.current) {
+                                                selectedChartId.current = chartId;
+                                                onSelectChart(editor, chart?.[0] ?? null);
+                                            }
+                                            if (!editingInInspector && mermaidId !== selectedMermaidId.current) {
+                                                selectedMermaidId.current = mermaidId;
+                                                onSelectMermaid(editor, mermaid?.[0] ?? null);
+                                            }
                                             const equation = editor.api.above<TElement>({
                                                 match: { type: 'equation' },
                                             });
@@ -316,7 +356,9 @@ export function PlateEditor({
                                                 selectedEquationId.current = equationId;
                                                 onSelectEquation(editor, equation?.[0] ?? null);
                                             }
-                                            const callout = editor.api.above<TElement>({ match: { type: 'callout' } });
+                                            const callout = editor.api.above<TElement>({
+                                                match: { type: 'callout' },
+                                            });
                                             const calloutId = callout?.[0].id ?? null;
                                             if (calloutId !== selectedCalloutId.current) {
                                                 selectedCalloutId.current = calloutId;
@@ -351,14 +393,29 @@ export function PlateEditor({
                                             if (canEdit) scheduleSave(value);
                                         }}
                                     >
-                                        <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                            {canEdit && <FloatingTextToolbar />}
-                                            <Editor
-                                                variant="none"
-                                                className="min-h-48 overflow-visible pr-1 pl-18 text-base"
-                                                placeholder={canEdit ? 'Schreibe etwas oder tippe / für Blöcke …' : ''}
-                                            />
-                                        </EditorContainer>
+                                        <MermaidContext.Provider value={onSelectMermaid}>
+                                            <ChartBlockContext.Provider value={onSelectChart}>
+                                                <FileBlockContext.Provider
+                                                    value={(element) => {
+                                                        setFileInitial(element);
+                                                        setFileOpen(true);
+                                                    }}
+                                                >
+                                                    <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
+                                                        {canEdit && <FloatingTextToolbar />}
+                                                        <Editor
+                                                            variant="none"
+                                                            className="min-h-48 overflow-visible pr-1 pl-18 text-base"
+                                                            placeholder={
+                                                                canEdit
+                                                                    ? 'Schreibe etwas oder tippe / für Blöcke …'
+                                                                    : ''
+                                                            }
+                                                        />
+                                                    </EditorContainer>
+                                                </FileBlockContext.Provider>
+                                            </ChartBlockContext.Provider>
+                                        </MermaidContext.Provider>
                                         {status && (
                                             <p className="mt-2 text-xs text-muted-foreground" role="status">
                                                 {status}
@@ -431,6 +488,44 @@ export function PlateEditor({
                                             editor.tf.focus();
                                         }}
                                     />
+                                    <FilePicker
+                                        workspace={workspace}
+                                        open={fileOpen}
+                                        onOpenChange={setFileOpen}
+                                        onSelect={(file) => {
+                                            setFileOpen(false);
+                                            if (fileInitial) {
+                                                const path =
+                                                    editor.api.findPath(fileInitial) ??
+                                                    (typeof fileInitial.id === 'string'
+                                                        ? editor.api.node<TElement>({
+                                                              at: [],
+                                                              match: { id: fileInitial.id },
+                                                          })?.[1]
+                                                        : undefined);
+                                                if (path)
+                                                    editor.tf.setNodes(
+                                                        { file_id: file.id, name: file.original_name, size: file.size },
+                                                        { at: path },
+                                                    );
+                                            } else {
+                                                if (savedSelection.current) editor.tf.select(savedSelection.current);
+                                                const path = editor.api.block()?.[1];
+                                                const indent = path
+                                                    ? toggleContentIndent(editor.children, path[0])
+                                                    : undefined;
+                                                editor.tf.insertNodes({
+                                                    type: 'file',
+                                                    file_id: file.id,
+                                                    name: file.original_name,
+                                                    size: file.size,
+                                                    ...(indent ? { indent } : {}),
+                                                    children: [{ text: '' }],
+                                                });
+                                            }
+                                            editor.tf.focus();
+                                        }}
+                                    />
                                     <WorkspaceSearch
                                         workspace={workspace}
                                         open={referenceOpen}
@@ -466,6 +561,7 @@ export function PlateEditor({
                                 editor={editor}
                                 selection={savedSelection.current}
                                 initial={bibleInitial}
+                                mode={bibleMode}
                                 onClose={() => setBibleOpen(false)}
                             />
                         )}

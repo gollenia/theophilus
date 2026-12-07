@@ -141,6 +141,44 @@ class DuplicateTreeItem
         }
     }
 
+    public function entry(Article $source, User $user): Article
+    {
+        try {
+            return DB::transaction(function () use ($source, $user): Article {
+                Workspace::query()->whereKey($source->workspace_id)->lockForUpdate()->firstOrFail();
+                $source = Article::query()->whereKey($source->id)->lockForUpdate()->firstOrFail();
+                $source->load(['document', 'propertyValues.options', 'outgoingRelations', 'outgoingLinks']);
+                $copy = $this->copyArticle($source, $user, $source->collection_id);
+                $copy->update(['title' => mb_substr($source->title, 0, 247).' (Kopie)']);
+                foreach ($source->propertyValues as $value) {
+                    $newValue = $value->replicate();
+                    $newValue->setRelations([]);
+                    $newValue->article_id = $copy->id;
+                    $newValue->revision = 0;
+                    $newValue->save();
+                    $newValue->options()->sync($value->options->modelKeys());
+                }
+                foreach ($source->outgoingRelations as $relation) {
+                    $newRelation = $relation->replicate();
+                    $newRelation->source_article_id = $copy->id;
+                    $newRelation->target_article_id = $relation->target_article_id === $source->id ? $copy->id : $relation->target_article_id;
+                    $newRelation->save();
+                }
+                foreach ($source->outgoingLinks as $link) {
+                    $newLink = $link->replicate();
+                    $newLink->source_article_id = $copy->id;
+                    $newLink->target_article_id = $link->target_article_id === $source->id ? $copy->id : $link->target_article_id;
+                    $newLink->save();
+                }
+
+                return $copy;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($this->copiedFiles);
+            throw $exception;
+        }
+    }
+
     private function copyPageChildren(Article $source, Article $copy, User $user): void
     {
         foreach ($source->navigationNode?->children()->with('navigable')->get() ?? [] as $node) {

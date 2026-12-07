@@ -1,4 +1,5 @@
 import type { ChartSettings } from './chartData';
+import type { textWidgetColors } from './textWidgetColors';
 
 export type Widget = {
     id: string;
@@ -11,7 +12,7 @@ export type Widget = {
     title?: string | null;
     icon?: string | null;
     icon_type?: 'emoji' | 'lucide' | null;
-    color?: 'default' | 'amber' | 'blue' | 'green' | 'rose' | 'violet' | null;
+    color?: keyof typeof textWidgetColors | null;
     text?: string | null;
     article_id?: number | null;
     collection_id?: number | null;

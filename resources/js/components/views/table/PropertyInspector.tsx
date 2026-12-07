@@ -4,14 +4,18 @@ import { Button } from '@/components/ui/button';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
+import { DurationEditor } from './cells/DurationCell';
+import { HistoricalDateEditor } from './cells/HistoricalDateEditor';
 import { LocationEditor } from './cells/LocationEditor';
 import { MultiSelectEditor } from './cells/MultiSelectEditor';
 import { NumberEditor } from './cells/NumberCell';
+import { RatingCell } from './cells/RatingCell';
 import { RelationEditor } from './cells/RelationEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
+import { formatHistoricalDate } from './historicalDate';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
-import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
+import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './propertyFormatting';
 import {
     createPropertyOption,
     savePropertyLocation,
@@ -81,10 +85,13 @@ export function PropertyInspector({ workspace, data }: Props) {
                         property.configuration?.decimal_places ?? 0,
                         property.configuration?.unit,
                     );
+                else if (property.type === 'historical_date') display = formatHistoricalDate(value?.value_text);
+                else if (property.type === 'person') display = value?.person?.name ?? '';
+                else if (property.type === 'duration') display = formatDuration(value?.value_number);
                 else if (property.type === 'date') display = formatDate(value?.value_date);
                 else if (property.type === 'boolean')
                     display = value?.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
-                else if (property.type === 'select' || property.type === 'multi_select')
+                else if (property.type === 'select' || property.type === 'multi_select' || property.type === 'status')
                     display = value?.options.map((option) => option.label).join(', ') ?? '';
                 else if (property.type === 'relation')
                     display = relations
@@ -95,7 +102,8 @@ export function PropertyInspector({ workspace, data }: Props) {
                     display = parseBibleReference(value?.value_text)?.label ?? '';
                 else display = value?.value_text ?? '';
                 const displayContent =
-                    (property.type === 'select' || property.type === 'multi_select') && value?.options.length ? (
+                    (property.type === 'select' || property.type === 'multi_select' || property.type === 'status') &&
+                    value?.options.length ? (
                         <span className="flex flex-wrap gap-1">
                             {value.options.map((option) => (
                                 <PropertyOptionBadge key={option.id} option={option} />
@@ -115,12 +123,41 @@ export function PropertyInspector({ workspace, data }: Props) {
                                 onSave={(next) => valueSave(property, next)}
                             />
                         );
+                    else if (property.type === 'historical_date')
+                        editor = (
+                            <HistoricalDateEditor
+                                value={value?.value_text}
+                                onClose={close}
+                                onSave={(next) => valueSave(property, next)}
+                            />
+                        );
                     else if (property.type === 'date')
                         editor = (
                             <DateEditor
                                 value={value?.value_date ?? null}
                                 onSave={(next) => valueSave(property, next)}
                                 onClose={close}
+                            />
+                        );
+                    else if (property.type === 'person')
+                        editor = (
+                            <SelectEditor
+                                options={(property.people ?? []).map((person, position) => ({
+                                    id: person.id,
+                                    label: person.name,
+                                    position,
+                                }))}
+                                selectedId={value?.value_user_id ?? undefined}
+                                onClose={close}
+                                onSave={(next) => valueSave(property, next)}
+                            />
+                        );
+                    else if (property.type === 'duration')
+                        editor = (
+                            <DurationEditor
+                                value={value?.value_number ?? null}
+                                onClose={close}
+                                onSave={(next) => valueSave(property, next)}
                             />
                         );
                     else if (property.type === 'number')
@@ -131,10 +168,11 @@ export function PropertyInspector({ workspace, data }: Props) {
                                 onClose={close}
                             />
                         );
-                    else if (property.type === 'select')
+                    else if (property.type === 'select' || property.type === 'status')
                         editor = (
                             <SelectEditor
                                 options={property.options}
+                                status={property.type === 'status'}
                                 selectedId={value?.options[0]?.id}
                                 onSave={(next) => valueSave(property, null, next)}
                                 onClose={close}
@@ -194,7 +232,12 @@ export function PropertyInspector({ workspace, data }: Props) {
                 return (
                     <div key={property.id} className="grid gap-1 border-b pb-3">
                         <span className="text-sm text-muted-foreground">{property.name}</span>
-                        {property.type === 'boolean' && data.canEdit ? (
+                        {property.type === 'rating' ? (
+                            <RatingCell
+                                value={value?.value_number}
+                                onChange={data.canEdit && !pending ? (next) => valueSave(property, next) : undefined}
+                            />
+                        ) : property.type === 'boolean' && data.canEdit ? (
                             <BooleanCell
                                 value={value?.value_boolean ?? null}
                                 onChange={(next) => valueSave(property, next)}
@@ -216,6 +259,16 @@ export function PropertyInspector({ workspace, data }: Props) {
                                     {property.type === 'formula' ? display : displayContent || '—'}
                                 </span>
                             )))
+                        )}
+                        {property.type === 'url' && safeWebUrl(value?.value_text) && editing !== property.id && (
+                            <a
+                                href={safeWebUrl(value?.value_text) ?? undefined}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-fit px-2 text-sm underline"
+                            >
+                                Link öffnen
+                            </a>
                         )}
                     </div>
                 );

@@ -8,12 +8,15 @@ import { BaseChildPagesKit } from '@/components/editor/child-pages';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
 import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-kit';
 import { BaseBibleKit } from '@/components/editor/static/bible-base-kit';
+import { BaseChartBlockKit } from '@/components/editor/static/chart-block-base-kit';
 import { EditorStatic } from '@/components/editor/static/editor-static';
 import { BaseExcalidrawKit } from '@/components/editor/static/excalidraw-base-kit';
+import { BaseFileBlockKit } from '@/components/editor/static/file-block-base-kit';
 import { BaseFootnoteKit } from '@/components/editor/static/footnote-base-kit';
 import { BaseImageKit, StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { BaseLinkKit } from '@/components/editor/static/link-base-kit';
 import { BaseListKit } from '@/components/editor/static/list-base-kit';
+import { BaseMermaidKit } from '@/components/editor/static/mermaid-base-kit';
 import { BaseMusicKit } from '@/components/editor/static/music-base-kit';
 import { BaseOtherKit } from '@/components/editor/static/other-base-kit';
 import { BaseTableKit } from '@/components/editor/static/table-base-kit';
@@ -69,7 +72,9 @@ function EmbeddedBlock(props: SlateElementProps) {
                     </NestedContext.Provider>
                 </>
             ) : (
-                <p role="status">Eingebundener Block wird geladen …</p>
+                <p role="status" data-print-loading>
+                    Eingebundener Block wird geladen …
+                </p>
             )}
             {props.children}
         </SlateElement>
@@ -91,10 +96,13 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BaseListKit,
                     ...BaseLinkKit,
                     ...BaseBibleKit,
+                    ...BaseChartBlockKit,
                     ...BaseMusicKit,
+                    ...BaseMermaidKit,
                     ...BaseImageKit,
                     ...BaseTableKit,
                     ...BaseExcalidrawKit,
+                    ...BaseFileBlockKit,
                     ...BaseFootnoteKit,
                     ...BaseOtherKit,
                     ...BaseBlockReferenceKit,

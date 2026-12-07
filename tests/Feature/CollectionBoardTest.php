@@ -103,3 +103,12 @@ test('rejects column order for a board configured with another property', functi
 
     expect($board->fresh()->settings)->toBe($settings);
 });
+
+test('board can group and move entries by a status property', function () {
+    [$user, $workspace, $collection, $board, $property, $option, $first, $second] = boardFixture();
+    $property->update(['type' => 'status']);
+    $option->update(['status_group' => 'todo']);
+    $this->actingAs($user)->putJson(route('collections.board.configure', [$workspace, $collection]), ['property_id' => $property->id])->assertOk();
+    $this->putJson(route('collections.board.move', [$workspace, $collection]), ['property_id' => $property->id, 'revision' => 0, 'article_id' => $first->id, 'option_id' => $option->id, 'order' => [$first->id, $second->id]])->assertOk();
+    expect($first->propertyValues()->sole()->options()->sole()->id)->toBe($option->id);
+});
