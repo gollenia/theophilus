@@ -1,14 +1,65 @@
-import { Link, usePage } from '@inertiajs/react';
-import { CalendarDays } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
+import type { GoogleEvent } from '@/components/calendar/googleCalendarEvents';
+import { eventDate, formatEventStart, nextEvents, type UpcomingEvent } from '@/components/calendar/upcomingEvents';
 import { SidebarSection } from '@/components/workspace/SidebarSection';
-import { index as calendarIndex } from '@/routes/google-calendar';
+import { index as calendarIndex, upcoming } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 
 export function GoogleCalendarSidebar() {
-    const { connected, calendars, loading, error } = useGoogleCalendar();
-    const page = usePage();
-    const selected = new URL(page.url, 'http://localhost').searchParams.get('calendar');
+    const { connected, calendars, loading, error, revision } = useGoogleCalendar();
+    const [events, setEvents] = useState<UpcomingEvent[]>([]);
+    const [eventsLoading, setEventsLoading] = useState(false);
+    const [eventsError, setEventsError] = useState('');
+    const [refresh, setRefresh] = useState(0);
+
+    useEffect(() => {
+        if (!connected) return;
+        const update = () => setRefresh((value) => value + 1);
+        const timer = window.setInterval(update, 5 * 60 * 1000);
+        window.addEventListener('focus', update);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener('focus', update);
+        };
+    }, [connected]);
+
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Refresh after creating an event or returning to the app.
+    useEffect(() => {
+        if (!connected || calendars.length === 0) {
+            setEvents([]);
+            setEventsLoading(false);
+            setEventsError('');
+            return;
+        }
+        const controller = new AbortController();
+        setEventsLoading(true);
+        setEventsError('');
+        Promise.all(
+            calendars.map(async (calendar) => {
+                const response = await fetch(upcoming.url({ query: { calendar_id: calendar.id } }), {
+                    headers: { Accept: 'application/json' },
+                    signal: controller.signal,
+                });
+                if (!response.ok) throw new Error();
+                const data: { events: GoogleEvent[] } = await response.json();
+                return data.events.map((event) => ({ event, calendar }));
+            }),
+        )
+            .then((results) => setEvents(nextEvents(results.flat())))
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setEvents([]);
+                    setEventsError('Termine konnten nicht geladen werden.');
+                }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setEventsLoading(false);
+            });
+        return () => controller.abort();
+    }, [connected, calendars, revision, refresh]);
+
     return (
         <SidebarSection title="Termine" sectionKey="appointments">
             {!connected ? (
@@ -18,36 +69,37 @@ export function GoogleCalendarSidebar() {
                 >
                     Google Kalender verbinden
                 </Link>
-            ) : loading && calendars.length === 0 ? (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">Kalender werden geladen …</p>
-            ) : error ? (
-                <p className="px-2.5 py-1 text-xs text-destructive">{error}</p>
-            ) : (
-                <nav aria-label="Kalender" className="mt-2 grid gap-0.5">
-                    {calendars.map((calendar) => (
+            ) : error || eventsError ? (
+                <p role="alert" className="px-2.5 py-1 text-xs text-destructive">
+                    {error || eventsError}
+                </p>
+            ) : (loading || eventsLoading) && events.length === 0 ? (
+                <p className="px-2.5 py-1 text-xs text-muted-foreground">Termine werden geladen …</p>
+            ) : events.length ? (
+                <nav aria-label="Kommende Termine" className="mt-2 grid gap-0.5">
+                    {events.map(({ event, calendar }) => (
                         <Link
-                            key={calendar.id}
-                            href={calendarIndex.url({ query: { calendar: calendar.id } })}
-                            aria-current={
-                                page.component === 'calendar/index' && selected === calendar.id ? 'page' : undefined
-                            }
-                            className={`flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1 text-sm hover:bg-accent/50 ${page.component === 'calendar/index' && selected === calendar.id ? 'bg-accent font-medium' : ''}`}
+                            key={`${calendar.id}:${event.id}`}
+                            href={calendarIndex.url({
+                                query: { calendar: calendar.id, date: eventDate(event), event: event.id },
+                            })}
+                            className="flex min-w-0 items-start gap-2 rounded-md px-2.5 py-1.5 hover:bg-accent/50"
                         >
-                            {calendar.color ? (
-                                <span
-                                    className="size-3 shrink-0 rounded-full"
-                                    style={{ backgroundColor: calendar.color }}
-                                />
-                            ) : (
-                                <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-                            )}
-                            <span className="truncate">{calendar.name}</span>
+                            <span
+                                className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground"
+                                style={calendar.color ? { backgroundColor: calendar.color } : undefined}
+                            />
+                            <span className="min-w-0">
+                                <span className="block truncate text-sm">{event.summary || 'Termin'}</span>
+                                <span className="block truncate text-xs text-muted-foreground">
+                                    {formatEventStart(event)}
+                                </span>
+                            </span>
                         </Link>
                     ))}
-                    {!calendars.length && (
-                        <p className="px-2.5 py-1 text-xs text-muted-foreground">Keine Kalender gefunden.</p>
-                    )}
                 </nav>
+            ) : (
+                <p className="px-2.5 py-1 text-xs text-muted-foreground">Keine kommenden Termine.</p>
             )}
         </SidebarSection>
     );

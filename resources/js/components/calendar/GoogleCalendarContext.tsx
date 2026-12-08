@@ -17,10 +17,11 @@ type CalendarContext = {
     error: string;
     revision: number;
     refresh: () => void;
-    openCreate: (calendarId?: string) => void;
+    openCreate: (calendarId?: string, start?: string) => void;
     createOpen: boolean;
     setCreateOpen: (open: boolean) => void;
     selectedCalendarId: string | undefined;
+    initialStart: string | undefined;
 };
 
 const Context = createContext<CalendarContext | null>(null);
@@ -33,9 +34,11 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
     const [revision, setRevision] = useState(0);
     const [createOpen, setCreateOpen] = useState(false);
     const [selectedCalendarId, setSelectedCalendarId] = useState<string>();
+    const [initialStart, setInitialStart] = useState<string>();
     const refresh = useCallback(() => setRevision((value) => value + 1), []);
-    const openCreate = useCallback((calendarId?: string) => {
+    const openCreate = useCallback((calendarId?: string, start?: string) => {
         setSelectedCalendarId(calendarId);
+        setInitialStart(start);
         setCreateOpen(true);
     }, []);
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reload after a calendar event is created.
@@ -74,8 +77,20 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
             createOpen,
             setCreateOpen,
             selectedCalendarId,
+            initialStart,
         }),
-        [connected, calendars, loading, error, revision, refresh, openCreate, createOpen, selectedCalendarId],
+        [
+            connected,
+            calendars,
+            loading,
+            error,
+            revision,
+            refresh,
+            openCreate,
+            createOpen,
+            selectedCalendarId,
+            initialStart,
+        ],
     );
     return <Context.Provider value={value}>{children}</Context.Provider>;
 }

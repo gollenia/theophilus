@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\Article;
+use App\Models\ArticleShare;
 use App\Models\GoogleCalendarConnection;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\GoogleCalendar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -98,4 +101,73 @@ test('calendar reads limit the requested range and do not reveal tokens', functi
     GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id, 'access_token' => 'secret-access', 'refresh_token' => 'secret-refresh']);
     $this->actingAs($this->user)->get(route('settings.google-calendar.index'))->assertOk()->assertDontSee('secret-access')->assertDontSee('secret-refresh');
     $this->getJson(route('google-calendar.events', ['calendar_id' => 'primary', 'start' => '2026-01-01T00:00:00Z', 'end' => '2028-01-01T00:00:00Z']))->assertUnprocessable();
+});
+
+test('loads the next events without an end date and follows incomplete pages', function () {
+    $this->travelTo('2026-07-14 08:00:00');
+    GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    Http::fake([
+        '*calendar/v3/calendars/*/events*' => Http::sequence()
+            ->push(['items' => [['id' => 'cancelled', 'status' => 'cancelled', 'start' => ['dateTime' => '2026-07-14T09:00:00Z']]], 'nextPageToken' => 'more'])
+            ->push(['items' => collect(range(1, 6))->map(fn (int $number) => ['id' => "event-$number", 'start' => ['dateTime' => "2026-07-1$number\T09:00:00Z"]])->all()]),
+    ]);
+
+    $this->actingAs($this->user)->getJson(route('google-calendar.upcoming', ['calendar_id' => 'team@example.com']))
+        ->assertOk()->assertJsonCount(5, 'events')->assertJsonPath('events.0.id', 'event-1');
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'team%40example.com/events')
+        && $request['timeMin'] === now()->toRfc3339String()
+        && $request['orderBy'] === 'startTime' && $request['singleEvents'] === 'true'
+        && ! isset($request['timeMax']));
+});
+
+test('upcoming events require a connected user and a calendar identifier', function () {
+    $this->actingAs($this->user)->getJson(route('google-calendar.upcoming'))->assertUnprocessable()
+        ->assertJsonValidationErrors('calendar_id');
+    $this->getJson(route('google-calendar.upcoming', ['calendar_id' => 'primary']))->assertUnprocessable();
+});
+
+test('links documents and collection entries to an event for the current user', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Mein Workspace', 'slug' => 'mine']);
+    $workspace->members()->attach($this->user, ['role' => 'viewer']);
+    $collection = $workspace->collections()->create(['name' => 'Projekte']);
+    $document = Article::factory()->for($workspace)->create(['title' => 'Projektseite']);
+    $entry = Article::factory()->for($workspace)->create(['title' => 'Projekteintrag', 'collection_id' => $collection->id]);
+    GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    $this->actingAs($this->user);
+    $event = ['calendar_id' => 'calendar@example.com', 'event_id' => 'event/one'];
+
+    $this->getJson(route('google-calendar.article-search', ['q' => 'Projekt']))->assertOk()->assertJsonCount(2, 'articles')
+        ->assertJsonFragment(['collection' => 'Projekte']);
+    foreach ([$document, $entry, $document] as $article) {
+        $this->postJson(route('google-calendar.article-links.store'), [...$event, 'article_id' => $article->id])->assertOk();
+    }
+    $this->getJson(route('google-calendar.article-links.index', $event))->assertOk()->assertJsonCount(2, 'articles');
+    $this->getJson(route('google-calendar.article-links.index', [...$event, 'event_id' => 'another']))->assertOk()->assertJsonCount(0, 'articles');
+    $this->getJson(route('google-calendar.article-links.index', [...$event, 'calendar_id' => 'another']))->assertOk()->assertJsonCount(0, 'articles');
+    $this->deleteJson(route('google-calendar.article-links.destroy'), [...$event, 'article_id' => $document->id])->assertOk();
+    $this->getJson(route('google-calendar.article-links.index', $event))->assertOk()->assertJsonCount(1, 'articles')->assertJsonPath('articles.0.id', $entry->id);
+});
+
+test('event links and search respect user isolation and changed document access', function () {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Privat', 'slug' => 'private']);
+    $workspace->members()->attach($owner, ['role' => 'owner']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Geheimes Dokument']);
+    $share = ArticleShare::query()->forceCreate([
+        'article_id' => $article->id, 'invited_by' => $owner->id, 'recipient_user_id' => $this->user->id,
+        'recipient_email' => $this->user->email, 'permission' => 'view', 'token_hash' => hash('sha256', 'test'), 'accepted_at' => now(),
+    ]);
+    GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    GoogleCalendarConnection::factory()->create(['user_id' => $other->id]);
+    $event = ['calendar_id' => 'shared-calendar', 'event_id' => 'event'];
+    $this->actingAs($this->user)->getJson(route('google-calendar.article-search', ['q' => 'Geheim']))->assertOk()->assertJsonPath('articles.0.id', $article->id);
+    $this->postJson(route('google-calendar.article-links.store'), [...$event, 'article_id' => $article->id])->assertOk();
+    $this->actingAs($other)->getJson(route('google-calendar.article-links.index', $event))->assertOk()->assertJsonCount(0, 'articles');
+    $this->postJson(route('google-calendar.article-links.store'), [...$event, 'article_id' => $article->id])->assertForbidden();
+    $this->getJson(route('google-calendar.article-search', ['q' => 'Geheim']))->assertOk()->assertJsonCount(0, 'articles');
+    $share->delete();
+    $this->actingAs($this->user)->getJson(route('google-calendar.article-links.index', $event))->assertOk()->assertJsonCount(0, 'articles');
+    $this->postJson(route('google-calendar.article-links.store'), [...$event, 'article_id' => $article->id])->assertForbidden();
 });

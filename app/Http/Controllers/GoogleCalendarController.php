@@ -115,6 +115,15 @@ class GoogleCalendarController extends Controller
         return response()->json(['events' => $google->events($user, $data['calendar_id'], $start->toIso8601String(), $end->toIso8601String())]);
     }
 
+    public function upcoming(Request $request, GoogleCalendar $google): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $data = $request->validate(['calendar_id' => ['required', 'string', 'max:1024']]);
+
+        return response()->json(['events' => $google->upcomingEvents($user, $data['calendar_id'])]);
+    }
+
     public function store(Request $request, GoogleCalendar $google): JsonResponse
     {
         $user = $request->user();

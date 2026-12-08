@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
+import { initialEventRange } from '@/components/calendar/googleCalendarEvents';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -25,14 +26,15 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
         loading,
         error: calendarError,
         selectedCalendarId,
+        initialStart,
         setCreateOpen,
         refresh,
     } = useGoogleCalendar();
     const writable = calendars.filter((calendar) => calendar.writable);
     const [calendarId, setCalendarId] = useState('');
     const [title, setTitle] = useState('');
-    const [start, setStart] = useState('');
-    const [end, setEnd] = useState('');
+    const [start, setStart] = useState(() => initialEventRange(initialStart).start);
+    const [end, setEnd] = useState(() => initialEventRange(initialStart).end);
     const [location, setLocation] = useState('');
     const [description, setDescription] = useState('');
     const [created, setCreated] = useState(false);

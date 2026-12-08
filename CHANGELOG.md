@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.16](https://github.com/gollenia/theophilus/releases/tag/v1.0.16) – 2026-12-08
+
+### Hinzugefügt
+
+- Dokumente und Collection-Einträge persönlich mit Google-Kalenderterminen verknüpfen, über den Termindialog öffnen und Verknüpfungen wieder entfernen.
+- Kalenderansicht um eine gemeinsame Ansicht aller verbundenen Kalender ergänzt; Termine übernehmen die Farbe ihres jeweiligen Kalenders.
+- Neue Termine direkt durch Klick auf einen Kalendertag oder eine Uhrzeit erstellen; Datum und gegebenenfalls Uhrzeit werden vorbelegt.
+
+### Geändert
+
+- In der Seitenleiste werden unter „Termine“ die nächsten fünf Termine aus allen verbundenen Kalendern angezeigt.
+- Kalenderauswahl und Termindialog übersichtlicher gestaltet; wiederholte Kalenderbeschriftung entfernt.
+
 ## [v1.0.15](https://github.com/gollenia/theophilus/releases/tag/v1.0.15) – 2026-12-08
 
 ### Hinzugefügt

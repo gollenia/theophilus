@@ -131,6 +131,35 @@ class GoogleCalendar
         return $events;
     }
 
+    /** @return list<array<string, mixed>> */
+    public function upcomingEvents(User $user, string $calendarId): array
+    {
+        $events = [];
+        $pageToken = null;
+        $timeMin = now()->toRfc3339String();
+        do {
+            $query = [
+                'timeMin' => $timeMin,
+                'singleEvents' => 'true',
+                'orderBy' => 'startTime',
+                'maxResults' => 5,
+            ];
+            if ($pageToken) {
+                $query['pageToken'] = $pageToken;
+            }
+            $data = $this->get($user, 'https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($calendarId).'/events', $query);
+            foreach ($data['items'] ?? [] as $item) {
+                if (is_array($item) && is_string($item['id'] ?? null) && ($item['status'] ?? '') !== 'cancelled'
+                    && (is_string($item['start']['dateTime'] ?? null) || is_string($item['start']['date'] ?? null))) {
+                    $events[] = $item;
+                }
+            }
+            $pageToken = is_string($data['nextPageToken'] ?? null) ? $data['nextPageToken'] : null;
+        } while ($pageToken && count($events) < 5);
+
+        return array_slice($events, 0, 5);
+    }
+
     /**
      * @param  array<string, mixed>  $event
      * @return array<string, mixed>

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toCalendarEvent } from '../../resources/js/components/calendar/googleCalendarEvents.ts';
+import {
+    calendarEventKey,
+    googleCalendarColors,
+    initialEventRange,
+    toCalendarEvent,
+} from '../../resources/js/components/calendar/googleCalendarEvents.ts';
 
 test('all-day events use the inclusive end date expected by Schedule X', () => {
     const event = toCalendarEvent({ id: 'one', start: { date: '2026-07-14' }, end: { date: '2026-07-16' } });
@@ -20,4 +25,56 @@ test('timed events retain the instant when shown in the local time zone', () => 
 test('invalid or incomplete events are skipped', () => {
     assert.equal(toCalendarEvent({ id: 'bad', start: { date: 'invalid' }, end: { date: '2026-01-02' } }), null);
     assert.equal(toCalendarEvent({ id: 'incomplete' }), null);
+});
+
+test('upcoming events merge calendars chronologically and show at most five', async () => {
+    const { nextEvents, eventDate, formatEventStart } = await import(
+        '../../resources/js/components/calendar/upcomingEvents.ts'
+    );
+    const calendar = { id: 'one', name: 'Privat', primary: true, writable: true, color: null };
+    const another = { ...calendar, id: 'two' };
+    const event = (id: string, date: string) => ({ id, start: { date }, end: { date } });
+    const list = [
+        { event: event('six', '2026-07-20'), calendar },
+        { event: event('three', '2026-07-17'), calendar: another },
+        { event: event('one', '2026-07-15'), calendar },
+        { event: event('two', '2026-07-16'), calendar },
+        { event: event('five', '2026-07-19'), calendar },
+        { event: event('four', '2026-07-18'), calendar },
+        { event: event('bad', '2026-02-31'), calendar },
+    ];
+    assert.deepEqual(
+        nextEvents(list).map((item) => item.event.id),
+        ['one', 'two', 'three', 'four', 'five'],
+    );
+    assert.equal(eventDate(list[2].event), '2026-07-15');
+    assert.match(formatEventStart(list[2].event), /Ganztägig/);
+});
+
+test('event identities distinguish calendars even if event IDs contain separators', () => {
+    assert.notEqual(calendarEventKey('one', 'same'), calendarEventKey('two', 'same'));
+    assert.notEqual(calendarEventKey('one:two', 'three'), calendarEventKey('one', 'two:three'));
+    assert.equal(calendarEventKey('one', 'same'), calendarEventKey('one', 'same'));
+});
+
+test('calendar colors use readable text for light and dark backgrounds', () => {
+    assert.deepEqual(googleCalendarColors('#ffffff'), {
+        main: '#ffffff',
+        container: '#ffffff',
+        onContainer: '#000000',
+    });
+    assert.deepEqual(googleCalendarColors('#000080'), {
+        main: '#000080',
+        container: '#000080',
+        onContainer: '#ffffff',
+    });
+    assert.equal(googleCalendarColors(null), null);
+    assert.equal(googleCalendarColors('red; invalid'), null);
+});
+
+test('new event defaults preserve the clicked local time and handle midnight', () => {
+    assert.deepEqual(initialEventRange('2026-07-14T09:00'), { start: '2026-07-14T09:00', end: '2026-07-14T10:00' });
+    assert.deepEqual(initialEventRange('2026-07-14T23:30'), { start: '2026-07-14T23:30', end: '2026-07-15T00:30' });
+    assert.deepEqual(initialEventRange(undefined), { start: '', end: '' });
+    assert.deepEqual(initialEventRange('invalid'), { start: '', end: '' });
 });
