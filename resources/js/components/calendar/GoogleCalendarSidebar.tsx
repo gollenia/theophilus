@@ -1,6 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
+import { GoogleCalendarList } from '@/components/calendar/GoogleCalendarList';
 import type { GoogleEvent } from '@/components/calendar/googleCalendarEvents';
 import { eventDate, formatEventStart, nextEvents, type UpcomingEvent } from '@/components/calendar/upcomingEvents';
 import { SidebarSection } from '@/components/workspace/SidebarSection';
@@ -8,6 +9,11 @@ import { index as calendarIndex, upcoming } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 
 export function GoogleCalendarSidebar() {
+    const { component } = usePage();
+    return component === 'calendar/index' ? <GoogleCalendarList /> : <UpcomingEventsSidebar />;
+}
+
+function UpcomingEventsSidebar() {
     const { connected, calendars, loading, error, revision } = useGoogleCalendar();
     const [events, setEvents] = useState<UpcomingEvent[]>([]);
     const [eventsLoading, setEventsLoading] = useState(false);
@@ -83,18 +89,14 @@ export function GoogleCalendarSidebar() {
                             href={calendarIndex.url({
                                 query: { calendar: calendar.id, date: eventDate(event), event: event.id },
                             })}
-                            className="flex min-w-0 items-start gap-2 rounded-md px-2.5 py-1.5 hover:bg-accent/50"
+                            className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 hover:bg-accent/50"
                         >
                             <span
-                                className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground"
+                                className="size-2.5 shrink-0 rounded-sm bg-muted-foreground"
                                 style={calendar.color ? { backgroundColor: calendar.color } : undefined}
                             />
-                            <span className="min-w-0">
-                                <span className="block truncate text-sm">{event.summary || 'Termin'}</span>
-                                <span className="block truncate text-xs text-muted-foreground">
-                                    {formatEventStart(event)}
-                                </span>
-                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm">{event.summary || 'Termin'}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">{formatEventStart(event)}</span>
                         </Link>
                     ))}
                 </nav>

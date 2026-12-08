@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.17](https://github.com/gollenia/theophilus/releases/tag/v1.0.17) – 2026-12-08
+
+### Geändert
+
+- Kommende Termine in der Seitenleiste kompakt in einer Zeile mit passender Datums- oder Uhrzeitangabe dargestellt.
+- In der Kalenderansicht zeigt die Seitenleiste die verfügbaren Kalender; standardmäßig werden alle Kalender gemeinsam angezeigt.
+
 ## [v1.0.16](https://github.com/gollenia/theophilus/releases/tag/v1.0.16) – 2026-12-08
 
 ### Hinzugefügt

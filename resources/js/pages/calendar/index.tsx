@@ -13,13 +13,10 @@ function CalendarContent() {
     const page = usePage();
     const params = new URL(page.url, 'http://localhost').searchParams;
     const requested = params.get('calendar');
-    const showAll = params.get('all') === '1';
+    const showAll = params.get('all') === '1' || !requested;
     const date = params.get('date');
     const event = params.get('event');
-    const selected = showAll
-        ? undefined
-        : (calendars.find((calendar) => calendar.id === requested) ??
-          (requested ? undefined : (calendars.find((calendar) => calendar.primary) ?? calendars[0])));
+    const selected = showAll ? undefined : calendars.find((calendar) => calendar.id === requested);
     return (
         <main className="space-y-5 p-4 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">

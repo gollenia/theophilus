@@ -1,4 +1,11 @@
-export type SidebarSectionKey = 'workspaces' | 'favorites' | 'documents' | 'extras' | 'shared' | 'appointments';
+export type SidebarSectionKey =
+    | 'workspaces'
+    | 'favorites'
+    | 'documents'
+    | 'extras'
+    | 'shared'
+    | 'appointments'
+    | 'calendars';
 
 function storageKey(section: SidebarSectionKey): string {
     return `sidebar-section:${section}`;

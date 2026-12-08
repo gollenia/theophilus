@@ -30,10 +30,17 @@ export function eventDate(event: GoogleEvent): string {
     return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
 }
 
-export function formatEventStart(event: GoogleEvent): string {
+export function formatEventStart(event: GoogleEvent, now = new Date()): string {
     const start = eventStart(event);
     if (!start) return '';
-    const date = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }).format(start);
-    if (event.start?.date) return `${date} · Ganztägig`;
-    return `${date} · ${new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(start)}`;
+    const localDay = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const daysAway = Math.round((localDay(start) - localDay(now)) / 86400000);
+    if (daysAway < 0 || daysAway > 7) {
+        return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' }).format(start);
+    }
+    const weekday = daysAway === 0 ? '' : new Intl.DateTimeFormat('de-DE', { weekday: 'short' }).format(start);
+    const time = event.start?.date
+        ? ''
+        : new Intl.DateTimeFormat('de-DE', { hour: 'numeric', minute: '2-digit' }).format(start);
+    return [weekday, time].filter(Boolean).join(' ');
 }
