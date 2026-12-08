@@ -112,7 +112,7 @@ export default function PrintArticle({
                 className={`print-document mx-auto max-w-3xl px-6 py-12 sm:px-10 ${documentFontClasses[fontFamily]}`}
             >
                 <h1 className="mb-6 text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
-                <StaticImageContext.Provider value={{ workspace, article }}>
+                <StaticImageContext.Provider value={{ workspace, article, original: true }}>
                     <StaticContent value={content} />
                 </StaticImageContext.Provider>
             </main>

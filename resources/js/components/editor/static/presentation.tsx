@@ -29,6 +29,7 @@ import { show as showBlock } from '@/routes/articles/blocks';
 const NestedContext = createContext(false);
 
 function EmbeddedBlock(props: SlateElementProps) {
+    const parentImageContext = useContext(StaticImageContext);
     const nested = useContext(NestedContext);
     const url = typeof props.element.url === 'string' ? props.element.url : '';
     const [result, setResult] = useState<{ block: TElement; title: string; workspace: string; article: number } | null>(
@@ -66,7 +67,11 @@ function EmbeddedBlock(props: SlateElementProps) {
                     <p className="mb-2 text-sm text-muted-foreground">{result.title}</p>
                     <NestedContext.Provider value>
                         <StaticImageContext.Provider
-                            value={{ workspace: { slug: result.workspace }, article: { id: result.article } }}
+                            value={{
+                                workspace: { slug: result.workspace },
+                                article: { id: result.article },
+                                original: parentImageContext?.original,
+                            }}
                         >
                             <StaticContent value={value} />
                         </StaticImageContext.Provider>

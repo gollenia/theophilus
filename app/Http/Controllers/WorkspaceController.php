@@ -87,7 +87,7 @@ class WorkspaceController extends Controller
             'widgets' => ['present', 'array', 'max:50'],
             'widgets.*' => ['required', 'array:id,type,x,y,w,h,text,article_id,title,collection_id,property_ids,icon,icon_type,color,grid_version,chart'],
             'widgets.*.id' => ['required', 'uuid', 'distinct'],
-            'widgets.*.type' => ['required', Rule::in(['text', 'article', 'newest', 'recent', 'collection_table', 'chart'])],
+            'widgets.*.type' => ['required', Rule::in(['text', 'article', 'newest', 'recent', 'collection_table', 'chart', 'divider', 'heading', 'spacer'])],
             'widgets.*.x' => ['required', 'integer', 'min:0', 'max:11'],
             'widgets.*.y' => ['required', 'integer', 'min:0', 'max:5200'],
             'widgets.*.w' => ['required', 'integer', 'min:1', 'max:12'],

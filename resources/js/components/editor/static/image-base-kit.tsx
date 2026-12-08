@@ -9,6 +9,7 @@ import { show } from '@/routes/articles/media';
 export const StaticImageContext = createContext<{
     workspace: Pick<WorkspaceSummary, 'slug'>;
     article: { id: number };
+    original?: boolean;
 } | null>(null);
 
 function ImageElementStatic(props: SlateElementProps) {
@@ -27,7 +28,10 @@ function ImageElementStatic(props: SlateElementProps) {
     const image = context && Number.isInteger(assetId) && assetId > 0 && (
         <img
             className="block w-full max-w-full"
-            src={show.url({ workspace: context.workspace, article: context.article, mediaAsset: assetId })}
+            src={show.url(
+                { workspace: context.workspace, article: context.article, mediaAsset: assetId },
+                context.original ? undefined : { query: { size: 'content' } },
+            )}
             alt={String(element.alt ?? '')}
             style={{
                 borderWidth,

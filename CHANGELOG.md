@@ -2,6 +2,18 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.19](https://github.com/gollenia/theophilus/releases/tag/v1.0.19) – 2026-12-08
+
+### Hinzugefügt
+
+- Dashboard-Widgets für Überschriften, Trennlinien und Abstandshalter ergänzt.
+- Bilder werden bei Bedarf in passenden Größen gespeichert und für Vorschauen, Dokumente und Beitragsbilder ausgeliefert; Originale bleiben für Druck und Downloads erhalten.
+
+### Geändert
+
+- Google-Kalender und kommende Termine werden während der Sitzung zwischengespeichert und beim Seitenwechsel nicht unnötig neu geladen.
+- Der Block „Unterseiten als Karten“ zeigt die Icons der Unterseiten und verwendet einen helleren Rand.
+
 ## [v1.0.18](https://github.com/gollenia/theophilus/releases/tag/v1.0.18) – 2026-12-08
 
 ### Behoben

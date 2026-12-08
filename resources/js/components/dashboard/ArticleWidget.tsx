@@ -43,7 +43,10 @@ export function ArticleWidget({
                     className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
                     focusX={article.cover_focus_x}
                     focusY={article.cover_focus_y}
-                    src={showCover.url({ workspace, article }, { query: { v: article.updated_at ?? '' } })}
+                    src={showCover.url(
+                        { workspace, article },
+                        { query: { size: 'card', v: article.updated_at ?? '' } },
+                    )}
                 />
             )}
             <span

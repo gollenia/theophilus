@@ -5,6 +5,7 @@ FROM serversideup/php:8.5-fpm-nginx AS application
 USER root
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . .
+RUN install-php-extensions gd
 RUN mkdir -p storage/app/public storage/app/private storage/framework/cache/data \
         storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \

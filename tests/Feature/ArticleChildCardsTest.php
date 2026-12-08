@@ -10,9 +10,9 @@ test('shows direct child pages in tree order with their summaries and cover stat
     $user = User::factory()->create();
     $workspace->members()->attach($user, ['role' => 'viewer']);
     $parent = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Elternseite']);
-    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Erste', 'summary' => 'Kurz', 'cover_image_path' => 'covers/test.jpg']);
+    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Erste', 'icon' => 'BookOpen', 'icon_type' => 'lucide', 'summary' => 'Kurz', 'cover_image_path' => 'covers/test.jpg']);
     $first->forceFill(['cover_focus_x' => 20, 'cover_focus_y' => 80])->save();
-    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zweite']);
+    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zweite', 'icon' => '📖', 'icon_type' => 'emoji']);
     $grandchild = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Enkel']);
     $root = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $parent->id]);
     $secondNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $second->id, 'parent_id' => $root->id, 'position' => 2]);
@@ -23,11 +23,15 @@ test('shows direct child pages in tree order with their summaries and cover stat
         $this->actingAs($user)->get(route($route, [$workspace, $parent]))->assertOk()->assertInertia(fn ($page) => $page
             ->has('childArticles', 2)
             ->where('childArticles.0.id', $first->id)
+            ->where('childArticles.0.icon', 'BookOpen')
+            ->where('childArticles.0.icon_type', 'lucide')
             ->where('childArticles.0.summary', 'Kurz')
             ->where('childArticles.0.has_cover', true)
             ->where('childArticles.0.cover_focus_x', 20)
             ->where('childArticles.0.cover_focus_y', 80)
             ->where('childArticles.1.id', $second->id)
+            ->where('childArticles.1.icon', '📖')
+            ->where('childArticles.1.icon_type', 'emoji')
             ->where('childArticles.1.has_cover', false));
     }
 });

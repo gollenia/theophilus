@@ -165,7 +165,7 @@ export function BlockInspector({
             <h3 className="text-sm font-semibold">Bild</h3>
             {Number.isInteger(assetId) && assetId > 0 && (
                 <img
-                    src={showMedia.url({ workspace, article, mediaAsset: assetId })}
+                    src={showMedia.url({ workspace, article, mediaAsset: assetId }, { query: { size: 'thumb' } })}
                     alt={String(element.alt ?? '')}
                     className="max-h-48 w-full rounded-md bg-muted object-contain"
                 />

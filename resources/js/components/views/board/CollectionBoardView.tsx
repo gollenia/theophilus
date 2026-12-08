@@ -273,7 +273,12 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                                                                     focusY={entry.cover_focus_y}
                                                                     src={showCover.url(
                                                                         { workspace, article: entry },
-                                                                        { query: { v: entry.updated_at ?? '' } },
+                                                                        {
+                                                                            query: {
+                                                                                size: 'card',
+                                                                                v: entry.updated_at ?? '',
+                                                                            },
+                                                                        },
                                                                     )}
                                                                 />
                                                             )}

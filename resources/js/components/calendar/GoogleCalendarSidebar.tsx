@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { upcomingEventsCache } from '@/components/calendar/calendarDataCache';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarList } from '@/components/calendar/GoogleCalendarList';
 import type { GoogleEvent } from '@/components/calendar/googleCalendarEvents';
@@ -14,8 +15,13 @@ export function GoogleCalendarSidebar() {
 }
 
 function UpcomingEventsSidebar() {
-    const { connected, calendars, loading, error, revision } = useGoogleCalendar();
-    const [events, setEvents] = useState<UpcomingEvent[]>([]);
+    const { connected, userId, calendars, loading, error, revision } = useGoogleCalendar();
+    const cacheKey = JSON.stringify([userId, calendars]);
+    const [eventState, setEventState] = useState<{ key: string; data: UpcomingEvent[] }>(() => ({
+        key: cacheKey,
+        data: connected && userId !== null ? (upcomingEventsCache.read(cacheKey) ?? []) : [],
+    }));
+    const events = connected && eventState.key === cacheKey ? eventState.data : [];
     const [eventsLoading, setEventsLoading] = useState(false);
     const [eventsError, setEventsError] = useState('');
     const [refresh, setRefresh] = useState(0);
@@ -31,40 +37,45 @@ function UpcomingEventsSidebar() {
         };
     }, [connected]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Refresh after creating an event or returning to the app.
+    // biome-ignore lint/correctness/useExhaustiveDependencies: The cache key tracks calendar contents; revision and refresh trigger revalidation.
     useEffect(() => {
-        if (!connected || calendars.length === 0) {
-            setEvents([]);
+        if (!connected || userId === null || calendars.length === 0) {
             setEventsLoading(false);
             setEventsError('');
             return;
         }
-        const controller = new AbortController();
-        setEventsLoading(true);
+        let active = true;
+        const cached = upcomingEventsCache.read(cacheKey);
+        setEventState({ key: cacheKey, data: cached ?? [] });
+        setEventsLoading(!cached);
         setEventsError('');
-        Promise.all(
-            calendars.map(async (calendar) => {
-                const response = await fetch(upcoming.url({ query: { calendar_id: calendar.id } }), {
-                    headers: { Accept: 'application/json' },
-                    signal: controller.signal,
-                });
-                if (!response.ok) throw new Error();
-                const data: { events: GoogleEvent[] } = await response.json();
-                return data.events.map((event) => ({ event, calendar }));
-            }),
-        )
-            .then((results) => setEvents(nextEvents(results.flat())))
+        upcomingEventsCache
+            .load(cacheKey, async () => {
+                const results = await Promise.all(
+                    calendars.map(async (calendar) => {
+                        const response = await fetch(upcoming.url({ query: { calendar_id: calendar.id } }), {
+                            headers: { Accept: 'application/json' },
+                        });
+                        if (!response.ok) throw new Error();
+                        const data: { events: GoogleEvent[] } = await response.json();
+                        return data.events.map((event) => ({ event, calendar }));
+                    }),
+                );
+                return nextEvents(results.flat());
+            })
+            .then((events) => {
+                if (active) setEventState({ key: cacheKey, data: events });
+            })
             .catch(() => {
-                if (!controller.signal.aborted) {
-                    setEvents([]);
-                    setEventsError('Termine konnten nicht geladen werden.');
-                }
+                if (active) setEventsError('Termine konnten nicht geladen werden.');
             })
             .finally(() => {
-                if (!controller.signal.aborted) setEventsLoading(false);
+                if (active) setEventsLoading(false);
             });
-        return () => controller.abort();
-    }, [connected, calendars, revision, refresh]);
+        return () => {
+            active = false;
+        };
+    }, [connected, userId, cacheKey, revision, refresh]);
 
     return (
         <SidebarSection title="Termine" sectionKey="appointments">

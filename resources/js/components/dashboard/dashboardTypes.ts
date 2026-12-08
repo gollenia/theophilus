@@ -3,7 +3,7 @@ import type { textWidgetColors } from './textWidgetColors';
 
 export type Widget = {
     id: string;
-    type: 'text' | 'article' | 'recent' | 'newest' | 'collection_table' | 'chart';
+    type: 'spacer' | 'divider' | 'heading' | 'text' | 'article' | 'recent' | 'newest' | 'collection_table' | 'chart';
     x: number;
     y: number;
     w: number;

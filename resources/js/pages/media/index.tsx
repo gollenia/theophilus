@@ -167,7 +167,10 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                                 aria-label={`${asset.name} öffnen`}
                                             >
                                                 <img
-                                                    src={imageUrl}
+                                                    src={preview.url(
+                                                        { workspace, mediaAsset: asset.id },
+                                                        { query: { size: 'thumb' } },
+                                                    )}
                                                     alt=""
                                                     loading="lazy"
                                                     draggable={false}

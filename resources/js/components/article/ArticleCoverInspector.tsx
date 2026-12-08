@@ -148,7 +148,7 @@ export function ArticleCoverInspector({
                                 draggable={false}
                                 className="block h-auto max-h-56 w-auto max-w-full"
                                 src={show.url(parameters, {
-                                    query: { v: article.cover_media_id ?? article.updated_at ?? '' },
+                                    query: { size: 'card', v: article.cover_media_id ?? article.updated_at ?? '' },
                                 })}
                             />
                             <span

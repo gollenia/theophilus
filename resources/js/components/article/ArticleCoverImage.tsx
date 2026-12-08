@@ -44,7 +44,7 @@ export function ArticleCoverImage({
                     }
                     src={show.url(
                         { workspace, article },
-                        { query: { v: article.cover_media_id ?? article.updated_at ?? '' } },
+                        { query: { size: 'cover', v: article.cover_media_id ?? article.updated_at ?? '' } },
                     )}
                 />
             )}

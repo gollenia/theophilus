@@ -129,7 +129,7 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
                                                 focusY={entry.cover_focus_y}
                                                 src={showCoverImage.url(
                                                     { workspace, article: entry },
-                                                    { query: { v: entry.updated_at ?? '' } },
+                                                    { query: { size: 'card', v: entry.updated_at ?? '' } },
                                                 )}
                                                 alt=""
                                                 loading="lazy"

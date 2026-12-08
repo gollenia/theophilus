@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { calendarListCache, clearCalendarData } from '@/components/calendar/calendarDataCache';
 import { calendars as calendarsRoute } from '@/routes/google-calendar';
 
 export type GoogleCalendarInfo = {
@@ -12,6 +13,7 @@ export type GoogleCalendarInfo = {
 
 type CalendarContext = {
     connected: boolean;
+    userId: number | null;
     calendars: GoogleCalendarInfo[];
     loading: boolean;
     error: string;
@@ -25,49 +27,82 @@ type CalendarContext = {
 };
 
 const Context = createContext<CalendarContext | null>(null);
+const emptyCalendars: GoogleCalendarInfo[] = [];
 
 export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
-    const connected = usePage<{ googleCalendarConnected?: boolean }>().props.googleCalendarConnected ?? false;
-    const [calendars, setCalendars] = useState<GoogleCalendarInfo[]>([]);
+    const page = usePage<{ googleCalendarConnected?: boolean; auth: { user: { id: number } | null } }>();
+    const connected = page.props.googleCalendarConnected ?? false;
+    const userId = page.props.auth.user?.id ?? null;
+    const [calendarState, setCalendarState] = useState<{ userId: number | null; data: GoogleCalendarInfo[] }>(() => ({
+        userId,
+        data: connected && userId !== null ? (calendarListCache.read(String(userId)) ?? []) : [],
+    }));
+    const calendars = calendarState.userId === userId && connected ? calendarState.data : emptyCalendars;
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [revision, setRevision] = useState(0);
+    const [revalidation, setRevalidation] = useState(0);
     const [createOpen, setCreateOpen] = useState(false);
     const [selectedCalendarId, setSelectedCalendarId] = useState<string>();
     const [initialStart, setInitialStart] = useState<string>();
-    const refresh = useCallback(() => setRevision((value) => value + 1), []);
+    const refresh = useCallback(() => {
+        clearCalendarData();
+        setRevision((value) => value + 1);
+    }, []);
     const openCreate = useCallback((calendarId?: string, start?: string) => {
         setSelectedCalendarId(calendarId);
         setInitialStart(start);
         setCreateOpen(true);
     }, []);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reload after a calendar event is created.
     useEffect(() => {
-        if (!connected) {
-            setCalendars([]);
+        if (!connected) return;
+        const update = () => setRevalidation((value) => value + 1);
+        const timer = window.setInterval(update, 5 * 60 * 1000);
+        window.addEventListener('focus', update);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener('focus', update);
+        };
+    }, [connected]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Revision invalidates and revalidation checks the calendar cache.
+    useEffect(() => {
+        if (!connected || userId === null) {
+            clearCalendarData();
+            setCalendarState({ userId, data: [] });
             setError('');
+            setLoading(false);
             return;
         }
-        const controller = new AbortController();
-        setLoading(true);
+        let active = true;
+        const key = String(userId);
+        const cached = calendarListCache.read(key);
+        setCalendarState({ userId, data: cached ?? [] });
+        setLoading(!cached);
         setError('');
-        fetch(calendarsRoute.url(), { headers: { Accept: 'application/json' }, signal: controller.signal })
-            .then((response) => {
+        calendarListCache
+            .load(key, async () => {
+                const response = await fetch(calendarsRoute.url(), { headers: { Accept: 'application/json' } });
                 if (!response.ok) throw new Error();
-                return response.json();
+                const data: { calendars: GoogleCalendarInfo[] } = await response.json();
+                return data.calendars;
             })
-            .then((data: { calendars: GoogleCalendarInfo[] }) => setCalendars(data.calendars))
+            .then((data) => {
+                if (active) setCalendarState({ userId, data });
+            })
             .catch(() => {
-                if (!controller.signal.aborted) setError('Kalender konnten nicht geladen werden.');
+                if (active) setError('Kalender konnten nicht geladen werden.');
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
+                if (active) setLoading(false);
             });
-        return () => controller.abort();
-    }, [connected, revision]);
+        return () => {
+            active = false;
+        };
+    }, [connected, userId, revision, revalidation]);
     const value = useMemo(
         () => ({
             connected,
+            userId,
             calendars,
             loading,
             error,
@@ -81,6 +116,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
         }),
         [
             connected,
+            userId,
             calendars,
             loading,
             error,

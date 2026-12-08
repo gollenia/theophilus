@@ -45,7 +45,10 @@ const ImageElement = withHOC(ResizableProvider, function ImageElement(props: Pla
                 borderColor: 'var(--border)',
                 borderRadius: borderRadius === 100 ? '50%' : borderRadius,
             }}
-            src={show.url({ workspace: context.workspace, article: context.article, mediaAsset: assetId })}
+            src={show.url(
+                { workspace: context.workspace, article: context.article, mediaAsset: assetId },
+                { query: { size: 'content' } },
+            )}
             alt={String(props.element.alt ?? '')}
         />
     );

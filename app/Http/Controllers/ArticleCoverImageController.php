@@ -6,11 +6,13 @@ use App\Http\Requests\UpdateArticleCoverImageRequest;
 use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\Workspace;
+use App\Services\ImageVariants;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -68,13 +70,15 @@ class ArticleCoverImageController extends Controller
         return back();
     }
 
-    public function show(Workspace $workspace, Article $article): StreamedResponse
+    public function show(Request $request, Workspace $workspace, Article $article, ImageVariants $variants): StreamedResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
         abort_unless($article->cover_image_path && Storage::disk('local')->exists($article->cover_image_path), 404);
 
-        return Storage::disk('local')->response($article->cover_image_path, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
+
+        return Storage::disk('local')->response($variants->path($article->cover_image_path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function focus(Request $request, Workspace $workspace, Article $article): RedirectResponse

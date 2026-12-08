@@ -102,7 +102,10 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
                                         className="min-w-0 overflow-hidden rounded-md border text-left hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary"
                                     >
                                         <img
-                                            src={preview.url({ workspace, mediaAsset: item.id })}
+                                            src={preview.url(
+                                                { workspace, mediaAsset: item.id },
+                                                { query: { size: 'thumb' } },
+                                            )}
                                             alt=""
                                             loading="lazy"
                                             className="aspect-video w-full object-cover"

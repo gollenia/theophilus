@@ -239,3 +239,22 @@ test('chart count series save separate conditions and reject invalid conditions'
     $this->putJson($url, ['widgets' => [$invalid]])->assertUnprocessable();
     expect($workspace->fresh()->dashboard)->toBe([$widget]);
 });
+
+test('dashboard headings, dividers and spacers are saved and visible to workspace members', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $widgets = [
+        ['id' => (string) Str::uuid(), 'type' => 'heading', 'title' => 'Meine Überschrift', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 6, 'grid_version' => 2],
+        ['id' => (string) Str::uuid(), 'type' => 'divider', 'x' => 0, 'y' => 6, 'w' => 12, 'h' => 4, 'grid_version' => 2],
+        ['id' => (string) Str::uuid(), 'type' => 'spacer', 'x' => 0, 'y' => 10, 'w' => 12, 'h' => 6, 'grid_version' => 2],
+    ];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($viewer)->putJson($url, ['widgets' => $widgets])->assertForbidden();
+    $this->actingAs($editor)->putJson($url, ['widgets' => $widgets])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe($widgets);
+    $this->actingAs($viewer)->get(route('workspaces.show', $workspace))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('dashboard', $widgets));
+});

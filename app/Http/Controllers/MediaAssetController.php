@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\MediaFolder;
 use App\Models\Workspace;
+use App\Services\ImageVariants;
 use App\Services\MediaAssetUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -91,12 +93,12 @@ class MediaAssetController extends Controller
         return back();
     }
 
-    public function destroy(Request $request, Workspace $workspace, MediaAsset $mediaAsset, MediaAssetUsage $usage): RedirectResponse
+    public function destroy(Request $request, Workspace $workspace, MediaAsset $mediaAsset, MediaAssetUsage $usage, ImageVariants $variants): RedirectResponse
     {
         abort_unless($workspace->id === $mediaAsset->workspace_id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
 
-        return DB::transaction(function () use ($workspace, $mediaAsset, $usage): RedirectResponse {
+        return DB::transaction(function () use ($workspace, $mediaAsset, $usage, $variants): RedirectResponse {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             $asset = MediaAsset::query()->whereKey($mediaAsset->id)->lockForUpdate()->firstOrFail();
             if ($usage->articles($asset)->isNotEmpty()) {
@@ -104,7 +106,10 @@ class MediaAssetController extends Controller
             }
             $path = $asset->path;
             $asset->delete();
-            DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+            DB::afterCommit(function () use ($path, $variants): void {
+                $variants->delete($path);
+                Storage::disk('local')->delete($path);
+            });
 
             return back();
         });
@@ -133,13 +138,15 @@ class MediaAssetController extends Controller
         return back();
     }
 
-    public function preview(Request $request, Workspace $workspace, MediaAsset $mediaAsset): StreamedResponse
+    public function preview(Request $request, Workspace $workspace, MediaAsset $mediaAsset, ImageVariants $variants): StreamedResponse
     {
         abort_unless($mediaAsset->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
         abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
 
-        return Storage::disk('local')->response($mediaAsset->path, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
+
+        return Storage::disk('local')->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function store(Request $request, Workspace $workspace, Article $article): JsonResponse
@@ -169,7 +176,7 @@ class MediaAssetController extends Controller
         return $asset;
     }
 
-    public function show(Request $request, Workspace $workspace, Article $article, MediaAsset $mediaAsset): StreamedResponse
+    public function show(Request $request, Workspace $workspace, Article $article, MediaAsset $mediaAsset, ImageVariants $variants): StreamedResponse
     {
         abort_unless($article->workspace_id === $workspace->id && $mediaAsset->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
@@ -179,7 +186,9 @@ class MediaAssetController extends Controller
             || $this->containsAsset($article->document?->content ?? [], $mediaAsset->id), 404);
         abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
 
-        return Storage::disk('local')->response($mediaAsset->path, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
+
+        return Storage::disk('local')->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     /** @param array<mixed> $nodes */
