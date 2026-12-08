@@ -74,7 +74,7 @@ export function CollectionFilterPopover({
                         title="Filter"
                         aria-label={filters.rules.length ? `Filter (${filters.rules.length})` : 'Filter'}
                     >
-                        <Filter /> Filter
+                        <Filter />
                         {filters.rules.length > 0 && (
                             <span className="text-xs text-muted-foreground">{filters.rules.length}</span>
                         )}

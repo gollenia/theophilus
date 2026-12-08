@@ -31,6 +31,7 @@ import {
     Link,
     List,
     ListChecks,
+    ListFilter,
     ListOrdered,
     ListTree,
     type LucideIcon,
@@ -465,6 +466,22 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={ChartNoAxesColumn} />
                             Diagramm
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="property_block"
+                            label="Property"
+                            keywords={['eigenschaft', 'collection', 'wert']}
+                            onClick={() =>
+                                insertInsideToggle(editor, () =>
+                                    editor.tf.insertNodes(
+                                        { type: 'property_block', children: [{ text: '' }] },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={ListFilter} />
+                            Property
                         </InlineComboboxItem>
                     </InlineComboboxGroup>
                 </InlineComboboxContent>

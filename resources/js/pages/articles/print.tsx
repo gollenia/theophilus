@@ -3,6 +3,7 @@ import type { Value } from 'platejs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { getPrintReadiness } from '@/components/editor/print-readiness';
+import { type PropertyBlockData, PropertyBlockDataContext } from '@/components/editor/property-block';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
 import { Button } from '@/components/ui/button';
@@ -14,11 +15,13 @@ export default function PrintArticle({
     article,
     content,
     fontFamily,
+    propertyInspector,
 }: {
     workspace: WorkspaceSummary;
     article: { id: number; title: string };
     content: Value;
     fontFamily: DocumentFont;
+    propertyInspector: PropertyBlockData;
 }) {
     const root = useRef<HTMLElement>(null);
     const [fontsReady, setFontsReady] = useState(false);
@@ -113,7 +116,24 @@ export default function PrintArticle({
             >
                 <h1 className="mb-6 text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
                 <StaticImageContext.Provider value={{ workspace, article, original: true }}>
-                    <StaticContent value={content} />
+                    <PropertyBlockDataContext.Provider
+                        value={
+                            propertyInspector
+                                ? {
+                                      ...propertyInspector,
+                                      entry: {
+                                          ...propertyInspector.entry,
+                                          document: {
+                                              content,
+                                              updated_at: propertyInspector.entry.document?.updated_at ?? null,
+                                          },
+                                      },
+                                  }
+                                : null
+                        }
+                    >
+                        <StaticContent value={content} />
+                    </PropertyBlockDataContext.Provider>
                 </StaticImageContext.Provider>
             </main>
         </>

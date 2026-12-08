@@ -59,7 +59,7 @@ test('creates a collection entry from a template and preserves its map position'
         'location' => ['property_id' => $property->id, 'latitude' => 48.2, 'longitude' => 16.3],
     ])->assertCreated();
     $entry = $collection->articles()->sole();
-    expect($entry->title)->toBe('Vorlage')->and($entry->document->content[0]['children'][0]['text'])->toBe('Text');
+    expect($entry->title)->toBe('')->and($entry->document->content[0]['children'][0]['text'])->toBe('Text');
     $this->assertDatabaseHas('property_values', ['article_id' => $entry->id, 'property_id' => $property->id, 'latitude' => 48.2, 'longitude' => 16.3]);
 });
 
@@ -77,19 +77,24 @@ test('a collection default applies only to new entries and supports explicit ove
     $location = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
 
     $this->actingAs($user)->put(route('collections.update', [$workspace, $collection]), ['default_template_id' => $template->id])->assertRedirect();
-    $this->postJson(route('collections.entries.store', [$workspace, $collection]), [])->assertCreated();
-    $this->postJson(route('collections.entries.store', [$workspace, $collection]), ['template_id' => $alternative->id])->assertCreated();
-    $this->postJson(route('collections.entries.store', [$workspace, $collection]), ['template_id' => null])->assertCreated();
+    $defaultId = $this->postJson(route('collections.entries.store', [$workspace, $collection]), [])->assertCreated()->json('id');
+    $alternativeId = $this->postJson(route('collections.entries.store', [$workspace, $collection]), ['template_id' => $alternative->id])->assertCreated()->json('id');
+    $emptyId = $this->postJson(route('collections.entries.store', [$workspace, $collection]), ['template_id' => null])->assertCreated()->json('id');
     $this->postJson(route('collections.entries.store', [$workspace, $collection]), [
         'title' => 'Karte', 'location' => ['property_id' => $location->id, 'latitude' => 48.2, 'longitude' => 16.3],
     ])->assertCreated();
 
-    $entry = $collection->articles()->where('title', 'Vorlage')->sole();
-    expect($entry->document->content[0]['children'][0]['text'])->toBe('Vorlagentext')
+    $entry = $collection->articles()->findOrFail($defaultId);
+    $alternativeEntry = $collection->articles()->findOrFail($alternativeId);
+    $emptyEntry = $collection->articles()->findOrFail($emptyId);
+    expect($entry->title)->toBe('')
+        ->and($entry->document->content[0]['children'][0]['text'])->toBe('Vorlagentext')
         ->and($entry->document->content[0]['id'])->not->toBe('vorlage')
         ->and($existing->fresh()->document->content[0]['children'][0]['text'])->toBe('Vorhanden')
-        ->and($collection->articles()->where('title', 'Alternative')->sole()->document->content[0]['children'][0]['text'])->toBe('Anders')
-        ->and($collection->articles()->where('title', '')->sole()->document->content)->toBe([])
+        ->and($alternativeEntry->title)->toBe('')
+        ->and($alternativeEntry->document->content[0]['children'][0]['text'])->toBe('Anders')
+        ->and($emptyEntry->title)->toBe('')
+        ->and($emptyEntry->document->content)->toBe([])
         ->and($collection->articles()->where('title', 'Karte')->sole()->document->content[0]['children'][0]['text'])->toBe('Vorlagentext');
     $this->assertDatabaseHas('property_values', ['article_id' => $collection->articles()->where('title', 'Karte')->sole()->id, 'property_id' => $location->id, 'latitude' => 48.2, 'longitude' => 16.3]);
 

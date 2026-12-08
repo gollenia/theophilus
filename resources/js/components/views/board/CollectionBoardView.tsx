@@ -30,6 +30,7 @@ import { ViewToolbarSlot } from '../ViewToolbarSlot';
 type Board = { settings: { property_id?: number; order?: number[]; column_order?: string[] } | null } | null;
 type Props = {
     toolbarTarget: HTMLElement | null;
+    searchActive: boolean;
     workspace: { slug: string; role?: string | null };
     collection: { id: number };
     entries: CollectionEntry[];
@@ -37,8 +38,17 @@ type Props = {
     board: Board;
 };
 
-export function CollectionBoardView({ toolbarTarget, workspace, collection, entries, properties, board }: Props) {
+export function CollectionBoardView({
+    toolbarTarget,
+    searchActive,
+    workspace,
+    collection,
+    entries,
+    properties,
+    board,
+}: Props) {
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
+    const canMove = canEdit && !searchActive;
     const selectProperties = properties.filter((property) => property.type === 'select' || property.type === 'status');
     const property = selectProperties.find((item) => item.id === board?.settings?.property_id);
     const hiddenKey = `collection-board-hidden-properties:${workspace.slug}:${collection.id}`;
@@ -166,6 +176,9 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                     {error}
                 </p>
             )}
+            {canEdit && searchActive && property && (
+                <p className="text-sm text-muted-foreground">Zum Verschieben von Einträgen bitte die Suche leeren.</p>
+            )}
             {!property ? (
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
                     {selectProperties.length
@@ -179,7 +192,7 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                     getItemValue={(entry: CollectionEntry) => String(entry.id)}
                     restoreOnCancel
                     onValueCommit={(next, meta) => {
-                        if (!property || !canEdit || pending) {
+                        if (!property || !canMove || pending) {
                             setColumns(meta.previousValue);
                             return;
                         }
@@ -216,7 +229,7 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                                 <KanbanColumn
                                     key={id}
                                     value={id}
-                                    disabled={!canEdit || pending}
+                                    disabled={!canMove || pending}
                                     className="w-72 shrink-0"
                                 >
                                     <Frame spacing="sm" className="h-full min-h-32">
@@ -234,7 +247,7 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                                                     {items.length}
                                                 </Badge>
                                             </div>
-                                            {canEdit && (
+                                            {canMove && (
                                                 <KanbanColumnHandle
                                                     aria-label={`${option?.label ?? 'Ohne Auswahl'} verschieben`}
                                                 >
@@ -250,11 +263,11 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                                                 <KanbanItem
                                                     key={entry.id}
                                                     value={String(entry.id)}
-                                                    disabled={!canEdit || pending}
+                                                    disabled={!canMove || pending}
                                                     className="data-[disabled=true]:opacity-100"
                                                 >
                                                     <KanbanItemHandle
-                                                        cursor={canEdit && !pending}
+                                                        cursor={canMove && !pending}
                                                         render={
                                                             <Frame
                                                                 variant="ghost"

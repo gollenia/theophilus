@@ -9,6 +9,7 @@ import { ColumnInspector } from '@/components/editor/column-inspector';
 import { EquationInspector } from '@/components/editor/equation-inspector';
 import { imageLinkUrl } from '@/components/editor/image-link';
 import { MermaidInspector } from '@/components/editor/mermaid-inspector';
+import { PropertyBlockInspector } from '@/components/editor/property-block-inspector';
 import { type SelectedTable, TableInspector } from '@/components/editor/table-inspector';
 import { MediaPicker } from '@/components/media/MediaPicker';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ type Props = {
     equation: SelectedTable | null;
     mermaid: SelectedTable | null;
     chart: SelectedTable | null;
+    propertyBlock: SelectedTable | null;
     workspace: { slug: string };
     article: { id: number };
     canEdit: boolean;
@@ -40,6 +42,7 @@ type Props = {
     onEquationChange: (equation: SelectedTable | null) => void;
     onMermaidChange: (mermaid: SelectedTable | null) => void;
     onChartChange: (chart: SelectedTable | null) => void;
+    onPropertyBlockChange: (block: SelectedTable | null) => void;
 };
 
 export function BlockInspector({
@@ -51,6 +54,7 @@ export function BlockInspector({
     equation,
     mermaid,
     chart,
+    propertyBlock,
     workspace,
     article,
     canEdit,
@@ -61,6 +65,7 @@ export function BlockInspector({
     onEquationChange,
     onMermaidChange,
     onChartChange,
+    onPropertyBlockChange,
 }: Props) {
     const altId = useId();
     const borderId = useId();
@@ -74,6 +79,8 @@ export function BlockInspector({
     const [error, setError] = useState('');
     const [mediaOpen, setMediaOpen] = useState(false);
 
+    if (propertyBlock)
+        return <PropertyBlockInspector block={propertyBlock} canEdit={canEdit} onChange={onPropertyBlockChange} />;
     if (chart)
         return <ChartBlockInspector chart={chart} workspace={workspace} canEdit={canEdit} onChange={onChartChange} />;
     if (mermaid) return <MermaidInspector mermaid={mermaid} canEdit={canEdit} onChange={onMermaidChange} />;

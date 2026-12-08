@@ -11,6 +11,7 @@ import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
+import { PropertyBlockDataContext } from '@/components/editor/property-block';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 
@@ -81,6 +82,10 @@ export default function ArticleShow({
     );
     const [selectedMermaid, setSelectedMermaid] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedChart, setSelectedChart] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedPropertyBlock, setSelectedPropertyBlock] = useState<{
+        editor: EditorInstance;
+        element: TElement;
+    } | null>(null);
     const [inspectorTab, setInspectorTab] = useState('document');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
     const presentationRef = useRef<PresentationHandle>(null);
@@ -163,7 +168,23 @@ export default function ArticleShow({
     }, [article.id, article.title, document?.full_width, document?.header_layout]);
 
     return (
-        <>
+        <PropertyBlockDataContext.Provider
+            value={
+                propertyInspector
+                    ? {
+                          properties: propertyInspector.properties,
+                          entry: {
+                              ...propertyInspector.entry,
+                              document_statistics:
+                                  statistics.articleId === article.id
+                                      ? statistics
+                                      : getDocumentStatistics(document?.content ?? []),
+                              document: { content: document?.content ?? [], updated_at: documentUpdatedAt ?? null },
+                          },
+                      }
+                    : null
+            }
+        >
             <Head title={article.title} />
 
             <WorkspaceShell
@@ -197,6 +218,7 @@ export default function ArticleShow({
                             equation: selectedEquation,
                             mermaid: selectedMermaid,
                             chart: selectedChart,
+                            propertyBlock: selectedPropertyBlock,
                             workspace,
                             article,
                             canEdit: canEditDocument,
@@ -207,6 +229,7 @@ export default function ArticleShow({
                             onEquationChange: setSelectedEquation,
                             onMermaidChange: setSelectedMermaid,
                             onChartChange: setSelectedChart,
+                            onPropertyBlockChange: setSelectedPropertyBlock,
                         }}
                         properties={
                             propertyInspector
@@ -346,9 +369,16 @@ export default function ArticleShow({
                                 setInspectorOpenRequest((value) => value + 1);
                             }
                         }}
+                        onSelectPropertyBlock={(editor, element) => {
+                            setSelectedPropertyBlock(element ? { editor, element } : null);
+                            if (element) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
+                        }}
                     />
                 </section>
             </WorkspaceShell>
-        </>
+        </PropertyBlockDataContext.Provider>
     );
 }

@@ -2,6 +2,18 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.20](https://github.com/gollenia/theophilus/releases/tag/v1.0.20) – 2026-12-08
+
+### Hinzugefügt
+
+- Collection-Einträge lassen sich in allen Ansichten über eine aufklappbare Titelsuche filtern; bestehende Filter bleiben kombinierbar.
+- Neuer Property-Block zeigt den aktuellen Wert eines Collection-Eintrags im Dokument, im Vortragsmodus und in der Druckansicht. Property und Darstellung sind im Inspektor einstellbar.
+
+### Geändert
+
+- Collection-Einträge übernehmen beim Anlegen mit einer Vorlage nicht mehr deren Namen als Titel. Ein ausdrücklich angegebener Titel bleibt erhalten.
+- Der Filterbutton in Collection-Ansichten zeigt ein platzsparendes Icon.
+
 ## [v1.0.19](https://github.com/gollenia/theophilus/releases/tag/v1.0.19) – 2026-12-08
 
 ### Hinzugefügt

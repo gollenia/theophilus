@@ -19,6 +19,7 @@ import { update as updatePropertyIcon } from '@/routes/collections/properties/ic
 import { update as updateView } from '@/routes/collections/view';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
 import { filterCollectionEntries } from '../collectionFilters';
+import { filterEntriesByTitle } from '../collectionTitleSearch';
 import { useCollectionFilters } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { AddPropertyDialog } from './AddPropertyDialog';
@@ -41,6 +42,7 @@ import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } fro
 
 interface Props {
     toolbarTarget: HTMLElement | null;
+    searchQuery: string;
     formulaProperties: CollectionProperty[];
     collection: { id: number; default_template_id?: number | null };
     workspace: { slug: string; role?: string | null };
@@ -51,6 +53,7 @@ interface Props {
 
 export function CollectionTableView({
     toolbarTarget,
+    searchQuery,
     formulaProperties,
     collection,
     workspace,
@@ -543,10 +546,10 @@ export function CollectionTableView({
         }
     }
 
-    const matchedEntries = filterCollectionEntries(entries, properties, filters);
+    const matchedEntries = filterEntriesByTitle(filterCollectionEntries(entries, properties, filters), searchQuery);
     const matchedIds = new Set(matchedEntries.map((entry) => entry.id));
     const visibleEntries =
-        pinnedEntryId === null
+        pinnedEntryId === null || searchQuery.trim() !== ''
             ? matchedEntries
             : entries.filter((entry) => entry.id === pinnedEntryId || matchedIds.has(entry.id));
 
@@ -612,7 +615,9 @@ export function CollectionTableView({
                 onLocationSave={saveLocation}
             />
             <p className="text-sm text-muted-foreground">
-                {filters.rules.length ? `${visibleEntries.length} von ${entries.length}` : entries.length}{' '}
+                {filters.rules.length || searchQuery.trim()
+                    ? `${visibleEntries.length} von ${entries.length}`
+                    : entries.length}{' '}
                 {entries.length === 1 ? 'Eintrag' : 'Einträge'}
             </p>
             <TemplateChoiceDialog open={choosingTemplate} onOpenChange={setChoosingTemplate} onChoose={createEntry} />

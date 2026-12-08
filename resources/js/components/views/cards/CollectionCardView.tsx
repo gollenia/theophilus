@@ -9,6 +9,7 @@ import { show as showCoverImage } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
 import { filterCollectionEntries } from '../collectionFilters';
+import { filterEntriesByTitle } from '../collectionTitleSearch';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { SortRulesPopover } from '../table/SortRulesPopover';
 import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
@@ -19,13 +20,14 @@ import { cardSortableTypes, sortCardEntries } from './sortCardEntries';
 
 interface Props {
     toolbarTarget: HTMLElement | null;
+    searchQuery: string;
     workspace: { slug: string; role?: string | null };
     collection: { id: number };
     entries: CollectionEntry[];
     properties: CollectionProperty[];
 }
 
-export function CollectionCardView({ toolbarTarget, workspace, collection, entries, properties }: Props) {
+export function CollectionCardView({ toolbarTarget, searchQuery, workspace, collection, entries, properties }: Props) {
     const [filters, setFilters] = useCollectionFilters(`collection-filters:${workspace.slug}:${collection.id}:cards`);
     const storageKey = `collection-card-hidden-properties:${workspace.slug}:${collection.id}`;
     const [hiddenIds, setHiddenIds] = useState<number[]>(() => {
@@ -87,7 +89,7 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
         }
     }
     const sortedEntries = sortCardEntries(
-        filterCollectionEntries(entries, properties, filters),
+        filterEntriesByTitle(filterCollectionEntries(entries, properties, filters), searchQuery),
         sortableProperties,
         activeSorts,
     );
@@ -109,7 +111,7 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
                 <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                     {entries.length === 0
                         ? 'Noch keine Einträge vorhanden.'
-                        : 'Keine Einträge entsprechen den Filtern.'}
+                        : 'Keine Einträge entsprechen der Suche oder den Filtern.'}
                 </p>
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

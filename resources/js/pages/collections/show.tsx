@@ -1,13 +1,15 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
+import { CollectionTitleSearch } from '@/components/views/CollectionTitleSearch';
 import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
+import { filterEntriesByTitle } from '@/components/views/collectionTitleSearch';
 import { CollectionTableView } from '@/components/views/table/CollectionTableView';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
@@ -104,6 +106,8 @@ function CollectionShowContent({
         }
     }
     const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const searchedEntries = useMemo(() => filterEntriesByTitle(entries, searchQuery), [entries, searchQuery]);
     const creatingEntry = useRef(false);
     const [creating, setCreating] = useState(false);
     const [entryError, setEntryError] = useState('');
@@ -332,6 +336,7 @@ function CollectionShowContent({
                                     role="group"
                                     aria-label="Ansichtseinstellungen"
                                 />
+                                <CollectionTitleSearch value={searchQuery} onChange={setSearchQuery} />
                                 {canEditViews && (
                                     <Button
                                         type="button"
@@ -362,6 +367,7 @@ function CollectionShowContent({
                         {activePresentation === 'table' ? (
                             <CollectionTableView
                                 toolbarTarget={toolbarTarget}
+                                searchQuery={searchQuery}
                                 formulaProperties={formulaProperties}
                                 collection={collection}
                                 entries={entries}
@@ -372,9 +378,10 @@ function CollectionShowContent({
                         ) : activePresentation === 'board' ? (
                             <CollectionBoardView
                                 toolbarTarget={toolbarTarget}
+                                searchActive={searchQuery.trim() !== ''}
                                 workspace={workspace}
                                 collection={collection}
-                                entries={entries}
+                                entries={searchedEntries}
                                 properties={cardProperties}
                                 board={boardView}
                             />
@@ -383,7 +390,7 @@ function CollectionShowContent({
                                 toolbarTarget={toolbarTarget}
                                 workspace={workspace}
                                 collection={collection}
-                                entries={entries}
+                                entries={searchedEntries}
                                 properties={cardProperties}
                                 timeline={timelineView}
                             />
@@ -395,7 +402,7 @@ function CollectionShowContent({
                                     toolbarTarget={toolbarTarget}
                                     workspace={workspace}
                                     collection={collection}
-                                    entries={entries}
+                                    entries={searchedEntries}
                                     properties={cardProperties}
                                     ganttView={ganttView}
                                 />
@@ -408,7 +415,7 @@ function CollectionShowContent({
                                     toolbarTarget={toolbarTarget}
                                     workspace={workspace}
                                     collection={collection}
-                                    entries={entries}
+                                    entries={searchedEntries}
                                     properties={cardProperties}
                                     calendarView={calendarView}
                                 />
@@ -419,7 +426,7 @@ function CollectionShowContent({
                                     toolbarTarget={toolbarTarget}
                                     workspace={workspace}
                                     collection={collection}
-                                    entries={entries}
+                                    entries={searchedEntries}
                                     properties={cardProperties}
                                     mapView={mapView}
                                 />
@@ -427,6 +434,7 @@ function CollectionShowContent({
                         ) : (
                             <CollectionCardView
                                 toolbarTarget={toolbarTarget}
+                                searchQuery={searchQuery}
                                 key={`${workspace.slug}:${collection.id}`}
                                 collection={collection}
                                 entries={entries}

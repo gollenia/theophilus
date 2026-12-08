@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { TElement, Value } from 'platejs';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { parseArticleLink } from '@/components/editor/block-link';
+import { type PropertyBlockData, PropertyBlockDataContext } from '@/components/editor/property-block';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { print as printArticle } from '@/routes/articles';
@@ -21,7 +22,7 @@ export function ReferenceDialog({
     onOpenChange: (open: boolean) => void;
 }) {
     const { version } = usePage();
-    const [result, setResult] = useState<{ title: string; content: Value } | null>(null);
+    const [result, setResult] = useState<{ title: string; content: Value; properties: PropertyBlockData } | null>(null);
     const [failed, setFailed] = useState(false);
     const reference = parseArticleLink(url);
 
@@ -47,8 +48,13 @@ export function ReferenceDialog({
                 return response.json();
             })
             .then((data) => {
-                if (target.block) setResult({ title: data.title, content: [data.block as TElement] });
-                else setResult({ title: data.props.article.title, content: data.props.content });
+                if (target.block) setResult({ title: data.title, content: [data.block as TElement], properties: null });
+                else
+                    setResult({
+                        title: data.props.article.title,
+                        content: data.props.content,
+                        properties: data.props.propertyInspector ?? null,
+                    });
             })
             .catch(() => {
                 if (!controller.signal.aborted) setFailed(true);
@@ -70,7 +76,9 @@ export function ReferenceDialog({
                         value={{ workspace: { slug: reference.workspace }, article: { id: reference.article } }}
                     >
                         <Suspense fallback={<p role="status">Inhalt wird geladen …</p>}>
-                            <StaticContent value={result.content} />
+                            <PropertyBlockDataContext.Provider value={result.properties}>
+                                <StaticContent value={result.content} />
+                            </PropertyBlockDataContext.Provider>
                         </Suspense>
                     </StaticImageContext.Provider>
                 ) : (

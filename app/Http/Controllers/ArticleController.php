@@ -27,7 +27,7 @@ use InvalidArgumentException;
 
 class ArticleController extends Controller
 {
-    public function printView(Workspace $workspace, Article $article): Response
+    public function printView(Workspace $workspace, Article $article, FormulaService $formulaService): Response
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
@@ -35,6 +35,7 @@ class ArticleController extends Controller
         return Inertia::render('articles/print', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article->only(['id', 'title']),
+            'propertyInspector' => $this->propertyInspector($workspace, $article, $formulaService),
             'childArticles' => fn () => $this->childArticles($workspace, $article),
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'content' => $this->normalizeDocumentText($article->document?->content ?? []),
@@ -56,35 +57,7 @@ class ArticleController extends Controller
             );
         }
 
-        $inspector = null;
-        if ($article->collection_id && request()->user()->workspaces()->whereKey($workspace->id)->exists()) {
-            $collection = $article->collection()->with(['properties.options', 'properties.formula'])->first();
-            if ($collection && $collection->workspace_id === $workspace->id) {
-                if ($collection->properties->contains('type', 'person')) {
-                    $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
-                    $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
-                }
-                $article->load(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
-                $results = [];
-                foreach ($collection->properties->where('type', 'formula') as $property) {
-                    try {
-                        if (! $property->formula) {
-                            throw new InvalidArgumentException;
-                        }
-                        $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $article), 'error' => null];
-                    } catch (InvalidArgumentException $exception) {
-                        $results[$property->id] = ['value' => null, 'error' => true];
-                    }
-                }
-                $article->setAttribute('formula_results', $results);
-                $inspector = [
-                    'collection' => $collection->only(['id', 'name']),
-                    'properties' => $collection->properties->sortBy('position')->values(),
-                    'entry' => $article,
-                    'canEdit' => request()->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(),
-                ];
-            }
-        }
+        $inspector = $this->propertyInspector($workspace, $article, $formulaService);
 
         $articleDocument = $article->document;
         $document = $articleDocument?->toArray();
@@ -229,6 +202,44 @@ class ArticleController extends Controller
         }
 
         return back();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function propertyInspector(Workspace $workspace, Article $article, FormulaService $formulaService): ?array
+    {
+        $inspector = null;
+        if ($article->collection_id && request()->user()->workspaces()->whereKey($workspace->id)->exists()) {
+            $collection = $article->collection()->with(['properties.options', 'properties.formula'])->first();
+            if ($collection && $collection->workspace_id === $workspace->id) {
+                if ($collection->properties->contains('type', 'person')) {
+                    $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
+                    $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
+                }
+                $article->load(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
+                $results = [];
+                foreach ($collection->properties->where('type', 'formula') as $property) {
+                    try {
+                        if (! $property->formula) {
+                            throw new InvalidArgumentException;
+                        }
+                        $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $article), 'error' => null];
+                    } catch (InvalidArgumentException $exception) {
+                        $results[$property->id] = ['value' => null, 'error' => true];
+                    }
+                }
+                $article->setAttribute('formula_results', $results);
+                $inspector = [
+                    'collection' => $collection->only(['id', 'name']),
+                    'properties' => $collection->properties->sortBy('position')->values(),
+                    'entry' => $article,
+                    'canEdit' => request()->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(),
+                ];
+            }
+        }
+
+        return $inspector;
     }
 
     /** @return array<int, array{id: int, title: string, icon: ?string, icon_type: ?string, summary: ?string, has_cover: bool, cover_focus_x: int, cover_focus_y: int, updated_at: ?string}> */

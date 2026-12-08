@@ -6,6 +6,7 @@ import { type CSSProperties, createContext, useContext, useEffect, useMemo, useR
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { parseBlockLink } from '@/components/editor/block-link';
 import { BaseChildPagesKit } from '@/components/editor/child-pages';
+import { PropertyBlockDataContext } from '@/components/editor/property-block';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
 import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-kit';
 import { BaseBibleKit } from '@/components/editor/static/bible-base-kit';
@@ -20,6 +21,7 @@ import { BaseListKit } from '@/components/editor/static/list-base-kit';
 import { BaseMermaidKit } from '@/components/editor/static/mermaid-base-kit';
 import { BaseMusicKit } from '@/components/editor/static/music-base-kit';
 import { BaseOtherKit } from '@/components/editor/static/other-base-kit';
+import { BasePropertyBlockKit } from '@/components/editor/static/property-block-base-kit';
 import { BaseTableKit } from '@/components/editor/static/table-base-kit';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -73,7 +75,9 @@ function EmbeddedBlock(props: SlateElementProps) {
                                 original: parentImageContext?.original,
                             }}
                         >
-                            <StaticContent value={value} />
+                            <PropertyBlockDataContext.Provider value={null}>
+                                <StaticContent value={value} />
+                            </PropertyBlockDataContext.Provider>
                         </StaticImageContext.Provider>
                     </NestedContext.Provider>
                 </>
@@ -103,6 +107,7 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BaseLinkKit,
                     ...BaseBibleKit,
                     ...BaseChartBlockKit,
+                    ...BasePropertyBlockKit,
                     ...BaseMusicKit,
                     ...BaseMermaidKit,
                     ...BaseImageKit,

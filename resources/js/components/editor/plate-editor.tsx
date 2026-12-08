@@ -29,6 +29,7 @@ import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
 import { MermaidContext, MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
+import { PropertyBlockContext, PropertyBlockKit } from '@/components/editor/plugins/property-block-kit';
 import { SlashKit } from '@/components/editor/plugins/slash-kit';
 import { TocKit } from '@/components/editor/plugins/toc-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
@@ -70,6 +71,7 @@ type Props = {
     onSelectEquation: (editor: EditorInstance, element: TElement | null) => void;
     onSelectMermaid: (editor: EditorInstance, element: TElement | null) => void;
     onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
+    onSelectPropertyBlock: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: { type: string; path: number[] } | null) => void;
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
@@ -95,6 +97,7 @@ export function PlateEditor({
     onSelectEquation,
     onSelectMermaid,
     onSelectChart,
+    onSelectPropertyBlock,
 }: Props) {
     const editor = usePlateEditor({
         plugins: [
@@ -117,6 +120,7 @@ export function PlateEditor({
             ...MermaidKit,
             ...FileBlockKit,
             ...ChartBlockKit,
+            ...PropertyBlockKit,
             ...EquationKit,
             ...ExcalidrawKit,
             ...FootnoteKit,
@@ -208,6 +212,7 @@ export function PlateEditor({
     const selectedEquationId = useRef<unknown>(null);
     const selectedMermaidId = useRef<unknown>(null);
     const selectedChartId = useRef<unknown>(null);
+    const selectedPropertyBlockId = useRef<unknown>(null);
     const imageInput = useRef<HTMLInputElement>(null);
     const { status, canRetry, scheduleSave, retrySave, saveNow } = useDocumentSave(
         editor,
@@ -343,6 +348,17 @@ export function PlateEditor({
                                             );
                                             const chart = editor.api.above<TElement>({ match: { type: 'chart' } });
                                             const chartId = chart?.[0].id ?? null;
+                                            const propertyBlock = editor.api.above<TElement>({
+                                                match: { type: 'property_block' },
+                                            });
+                                            const propertyBlockId = propertyBlock?.[0].id ?? null;
+                                            if (
+                                                !editingInInspector &&
+                                                propertyBlockId !== selectedPropertyBlockId.current
+                                            ) {
+                                                selectedPropertyBlockId.current = propertyBlockId;
+                                                onSelectPropertyBlock(editor, propertyBlock?.[0] ?? null);
+                                            }
                                             if (!editingInInspector && chartId !== selectedChartId.current) {
                                                 selectedChartId.current = chartId;
                                                 onSelectChart(editor, chart?.[0] ?? null);
@@ -398,25 +414,27 @@ export function PlateEditor({
                                     >
                                         <MermaidContext.Provider value={onSelectMermaid}>
                                             <ChartBlockContext.Provider value={onSelectChart}>
-                                                <FileBlockContext.Provider
-                                                    value={(element) => {
-                                                        setFileInitial(element);
-                                                        setFileOpen(true);
-                                                    }}
-                                                >
-                                                    <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                                        {canEdit && <FloatingTextToolbar />}
-                                                        <Editor
-                                                            variant="none"
-                                                            className={`min-h-48 overflow-visible pr-1 pl-18 text-base **:data-slate-placeholder:!top-1 **:data-slate-placeholder:translate-y-0 ${documentFontClasses[fontFamily]}`}
-                                                            placeholder={
-                                                                canEdit
-                                                                    ? 'Schreibe etwas oder drücke /, um Blöcke einzufügen.'
-                                                                    : ''
-                                                            }
-                                                        />
-                                                    </EditorContainer>
-                                                </FileBlockContext.Provider>
+                                                <PropertyBlockContext.Provider value={onSelectPropertyBlock}>
+                                                    <FileBlockContext.Provider
+                                                        value={(element) => {
+                                                            setFileInitial(element);
+                                                            setFileOpen(true);
+                                                        }}
+                                                    >
+                                                        <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
+                                                            {canEdit && <FloatingTextToolbar />}
+                                                            <Editor
+                                                                variant="none"
+                                                                className={`min-h-48 overflow-visible pr-1 pl-18 text-base **:data-slate-placeholder:!top-1 **:data-slate-placeholder:translate-y-0 ${documentFontClasses[fontFamily]}`}
+                                                                placeholder={
+                                                                    canEdit
+                                                                        ? 'Schreibe etwas oder drücke /, um Blöcke einzufügen.'
+                                                                        : ''
+                                                                }
+                                                            />
+                                                        </EditorContainer>
+                                                    </FileBlockContext.Provider>
+                                                </PropertyBlockContext.Provider>
                                             </ChartBlockContext.Provider>
                                         </MermaidContext.Provider>
                                         {status && (

@@ -5,6 +5,7 @@ import {
     readCollectionFilters,
     writeCollectionFilters,
 } from '../../resources/js/components/views/collectionFilters.ts';
+import { filterEntriesByTitle } from '../../resources/js/components/views/collectionTitleSearch.ts';
 import type {
     CollectionEntry,
     CollectionProperty,
@@ -55,6 +56,21 @@ const first: CollectionEntry = {
 };
 const second: CollectionEntry = { id: 2, title: 'Spaziergang', outgoing_relations: [], property_values: [] };
 const entries = [first, second];
+
+test('searches titles case-insensitively and combines with property filters', () => {
+    const filtered = filterCollectionEntries(entries, properties, {
+        combinator: 'and',
+        rules: [{ property_id: 1, operator: 'contains', value: 'Aussicht' }],
+    });
+
+    assert.deepEqual(filterEntriesByTitle(filtered, '  BERG '), [first]);
+    assert.deepEqual(filterEntriesByTitle(filtered, 'Spaziergang'), []);
+    assert.deepEqual(filterEntriesByTitle(entries, '  '), entries);
+    assert.deepEqual(
+        filterEntriesByTitle([{ ...second, title: '' }], 'unbenannt').map((entry) => entry.id),
+        [2],
+    );
+});
 const rule = (
     property_id: number,
     operator: import('../../resources/js/components/views/collectionFilters.ts').FilterOperator,
