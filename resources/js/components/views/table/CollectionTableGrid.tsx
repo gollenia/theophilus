@@ -23,6 +23,7 @@ import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
 import { TitleEditor } from './cells/TitleEditor';
+import { computedPropertyTypes, formatComputedProperty } from './computedProperty';
 import { formatHistoricalDate } from './historicalDate';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
@@ -263,7 +264,7 @@ export function CollectionTableGrid({
                 renderHeaderCell: () => (
                     <ColumnMenu
                         canEdit={canEdit}
-                        sortable={property.type !== 'formula'}
+                        sortable={property.type !== 'formula' && !computedPropertyTypes.includes(property.type)}
                         sorting={sorting}
                         titleColumn={false}
                         onEdit={() => onEditProperty(property)}
@@ -278,7 +279,12 @@ export function CollectionTableGrid({
                             type="button"
                             aria-label={`${property.name} sortieren${sorts.some((sort) => sort.property_id === property.id) ? (sorts.find((sort) => sort.property_id === property.id)?.direction === 'desc' ? ', absteigend' : ', aufsteigend') : ''}`}
                             className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
-                            disabled={!canEdit || sorting || property.type === 'formula'}
+                            disabled={
+                                !canEdit ||
+                                sorting ||
+                                property.type === 'formula' ||
+                                computedPropertyTypes.includes(property.type)
+                            }
                             onClick={() => onSort(property.id)}
                         >
                             <span className="flex-1 truncate">{property.name}</span>
@@ -307,6 +313,8 @@ export function CollectionTableGrid({
                             ''
                         );
                     }
+                    if (computedPropertyTypes.includes(property.type))
+                        return formatComputedProperty(row, property.type);
                     if (property.type === 'formula') {
                         const result = row.formula_results?.[property.id];
                         return result?.error ? '' : formatFormulaValue(result?.value, property.configuration?.unit);
@@ -387,7 +395,9 @@ export function CollectionTableGrid({
                     return value?.value_text ?? value?.value_number?.toString() ?? value?.value_date ?? '';
                 },
                 renderEditCell:
-                    property.type === 'formula' || property.type === 'rating'
+                    property.type === 'formula' ||
+                    property.type === 'rating' ||
+                    computedPropertyTypes.includes(property.type)
                         ? undefined
                         : ({ row, onClose }) => {
                               const value = propertyValue(row, property.id);

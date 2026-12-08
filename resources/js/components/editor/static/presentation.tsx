@@ -3,6 +3,7 @@ import { ChevronsLeftRight, Maximize, Minimize, Minus, Plus, X } from 'lucide-re
 import { createSlatePlugin, type TElement, type Value } from 'platejs';
 import { createStaticEditor, SlateElement, type SlateElementProps } from 'platejs/static';
 import { type CSSProperties, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { parseBlockLink } from '@/components/editor/block-link';
 import { BaseChildPagesKit } from '@/components/editor/child-pages';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
@@ -117,12 +118,14 @@ export function StaticContent({ value }: { value: Value }) {
 
 export function Presentation({
     value,
+    fontFamily,
     title,
     workspace,
     article,
     onClose,
 }: {
     value: Value;
+    fontFamily: DocumentFont;
     title: string;
     workspace: WorkspaceSummary;
     article: { id: number };
@@ -260,7 +263,7 @@ export function Presentation({
                     .presentation-content .text-4xl { font-size: calc(2.25rem * var(--presentation-scale)); line-height: normal; }
                 `}</style>
                 <main
-                    className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : 'max-w-3xl'}`}
+                    className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
                     style={{ '--presentation-scale': textScale / 100 } as CSSProperties}
                 >
                     <DialogTitle className="mb-6 text-3xl font-semibold">{title || 'Unbenannt'}</DialogTitle>

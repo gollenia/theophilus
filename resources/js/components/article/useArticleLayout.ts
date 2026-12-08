@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { DocumentFont } from '@/components/article/documentFont';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import { update as updateLayout } from '@/routes/articles/layout';
 
@@ -7,12 +8,13 @@ export type HeaderLayout = 'standard' | 'cover';
 export function useArticleLayout(
     workspace: { slug: string },
     article: { id: number; title: string },
-    document: { full_width: boolean; header_layout: HeaderLayout } | null,
+    document: { full_width: boolean; header_layout: HeaderLayout; font_family: DocumentFont } | null,
 ) {
     const activeArticleId = useRef(article.id);
     activeArticleId.current = article.id;
     const [fullWidth, setFullWidth] = useState(document?.full_width ?? false);
     const [headerLayout, setHeaderLayout] = useState<HeaderLayout>(document?.header_layout ?? 'standard');
+    const [fontFamily, setFontFamily] = useState<DocumentFont>(document?.font_family ?? 'normal');
     const [savingLayout, setSavingLayout] = useState(false);
     const [layoutError, setLayoutError] = useState('');
 
@@ -20,9 +22,10 @@ export function useArticleLayout(
     useEffect(() => {
         setFullWidth(document?.full_width ?? false);
         setHeaderLayout(document?.header_layout ?? 'standard');
+        setFontFamily(document?.font_family ?? 'normal');
         setSavingLayout(false);
         setLayoutError('');
-    }, [article.id, article.title, document?.full_width, document?.header_layout]);
+    }, [article.id, article.title, document?.full_width, document?.header_layout, document?.font_family]);
 
     async function changeFullWidth(next: boolean) {
         const requestArticleId = article.id;
@@ -71,5 +74,38 @@ export function useArticleLayout(
         }
     }
 
-    return { fullWidth, headerLayout, savingLayout, layoutError, changeFullWidth, changeHeaderLayout };
+    async function changeFontFamily(next: DocumentFont) {
+        if (next === fontFamily) return;
+        const requestArticleId = article.id;
+        const previous = fontFamily;
+        setFontFamily(next);
+        setSavingLayout(true);
+        setLayoutError('');
+        try {
+            const response = await fetch(updateLayout.url({ workspace, article }), {
+                method: 'PATCH',
+                headers: csrfHeaders(),
+                body: JSON.stringify({ font_family: next }),
+            });
+            if (!response.ok) throw new Error();
+        } catch {
+            if (activeArticleId.current === requestArticleId) {
+                setFontFamily(previous);
+                setLayoutError('Die Schrift konnte nicht gespeichert werden.');
+            }
+        } finally {
+            if (activeArticleId.current === requestArticleId) setSavingLayout(false);
+        }
+    }
+
+    return {
+        fullWidth,
+        headerLayout,
+        fontFamily,
+        savingLayout,
+        layoutError,
+        changeFullWidth,
+        changeHeaderLayout,
+        changeFontFamily,
+    };
 }

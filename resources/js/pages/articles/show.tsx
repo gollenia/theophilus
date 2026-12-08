@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArticleCoverImage } from '@/components/article/ArticleCoverImage';
 import { ArticleInspector } from '@/components/article/ArticleInspector';
 import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
+import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { useArticleLayout } from '@/components/article/useArticleLayout';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
@@ -27,6 +28,9 @@ interface Article {
     icon_type?: string | null;
     collection_id?: number | null;
     cover_image_path?: string | null;
+    cover_media_id?: number | null;
+    cover_focus_x?: number | null;
+    cover_focus_y?: number | null;
     updated_at?: string | null;
     created_at?: string | null;
     is_template?: boolean;
@@ -45,6 +49,7 @@ interface ArticleShowProps {
         updated_at?: string | null;
         full_width: boolean;
         header_layout: 'standard' | 'cover';
+        font_family: DocumentFont;
     } | null;
     propertyInspector: {
         collection: { id: number; name: string };
@@ -66,7 +71,7 @@ export default function ArticleShow({
 }: ArticleShowProps) {
     const [presentationTitle, setPresentationTitle] = useState(article.title);
     const layout = useArticleLayout(workspace, article, document);
-    const { fullWidth, headerLayout } = layout;
+    const { fullWidth, headerLayout, fontFamily } = layout;
     const [selectedImage, setSelectedImage] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedTable, setSelectedTable] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedColumns, setSelectedColumns] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
@@ -170,6 +175,7 @@ export default function ArticleShow({
                             article,
                             workspace,
                             canEditDocument,
+                            canEditCoverImage,
                             statistics:
                                 statistics.articleId === article.id
                                     ? statistics
@@ -202,7 +208,24 @@ export default function ArticleShow({
                             onMermaidChange: setSelectedMermaid,
                             onChartChange: setSelectedChart,
                         }}
-                        properties={propertyInspector}
+                        properties={
+                            propertyInspector
+                                ? {
+                                      ...propertyInspector,
+                                      entry: {
+                                          ...propertyInspector.entry,
+                                          document_statistics:
+                                              statistics.articleId === article.id
+                                                  ? statistics
+                                                  : getDocumentStatistics(document?.content ?? []),
+                                          document: {
+                                              content: document?.content ?? [],
+                                              updated_at: documentUpdatedAt ?? null,
+                                          },
+                                      },
+                                  }
+                                : null
+                        }
                     />
                 }
                 inspectorOpenRequest={inspectorOpenRequest}
@@ -215,12 +238,7 @@ export default function ArticleShow({
                 workspaces={workspaces}
             >
                 {headerLayout === 'cover' && (
-                    <ArticleCoverImage
-                        article={article}
-                        workspace={workspace}
-                        canEdit={canEditCoverImage}
-                        variant="cover"
-                    >
+                    <ArticleCoverImage article={article} workspace={workspace} variant="cover">
                         <div className="px-6 pt-20 pb-5 sm:px-10">
                             {canEditDocument ? (
                                 <IconSelector article={article} workspace={workspace} cover />
@@ -234,7 +252,7 @@ export default function ArticleShow({
                             <ArticleTitleEditor
                                 article={article}
                                 workspace={workspace}
-                                className="text-white"
+                                className={`text-white ${documentFontClasses[fontFamily]}`}
                                 canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
                             />
@@ -246,7 +264,7 @@ export default function ArticleShow({
                 >
                     {headerLayout === 'standard' && (
                         <>
-                            <ArticleCoverImage article={article} workspace={workspace} canEdit={canEditCoverImage} />
+                            <ArticleCoverImage article={article} workspace={workspace} />
                             {canEditDocument ? (
                                 <IconSelector article={article} workspace={workspace} />
                             ) : (
@@ -259,6 +277,7 @@ export default function ArticleShow({
                             <ArticleTitleEditor
                                 article={article}
                                 workspace={workspace}
+                                className={documentFontClasses[fontFamily]}
                                 canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
                             />
@@ -271,6 +290,7 @@ export default function ArticleShow({
                         document={document}
                         canEdit={canEditDocument}
                         fullWidth={fullWidth}
+                        fontFamily={fontFamily}
                         presentationRef={presentationRef}
                         onOutlineChange={updateOutline}
                         onStatisticsChange={updateStatistics}

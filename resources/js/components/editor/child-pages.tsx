@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { createSlatePlugin } from 'platejs';
 import { createPlatePlugin, PlateElement, type PlateElementProps } from 'platejs/react';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
+import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticle } from '@/routes/articles';
@@ -12,6 +13,8 @@ interface ChildArticle {
     title: string;
     summary: string | null;
     has_cover: boolean;
+    cover_focus_x?: number | null;
+    cover_focus_y?: number | null;
     updated_at: string | null;
 }
 
@@ -37,9 +40,11 @@ function ChildPageCards() {
                     className="overflow-hidden rounded-lg border bg-card text-card-foreground transition-colors hover:bg-accent/50"
                 >
                     {child.has_cover && (
-                        <img
+                        <CoverFocalImage
                             alt=""
                             className="aspect-video w-full object-cover"
+                            focusX={child.cover_focus_x}
+                            focusY={child.cover_focus_y}
                             src={showCover.url(
                                 { workspace: props.workspace, article: child.id },
                                 { query: { v: child.updated_at ?? '' } },

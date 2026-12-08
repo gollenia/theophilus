@@ -25,7 +25,7 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:text,number,date,historical_date,boolean,select,status,multi_select,relation,email,url,rating,duration,person,location,formula,bible_reference'],
+            'type' => ['required', 'in:text,number,date,historical_date,boolean,select,status,multi_select,relation,email,url,rating,duration,person,location,formula,bible_reference,created_time,last_edited_time,word_count,reading_time'],
             'insert_relative_to' => ['required_with:insert_side', 'integer', 'min:0'],
             'insert_side' => ['required_with:insert_relative_to', 'in:left,right'],
             'decimal_places' => ['sometimes', $this->input('type') === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],

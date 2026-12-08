@@ -248,7 +248,7 @@ class CollectionViewController extends Controller
         $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
         if (array_key_exists('sorts', $data)) {
             $propertyIds = collect($request->array('sorts'))->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);
-            abort_unless($collection->properties()->whereIn('id', $propertyIds)->where('type', '!=', 'formula')->count() === $propertyIds->count(), 422);
+            abort_unless($collection->properties()->whereIn('id', $propertyIds)->whereNotIn('type', ['formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count() === $propertyIds->count(), 422);
             $view->update(['query_definition' => [...($view->query_definition ?? []), 'sorts' => $data['sorts']]]);
         }
         if (array_key_exists('columns', $data)) {

@@ -1,10 +1,12 @@
 import { parseBibleReference } from './table/cells/BibleReferenceEditor';
+import { computedPropertyTypes, formatComputedProperty } from './table/computedProperty';
 import { formatHistoricalDate } from './table/historicalDate';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
 import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './table/propertyFormatting';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
 export function displayValue(entry: CollectionEntry, property: CollectionProperty): string {
+    if (computedPropertyTypes.includes(property.type)) return formatComputedProperty(entry, property.type);
     const value = entry.property_values.find((item) => item.property_id === property.id);
     if (property.type === 'formula') {
         const result = entry.formula_results?.[property.id];

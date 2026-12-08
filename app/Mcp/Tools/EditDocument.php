@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\Support\Access;
 use App\Mcp\Support\MarkdownToPlate;
 use App\Models\Article;
+use App\Models\InboxItem;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('edit_document')]
-#[Description('Append plain text or Markdown, or replace one exact occurrence within a single text leaf. Read the document first and supply its content_version. Existing formatting and non-text blocks are preserved.')]
+#[Description('Propose a document edit for approval in the inbox. Read the document first and supply its content_version. Changes are not published until approved.')]
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
@@ -58,6 +59,7 @@ class EditDocument extends Tool
             if (! is_array($blocks)) {
                 return Response::error('Document content is invalid.');
             }
+            $originalBlocks = $blocks;
             if ($data['operation'] === 'append') {
                 if ($data['text'] === '') {
                     return Response::error('Text to append must not be empty.');
@@ -80,14 +82,16 @@ class EditDocument extends Tool
                 }
                 $blocks = $this->replaceText($blocks, $data['find'], $data['text']);
             }
-            if ($document === null) {
-                $document = $article->document()->create(['content' => $blocks, 'content_version' => 2]);
-            } else {
-                $document->update(['content' => $blocks, 'content_version' => $version + 1]);
-            }
-            $article->forceFill(['updated_by' => $user->id])->save();
+            $proposal = InboxItem::query()->create([
+                'recipient_id' => $user->id,
+                'workspace_id' => $workspace->id,
+                'article_id' => $article->id,
+                'type' => 'mcp_edit',
+                'title' => $article->title,
+                'payload' => ['title' => $article->title, 'base_version' => $version, 'before' => $originalBlocks, 'content' => $blocks],
+            ]);
 
-            return Response::json(['id' => $article->id, 'content_version' => $document->content_version]);
+            return Response::json(['proposal_id' => $proposal->id, 'document_id' => $article->id, 'status' => 'pending_approval', 'content_version' => $version]);
         });
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\InboxItem;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
@@ -37,12 +38,16 @@ class WorkspaceMemberController extends Controller
             'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'role' => ['required', Rule::in(['viewer', 'editor'])],
         ]);
-        DB::transaction(function () use ($workspace, $data): void {
+        DB::transaction(function () use ($workspace, $data, $request): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             if ($workspace->members()->whereKey($data['user_id'])->exists()) {
                 throw ValidationException::withMessages(['user_id' => 'Dieser Nutzer ist bereits Mitglied.']);
             }
             $workspace->members()->attach($data['user_id'], ['role' => $data['role']]);
+            InboxItem::query()->create([
+                'recipient_id' => $data['user_id'], 'actor_id' => $request->user()->id,
+                'workspace_id' => $workspace->id, 'type' => 'workspace_shared',
+            ]);
         });
 
         return response()->json(['message' => 'Workspace geteilt.']);

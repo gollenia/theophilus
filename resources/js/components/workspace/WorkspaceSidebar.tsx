@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    CalendarDays,
     ChevronDown,
     ChevronRight,
     FilePlus2,
@@ -11,11 +12,14 @@ import {
     PanelLeftOpen,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { GoogleCalendarSidebar } from '@/components/calendar/GoogleCalendarSidebar';
 import { type FolderSelection, FolderTree, folderFromUrl, type MediaFolder } from '@/components/media/FolderTree';
 import { DocumentTree } from '@/components/tree/DocumentTree';
 import { TemplateTree, type TemplateTreeItem } from '@/components/tree/TemplateTree';
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { index as calendarIndex } from '@/routes/google-calendar';
+import { index as inboxIndex } from '@/routes/inbox';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
@@ -66,6 +70,7 @@ export function WorkspaceSidebar({
     workspaces,
 }: WorkspaceSidebarProps) {
     const page = usePage();
+    const unreadCount = typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0;
     const activeMedia = page.component === 'media/index';
     const [mediaExpanded, setMediaExpanded] = useState(true);
     const [templatesExpanded, setTemplatesExpanded] = useState(true);
@@ -192,13 +197,29 @@ export function WorkspaceSidebar({
                 {!isCollapsed && (
                     <div className="flex items-center gap-1">
                         <Button
-                            aria-label="Posteingang (demnächst verfügbar)"
-                            disabled
+                            aria-label={unreadCount ? `Posteingang, ${unreadCount} ungelesen` : 'Posteingang'}
                             size="icon-sm"
-                            title="Posteingang (demnächst verfügbar)"
+                            title="Posteingang"
                             variant="ghost"
+                            className="relative"
+                            render={<Link href={inboxIndex()} />}
                         >
                             <Inbox aria-hidden="true" />
+                            {unreadCount > 0 && (
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute top-0 right-0 size-2 rounded-full bg-blue-400"
+                                />
+                            )}
+                        </Button>
+                        <Button
+                            aria-label="Kalender"
+                            size="icon-sm"
+                            title="Kalender"
+                            variant="ghost"
+                            render={<Link href={calendarIndex()} />}
+                        >
+                            <CalendarDays aria-hidden="true" />
                         </Button>
                         <WorkspaceCreateMenu
                             hasWorkspace={isMember}
@@ -220,6 +241,7 @@ export function WorkspaceSidebar({
                         onEditIcon={onEditWorkspaceIcon}
                         workspaces={workspaces}
                     />
+                    <GoogleCalendarSidebar />
                     <SharedArticleList activeArticleId={activeArticleId} />
                     {workspace && isMember && <FavoriteList workspace={workspace} activeArticleId={activeArticleId} />}
                     {workspace && isMember && (

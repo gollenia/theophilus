@@ -25,6 +25,7 @@ import {
     Heading4,
     Heading5,
     Image,
+    Keyboard,
     LayoutGrid,
     Lightbulb,
     Link,
@@ -38,7 +39,10 @@ import {
     PencilRuler,
     Pilcrow,
     Radical,
+    Subscript,
+    Superscript,
     Table,
+    Tag,
     Video,
 } from 'lucide-react';
 import { KEYS, type TComboboxInputElement } from 'platejs';
@@ -68,6 +72,26 @@ const blocks = [
     { label: 'Aufgabenliste', type: KEYS.listTodo, icon: ListChecks },
     { label: 'Aufklappblock', type: KEYS.toggle, icon: ChevronRight },
 ];
+
+const markdownHints: Record<string, string> = {
+    [KEYS.h1]: '#',
+    [KEYS.h2]: '##',
+    [KEYS.h3]: '###',
+    [KEYS.h4]: '####',
+    [KEYS.h5]: '#####',
+    [KEYS.ul]: '-',
+    [KEYS.ol]: '1.',
+    [KEYS.listTodo]: '[]',
+};
+
+function MarkdownHint({ children, description }: { children: string; description: string }) {
+    return (
+        <span className="ml-auto pl-2 font-mono text-xs text-muted-foreground">
+            <span aria-hidden="true">{children}</span>
+            <span className="sr-only">{description}</span>
+        </span>
+    );
+}
 
 function ItemIcon({ icon: Icon }: { icon: LucideIcon }) {
     return <Icon aria-hidden="true" className="mr-2 size-4 shrink-0 text-muted-foreground" />;
@@ -165,6 +189,40 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             >
                                 <ItemIcon icon={icon} />
                                 {label}
+                                {markdownHints[type] && (
+                                    <MarkdownHint
+                                        description={`Markdown: ${markdownHints[type]}, gefolgt von einer Leertaste`}
+                                    >
+                                        {markdownHints[type]}
+                                    </MarkdownHint>
+                                )}
+                            </InlineComboboxItem>
+                        ))}
+                        {[
+                            {
+                                label: 'Hochgestellt',
+                                mark: 'superscript',
+                                icon: Superscript,
+                                keywords: ['superscript'],
+                            },
+                            { label: 'Tiefgestellt', mark: 'subscript', icon: Subscript, keywords: ['subscript'] },
+                            { label: 'Inline-Code', mark: 'code', icon: Code2, keywords: ['inline code'] },
+                            { label: 'Tastatur', mark: 'kbd', icon: Keyboard, keywords: ['keyboard', 'taste', 'kbd'] },
+                            { label: 'Tag', mark: 'tagColor', icon: Tag, keywords: ['label', 'etikett'] },
+                        ].map(({ label, mark, icon, keywords }) => (
+                            <InlineComboboxItem
+                                key={mark}
+                                value={`inline-${mark}`}
+                                label={label}
+                                keywords={keywords}
+                                onClick={() => {
+                                    if (mark === 'superscript') editor.tf.removeMark('subscript');
+                                    if (mark === 'subscript') editor.tf.removeMark('superscript');
+                                    editor.tf.addMarks({ [mark]: mark === 'tagColor' ? 'blue' : true });
+                                }}
+                            >
+                                <ItemIcon icon={icon} />
+                                {label}
                             </InlineComboboxItem>
                         ))}
                         <InlineComboboxItem
@@ -182,6 +240,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={Minus} />
                             Trennlinie
+                            <MarkdownHint description="Markdown: drei Bindestriche">---</MarkdownHint>
                         </InlineComboboxItem>
                         <InlineComboboxItem
                             value="code-block"

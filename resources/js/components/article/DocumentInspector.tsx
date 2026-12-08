@@ -1,8 +1,10 @@
-import { FileText, Settings2 } from 'lucide-react';
+import { FileText, Image, Settings2 } from 'lucide-react';
 import { useId } from 'react';
+import { ArticleCoverInspector } from '@/components/article/ArticleCoverInspector';
 import { ArticleSummaryEditor } from '@/components/article/ArticleSummaryEditor';
 import { DocumentInformation } from '@/components/article/DocumentInformation';
 import { DocumentOutline } from '@/components/article/DocumentOutline';
+import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import type { HeaderLayout } from '@/components/article/useArticleLayout';
 import type { OutlineHeading } from '@/components/editor/document-outline';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -16,12 +18,15 @@ export function DocumentInspector({
     article,
     workspace,
     canEditDocument,
+    canEditCoverImage,
     fullWidth,
     headerLayout,
+    fontFamily,
     savingLayout,
     layoutError,
     changeFullWidth,
     changeHeaderLayout,
+    changeFontFamily,
     headings,
     onNavigateHeading,
     statistics,
@@ -35,15 +40,23 @@ export function DocumentInspector({
         icon_type?: string | null;
         is_template?: boolean;
         created_at?: string | null;
+        cover_image_path?: string | null;
+        cover_media_id?: number | null;
+        cover_focus_x?: number | null;
+        cover_focus_y?: number | null;
+        updated_at?: string | null;
     };
     workspace: WorkspaceSummary;
     canEditDocument: boolean;
+    canEditCoverImage: boolean;
     fullWidth: boolean;
     headerLayout: HeaderLayout;
+    fontFamily: DocumentFont;
     savingLayout: boolean;
     layoutError: string;
     changeFullWidth: (value: boolean) => Promise<void>;
     changeHeaderLayout: (value: HeaderLayout) => Promise<void>;
+    changeFontFamily: (value: DocumentFont) => Promise<void>;
     headings: OutlineHeading[];
     onNavigateHeading: (heading: OutlineHeading) => void;
     statistics: { wordCount: number; readingMinutes: number };
@@ -61,6 +74,14 @@ export function DocumentInspector({
                 <p className="min-w-0 font-bold">{article.title || 'Unbenannt'}</p>
             </div>
             <div className="mt-5 [&>section+section]:-mt-px">
+                <InspectorSection title="Beitragsbild" icon={<Image />}>
+                    <ArticleCoverInspector
+                        key={article.id}
+                        article={article}
+                        workspace={workspace}
+                        canEdit={canEditCoverImage}
+                    />
+                </InspectorSection>
                 <DocumentInformation createdAt={article.created_at} updatedAt={updatedAt} {...statistics} />
                 <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
                 <InspectorSection title="Kurzfassung" icon={<FileText />}>
@@ -112,6 +133,31 @@ export function DocumentInspector({
                                         </span>
                                         <span className="mt-1 block h-1 w-full rounded bg-muted-foreground/25" />
                                         <span className="mt-1 block h-1 w-4/5 rounded bg-muted-foreground/25" />
+                                    </span>
+                                    <span>{label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <fieldset className="mt-5" disabled={!canEditDocument || savingLayout}>
+                        <legend className="text-sm font-medium">Schrift</legend>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                            {(
+                                [
+                                    ['normal', 'Normal'],
+                                    ['serif', 'Serif'],
+                                    ['mono', 'Mono'],
+                                ] as const
+                            ).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={fontFamily === value}
+                                    onClick={() => void changeFontFamily(value)}
+                                    className={`grid gap-1 rounded-lg border px-2 py-2 text-center text-xs transition-colors disabled:opacity-50 ${fontFamily === value ? 'border-primary bg-accent ring-1 ring-primary' : 'border-border hover:bg-accent'}`}
+                                >
+                                    <span aria-hidden="true" className={`text-2xl ${documentFontClasses[value]}`}>
+                                        Aa
                                     </span>
                                     <span>{label}</span>
                                 </button>

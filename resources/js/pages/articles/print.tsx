@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import type { Value } from 'platejs';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { getPrintReadiness } from '@/components/editor/print-readiness';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
@@ -12,10 +13,12 @@ export default function PrintArticle({
     workspace,
     article,
     content,
+    fontFamily,
 }: {
     workspace: WorkspaceSummary;
     article: { id: number; title: string };
     content: Value;
+    fontFamily: DocumentFont;
 }) {
     const root = useRef<HTMLElement>(null);
     const [fontsReady, setFontsReady] = useState(false);
@@ -104,7 +107,10 @@ export default function PrintArticle({
                           : 'Im Druckdialog kannst du auch „Als PDF speichern“ wählen. Gedruckt wird der zuletzt gespeicherte Stand.'}
                 </p>
             </div>
-            <main ref={root} className="print-document mx-auto max-w-3xl px-6 py-12 sm:px-10">
+            <main
+                ref={root}
+                className={`print-document mx-auto max-w-3xl px-6 py-12 sm:px-10 ${documentFontClasses[fontFamily]}`}
+            >
                 <h1 className="mb-6 text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
                 <StaticImageContext.Provider value={{ workspace, article }}>
                     <StaticContent value={content} />

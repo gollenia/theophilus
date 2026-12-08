@@ -11,6 +11,7 @@ test('shows direct child pages in tree order with their summaries and cover stat
     $workspace->members()->attach($user, ['role' => 'viewer']);
     $parent = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Elternseite']);
     $first = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Erste', 'summary' => 'Kurz', 'cover_image_path' => 'covers/test.jpg']);
+    $first->forceFill(['cover_focus_x' => 20, 'cover_focus_y' => 80])->save();
     $second = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zweite']);
     $grandchild = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Enkel']);
     $root = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $parent->id]);
@@ -24,6 +25,8 @@ test('shows direct child pages in tree order with their summaries and cover stat
             ->where('childArticles.0.id', $first->id)
             ->where('childArticles.0.summary', 'Kurz')
             ->where('childArticles.0.has_cover', true)
+            ->where('childArticles.0.cover_focus_x', 20)
+            ->where('childArticles.0.cover_focus_y', 80)
             ->where('childArticles.1.id', $second->id)
             ->where('childArticles.1.has_cover', false));
     }

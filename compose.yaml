@@ -17,6 +17,8 @@ x-app-environment: &app-environment
   APP_KEY: ${APP_KEY:?Set a persistent Laravel APP_KEY}
   APP_URL: ${APP_URL:?Set the public application URL}
   SETUP_TOKEN: ${SETUP_TOKEN:-}
+  GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
+  GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
   TRUST_FORWARDED_PROTO: "true"
   TRUSTED_PROXY: local
   LOG_CHANNEL: stderr
@@ -150,7 +152,7 @@ services:
     restart: unless-stopped
 
   bible-api:
-    image: ${BIBLE_IMAGE:-ghcr.io/gollenia/bibleapi:latest}
+    image: ${BIBLE_IMAGE:-ghcr.io/gollenia/bibleapi:v1.0.0}
     pull_policy: always
     expose:
       - "8080"

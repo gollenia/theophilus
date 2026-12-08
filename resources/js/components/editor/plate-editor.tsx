@@ -5,6 +5,7 @@ import { TogglePlugin } from '@platejs/toggle/react';
 import type { TElement, Value } from 'platejs';
 import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'platejs/react';
 import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
 import { ChildPagesKit } from '@/components/editor/child-pages';
@@ -60,6 +61,7 @@ type Props = {
     document: Document | null;
     canEdit: boolean;
     fullWidth: boolean;
+    fontFamily: DocumentFont;
     presentationRef: Ref<PresentationHandle>;
     onSelectImage: (editor: EditorInstance, element: TElement) => void;
     onSelectTable: (editor: EditorInstance, element: TElement | null) => void;
@@ -80,6 +82,7 @@ export function PlateEditor({
     document: initialDocument,
     canEdit,
     fullWidth,
+    fontFamily,
     presentationRef,
     onBlockChange,
     onOutlineChange,
@@ -405,10 +408,10 @@ export function PlateEditor({
                                                         {canEdit && <FloatingTextToolbar />}
                                                         <Editor
                                                             variant="none"
-                                                            className="min-h-48 overflow-visible pr-1 pl-18 text-base"
+                                                            className={`min-h-48 overflow-visible pr-1 pl-18 text-base **:data-slate-placeholder:!top-1 **:data-slate-placeholder:translate-y-0 ${documentFontClasses[fontFamily]}`}
                                                             placeholder={
                                                                 canEdit
-                                                                    ? 'Schreibe etwas oder tippe / für Blöcke …'
+                                                                    ? 'Schreibe etwas oder drücke /, um Blöcke einzufügen.'
                                                                     : ''
                                                             }
                                                         />
@@ -445,6 +448,7 @@ export function PlateEditor({
                                     {presentationValue && (
                                         <Presentation
                                             value={presentationValue}
+                                            fontFamily={fontFamily}
                                             title={article.title}
                                             workspace={workspace}
                                             article={article}

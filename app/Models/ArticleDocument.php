@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** @property array<array-key, mixed>|null $content */
-#[Fillable(['format', 'schema_version', 'content', 'content_version', 'full_width', 'header_layout'])]
+#[Fillable(['format', 'schema_version', 'content', 'content_version', 'full_width', 'header_layout', 'font_family'])]
 class ArticleDocument extends Model
 {
     protected function casts(): array

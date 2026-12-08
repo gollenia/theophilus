@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { GripVertical, Group } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Badge } from '@/components/ui/badge';
 import { Frame, FrameHeader, FramePanel, FrameTitle } from '@/components/ui/frame';
@@ -265,9 +266,11 @@ export function CollectionBoardView({ toolbarTarget, workspace, collection, entr
                                                     >
                                                         <FramePanel className="p-3">
                                                             {showCoverImage && entry.cover_image_path && (
-                                                                <img
+                                                                <CoverFocalImage
                                                                     alt=""
                                                                     className="mb-2 h-28 w-full rounded object-cover"
+                                                                    focusX={entry.cover_focus_x}
+                                                                    focusY={entry.cover_focus_y}
                                                                     src={showCover.url(
                                                                         { workspace, article: entry },
                                                                         { query: { v: entry.updated_at ?? '' } },

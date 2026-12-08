@@ -17,7 +17,7 @@ class CollectionCellController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id && $article->collection_id === $collection->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        abort_if($property->type === 'formula', 422, 'Formelzellen können nicht direkt bearbeitet werden.');
+        abort_if(in_array($property->type, ['formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'], true), 422, 'Diese Property kann nicht direkt bearbeitet werden.');
 
         return DB::transaction(function () use ($request, $workspace, $article, $property): JsonResponse {
             Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();

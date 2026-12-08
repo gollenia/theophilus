@@ -1,0 +1,190 @@
+import { computedPropertyTypes, computedPropertyValue } from './table/computedProperty.ts';
+import type { CollectionEntry, CollectionProperty, PropertyType } from './table/types';
+
+export type FilterOperator =
+    | 'contains'
+    | 'not_contains'
+    | 'is'
+    | 'is_not'
+    | 'gt'
+    | 'gte'
+    | 'lt'
+    | 'lte'
+    | 'empty'
+    | 'not_empty';
+export type CollectionFilterRule = { id?: string; property_id: number; operator: FilterOperator; value: string };
+export type CollectionFilters = { combinator: 'and' | 'or'; rules: CollectionFilterRule[] };
+
+export const emptyCollectionFilters: CollectionFilters = { combinator: 'and', rules: [] };
+
+const storedOperators: FilterOperator[] = [
+    'contains',
+    'not_contains',
+    'is',
+    'is_not',
+    'gt',
+    'gte',
+    'lt',
+    'lte',
+    'empty',
+    'not_empty',
+];
+
+export function readCollectionFilters(storage: Pick<Storage, 'getItem'>, key: string): CollectionFilters {
+    try {
+        const data: unknown = JSON.parse(storage.getItem(key) ?? 'null');
+        if (!data || typeof data !== 'object' || !('rules' in data) || !Array.isArray(data.rules))
+            return emptyCollectionFilters;
+        return {
+            combinator: 'combinator' in data && data.combinator === 'or' ? 'or' : 'and',
+            rules: data.rules.filter(
+                (rule): rule is CollectionFilterRule =>
+                    rule &&
+                    typeof rule === 'object' &&
+                    Number.isSafeInteger(rule.property_id) &&
+                    rule.property_id >= 0 &&
+                    (rule.id === undefined || typeof rule.id === 'string') &&
+                    storedOperators.includes(rule.operator) &&
+                    typeof rule.value === 'string',
+            ),
+        };
+    } catch {
+        return emptyCollectionFilters;
+    }
+}
+
+export function writeCollectionFilters(
+    storage: Pick<Storage, 'setItem'>,
+    key: string,
+    filters: CollectionFilters,
+): void {
+    try {
+        storage.setItem(key, JSON.stringify(filters));
+    } catch {
+        /* Keep filters for this visit. */
+    }
+}
+
+const textTypes: PropertyType[] = ['text', 'email', 'url', 'location', 'bible_reference'];
+const numericTypes: PropertyType[] = ['number', 'rating', 'duration', 'word_count', 'reading_time'];
+const dateTypes: PropertyType[] = ['date', 'created_time', 'last_edited_time'];
+const optionTypes: PropertyType[] = ['select', 'status', 'multi_select', 'person'];
+
+export function filterOperators(type: PropertyType): FilterOperator[] {
+    if (type === 'formula')
+        return ['contains', 'not_contains', 'is', 'is_not', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty'];
+    if (textTypes.includes(type) || type === 'relation' || type === 'historical_date')
+        return ['contains', 'not_contains', 'is', 'is_not', 'empty', 'not_empty'];
+    if (numericTypes.includes(type) || dateTypes.includes(type))
+        return ['is', 'is_not', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty'];
+    if (optionTypes.includes(type) || type === 'boolean') return ['is', 'is_not', 'empty', 'not_empty'];
+    return ['empty', 'not_empty'];
+}
+
+function textValue(value: string | null, type: PropertyType): string | null {
+    if (!value) return null;
+    if (type !== 'bible_reference' && type !== 'historical_date') return value;
+    try {
+        const parsed = JSON.parse(value);
+        if (type === 'bible_reference') return typeof parsed?.label === 'string' ? parsed.label : null;
+        return Number.isInteger(parsed?.year) && ['bce', 'ce'].includes(parsed?.era)
+            ? `${parsed.approximate ? 'ca. ' : ''}${parsed.year} ${parsed.era === 'bce' ? 'v. Chr.' : 'n. Chr.'}`
+            : null;
+    } catch {
+        return null;
+    }
+}
+
+function values(entry: CollectionEntry, property: CollectionProperty): (string | number)[] {
+    if (property.id === 0) return entry.title ? [entry.title] : [];
+    if (computedPropertyTypes.includes(property.type)) {
+        const value = computedPropertyValue(entry, property.type);
+        if (value == null) return [];
+        if (typeof value !== 'string') return [value];
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return [];
+        const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        return [localDate];
+    }
+    if (property.type === 'relation')
+        return entry.outgoing_relations
+            .filter((item) => item.property_id === property.id && item.target_article)
+            .map((item) => item.target_article?.title || 'Unbenannt');
+    if (property.type === 'formula') {
+        const result = entry.formula_results?.[property.id];
+        if (!result || result.error || result.value == null || String(result.value).trim() === '') return [];
+        return [typeof result.value === 'boolean' ? String(result.value) : result.value];
+    }
+    const stored = entry.property_values.find((item) => item.property_id === property.id);
+    if (!stored) return [];
+    if (['select', 'status', 'multi_select'].includes(property.type))
+        return stored.options.map((option) => String(option.id));
+    if (property.type === 'person') return stored.value_user_id == null ? [] : [String(stored.value_user_id)];
+    if (property.type === 'boolean')
+        return stored.value_boolean == null ? [] : [stored.value_boolean ? 'true' : 'false'];
+    if (numericTypes.includes(property.type)) {
+        if (stored.value_number == null || String(stored.value_number).trim() === '') return [];
+        const number = Number(stored.value_number);
+        return Number.isFinite(number) ? [number] : [];
+    }
+    if (property.type === 'date') return stored.value_date ? [stored.value_date.slice(0, 10)] : [];
+    const text = textValue(stored.value_text, property.type);
+    return text ? [text] : [];
+}
+
+function matches(entry: CollectionEntry, property: CollectionProperty, rule: CollectionFilterRule): boolean {
+    const actual = values(entry, property);
+    if (rule.operator === 'empty') return actual.length === 0;
+    if (rule.operator === 'not_empty') return actual.length > 0;
+    if (!actual.length) return false;
+    const numeric =
+        numericTypes.includes(property.type) ||
+        (property.type === 'formula' &&
+            (typeof actual[0] === 'number' || ['gt', 'gte', 'lt', 'lte'].includes(rule.operator)));
+    const expected = numeric ? Number(rule.value) : rule.value.toLocaleLowerCase();
+    if (numeric && (rule.value.trim() === '' || typeof expected !== 'number' || !Number.isFinite(expected)))
+        return false;
+    const comparable = actual.map((item) => (typeof item === 'string' ? item.toLocaleLowerCase() : item));
+    switch (rule.operator) {
+        case 'is':
+            return comparable.some((item) => item === expected);
+        case 'is_not':
+            return comparable.every((item) => item !== expected);
+        case 'contains':
+            return comparable.some((item) => String(item).includes(String(expected)));
+        case 'not_contains':
+            return comparable.every((item) => !String(item).includes(String(expected)));
+        case 'gt':
+            return comparable.some((item) => item > expected);
+        case 'gte':
+            return comparable.some((item) => item >= expected);
+        case 'lt':
+            return comparable.some((item) => item < expected);
+        case 'lte':
+            return comparable.some((item) => item <= expected);
+        default:
+            return false;
+    }
+}
+
+export function filterCollectionEntries(
+    entries: CollectionEntry[],
+    properties: CollectionProperty[],
+    filters: CollectionFilters,
+): CollectionEntry[] {
+    const fields = [{ id: 0, name: 'Titel', type: 'text' as const, options: [] }, ...properties];
+    const valid = filters.rules.flatMap((rule) => {
+        const property = fields.find((item) => item.id === rule.property_id);
+        return property &&
+            filterOperators(property.type).includes(rule.operator) &&
+            (['empty', 'not_empty'].includes(rule.operator) || rule.value.trim())
+            ? [{ property, rule }]
+            : [];
+    });
+    if (!valid.length) return entries;
+    return entries.filter((entry) =>
+        filters.combinator === 'or'
+            ? valid.some(({ property, rule }) => matches(entry, property, rule))
+            : valid.every(({ property, rule }) => matches(entry, property, rule)),
+    );
+}

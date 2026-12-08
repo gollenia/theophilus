@@ -80,7 +80,7 @@ test('copies selected options, relations and uploaded images independently', fun
     $first = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'A']);
     $second = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'B']);
     $path = UploadedFile::fake()->image('bild.png')->store('article-cover-images', 'local');
-    $first->forceFill(['cover_image_path' => $path])->save();
+    $first->forceFill(['cover_image_path' => $path, 'cover_focus_x' => 23, 'cover_focus_y' => 72])->save();
     $value = $first->propertyValues()->forceCreate(['property_id' => $select->id]);
     $value->options()->attach($option);
     $first->outgoingRelations()->forceCreate(['target_article_id' => $second->id, 'property_id' => $relation->id]);
@@ -92,6 +92,7 @@ test('copies selected options, relations and uploaded images independently', fun
     expect($newFirst->propertyValues()->sole()->options->sole()->id)->toBe($newSelect->options()->sole()->id);
     expect($newFirst->outgoingRelations()->sole()->target_article_id)->toBe($newSecond->id);
     expect($newFirst->cover_image_path)->not->toBe($path);
+    expect($newFirst->cover_focus_x)->toBe(23)->and($newFirst->cover_focus_y)->toBe(72);
     Storage::disk('local')->assertExists([$path, $newFirst->cover_image_path]);
 });
 

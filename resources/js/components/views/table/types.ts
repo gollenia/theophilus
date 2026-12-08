@@ -1,4 +1,8 @@
 export type PropertyType =
+    | 'created_time'
+    | 'last_edited_time'
+    | 'word_count'
+    | 'reading_time'
     | 'text'
     | 'number'
     | 'date'
@@ -45,6 +49,7 @@ export interface LocationValue {
     longitude: number;
 }
 export interface PropertyValue {
+    updated_at?: string | null;
     revision?: number;
     latitude?: string | number | null;
     longitude?: string | number | null;
@@ -63,10 +68,14 @@ export interface ArticleRelation {
     target_article: { id: number; title: string } | null;
 }
 export interface CollectionEntry {
+    document?: { content: import('platejs').Value; updated_at: string | null } | null;
+    document_statistics?: { wordCount: number; readingMinutes: number };
     formula_results?: Record<number, { value: string | number | boolean | null; error: string | null }>;
     outgoing_relations: ArticleRelation[];
     created_at?: string | null;
     cover_image_path?: string | null;
+    cover_focus_x?: number | null;
+    cover_focus_y?: number | null;
     updated_at?: string | null;
     icon?: string | null;
     icon_type?: string | null;

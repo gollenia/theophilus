@@ -1,9 +1,10 @@
 import {
     BookOpen,
-    Calculator,
+    CalendarClock,
     CalendarDays,
     CheckSquare,
     CircleDot,
+    Clock3,
     Hash,
     Landmark,
     Link,
@@ -18,11 +19,16 @@ import {
     Timer,
     Type,
     UserRound,
+    WholeWord,
 } from 'lucide-react';
 import type { PropertyType } from './types';
 
 export const propertyTypes: Record<PropertyType, { label: string; icon: LucideIcon }> = {
     text: { label: 'Text', icon: Type },
+    created_time: { label: 'Erstellungsdatum', icon: CalendarDays },
+    last_edited_time: { label: 'Letzte Änderung', icon: CalendarClock },
+    word_count: { label: 'Wörter', icon: WholeWord },
+    reading_time: { label: 'Lesezeit', icon: Clock3 },
     formula: { label: 'Formel', icon: Sigma },
     email: { label: 'E-Mail', icon: Mail },
     url: { label: 'URL', icon: Link },

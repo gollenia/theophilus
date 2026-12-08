@@ -3,7 +3,26 @@
 @import './annotation-font.css';
 @import './editor-marker.css';
 
+@font-face {
+    font-family: 'SBL Hebrew';
+    src: url('/fonts/SBL_Hbrw.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'SBL Greek';
+    src: url('/fonts/SBL_grk.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
+
+.document-font-serif { font-family: 'Lyon-Text', Georgia, ui-serif, serif; }
+.document-font-mono { font-family: 'iawriter-mono', Nitti, Menlo, Courier, monospace; }
 
 .code-block .hljs-comment, .code-block .hljs-quote { color: #64748b; }
 .code-block .hljs-keyword, .code-block .hljs-selector-tag, .code-block .hljs-doctag { color: #b42345; }

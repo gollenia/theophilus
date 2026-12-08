@@ -1,14 +1,18 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Card, CardContent } from '@/components/ui/card';
 import { show as showArticle } from '@/routes/articles';
 import { show as showCoverImage } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
+import { CollectionFilterPopover } from '../CollectionFilterPopover';
+import { filterCollectionEntries } from '../collectionFilters';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { SortRulesPopover } from '../table/SortRulesPopover';
 import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
+import { useCollectionFilters } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { CardPropertySelector } from './CardPropertySelector';
 import { cardSortableTypes, sortCardEntries } from './sortCardEntries';
@@ -22,6 +26,7 @@ interface Props {
 }
 
 export function CollectionCardView({ toolbarTarget, workspace, collection, entries, properties }: Props) {
+    const [filters, setFilters] = useCollectionFilters(`collection-filters:${workspace.slug}:${collection.id}:cards`);
     const storageKey = `collection-card-hidden-properties:${workspace.slug}:${collection.id}`;
     const [hiddenIds, setHiddenIds] = useState<number[]>(() => {
         try {
@@ -81,7 +86,11 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
             /* The current selection remains available for this visit. */
         }
     }
-    const sortedEntries = sortCardEntries(entries, sortableProperties, activeSorts);
+    const sortedEntries = sortCardEntries(
+        filterCollectionEntries(entries, properties, filters),
+        sortableProperties,
+        activeSorts,
+    );
     const visibleProperties = properties.filter((property) => !hiddenIds.includes(property.id));
     return (
         <div className="space-y-4">
@@ -94,10 +103,13 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
                     onChange={updateHiddenIds}
                     onCoverChange={updateShowCover}
                 />
+                <CollectionFilterPopover properties={properties} filters={filters} onChange={setFilters} />
             </ViewToolbarSlot>
-            {entries.length === 0 ? (
+            {sortedEntries.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                    Noch keine Einträge vorhanden.
+                    {entries.length === 0
+                        ? 'Noch keine Einträge vorhanden.'
+                        : 'Keine Einträge entsprechen den Filtern.'}
                 </p>
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -111,8 +123,10 @@ export function CollectionCardView({ toolbarTarget, workspace, collection, entri
                                 <CardContent className="flex h-full flex-col gap-5 p-0">
                                     {showCover && entry.cover_image_path && (
                                         <div className="relative h-48 w-full overflow-hidden">
-                                            <img
+                                            <CoverFocalImage
                                                 className="h-full w-full object-cover"
+                                                focusX={entry.cover_focus_x}
+                                                focusY={entry.cover_focus_y}
                                                 src={showCoverImage.url(
                                                     { workspace, article: entry },
                                                     { query: { v: entry.updated_at ?? '' } },

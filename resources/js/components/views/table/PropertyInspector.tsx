@@ -13,6 +13,7 @@ import { RatingCell } from './cells/RatingCell';
 import { RelationEditor } from './cells/RelationEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
+import { computedPropertyTypes, formatComputedProperty } from './computedProperty';
 import { formatHistoricalDate } from './historicalDate';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
 import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './propertyFormatting';
@@ -77,7 +78,9 @@ export function PropertyInspector({ workspace, data }: Props) {
                 const relations = data.entry.outgoing_relations.filter((item) => item.property_id === property.id);
                 const formula = data.entry.formula_results?.[property.id];
                 let display: string = '';
-                if (property.type === 'formula')
+                if (computedPropertyTypes.includes(property.type))
+                    display = formatComputedProperty(data.entry, property.type);
+                else if (property.type === 'formula')
                     display = formula?.error ? '' : formatFormulaValue(formula?.value, property.configuration?.unit);
                 else if (property.type === 'number')
                     display = formatNumber(
@@ -244,7 +247,9 @@ export function PropertyInspector({ workspace, data }: Props) {
                             />
                         ) : (
                             (editor ??
-                            (data.canEdit && property.type !== 'formula' ? (
+                            (data.canEdit &&
+                            property.type !== 'formula' &&
+                            !computedPropertyTypes.includes(property.type) ? (
                                 <Button
                                     type="button"
                                     variant="ghost"

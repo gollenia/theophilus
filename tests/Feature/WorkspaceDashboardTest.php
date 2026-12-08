@@ -12,12 +12,13 @@ test('editors can save a dashboard and viewers can read it but not change it', f
     $workspace->members()->attach($editor, ['role' => 'editor']);
     $workspace->members()->attach($viewer, ['role' => 'viewer']);
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument', 'icon' => '📖', 'icon_type' => 'emoji', 'cover_image_path' => 'covers/test.jpg']);
+    $article->forceFill(['cover_focus_x' => 20, 'cover_focus_y' => 80])->save();
     $widgets = [['id' => (string) Str::uuid(), 'type' => 'article', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'article_id' => $article->id]];
     $url = route('workspaces.dashboard.update', $workspace);
     $this->actingAs($viewer)->putJson($url, ['widgets' => $widgets])->assertForbidden();
     $this->actingAs($editor)->putJson($url, ['widgets' => $widgets])->assertOk();
     expect($workspace->fresh()->dashboard)->toBe($widgets);
-    $this->actingAs($viewer)->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->has('dashboard', 1)->where('dashboard.0.article_id', $article->id)->where('dashboardArticles.0.icon', '📖')->where('dashboardArticles.0.cover_image_path', 'covers/test.jpg'));
+    $this->actingAs($viewer)->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->has('dashboard', 1)->where('dashboard.0.article_id', $article->id)->where('dashboardArticles.0.icon', '📖')->where('dashboardArticles.0.cover_image_path', 'covers/test.jpg')->where('dashboardArticles.0.cover_focus_x', 20)->where('dashboardArticles.0.cover_focus_y', 80));
 });
 
 test('rejects foreign documents and invalid positions', function () {

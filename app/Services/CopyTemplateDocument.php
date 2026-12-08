@@ -12,7 +12,7 @@ class CopyTemplateDocument
     public function copy(Article $source, Article $target): void
     {
         $source->loadMissing('document');
-        foreach (['icon', 'icon_type', 'cover_media_id'] as $field) {
+        foreach (['icon', 'icon_type', 'cover_media_id', 'cover_focus_x', 'cover_focus_y'] as $field) {
             $target->setAttribute($field, $source->getAttribute($field));
         }
         $target->icon_path = $this->copyFile($source->icon_path);
@@ -31,6 +31,8 @@ class CopyTemplateDocument
             'full_width' => $document?->full_width ?? false,
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'header_layout' => $document?->header_layout ?? 'standard',
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
+            'font_family' => $document?->font_family ?? 'normal',
         ]);
     }
 

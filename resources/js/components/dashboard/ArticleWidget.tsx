@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as articleShow } from '@/routes/articles';
@@ -37,9 +38,11 @@ export function ArticleWidget({
             className="group relative flex h-full min-h-0 flex-1 items-end overflow-hidden bg-slate-800 text-white"
         >
             {article.cover_image_path && (
-                <img
+                <CoverFocalImage
                     alt=""
                     className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    focusX={article.cover_focus_x}
+                    focusY={article.cover_focus_y}
                     src={showCover.url({ workspace, article }, { query: { v: article.updated_at ?? '' } })}
                 />
             )}

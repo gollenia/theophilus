@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\GoogleCalendarConnection;
+use App\Models\InboxItem;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,6 +47,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'inboxUnreadCount' => fn () => $request->user() ? InboxItem::query()->where('recipient_id', $request->user()->id)->whereNull('read_at')->count() : 0,
+            'googleCalendarConnected' => fn () => $request->user() ? GoogleCalendarConnection::query()->where('user_id', $request->user()->id)->exists() : false,
+            'ownedWorkspaces' => fn () => $request->user()?->workspaces()->wherePivot('role', 'owner')->orderBy('name')->get(['workspaces.id', 'name', 'slug']) ?? [],
             'sharedWorkspaces' => fn () => $request->user()?->workspaces()->wherePivotIn('role', ['viewer', 'editor'])
                 ->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']) ?? [],
             'sharedArticles' => function () use ($request) {

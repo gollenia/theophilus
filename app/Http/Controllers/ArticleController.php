@@ -38,6 +38,8 @@ class ArticleController extends Controller
             'childArticles' => fn () => $this->childArticles($workspace, $article),
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'content' => $this->normalizeDocumentText($article->document?->content ?? []),
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
+            'fontFamily' => $article->document?->font_family ?? 'normal',
         ]);
     }
 
@@ -146,6 +148,7 @@ class ArticleController extends Controller
         $data = $request->validate([
             'full_width' => ['sometimes', 'required_without:header_layout', 'boolean'],
             'header_layout' => ['sometimes', 'required_without:full_width', 'string', 'in:standard,cover'],
+            'font_family' => ['sometimes', 'required', 'string', 'in:normal,serif,mono'],
         ]);
         if ($data === []) {
             throw ValidationException::withMessages(['layout' => 'Bitte wähle eine Layouteinstellung.']);
@@ -159,7 +162,7 @@ class ArticleController extends Controller
             return $document;
         });
 
-        return response()->json(['full_width' => $document->full_width, 'header_layout' => $document->header_layout]);
+        return response()->json(['full_width' => $document->full_width, 'header_layout' => $document->header_layout, 'font_family' => $document->font_family ?? 'normal']);
     }
 
     public function update(UpdateArticleRequest $request, Workspace $workspace, Article $article): JsonResponse|RedirectResponse
@@ -228,7 +231,7 @@ class ArticleController extends Controller
         return back();
     }
 
-    /** @return array<int, array{id: int, title: string, summary: ?string, has_cover: bool, updated_at: ?string}> */
+    /** @return array<int, array{id: int, title: string, summary: ?string, has_cover: bool, cover_focus_x: int, cover_focus_y: int, updated_at: ?string}> */
     private function childArticles(Workspace $workspace, Article $article): array
     {
         $parent = $article->navigationNode()->first();
@@ -255,6 +258,8 @@ class ArticleController extends Controller
                     'title' => $navigable->title,
                     'summary' => $navigable->summary,
                     'has_cover' => (bool) $navigable->cover_image_path,
+                    'cover_focus_x' => $navigable->cover_focus_x,
+                    'cover_focus_y' => $navigable->cover_focus_y,
                     'updated_at' => $navigable->updated_at?->toJSON(),
                 ];
             })->all();

@@ -1,0 +1,101 @@
+<?php
+
+use App\Models\GoogleCalendarConnection;
+use App\Models\User;
+use App\Services\GoogleCalendar;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function () {
+    config(['services.google_calendar.client_id' => 'client-id', 'services.google_calendar.client_secret' => 'client-secret', 'app.url' => 'https://theophilus.example']);
+    $this->user = User::factory()->create();
+});
+
+test('oauth connection uses state and pkce and stores tokens encrypted per user', function () {
+    Http::fake(['oauth2.googleapis.com/token' => Http::response(['access_token' => 'private-access', 'refresh_token' => 'private-refresh', 'expires_in' => 3600, 'scope' => implode(' ', GoogleCalendar::SCOPES)])]);
+    $response = $this->actingAs($this->user)->get(route('settings.google-calendar.connect'));
+    $response->assertRedirect();
+    parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+    $pending = session('google_calendar_oauth');
+    expect($query['state'])->toBe($pending['state'])->and($query['code_challenge_method'])->toBe('S256')
+        ->and($query['redirect_uri'])->toBe('https://theophilus.example/settings/google-calendar/callback');
+    $this->get(route('settings.google-calendar.callback', ['state' => $query['state'], 'code' => 'valid-code']))->assertRedirect(route('settings.google-calendar.index'));
+    $connection = GoogleCalendarConnection::query()->where('user_id', $this->user->id)->sole();
+    expect($connection->access_token)->toBe('private-access')->and($connection->refresh_token)->toBe('private-refresh')
+        ->and(DB::table('google_calendar_connections')->where('id', $connection->id)->value('access_token'))->not->toBe('private-access');
+    Http::assertSent(fn ($request) => $request->url() === 'https://oauth2.googleapis.com/token' && $request['code_verifier'] === $pending['verifier']);
+    $this->get(route('settings.google-calendar.callback', ['state' => $query['state'], 'code' => 'valid-code']))->assertForbidden();
+});
+
+test('oauth rejects invalid state and does not replace an existing connection on incomplete consent', function () {
+    $connection = GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    $this->actingAs($this->user)->get(route('settings.google-calendar.connect'));
+    $this->get(route('settings.google-calendar.callback', ['state' => 'wrong', 'code' => 'code']))->assertForbidden();
+    $this->get(route('settings.google-calendar.connect'));
+    $state = session('google_calendar_oauth.state');
+    Http::fake(['oauth2.googleapis.com/token' => Http::response(['access_token' => 'another-account', 'expires_in' => 3600])]);
+    $this->get(route('settings.google-calendar.callback', ['state' => $state, 'code' => 'code']))->assertSessionHasErrors('google_calendar');
+    expect($connection->fresh()->refresh_token)->toBe('test-refresh-token');
+});
+
+test('calendar list loads all pages and refreshes expired tokens', function () {
+    $connection = GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id, 'expires_at' => now()->subMinute()]);
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'refreshed', 'expires_in' => 3600]),
+        '*calendarList*' => Http::sequence()->push(['items' => [['id' => 'one', 'summary' => 'Privat', 'accessRole' => 'owner']], 'nextPageToken' => 'next'])->push(['items' => [['id' => 'two', 'summary' => 'Lesen', 'accessRole' => 'reader']]]),
+    ]);
+    $this->actingAs($this->user)->getJson(route('google-calendar.calendars'))->assertOk()
+        ->assertJsonPath('calendars.0.writable', true)->assertJsonPath('calendars.1.writable', false);
+    expect($connection->fresh()->access_token)->toBe('refreshed');
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'calendarList') && $request->hasHeader('Authorization', 'Bearer refreshed'));
+});
+
+test('creating a calendar event checks write access and sends the selected time zone', function () {
+    GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    Http::fake([
+        '*calendarList*' => Http::response(['items' => [['id' => 'team@example.com', 'summary' => 'Team', 'accessRole' => 'writer'], ['id' => 'readonly', 'accessRole' => 'reader']]]),
+        '*calendar/v3/calendars/*/events' => Http::response(['id' => 'new-event'], 200),
+    ]);
+    $data = ['calendar_id' => 'team@example.com', 'title' => 'Besprechung', 'start' => '2026-07-14T09:00', 'end' => '2026-07-14T10:00', 'timezone' => 'Europe/Vienna', 'location' => 'Wien', 'description' => 'Hallo'];
+    $this->actingAs($this->user)->postJson(route('google-calendar.store'), $data)->assertCreated()->assertJsonPath('id', 'new-event');
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'team%40example.com/events') && $request['start']['dateTime'] === '2026-07-14T09:00:00+02:00' && $request['start']['timeZone'] === 'Europe/Vienna');
+    $this->postJson(route('google-calendar.store'), [...$data, 'calendar_id' => 'readonly'])->assertForbidden();
+    $this->postJson(route('google-calendar.store'), [...$data, 'end' => '2026-07-14T08:00'])->assertUnprocessable();
+    $this->postJson(route('google-calendar.store'), [...$data, 'start' => '2026-03-29T02:30', 'end' => '2026-03-29T04:00'])->assertUnprocessable();
+});
+
+test('events and connection status are isolated by user', function () {
+    $other = User::factory()->create();
+    GoogleCalendarConnection::factory()->create(['user_id' => $other->id]);
+    $this->actingAs($this->user)->get(route('google-calendar.index'))->assertInertia(fn ($page) => $page->where('googleCalendarConnected', false));
+    $this->getJson(route('google-calendar.calendars'))->assertUnprocessable();
+    $this->postJson(route('google-calendar.store'), ['calendar_id' => 'primary', 'title' => 'X', 'start' => '2026-07-14T09:00', 'end' => '2026-07-14T10:00', 'timezone' => 'Europe/Vienna'])->assertUnprocessable();
+});
+
+test('calendar events are fetched for the requested range and disconnect only removes own credentials', function () {
+    $connection = GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    $other = GoogleCalendarConnection::factory()->create();
+    Http::fake(['*calendar/v3/calendars/*/events*' => Http::response(['items' => [['id' => 'event-1', 'summary' => 'Termin']]]), 'oauth2.googleapis.com/revoke' => Http::response()]);
+    $this->actingAs($this->user)->getJson(route('google-calendar.events', ['calendar_id' => 'one', 'start' => '2026-07-01T00:00:00Z', 'end' => '2026-08-01T00:00:00Z']))->assertOk()->assertJsonPath('events.0.id', 'event-1');
+    $this->delete(route('settings.google-calendar.disconnect'))->assertRedirect(route('settings.google-calendar.index'));
+    $this->assertModelMissing($connection);
+    $this->assertModelExists($other);
+});
+
+test('a failed event request is not retried and does not expose upstream details', function () {
+    GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    Http::fake([
+        '*calendarList*' => Http::response(['items' => [['id' => 'primary', 'accessRole' => 'owner']]]),
+        '*calendar/v3/calendars/*/events' => Http::response(['error' => 'private upstream details'], 503),
+    ]);
+    $this->actingAs($this->user)->postJson(route('google-calendar.store'), [
+        'calendar_id' => 'primary', 'title' => 'Termin', 'start' => '2026-07-14T09:00', 'end' => '2026-07-14T10:00', 'timezone' => 'Europe/Vienna',
+    ])->assertUnprocessable()->assertDontSee('private upstream details');
+    Http::assertSentCount(2);
+});
+
+test('calendar reads limit the requested range and do not reveal tokens', function () {
+    GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id, 'access_token' => 'secret-access', 'refresh_token' => 'secret-refresh']);
+    $this->actingAs($this->user)->get(route('settings.google-calendar.index'))->assertOk()->assertDontSee('secret-access')->assertDontSee('secret-refresh');
+    $this->getJson(route('google-calendar.events', ['calendar_id' => 'primary', 'start' => '2026-01-01T00:00:00Z', 'end' => '2028-01-01T00:00:00Z']))->assertUnprocessable();
+});

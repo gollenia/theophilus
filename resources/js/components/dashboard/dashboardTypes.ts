@@ -25,6 +25,8 @@ export type Article = {
     icon?: string | null;
     icon_type?: string | null;
     cover_image_path?: string | null;
+    cover_focus_x?: number | null;
+    cover_focus_y?: number | null;
     updated_at?: string | null;
     created_at?: string | null;
     visited_at?: string | null;

@@ -68,7 +68,7 @@ class UpdateCollectionCellRequest extends FormRequest
             }
             $reference = json_decode($this->input('value'), true);
             if (! is_array($reference) || \Illuminate\Support\Facades\Validator::make($reference, [
-                'translation' => ['required', Rule::in(['de', 'en', 'fr'])],
+                'translation' => ['required', Rule::in(['sch_esword', 'bsb_esword', 'fra_esword', 'sbl_esword', 'wlc_esword'])],
                 'book' => ['required', 'string', 'regex:/^[a-z0-9_-]+$/i', 'max:40'],
                 'chapter' => ['required', 'integer', 'between:1,200'],
                 'start' => ['required', 'integer', 'between:1,200'],

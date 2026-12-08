@@ -1,46 +1,18 @@
-import { Pencil } from 'lucide-react';
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
+import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { formatMusic } from '@/components/editor/music';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-
-const keys = [
-    'C',
-    'Db',
-    'D',
-    'Eb',
-    'E',
-    'F',
-    'F#',
-    'G',
-    'Ab',
-    'A',
-    'Bb',
-    'B',
-    'Cm',
-    'C#m',
-    'Dm',
-    'Ebm',
-    'Em',
-    'Fm',
-    'F#m',
-    'Gm',
-    'G#m',
-    'Am',
-    'Bbm',
-    'Bm',
-];
+import { MusicEditorDialog, musicKeys } from '@/components/editor/music-editor-dialog';
+import { MusicSongView } from '@/components/editor/music-song-view';
+import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
 
 function MusicBlock(props: PlateElementProps) {
     const readOnly = useReadOnly();
     const source = typeof props.element.chordpro === 'string' ? props.element.chordpro : '';
     const [editing, setEditing] = useState(!source);
     const [semitones, setSemitones] = useState(0);
-    const inputId = useId();
-    const keyId = useId();
     const key =
-        typeof props.element.musicKey === 'string' && keys.includes(props.element.musicKey)
+        typeof props.element.musicKey === 'string' && musicKeys.includes(props.element.musicKey)
             ? props.element.musicKey
             : null;
     let preview = '';
@@ -60,167 +32,51 @@ function MusicBlock(props: PlateElementProps) {
 
     return (
         <PlateElement {...props} className="my-3">
-            <div
+            <BlockEditToolbar
                 contentEditable={false}
-                className="overflow-hidden rounded-md border border-neutral-300 dark:border-neutral-700"
+                className="overflow-hidden rounded-md border border-neutral-300 dark:border-neutral-700 [&>[data-slot=button-group]]:print:hidden"
+                actionLabel="Musikblock-Aktionen"
+                actions={
+                    (readOnly || !editing) && ((source.trim() && !invalid) || !readOnly) ? (
+                        <MusicToolbarActions
+                            canTranspose={!!source.trim() && !invalid}
+                            displayedKey={displayedKey}
+                            semitones={semitones}
+                            onTranspose={(change) => setSemitones((value) => value + change)}
+                            onEdit={!readOnly ? () => setEditing(true) : undefined}
+                        />
+                    ) : null
+                }
             >
-                {(readOnly || !editing) && ((!readOnly && !editing) || (source.trim() && !invalid)) && (
-                    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-300 bg-muted/40 p-2 dark:border-neutral-700">
-                        {source.trim() && !invalid && (
-                            <>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    aria-label="Einen Halbton tiefer transponieren"
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        setSemitones((value) => value - 1);
-                                    }}
-                                >
-                                    −
-                                </Button>
-                                <span className="text-sm" aria-live="polite">
-                                    {displayedKey ? `Tonart: ${displayedKey}` : 'Tonart nicht angegeben'}
-                                    {semitones !== 0 ? ` (${semitones > 0 ? '+' : ''}${semitones} Halbtöne)` : ''}
-                                </span>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    aria-label="Einen Halbton höher transponieren"
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        setSemitones((value) => value + 1);
-                                    }}
-                                >
-                                    +
-                                </Button>
-                            </>
-                        )}
-                        {!readOnly && (
-                            <Button
-                                type="button"
-                                size="icon-sm"
-                                variant="ghost"
-                                className="ml-auto"
-                                aria-label="Musikblock bearbeiten"
-                                title="Bearbeiten"
-                                onClick={(event) => {
-                                    event.stopPropagation();
-                                    setEditing(true);
-                                }}
-                            >
-                                <Pencil aria-hidden="true" />
-                            </Button>
-                        )}
-                    </div>
-                )}
                 <div className="space-y-3 p-3">
-                    {!readOnly && editing ? (
-                        <div className="space-y-2">
-                            <label htmlFor={keyId} className="block text-sm font-medium">
-                                Tonart
-                            </label>
-                            <select
-                                id={keyId}
-                                value={key ?? ''}
-                                className="w-full rounded-md border bg-background p-2 text-sm"
-                                onMouseDown={(event) => event.stopPropagation()}
-                                onClick={(event) => event.stopPropagation()}
-                                onKeyDown={(event) => event.stopPropagation()}
-                                onChange={(event) => {
-                                    const path = props.editor.api.findPath(props.element);
-                                    if (path)
-                                        props.editor.tf.setNodes(
-                                            { musicKey: event.target.value || null },
-                                            { at: path },
-                                        );
-                                    setSemitones(0);
-                                }}
-                            >
-                                <option value="">Aus ChordPro übernehmen / nicht angegeben</option>
-                                {keys.map((item) => (
-                                    <option key={item} value={item}>
-                                        {item}
-                                    </option>
-                                ))}
-                            </select>
-                            <label htmlFor={inputId} className="text-sm font-medium">
-                                ChordPro-Text
-                            </label>
-                            <Textarea
-                                id={inputId}
-                                value={source}
-                                placeholder="[C]Liedtext mit [G]Akkorden"
-                                className="min-h-40 font-mono"
-                                onMouseDown={(event) => event.stopPropagation()}
-                                onClick={(event) => event.stopPropagation()}
-                                onKeyDown={(event) => event.stopPropagation()}
-                                onChange={(event) => {
-                                    const path = props.editor.api.findPath(props.element);
-                                    if (path) props.editor.tf.setNodes({ chordpro: event.target.value }, { at: path });
-                                }}
-                            />
-                        </div>
-                    ) : invalid ? (
+                    {invalid ? (
                         <p role="alert" className="text-sm text-destructive">
                             Der ChordPro-Text konnte nicht angezeigt werden.
                         </p>
                     ) : preview && song ? (
-                        <div className="space-y-4 overflow-x-auto text-sm">
-                            {song.title && <p className="font-semibold">{song.title}</p>}
-                            {song.subtitle && <p>{song.subtitle}</p>}
-                            {song.paragraphs.map((paragraph) => (
-                                <div key={paragraph.id}>
-                                    {paragraph.label && <p className="font-medium">{paragraph.label}</p>}
-                                    {paragraph.lines.map((line) => {
-                                        const hasChords = line.parts.some((part) => part.chords);
-                                        return (
-                                            <div key={line.id} className="flex w-max whitespace-pre">
-                                                {line.parts.map((part) =>
-                                                    part.comment ? (
-                                                        <span key={part.id} className="italic">
-                                                            {part.lyrics}
-                                                        </span>
-                                                    ) : (
-                                                        <span
-                                                            key={part.id}
-                                                            className="inline-flex flex-col justify-end"
-                                                        >
-                                                            {hasChords && (
-                                                                <strong className="min-h-[1.25em] font-bold">
-                                                                    {part.chords || '\u00a0'}
-                                                                </strong>
-                                                            )}
-                                                            <span>{part.lyrics || '\u00a0'}</span>
-                                                        </span>
-                                                    ),
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ))}
-                        </div>
+                        <MusicSongView song={song} />
                     ) : (
                         <p className="text-sm text-muted-foreground">Noch kein Liedtext vorhanden.</p>
                     )}
-                    {!readOnly && editing && (
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                setEditing(false);
-                            }}
-                        >
-                            Fertig
-                        </Button>
-                    )}
                 </div>
-            </div>
+            </BlockEditToolbar>
+            {!readOnly && (
+                <MusicEditorDialog
+                    open={editing}
+                    onOpenChange={setEditing}
+                    source={source}
+                    musicKey={key}
+                    onSourceChange={(value) => {
+                        const path = props.editor.api.findPath(props.element);
+                        if (path) props.editor.tf.setNodes({ chordpro: value }, { at: path });
+                    }}
+                    onKeyChange={(value) => {
+                        const path = props.editor.api.findPath(props.element);
+                        if (path) props.editor.tf.setNodes({ musicKey: value }, { at: path });
+                        setSemitones(0);
+                    }}
+                />
+            )}
             {props.children}
         </PlateElement>
     );

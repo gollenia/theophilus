@@ -14,8 +14,8 @@ class BibleController extends Controller
     public function show(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'kind' => ['required', Rule::in(['books', 'schema', 'verses'])],
-            'translation' => ['required', Rule::in(['de', 'en', 'fr'])],
+            'kind' => ['required', Rule::in(['translations', 'books', 'schema', 'verses'])],
+            'translation' => ['required_unless:kind,translations', Rule::in(['sch_esword', 'bsb_esword', 'fra_esword', 'sbl_esword', 'wlc_esword'])],
             'book' => ['required_if:kind,verses', 'string', 'regex:/^[a-z0-9_-]+$/i', 'max:40'],
             'chapter' => ['required_if:kind,verses', 'integer', 'min:1', 'max:200'],
             'start' => ['required_if:kind,verses', 'integer', 'min:1', 'max:200'],
@@ -26,12 +26,12 @@ class BibleController extends Controller
             $path .= '/'.$data['book'].'/'.$data['chapter'].':'.$data['start'].'-'.$data['end'];
         }
         try {
-            $response = Http::timeout(5)->acceptJson()->get(rtrim(config('services.bible.url'), '/').'/'.$path, ['translation' => $data['translation']]);
+            $response = Http::timeout(5)->acceptJson()->get(rtrim(config('services.bible.url'), '/').'/'.$path, isset($data['translation']) ? ['translation' => $data['translation']] : []);
             if (! $response->successful()) {
                 throw ValidationException::withMessages(['reference' => 'Die Bibelstelle konnte nicht geladen werden.']);
             }
             $body = $response->json();
-            if (($body['translation'] ?? null) !== $data['translation']) {
+            if ($data['kind'] !== 'translations' && ($body['translation'] ?? null) !== $data['translation']) {
                 return response()->json(['message' => 'Die Übersetzung ist nicht verfügbar.'], 502);
             }
 

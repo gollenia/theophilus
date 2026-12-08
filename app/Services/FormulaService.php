@@ -35,8 +35,8 @@ class FormulaService
             $this->inspect($node, $ids);
             $ids = array_values(array_unique($ids));
             $count = $collection->relationLoaded('properties')
-                ? $collection->properties->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup'])->count()
-                : $collection->properties()->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup'])->count();
+                ? $collection->properties->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count()
+                : $collection->properties()->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count();
             if ($count !== count($ids)) {
                 throw new InvalidArgumentException('A referenced property is invalid or belongs to another collection.');
             }

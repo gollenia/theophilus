@@ -1,8 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowUpRight, Plus, Settings2, Share2 } from 'lucide-react';
+import { Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ShareWorkspaceDialog } from '@/components/workspace/ShareWorkspaceDialog';
 import { CreateWorkspaceDialog, RenameWorkspaceDialog } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -16,7 +15,6 @@ interface WorkspacesIndexProps {
 export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<WorkspaceSummary | null>(null);
-    const [sharing, setSharing] = useState<WorkspaceSummary | null>(null);
 
     return (
         <>
@@ -49,7 +47,7 @@ export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
                                         href={workspaceShow(workspace)}
                                         className="flex min-h-44 flex-col gap-5 rounded-xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
-                                        <div className="flex items-start justify-between gap-3 pr-20">
+                                        <div className="flex items-start gap-3 pr-9">
                                             <div
                                                 className={`flex size-12 items-center justify-center rounded-lg ${colorStyle(workspace.color).icon}`}
                                             >
@@ -58,10 +56,6 @@ export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
                                                     className="size-6 shrink-0 object-contain text-center text-2xl leading-6"
                                                 />
                                             </div>
-                                            <ArrowUpRight
-                                                aria-hidden="true"
-                                                className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                                            />
                                         </div>
                                         <div className="min-w-0 space-y-1.5">
                                             <h2 className="truncate text-base font-semibold">{workspace.name}</h2>
@@ -72,15 +66,6 @@ export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
                                     </Link>
                                     {workspace.role === 'owner' && (
                                         <div className="absolute top-4 right-4 flex gap-1">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                aria-label={`${workspace.name} teilen`}
-                                                onClick={() => setSharing(workspace)}
-                                            >
-                                                <Share2 />
-                                            </Button>
                                             <Button
                                                 type="button"
                                                 variant="ghost"
@@ -105,15 +90,6 @@ export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
                     )}
                 </section>
                 <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} />
-                {sharing && (
-                    <ShareWorkspaceDialog
-                        workspace={sharing}
-                        open
-                        onOpenChange={(open) => {
-                            if (!open) setSharing(null);
-                        }}
-                    />
-                )}
                 {editing && (
                     <RenameWorkspaceDialog
                         workspace={editing}

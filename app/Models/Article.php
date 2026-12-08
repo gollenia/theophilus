@@ -25,6 +25,11 @@ class Article extends Model
     /** @use HasFactory<ArticleFactory> */
     use HasFactory, SoftDeletes;
 
+    protected function casts(): array
+    {
+        return ['cover_media_id' => 'integer', 'cover_focus_x' => 'integer', 'cover_focus_y' => 'integer'];
+    }
+
     /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {

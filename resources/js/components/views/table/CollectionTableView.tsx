@@ -17,9 +17,13 @@ import {
 } from '@/routes/collections/properties';
 import { update as updatePropertyIcon } from '@/routes/collections/properties/icon';
 import { update as updateView } from '@/routes/collections/view';
+import { CollectionFilterPopover } from '../CollectionFilterPopover';
+import { filterCollectionEntries } from '../collectionFilters';
+import { useCollectionFilters } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { AddPropertyDialog } from './AddPropertyDialog';
 import { CollectionTableGrid } from './CollectionTableGrid';
+import { computedPropertyTypes } from './computedProperty';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { DeletePropertyDialog } from './DeletePropertyDialog';
 import { EditPropertyDialog } from './EditPropertyDialog';
@@ -64,9 +68,11 @@ export function CollectionTableView({
     const creatingEntry = useRef(false);
     const duplicatingEntry = useRef(false);
     const [newEntryId, setNewEntryId] = useState<number | null>(null);
+    const [pinnedEntryId, setPinnedEntryId] = useState<number | null>(null);
     const [formulaError, setFormulaError] = useState<string | null>(null);
     const [entries, setEntries] = useState(initialEntries);
     const [properties, setProperties] = useState(initialProperties);
+    const [filters, setFilters] = useCollectionFilters(`collection-filters:${workspace.slug}:${collection.id}:table`);
     const [sorts, setSorts] = useState<SortRule[]>(view.query_definition?.sorts ?? []);
     const [sorting, setSorting] = useState(false);
     const sortingRef = useRef(false);
@@ -127,7 +133,10 @@ export function CollectionTableView({
                     const newEntry = (page.props.entries as CollectionEntry[] | undefined)?.find(
                         (entry) => !existingIds.has(entry.id),
                     );
-                    if (newEntry) setNewEntryId(newEntry.id);
+                    if (newEntry) {
+                        setNewEntryId(newEntry.id);
+                        setPinnedEntryId(newEntry.id);
+                    }
                 },
                 onFinish: () => {
                     creatingEntry.current = false;
@@ -251,11 +260,15 @@ export function CollectionTableView({
         );
     }
     async function saveTitle(entry: CollectionEntry, title: string): Promise<void> {
-        if (title === entry.title) return;
+        if (title === entry.title) {
+            setPinnedEntryId(null);
+            return;
+        }
         const previous = entries;
         setEntries((items) => items.map((item) => (item.id === entry.id ? { ...item, title } : item)));
         try {
             await jsonRequest(updateArticle.url({ workspace, article: entry }), { title });
+            setPinnedEntryId(null);
         } catch {
             setEntries(previous);
             setError('Der Titel konnte nicht gespeichert werden.');
@@ -530,16 +543,33 @@ export function CollectionTableView({
         }
     }
 
+    const matchedEntries = filterCollectionEntries(entries, properties, filters);
+    const matchedIds = new Set(matchedEntries.map((entry) => entry.id));
+    const visibleEntries =
+        pinnedEntryId === null
+            ? matchedEntries
+            : entries.filter((entry) => entry.id === pinnedEntryId || matchedIds.has(entry.id));
+
     return (
         <div className="space-y-3">
             <ViewToolbarSlot target={toolbarTarget}>
                 <SortRulesPopover
                     properties={[
                         { id: 0, name: 'Titel', type: 'text', options: [] },
-                        ...properties.filter((property) => property.type !== 'formula'),
+                        ...properties.filter(
+                            (property) => property.type !== 'formula' && !computedPropertyTypes.includes(property.type),
+                        ),
                     ]}
                     sorts={sorts}
                     onChange={saveSorts}
+                />
+                <CollectionFilterPopover
+                    properties={properties}
+                    filters={filters}
+                    onChange={(next) => {
+                        setPinnedEntryId(null);
+                        setFilters(next);
+                    }}
                 />
             </ViewToolbarSlot>
             {error && (
@@ -568,7 +598,7 @@ export function CollectionTableView({
                 newEntryId={newEntryId}
                 onNewEntryFocused={() => setNewEntryId(null)}
                 workspace={workspace}
-                entries={entries}
+                entries={visibleEntries}
                 properties={properties}
                 onAddProperty={insertProperty}
                 onColumnsReorder={reorderColumns}
@@ -582,7 +612,8 @@ export function CollectionTableView({
                 onLocationSave={saveLocation}
             />
             <p className="text-sm text-muted-foreground">
-                {entries.length} {entries.length === 1 ? 'Eintrag' : 'Einträge'}
+                {filters.rules.length ? `${visibleEntries.length} von ${entries.length}` : entries.length}{' '}
+                {entries.length === 1 ? 'Eintrag' : 'Einträge'}
             </p>
             <TemplateChoiceDialog open={choosingTemplate} onOpenChange={setChoosingTemplate} onChoose={createEntry} />
             <DeletePropertyDialog

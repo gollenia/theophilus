@@ -1,18 +1,20 @@
 import { flip, offset, shift, useFloatingToolbar, useFloatingToolbarState } from '@platejs/floating';
 import { triggerFloatingLink } from '@platejs/link/react';
 import { TablePlugin } from '@platejs/table/react';
-import { Bold, Italic, Link, Underline } from 'lucide-react';
+import { Bold, Code2, Italic, Keyboard, Link, Subscript, Superscript, Underline } from 'lucide-react';
 import { KEYS } from 'platejs';
 import { useEditorId, useEditorRef, useEditorSelector, useEventEditorValue, usePluginOption } from 'platejs/react';
 
 import { TextColorPicker } from '@/components/editor/text-color-picker';
 import { TextMarkerPicker } from '@/components/editor/text-marker-picker';
+import { TextTagPicker } from '@/components/editor/text-tag-picker';
 
 export function FloatingTextToolbar() {
     const editor = useEditorRef();
     const editorId = useEditorId();
     const focusedEditorId = useEventEditorValue('focus');
     const linkMode = usePluginOption({ key: KEYS.link }, 'mode');
+    const activeMarks = useEditorSelector((currentEditor) => currentEditor.api.marks(), []);
     const multipleCellsSelected = useEditorSelector(
         (currentEditor) => (currentEditor.getApi(TablePlugin).table.getSelectedCellIds()?.length ?? 0) > 1,
         [],
@@ -34,6 +36,10 @@ export function FloatingTextToolbar() {
         { label: 'Fett', mark: 'bold', Icon: Bold },
         { label: 'Kursiv', mark: 'italic', Icon: Italic },
         { label: 'Unterstrichen', mark: 'underline', Icon: Underline },
+        { label: 'Hochgestellt', mark: 'superscript', Icon: Superscript },
+        { label: 'Tiefgestellt', mark: 'subscript', Icon: Subscript },
+        { label: 'Inline-Code', mark: 'code', Icon: Code2 },
+        { label: 'Tastatur', mark: 'kbd', Icon: Keyboard },
     ];
 
     return (
@@ -43,7 +49,7 @@ export function FloatingTextToolbar() {
                 {...props}
                 role="toolbar"
                 aria-label="Text formatieren"
-                className="absolute z-50 flex w-max max-w-[90vw] gap-1 rounded-md border bg-popover p-1 shadow-md"
+                className="absolute z-50 flex w-max max-w-[90vw] flex-wrap gap-1 rounded-md border bg-popover p-1 shadow-md"
                 onMouseDown={(event) => event.preventDefault()}
             >
                 {marks.map(({ label, mark, Icon }) => (
@@ -51,15 +57,21 @@ export function FloatingTextToolbar() {
                         key={mark}
                         type="button"
                         aria-label={label}
+                        aria-pressed={!!activeMarks?.[mark]}
                         title={label}
-                        className="rounded p-2 hover:bg-accent"
-                        onClick={() => editor.tf.toggleMark(mark)}
+                        className="rounded p-2 hover:bg-accent aria-pressed:bg-accent"
+                        onClick={() => {
+                            if (mark === 'superscript') editor.tf.removeMark('subscript');
+                            if (mark === 'subscript') editor.tf.removeMark('superscript');
+                            editor.tf.toggleMark(mark);
+                        }}
                     >
                         <Icon aria-hidden="true" className="size-4" />
                     </button>
                 ))}
                 <TextColorPicker />
                 <TextMarkerPicker />
+                <TextTagPicker />
                 <button
                     type="button"
                     aria-label="Link"

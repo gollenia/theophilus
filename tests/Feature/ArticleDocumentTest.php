@@ -284,3 +284,31 @@ test('does not create a missing document for an unexpected version', function ()
 
     expect($article->document()->exists())->toBeFalse();
 });
+
+test('saves the document font for editors and exposes it in document and print views', function () {
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Schrift', 'slug' => 'schrift']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Schriftprobe']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Inhalt']]]];
+    $article->document()->create(['content' => $content, 'content_version' => 3, 'full_width' => true]);
+    $url = route('articles.layout.update', [$workspace, $article]);
+
+    foreach (['serif', 'mono', 'normal'] as $font) {
+        $this->actingAs($editor)->patchJson($url, ['font_family' => $font])
+            ->assertOk()->assertJsonPath('font_family', $font)->assertJsonPath('full_width', true);
+    }
+    $this->patchJson($url, ['font_family' => 'serif'])->assertOk();
+    $this->actingAs($viewer)->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('document.font_family', 'serif'));
+    $this->get(route('articles.print', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('fontFamily', 'serif'));
+    $this->patchJson($url, ['font_family' => 'mono'])->assertForbidden();
+    $this->actingAs($editor)->patchJson($url, ['font_family' => 'unknown'])->assertUnprocessable()
+        ->assertJsonValidationErrors('font_family');
+    expect($article->document->fresh()->font_family)->toBe('serif')
+        ->and($article->document->fresh()->content)->toBe($content)
+        ->and($article->document->fresh()->content_version)->toBe(3);
+});

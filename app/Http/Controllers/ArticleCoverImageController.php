@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -27,7 +28,9 @@ class ArticleCoverImageController extends Controller
         DB::transaction(function () use ($workspace, $article, $data): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             $asset = MediaAsset::query()->where('workspace_id', $workspace->id)->whereKey($data['media_asset_id'])->firstOrFail();
-            $article->forceFill(['cover_media_id' => $asset->id, 'cover_image_path' => $asset->path])->save();
+            $article = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+            $focus = $article->cover_media_id === $asset->id ? [] : ['cover_focus_x' => 50, 'cover_focus_y' => 50];
+            $article->forceFill(['cover_media_id' => $asset->id, 'cover_image_path' => $asset->path, ...$focus])->save();
         });
 
         return back();
@@ -54,7 +57,8 @@ class ArticleCoverImageController extends Controller
                     'mime_type' => $image->getMimeType(),
                     'size' => $image->getSize(),
                 ]);
-                $article->forceFill(['cover_image_path' => $path, 'cover_media_id' => $asset->id])->save();
+                $article = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+                $article->forceFill(['cover_image_path' => $path, 'cover_media_id' => $asset->id, 'cover_focus_x' => 50, 'cover_focus_y' => 50])->save();
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
@@ -73,11 +77,35 @@ class ArticleCoverImageController extends Controller
         return Storage::disk('local')->response($article->cover_image_path, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
+    public function focus(Request $request, Workspace $workspace, Article $article): RedirectResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('update', $article);
+        $data = $request->validate([
+            'x' => ['required', 'integer', 'between:0,100'],
+            'y' => ['required', 'integer', 'between:0,100'],
+            'cover_media_id' => ['present', 'nullable', 'integer'],
+        ]);
+        DB::transaction(function () use ($article, $data): void {
+            $current = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+            $expectedId = $data['cover_media_id'] === null ? null : (int) $data['cover_media_id'];
+            if (! $current->cover_image_path || $current->cover_media_id !== $expectedId) {
+                throw ValidationException::withMessages(['focus' => 'Das Bild wurde inzwischen geändert. Bitte lade die Seite neu.']);
+            }
+            $current->forceFill(['cover_focus_x' => $data['x'], 'cover_focus_y' => $data['y']])->save();
+        });
+
+        return back();
+    }
+
     public function destroy(Workspace $workspace, Article $article): RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
-        $article->forceFill(['cover_image_path' => null, 'cover_media_id' => null])->save();
+        DB::transaction(function () use ($article): void {
+            $current = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+            $current->forceFill(['cover_image_path' => null, 'cover_media_id' => null, 'cover_focus_x' => 50, 'cover_focus_y' => 50])->save();
+        });
 
         return back();
     }

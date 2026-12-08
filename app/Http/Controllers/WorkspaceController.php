@@ -69,7 +69,7 @@ class WorkspaceController extends Controller
             'dashboard' => $workspace->dashboard ?? [],
             'dashboardCollections' => $workspace->collections()->with('properties')->orderBy('name')->get(['id', 'name']),
             'dashboardTables' => fn () => $this->dashboardTables($workspace, $formulaService),
-            'dashboardArticles' => $workspace->articles()->where('is_template', false)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'cover_image_path', 'updated_at']),
+            'dashboardArticles' => $workspace->articles()->where('is_template', false)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at']),
             'newestArticles' => $workspace->articles()->where('is_template', false)->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get(['id', 'title', 'icon', 'icon_type', 'updated_at', 'created_at']),
             'recentArticles' => $workspace->articles()->where('is_template', false)
                 ->join('article_visits', 'article_visits.article_id', '=', 'articles.id')

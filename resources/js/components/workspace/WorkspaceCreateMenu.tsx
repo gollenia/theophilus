@@ -1,5 +1,5 @@
-import { Database, FilePlus2, Plus } from 'lucide-react';
-
+import { CalendarPlus, Database, FilePlus2, Plus } from 'lucide-react';
+import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -21,6 +21,7 @@ export function WorkspaceCreateMenu({
     onCreateCollection,
     onCreateWorkspace,
 }: WorkspaceCreateMenuProps) {
+    const { openCreate } = useGoogleCalendar();
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
@@ -31,6 +32,9 @@ export function WorkspaceCreateMenu({
                 }
             />
             <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => window.setTimeout(() => openCreate(), 0)}>
+                    <CalendarPlus /> Neuer Termin
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={onCreateWorkspace}>
                     <Plus />
                     Neuer Workspace

@@ -3,25 +3,33 @@
 use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 test('copies a document to a template and creates an independent page', function () {
+    Storage::fake('local');
     $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
     $user = User::factory()->create();
     $workspace->members()->attach($user, ['role' => 'editor']);
     $source = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Original']);
-    $source->document()->create(['content' => [['id' => 'original-id', 'type' => 'p', 'children' => [['text' => 'Inhalt']]]], 'full_width' => true]);
+    $cover = UploadedFile::fake()->image('cover.png')->store('article-cover-images', 'local');
+    $source->forceFill(['cover_image_path' => $cover, 'cover_focus_x' => 28, 'cover_focus_y' => 77])->save();
+    $source->document()->create(['content' => [['id' => 'original-id', 'type' => 'p', 'children' => [['text' => 'Inhalt']]]], 'full_width' => true, 'font_family' => 'serif']);
 
     $this->actingAs($user)->post(route('templates.store', $workspace), ['source_id' => $source->id])->assertRedirect();
     $template = $workspace->articles()->where('is_template', true)->firstOrFail();
     expect($template->document->full_width)->toBeTrue()
+        ->and($template->document->font_family)->toBe('serif')
         ->and($template->document->content[0]['children'][0]['text'])->toBe('Inhalt')
         ->and($template->document->content[0]['id'])->not->toBe('original-id');
 
     $this->post(route('articles.store', $workspace), ['title' => 'Neu', 'template_id' => $template->id])->assertRedirect();
     $page = $workspace->articles()->where('title', 'Neu')->firstOrFail();
     expect($page->document->content[0]['children'][0]['text'])->toBe('Inhalt')
+        ->and($page->document->font_family)->toBe('serif')
         ->and($page->document->content[0]['id'])->not->toBe($template->document->content[0]['id'])
-        ->and($page->navigationNode)->not->toBeNull();
+        ->and($page->navigationNode)->not->toBeNull()
+        ->and($page->cover_focus_x)->toBe(28)->and($page->cover_focus_y)->toBe(77);
 });
 
 test('rejects templates from another workspace and blocks viewers', function () {

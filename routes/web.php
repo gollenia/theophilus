@@ -18,6 +18,8 @@ use App\Http\Controllers\CollectionIconController;
 use App\Http\Controllers\CollectionPropertyController;
 use App\Http\Controllers\CollectionViewController;
 use App\Http\Controllers\FileFolderController;
+use App\Http\Controllers\GoogleCalendarController;
+use App\Http\Controllers\InboxController;
 use App\Http\Controllers\InitialSetupController;
 use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\McpSettingsController;
@@ -41,12 +43,24 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('settings/google-calendar', [GoogleCalendarController::class, 'settings'])->name('settings.google-calendar.index');
+    Route::get('settings/google-calendar/connect', [GoogleCalendarController::class, 'connect'])->name('settings.google-calendar.connect');
+    Route::get('settings/google-calendar/callback', [GoogleCalendarController::class, 'callback'])->name('settings.google-calendar.callback');
+    Route::delete('settings/google-calendar', [GoogleCalendarController::class, 'disconnect'])->name('settings.google-calendar.disconnect');
+    Route::get('calendar', [GoogleCalendarController::class, 'index'])->name('google-calendar.index');
+    Route::get('calendar/calendars', [GoogleCalendarController::class, 'calendars'])->name('google-calendar.calendars');
+    Route::get('calendar/events', [GoogleCalendarController::class, 'events'])->name('google-calendar.events');
+    Route::post('calendar/events', [GoogleCalendarController::class, 'store'])->name('google-calendar.store');
     Route::get('settings/mcp', [McpSettingsController::class, 'index'])->name('settings.mcp.index');
     Route::put('settings/mcp/{workspace:slug}', [McpSettingsController::class, 'update'])->name('settings.mcp.update');
     Route::get('administration/users', [UserAdministrationController::class, 'index'])->name('administration.users.index');
     Route::post('administration/users', [UserAdministrationController::class, 'store'])->name('administration.users.store');
     Route::patch('administration/users/{user}', [UserAdministrationController::class, 'update'])->name('administration.users.update');
     Route::get('bible', [BibleController::class, 'show'])->name('bible.show');
+    Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::post('inbox/{inboxItem}/open', [InboxController::class, 'open'])->name('inbox.open');
+    Route::post('inbox/{inboxItem}/approve', [InboxController::class, 'approve'])->name('inbox.approve');
+    Route::delete('inbox/{inboxItem}', [InboxController::class, 'destroy'])->name('inbox.destroy');
     Route::get('profile', function () {
         $user = request()->user();
         abort_unless($user instanceof User, 403);
@@ -61,6 +75,9 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'store', 'show', 'update', 'destroy'])
         ->parameters(['workspaces' => 'workspace'])
         ->scoped(['workspace' => 'slug']);
+
+    Route::delete('shared-articles/{article}', [ArticleShareController::class, 'leave'])->name('shared-articles.leave');
+    Route::post('shared-articles/{article}/adopt', [ArticleShareController::class, 'adopt'])->name('shared-articles.adopt');
 
     Route::put('workspaces/{workspace:slug}/icon', [WorkspaceIconController::class, 'update'])
         ->name('workspaces.icon.update');
@@ -147,6 +164,7 @@ Route::middleware('auth')->group(function () {
 
         Route::post('articles/{article}/cover-image', [ArticleCoverImageController::class, 'store'])->name('articles.cover-image.store');
         Route::put('articles/{article}/cover-image', [ArticleCoverImageController::class, 'select'])->name('articles.cover-image.select');
+        Route::patch('articles/{article}/cover-image/focus', [ArticleCoverImageController::class, 'focus'])->name('articles.cover-image.focus');
         Route::post('articles/{article}/media', [MediaAssetController::class, 'store'])->name('articles.media.store');
         Route::get('articles/{article}/comments', [ArticleCommentController::class, 'index'])->name('articles.comments.index');
         Route::get('articles/{article}/annotations', [ArticleCommentController::class, 'annotations'])->name('articles.annotations.index');

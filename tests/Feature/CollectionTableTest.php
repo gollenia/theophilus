@@ -24,7 +24,7 @@ test('creates a bible reference property and saves or clears a reference', funct
     $property = $collection->properties()->where('type', 'bible_reference')->sole();
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Lied']);
     $url = route('collections.cells.update', [$workspace, $collection, $article, $property]);
-    $reference = json_encode(['translation' => 'de', 'book' => 'joh', 'chapter' => 3, 'start' => 16, 'end' => 17, 'label' => 'Johannes 3,16–17'], JSON_THROW_ON_ERROR);
+    $reference = json_encode(['translation' => 'sch_esword', 'book' => 'johannes', 'chapter' => 3, 'start' => 16, 'end' => 17, 'label' => 'Johannes 3,16–17'], JSON_THROW_ON_ERROR);
 
     $this->putJson($url, ['revision' => 0, 'value' => $reference])->assertOk()->assertJsonPath('value_text', $reference);
     $this->putJson($url, ['revision' => 1, 'value' => 'kein json'])->assertUnprocessable();
@@ -614,4 +614,24 @@ test('person properties only assign workspace members and expose their names', f
     $this->get(route('articles.show', [$workspace, $article]))->assertInertia(fn ($page) => $page->where('propertyInspector.entry.property_values.0.person.name', 'Mitglied'));
     $this->putJson($url, ['revision' => 1, 'value' => null])->assertOk()->assertJsonPath('value_user_id', null);
     $this->actingAs($member)->putJson($url, ['revision' => 2, 'value' => $editor->id])->assertForbidden();
+});
+
+test('creates automatic collection properties and prevents editing their values', function () {
+    [$editor, $workspace, $collection] = tableWorkspace();
+    $article = Article::factory()->for($workspace)->create(['collection_id' => $collection->id, 'title' => 'Beispiel']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Ein paar Wörter.']]]];
+    $article->document()->create(['content' => $content]);
+    $this->actingAs($editor);
+
+    foreach (['created_time', 'last_edited_time', 'word_count', 'reading_time'] as $type) {
+        $this->post(route('collections.properties.store', [$workspace, $collection]), ['name' => $type, 'type' => $type])->assertRedirect();
+        $property = $collection->properties()->where('type', $type)->sole();
+        $this->putJson(route('collections.cells.update', [$workspace, $collection, $article, $property]), ['revision' => 0, 'value' => 'manipuliert'])->assertUnprocessable();
+        $this->assertDatabaseMissing('property_values', ['article_id' => $article->id, 'property_id' => $property->id]);
+    }
+
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('entries.0.document.content', $content));
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('propertyInspector.entry.document.content', $content));
 });

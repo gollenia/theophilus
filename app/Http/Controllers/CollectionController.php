@@ -115,6 +115,9 @@ class CollectionController extends Controller
             $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
             $view->columns->pluck('property')->filter()->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
         }
+        if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
+            $entries->with('document:id,article_id,content,updated_at');
+        }
         $formulas = $collection->properties->where('type', 'formula');
         $rows = $entries->get();
         foreach ($rows as $entry) {
@@ -146,7 +149,7 @@ class CollectionController extends Controller
             'viewIcons' => $viewIcons,
             'properties' => $view->columns->sortBy('position')->pluck('property')->filter()->values(),
             'cardProperties' => $collection->properties->sortBy('position')->values(),
-            'formulaProperties' => $collection->properties->whereNotIn('type', ['formula', 'rollup'])->values(),
+            'formulaProperties' => $collection->properties->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->values(),
             'entries' => $rows,
             'articles' => $workspace->navigationTree(),
             'workspaces' => request()->user()->workspaces()->orderBy('name')

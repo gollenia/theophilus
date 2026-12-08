@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.15](https://github.com/gollenia/theophilus/releases/tag/v1.0.15) – 2026-12-08
+
+### Hinzugefügt
+
+- Posteingang für Dokument- und Workspace-Freigaben sowie über MCP erstellte oder geänderte Dokumente, die vor der Übernahme bestätigt werden können.
+- Google-Kalender anbinden, Kalender und Termine anzeigen und Termine direkt in Theophilus erstellen.
+- Persönliche Filter für Tabellen- und Kartenansichten sowie automatisch berechnete Collection-Eigenschaften für Erstellungsdatum, letzte Änderung, Wortzahl und Lesezeit ergänzt.
+- Dokumentlayout um die Schriftvarianten Normal, Serif und Mono erweitert; Titelbild und verschiebbarer Bildfokus sind im Inspektor einstellbar.
+- Inline-Formatierungen für hoch- und tiefgestellten Text, Code, Tastatureingaben und farbige Tags ergänzt.
+- Musikblock um ChordPro-Import, Syntaxhervorhebung, Akkorddiagramme und einen großen Editor erweitert.
+
+### Geändert
+
+- Bibel-API auf die neue Version umgestellt und Darstellung hebräischer und griechischer Texte mit passenden Schriften und Größen verbessert.
+- Einheitliche Bearbeitungswerkzeugleiste für Code-, Mermaid-, Bibel- und Musikblöcke eingeführt; Markdown-Hinweise und Platzhalter im Editor ergänzt.
+- Geteilte Dokumente sind auch ohne geöffneten Workspace erreichbar und können über ihr Kontextmenü übernommen oder entfernt werden.
+- Workspace-Übersicht, Dokumentfreigaben, Beitragsbilder und Druck- und Präsentationsansicht überarbeitet.
+
 ## [v1.0.14](https://github.com/gollenia/theophilus/releases/tag/v1.0.14) – 2026-12-07
 
 ### Hinzugefügt

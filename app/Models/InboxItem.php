@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\InboxItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property array{title?: string, content?: array<mixed>, before?: array<mixed>, parent_node_id?: int|null, base_version?: int}|null $payload
+ * @property Carbon|null $read_at
+ */
+#[Fillable(['recipient_id', 'actor_id', 'workspace_id', 'article_id', 'type', 'title', 'payload', 'read_at'])]
+class InboxItem extends Model
+{
+    /** @use HasFactory<InboxItemFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return ['payload' => 'array', 'read_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Workspace, $this> */
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
+    /** @return BelongsTo<Article, $this> */
+    public function article(): BelongsTo
+    {
+        return $this->belongsTo(Article::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+}

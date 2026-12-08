@@ -11,6 +11,7 @@ use App\Mcp\Tools\ReadCollection;
 use App\Mcp\Tools\ReadDocument;
 use App\Mcp\Tools\SearchDocuments;
 use App\Models\Article;
+use App\Models\InboxItem;
 use App\Models\OAuthUser;
 use App\Models\User;
 use Laravel\Passport\Bridge\AccessToken;
@@ -78,6 +79,9 @@ test('MCP creates documents in permitted workspaces and under existing parents',
     $parentNode = $workspace->navigationNodes()->create(['navigable_type' => Article::class, 'navigable_id' => $parent->id, 'position' => 0]);
 
     TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, ['workspace_id' => $workspace->id, 'title' => 'Neu', 'text' => "Erste Zeile\nZweite Zeile", 'parent_document_id' => $parent->id])->assertOk()->assertSee('Neu');
+    expect($workspace->articles()->where('title', 'Neu')->exists())->toBeFalse();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
     $article = $workspace->articles()->where('title', 'Neu')->sole();
     expect($article->created_by)->toBe($user->id)
         ->and($article->navigationNode->parent_id)->toBe($parentNode->id)
@@ -87,7 +91,7 @@ test('MCP creates documents in permitted workspaces and under existing parents',
 });
 
 test('MCP edits use document versions and preserve formatting and non-text blocks', function () {
-    [, $workspace, $oauthUser] = mcpUser();
+    [$user, $workspace, $oauthUser] = mcpUser();
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument']);
     $article->document()->create(['content' => [
         ['type' => 'p', 'children' => [['text' => 'Hallo Welt', 'bold' => true]]],
@@ -96,20 +100,26 @@ test('MCP edits use document versions and preserve formatting and non-text block
     $version = $article->document->content_version;
 
     TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $version, 'operation' => 'replace', 'find' => 'Welt', 'text' => 'Berge'])->assertOk();
+    expect($article->document()->first()->content[0]['children'][0]['text'])->toBe('Hallo Welt');
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
     expect($article->document()->first()->content[0]['children'][0])->toBe(['text' => 'Hallo Berge', 'bold' => true])
         ->and($article->document()->first()->content[1]['asset_id'])->toBe(123);
     TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $version, 'operation' => 'append', 'text' => 'Darf nicht gespeichert werden'])->assertHasErrors();
     TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $version + 1, 'operation' => 'append', 'text' => 'Neuer Absatz'])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
     expect($article->document()->first()->content[2]['children'][0]['text'])->toBe('Neuer Absatz');
 });
 
 test('MCP converts markdown to editable document blocks when creating and appending', function () {
-    [, $workspace, $oauthUser] = mcpUser();
+    [$user, $workspace, $oauthUser] = mcpUser();
     $markdown = "# Gipfel\n\nEin **hoher** Berg mit [Link](https://example.com).\n\n- Erster\n  - Innen\n\n```php\necho 1;\n```\n\n| Höhe | Ort |\n| --- | --- |\n| 3770 | Tirol |";
 
     TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
         'workspace_id' => $workspace->id, 'title' => 'Markdown', 'format' => 'markdown', 'text' => $markdown,
     ])->assertOk();
+    $this->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole()))->assertRedirect();
     $article = $workspace->articles()->where('title', 'Markdown')->sole();
     $blocks = $article->document->content;
     expect($blocks[0]['type'])->toBe('h1')
@@ -126,6 +136,7 @@ test('MCP converts markdown to editable document blocks when creating and append
     TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
         'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'format' => 'markdown', 'text' => "## Ergänzung\n\nWeiterer Text",
     ])->assertOk();
+    $this->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole()))->assertRedirect();
     expect($article->document()->first()->content[6]['type'])->toBe('h2');
 });
 
@@ -145,10 +156,11 @@ test('MCP rejects unsupported or unsafe markdown without changing documents', fu
 });
 
 test('markdown preserves ordered list starts and task states', function () {
-    [, $workspace, $oauthUser] = mcpUser();
+    [$user, $workspace, $oauthUser] = mcpUser();
     TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
         'workspace_id' => $workspace->id, 'title' => 'Listen', 'format' => 'markdown', 'text' => "3. Drei\n4. Vier\n\n- [x] Fertig\n- [ ] Offen",
     ])->assertOk();
+    $this->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole()))->assertRedirect();
     $blocks = $workspace->articles()->where('title', 'Listen')->sole()->document->content;
     expect($blocks[0]['listStyleType'])->toBe('decimal')->and($blocks[0]['listStart'])->toBe(3)
         ->and($blocks[1]['listStart'])->toBe(4)
@@ -207,6 +219,7 @@ test('MCP edits shared documents only after an edit share is accepted', function
     TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, $args)->assertHasErrors();
     $share->forceFill(['permission' => 'edit'])->save();
     TheophilusServer::actingAs($oauthRecipient)->tool(EditDocument::class, $args)->assertOk();
+    $this->actingAs($recipient)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $recipient->id)->where('type', 'mcp_edit')->sole()))->assertRedirect();
     expect($article->document()->first()->content[1]['children'][0]['text'])->toBe('Zusatz');
 });
 
@@ -360,19 +373,28 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
         'params' => ['name' => 'create_document', 'arguments' => ['workspace_id' => $workspace->id, 'title' => 'HTTP-Neu', 'text' => '  Original  ']],
     ])->assertOk()->assertJsonPath('result.content.0.type', 'text');
     $created = json_decode($writeResponse->json('result.content.0.text'), true);
-    $createdArticle = Article::query()->findOrFail($created['id']);
+    expect($created['status'])->toBe('pending_approval');
+    $this->withoutHeader('Authorization')->actingAs($user)->post(route('inbox.approve', $created['proposal_id']))->assertRedirect();
+    $this->app['auth']->forgetGuards();
+    $createdArticle = $workspace->articles()->where('title', 'HTTP-Neu')->sole();
+    $created['id'] = $createdArticle->id;
+    $created['content_version'] = 1;
     expect($createdArticle->document->content[0]['children'][0]['text'])->toBe('  Original  ');
     $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 7, 'method' => 'tools/call',
         'params' => ['name' => 'edit_document', 'arguments' => ['document_id' => $created['id'], 'content_version' => $created['content_version'], 'operation' => 'replace', 'find' => 'Original', 'text' => '']],
     ])->assertOk()->assertJsonPath('result.content.0.type', 'text')->assertJsonPath('result.isError', false);
+    $this->withoutHeader('Authorization')->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole()))->assertRedirect();
+    $this->app['auth']->forgetGuards();
     expect($createdArticle->document()->first()->content[0]['children'][0]['text'])->toBe('    ');
     $markdownResponse = $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 10, 'method' => 'tools/call',
         'params' => ['name' => 'create_document', 'arguments' => ['workspace_id' => $workspace->id, 'title' => 'Markdown HTTP', 'format' => 'markdown', 'text' => "# Überschrift\n\n```php\necho 1;\n```"]],
     ])->assertOk()->assertJsonPath('result.isError', false);
     $markdownDocument = json_decode($markdownResponse->json('result.content.0.text'), true);
-    $markdownBlocks = Article::query()->findOrFail($markdownDocument['id'])->document->content;
+    $this->withoutHeader('Authorization')->actingAs($user)->post(route('inbox.approve', $markdownDocument['proposal_id']))->assertRedirect();
+    $this->app['auth']->forgetGuards();
+    $markdownBlocks = $workspace->articles()->where('title', 'Markdown HTTP')->sole()->document->content;
     expect($markdownBlocks[0]['type'])->toBe('h1')->and($markdownBlocks[1]['type'])->toBe('code_block');
     $workspace->forceFill(['mcp_write_enabled' => false])->save();
     $this->withToken($token)->postJson('/mcp', [

@@ -4,7 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Support\Access;
 use App\Mcp\Support\MarkdownToPlate;
-use App\Models\Article;
+use App\Models\InboxItem;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('create_document')]
-#[Description('Create a document in a workspace as the signed-in user. Optionally provide plain text or Markdown and place it under an existing document.')]
+#[Description('Propose a new document for the signed-in user to approve in their inbox. It is not created until approved.')]
 #[IsReadOnly(false)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
@@ -62,18 +62,15 @@ class CreateDocument extends Tool
             } catch (InvalidArgumentException $exception) {
                 return Response::error($exception->getMessage());
             }
-            $article = new Article(['title' => $data['title']]);
-            $article->forceFill(['created_by' => $user->id, 'updated_by' => $user->id]);
-            $workspace->articles()->save($article);
-            $document = $article->document()->create(['content' => $blocks, 'content_version' => 1]);
-            $workspace->navigationNodes()->create([
-                'navigable_type' => Article::class,
-                'navigable_id' => $article->id,
-                'parent_id' => $parentId,
-                'position' => $workspace->navigationNodes()->where('parent_id', $parentId)->count(),
+            $proposal = InboxItem::query()->create([
+                'recipient_id' => $user->id,
+                'workspace_id' => $workspace->id,
+                'type' => 'mcp_create',
+                'title' => $data['title'],
+                'payload' => ['title' => $data['title'], 'content' => $blocks, 'parent_node_id' => $parentId],
             ]);
 
-            return Response::json(['id' => $article->id, 'title' => $article->title, 'workspace_id' => $workspace->id, 'content_version' => $document->content_version]);
+            return Response::json(['proposal_id' => $proposal->id, 'status' => 'pending_approval', 'title' => $data['title'], 'workspace_id' => $workspace->id]);
         });
     }
 

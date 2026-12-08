@@ -2,8 +2,9 @@ import { Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
-
 import { BibleText } from '@/components/editor/bible-text';
+import { bibleTextSizeClass, bibleTextStyle } from '@/components/editor/bible-text-style';
+import { useBibleTranslations } from '@/components/editor/bible-translations';
 import { insertInsideToggle } from '@/components/editor/toggle-structure';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -71,6 +72,9 @@ export function BibleReferencePopover({
     reference: BibleReference;
     onEdit?: () => void;
 }) {
+    const translations = useBibleTranslations();
+    const translation = translations.find((item) => item.translation === element.translation);
+    const textStyle = bibleTextStyle(translation);
     const [open, setOpen] = useState(false);
     const [verses, setVerses] = useState<BibleVerse[] | null>(null);
     const [error, setError] = useState('');
@@ -121,7 +125,7 @@ export function BibleReferencePopover({
                     <p className="font-semibold">
                         {element.label}{' '}
                         <span className="text-xs font-normal text-muted-foreground">
-                            ({element.translation.toUpperCase()})
+                            ({translation?.name ?? element.translation})
                         </span>
                     </p>
                     {onEdit && (
@@ -150,8 +154,14 @@ export function BibleReferencePopover({
                 ) : verses.length ? (
                     <div className="space-y-2">
                         {verses.map((verse) => (
-                            <p key={`${verse.chapter}-${verse.verse}`} className="text-sm">
-                                <sup>{verse.verse}</sup> {verse.text}
+                            <p
+                                key={`${verse.chapter}-${verse.verse}`}
+                                className={bibleTextSizeClass(translation) ?? 'text-sm'}
+                                dir={textStyle.dir}
+                                lang={textStyle.lang}
+                                style={{ fontFamily: textStyle.fontFamily }}
+                            >
+                                <sup dir="ltr">{verse.verse}</sup> {verse.text}
                             </p>
                         ))}
                     </div>
@@ -192,7 +202,8 @@ export function BibleDialog({
     mode?: 'reference' | 'text';
 }) {
     const uid = useId();
-    const [translation, setTranslation] = useState(initial?.translation ?? 'de');
+    const translations = useBibleTranslations();
+    const [translation, setTranslation] = useState(initial?.translation ?? 'sch_esword');
     const [schema, setSchema] = useState<Schema[]>([]);
     const [book, setBook] = useState(initial?.book ?? '');
     const [chapter, setChapter] = useState(initial?.chapter ?? 1);
@@ -229,10 +240,10 @@ export function BibleDialog({
               .map(Number)
               .sort((a, b) => a - b)
         : [];
-    const maxVerse = selected?.verses[String(chapter)] ?? 0;
+    const chapterAvailable = selected?.verses[String(chapter)] !== undefined;
     async function submit(event: React.FormEvent) {
         event.preventDefault();
-        if (!selected || !maxVerse || start < 1 || end < start || end > maxVerse) {
+        if (!selected || !chapterAvailable || start < 1 || end < start || end > 200) {
             setError('Bitte einen gültigen Versbereich wählen.');
             return;
         }
@@ -240,7 +251,8 @@ export function BibleDialog({
         setError('');
         try {
             const data = await request({ kind: 'verses', translation, book, chapter, start, end });
-            if (!data.verses?.length) throw new Error();
+            if (!data.verses?.length || data.verses[0].verse !== start || data.verses.at(-1)?.verse !== end)
+                throw new Error('Der gewählte Versbereich ist in dieser Übersetzung nicht vollständig verfügbar.');
             const label = `${selected.name} ${chapter},${start}${end === start ? '' : `–${end}`}`;
             const values = { translation, book, chapter, start, end, label };
             if (onSelect) {
@@ -267,8 +279,12 @@ export function BibleDialog({
                 }
             }
             onClose();
-        } catch {
-            setError('Die Bibelstelle konnte nicht geladen oder eingefügt werden.');
+        } catch (error) {
+            setError(
+                error instanceof Error && error.message
+                    ? error.message
+                    : 'Die Bibelstelle konnte nicht geladen oder eingefügt werden.',
+            );
         } finally {
             setSaving(false);
         }
@@ -289,7 +305,7 @@ export function BibleDialog({
                     <Field className="gap-2">
                         <FieldLabel htmlFor={`${uid}-translation`}>Übersetzung</FieldLabel>
                         <Select
-                            items={{ de: 'Deutsch', en: 'Englisch', fr: 'Französisch' }}
+                            items={Object.fromEntries(translations.map((item) => [item.translation, item.name]))}
                             value={translation}
                             onValueChange={(v) => {
                                 if (v) {
@@ -304,9 +320,11 @@ export function BibleDialog({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="de">Deutsch</SelectItem>
-                                <SelectItem value="en">Englisch</SelectItem>
-                                <SelectItem value="fr">Französisch</SelectItem>
+                                {translations.map((item) => (
+                                    <SelectItem key={item.translation} value={item.translation}>
+                                        {item.name}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                     </Field>
@@ -370,7 +388,7 @@ export function BibleDialog({
                                 id={`${uid}-start`}
                                 type="number"
                                 min={1}
-                                max={maxVerse}
+                                max={200}
                                 value={start}
                                 onChange={(e) => {
                                     const next = Number(e.target.value);
@@ -385,7 +403,7 @@ export function BibleDialog({
                                 id={`${uid}-end`}
                                 type="number"
                                 min={start}
-                                max={maxVerse}
+                                max={200}
                                 value={end}
                                 onChange={(e) => setEnd(Number(e.target.value))}
                             />
