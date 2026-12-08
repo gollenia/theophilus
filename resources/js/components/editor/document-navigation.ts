@@ -1,0 +1,24 @@
+const backgroundProperties = new Set([
+    'inboxUnreadCount',
+    'sharedArticles',
+    'sharedWorkspaces',
+    'ownedWorkspaces',
+    'articles',
+    'propertyInspector',
+]);
+
+export function isSafeDocumentRefresh(
+    visit: { url: URL; method: string; preserveState: unknown; only: string[] },
+    currentUrl: string,
+): boolean {
+    const current = new URL(currentUrl);
+    return (
+        visit.method === 'get' &&
+        visit.preserveState === true &&
+        visit.url.origin === current.origin &&
+        visit.url.pathname === current.pathname &&
+        visit.url.search === current.search &&
+        visit.only.length > 0 &&
+        visit.only.every((property) => backgroundProperties.has(property))
+    );
+}

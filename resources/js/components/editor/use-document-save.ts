@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
+import { isSafeDocumentRefresh } from '@/components/editor/document-navigation';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { realtime } from '@/lib/realtime';
@@ -102,6 +103,7 @@ export function useDocumentSave(
         };
         window.addEventListener('beforeunload', beforeUnload);
         const removeListener = router.on('before', (event) => {
+            if (isSafeDocumentRefresh(event.detail.visit, window.location.href)) return;
             if (
                 (latest.current || saving.current) &&
                 !window.confirm('Es gibt ungespeicherte Änderungen. Möchtest du die Seite trotzdem verlassen?')

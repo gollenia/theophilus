@@ -2,6 +2,12 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.18](https://github.com/gollenia/theophilus/releases/tag/v1.0.18) – 2026-12-08
+
+### Behoben
+
+- Die automatische Aktualisierung der Seitenleiste löst während der Dokumentbearbeitung keine unnötige Warnung über ungespeicherte Änderungen mehr aus. Der Schutz beim tatsächlichen Verlassen des Dokuments bleibt bestehen.
+
 ## [v1.0.17](https://github.com/gollenia/theophilus/releases/tag/v1.0.17) – 2026-12-08
 
 ### Geändert
