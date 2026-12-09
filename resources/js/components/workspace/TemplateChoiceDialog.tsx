@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { PageSearch } from '@/components/workspace/PageSearch';
 
 export function TemplateChoiceDialog({
     open,
@@ -19,21 +19,18 @@ export function TemplateChoiceDialog({
                     <DialogTitle>Vorlage auswählen</DialogTitle>
                     <DialogDescription>Wähle eine Vorlage oder beginne mit einem leeren Dokument.</DialogDescription>
                 </DialogHeader>
-                <div className="grid max-h-80 gap-1 overflow-y-auto">
-                    <Button variant="ghost" className="justify-start" onClick={() => onChoose(null)}>
-                        Leeres Dokument
-                    </Button>
-                    {templates.map((template) => (
-                        <Button
-                            key={template.id}
-                            variant="ghost"
-                            className="justify-start"
-                            onClick={() => onChoose(template.id)}
-                        >
-                            {template.title || 'Unbenannt'}
-                        </Button>
-                    ))}
-                </div>
+                <PageSearch
+                    label="Vorlagen suchen"
+                    placeholder="Vorlagen suchen …"
+                    options={[
+                        { value: 'none', label: 'Leeres Dokument' },
+                        ...templates.map((template) => ({
+                            value: String(template.id),
+                            label: template.title || 'Unbenannt',
+                        })),
+                    ]}
+                    onSelect={(value) => onChoose(value === 'none' ? null : Number(value))}
+                />
             </DialogContent>
         </Dialog>
     );

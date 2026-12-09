@@ -19,11 +19,12 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WorkspaceFileController extends Controller
 {
-    private const EXTENSIONS = 'pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,txt,md,csv,tsv,json,xml,gpx,kml,zip,7z,rar,tar,gz,epub,mp3,wav,ogg,mp4,mov';
+    private const EXTENSIONS = 'pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,txt,md,csv,tsv,json,xml,gpx,kml,zip,7z,rar,tar,gz,epub,mp3,wav,ogg,webm,m4a,mp4,mov';
 
     public function index(Request $request, Workspace $workspace, WorkspaceFileUsage $usage): Response
     {
@@ -80,8 +81,10 @@ class WorkspaceFileController extends Controller
             && $upload->isValid()
             && $upload->getMimeType() === 'application/x-ole-storage'
             && in_array(strtolower($upload->getClientOriginalExtension()), ['doc', 'xls', 'ppt'], true);
+        $audioUpload = $upload instanceof UploadedFile
+            && in_array(strtolower($upload->getClientOriginalExtension()), ['mp3', 'wav', 'ogg', 'webm', 'm4a', 'mp4'], true);
         $data = $request->validate([
-            'file' => ['required', 'file', 'max:51200', 'extensions:'.self::EXTENSIONS, Rule::when(! $legacyOffice, ['mimes:'.self::EXTENSIONS])],
+            'file' => ['required', 'file', $audioUpload ? 'max:524288' : 'max:51200', 'extensions:'.self::EXTENSIONS, Rule::when(! $legacyOffice, ['mimes:'.self::EXTENSIONS])],
             'folder_id' => ['nullable', 'integer'],
         ]);
         $file = $data['file'];
@@ -151,6 +154,23 @@ class WorkspaceFileController extends Controller
         abort_unless(Storage::disk('local')->exists($workspaceFile->path), 404);
 
         return Storage::disk('local')->download($workspaceFile->path, $workspaceFile->original_name, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public function audioForArticle(Request $request, Workspace $workspace, Article $article, WorkspaceFile $workspaceFile, WorkspaceFileUsage $usage): BinaryFileResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && $workspaceFile->workspace_id === $workspace->id, 404);
+        Gate::authorize('view', $article);
+        $document = $article->document()->first();
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists()
+            || in_array($workspaceFile->id, $usage->ids($document === null ? [] : ($document->content ?? [])), true), 404);
+        abort_unless(in_array(strtolower(pathinfo($workspaceFile->original_name, PATHINFO_EXTENSION)), ['mp3', 'wav', 'ogg', 'webm', 'm4a', 'mp4'], true), 404);
+        abort_unless(Storage::disk('local')->exists($workspaceFile->path), 404);
+
+        return response()->file(Storage::disk('local')->path($workspaceFile->path), [
+            'Content-Type' => $workspaceFile->mime_type,
+            'Cache-Control' => 'private, no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function destroy(Request $request, Workspace $workspace, WorkspaceFile $workspaceFile, WorkspaceFileUsage $usage): RedirectResponse

@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Mcp\Support\ResourceAccessToken;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\AudioTranscriptionProvider;
+use App\Services\OpenAiTranscription;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(AudioTranscriptionProvider::class, OpenAiTranscription::class);
     }
 
     /**

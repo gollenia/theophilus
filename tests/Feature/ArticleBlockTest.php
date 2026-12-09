@@ -42,7 +42,7 @@ test('stores a block reference in document content without copying source conten
     [$editor, $workspace, $article] = blockFixture();
     $target = Article::factory()->for($workspace)->create(['title' => 'Ziel']);
     $target->document()->create(['content' => []]);
-    $url = route('articles.show', [$workspace, $article]).'#block=block-1';
+    $url = route('public-articles.show', $article->public_id).'#b=block-1';
     $content = [['type' => 'block_embed', 'url' => $url, 'children' => [['text' => '']]]];
 
     $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $target]), [

@@ -86,14 +86,17 @@ test('adopting a shared document copies its content and attachments into an owne
     $target->members()->attach($this->recipient, ['role' => 'owner']);
     $asset = MediaAsset::factory()->create(['workspace_id' => $this->workspace->id, 'article_id' => null, 'path' => 'media/test.png']);
     $file = WorkspaceFile::factory()->create(['workspace_id' => $this->workspace->id, 'path' => 'files/test.pdf']);
+    $audio = WorkspaceFile::factory()->create(['workspace_id' => $this->workspace->id, 'path' => 'files/test.mp3']);
     Storage::disk('local')->put($asset->path, 'image');
     Storage::disk('local')->put($file->path, 'file');
+    Storage::disk('local')->put($audio->path, 'audio');
     $parentNode = $this->article->navigationNode()->forceCreate(['workspace_id' => $this->workspace->id, 'parent_id' => null, 'position' => 0]);
     $this->otherArticle->navigationNode()->forceCreate(['workspace_id' => $this->workspace->id, 'parent_id' => $parentNode->id, 'position' => 0]);
     $this->article->forceFill(['cover_media_id' => $asset->id])->save();
     $this->article->document()->create(['content' => [
         ['type' => 'img', 'asset_id' => $asset->id, 'children' => [['text' => '']]],
         ['type' => 'file', 'file_id' => $file->id, 'children' => [['text' => '']]],
+        ['type' => 'audio', 'file_id' => $audio->id, 'children' => [['text' => '']]],
     ], 'content_version' => 3]);
     $this->actingAs($this->owner)->postJson(route('articles.shares.store', [$this->workspace, $this->article]), ['user_id' => $this->recipient->id, 'permission' => 'view'])->assertOk();
     $share = $this->article->shares()->sole();
@@ -107,11 +110,15 @@ test('adopting a shared document copies its content and attachments into an owne
         ->and($copy->document->content_version)->toBe(1)
         ->and($copy->document->content[0]['asset_id'])->not->toBe($asset->id)
         ->and($copy->document->content[1]['file_id'])->not->toBe($file->id)
+        ->and($copy->document->content[2]['file_id'])->not->toBe($audio->id)
         ->and($copy->cover_media_id)->toBe($copy->document->content[0]['asset_id']);
     $copiedAsset = MediaAsset::findOrFail($copy->cover_media_id);
     $copiedFile = WorkspaceFile::findOrFail($copy->document->content[1]['file_id']);
+    $copiedAudio = WorkspaceFile::findOrFail($copy->document->content[2]['file_id']);
     expect($copiedAsset->workspace_id)->toBe($target->id)->and($copiedFile->workspace_id)->toBe($target->id);
     Storage::disk('local')->assertExists($copiedAsset->path)->assertExists($copiedFile->path);
+    expect($copiedAudio->workspace_id)->toBe($target->id);
+    Storage::disk('local')->assertExists($copiedAudio->path);
 });
 
 test('adoption requires a current share and an owned target workspace', function () {

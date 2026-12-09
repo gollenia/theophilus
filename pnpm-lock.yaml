@@ -101,6 +101,9 @@ importers:
       '@platejs/resizable':
         specifier: ^53.0.0
         version: 53.0.0(platejs@53.5.2(@types/react@19.3.0)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.7.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@platejs/selection':
+        specifier: 53.1.6
+        version: 53.1.6(platejs@53.5.2(@types/react@19.3.0)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.7.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@platejs/slash-command':
         specifier: ^53.0.0
         version: 53.0.0(platejs@53.5.2(@types/react@19.3.0)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(scheduler@0.28.0)(use-sync-external-store@1.7.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

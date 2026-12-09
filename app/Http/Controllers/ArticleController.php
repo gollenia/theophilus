@@ -11,6 +11,7 @@ use App\Models\MediaAsset;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceFile;
+use App\Services\AudioBlockReferences;
 use App\Services\CopyTemplateDocument;
 use App\Services\DuplicateTreeItem;
 use App\Services\FormulaService;
@@ -65,7 +66,13 @@ class ArticleController extends Controller
             $document['content'] = $this->normalizeDocumentText($articleDocument->content ?? []);
         }
 
-        return Inertia::render('articles/show', [
+        $publicId = $article->public_id;
+        if ($publicId !== null && request()->header('X-Inertia')) {
+            Inertia::resolveUrlUsing(fn (Request $request): string => route('public-articles.show', $publicId, false).($request->getQueryString() ? '?'.$request->getQueryString() : ''));
+            Inertia::preserveFragment();
+        }
+
+        $response = Inertia::render('articles/show', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article,
             'childArticles' => fn () => $this->childArticles($workspace, $article),
@@ -79,6 +86,10 @@ class ArticleController extends Controller
                 ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
                 ->map(fn (Workspace $workspace): array => $this->workspaceSummary($workspace)),
         ]);
+
+        Inertia::resolveUrlUsing(null);
+
+        return $response;
     }
 
     public function store(StoreArticleRequest $request, Workspace $workspace, CopyTemplateDocument $copier): RedirectResponse
@@ -178,6 +189,8 @@ class ArticleController extends Controller
                         'content_version' => 2,
                     ]);
 
+                    app(AudioBlockReferences::class)->removeUnlinked($article->id, $data['content']);
+
                     broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
 
                     return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
@@ -187,6 +200,8 @@ class ArticleController extends Controller
                 }
 
                 $document->update(['content' => $this->normalizeDocumentText($data['content']), 'content_version' => $document->content_version + 1]);
+
+                app(AudioBlockReferences::class)->removeUnlinked($article->id, $data['content']);
 
                 broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
 

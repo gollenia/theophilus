@@ -24,6 +24,7 @@ import {
     Heading3,
     Heading4,
     Heading5,
+    Headphones,
     Image,
     Keyboard,
     LayoutGrid,
@@ -103,12 +104,14 @@ export const SlashActions = createContext<{
     openLink: () => void;
     openImage: () => void;
     openFile: () => void;
+    openAudio: () => void;
     openBible: (mode: 'reference' | 'text') => void;
 }>({
     openReference: () => {},
     openLink: () => {},
     openImage: () => {},
     openFile: () => {},
+    openAudio: () => {},
     openBible: () => {},
 });
 
@@ -391,6 +394,15 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={FileDown} />
                             Datei
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="audio"
+                            label="Audio"
+                            keywords={['aufnahme', 'mikrofon', 'mp3']}
+                            onClick={actions.openAudio}
+                        >
+                            <ItemIcon icon={Headphones} />
+                            Audio
                         </InlineComboboxItem>
                         <InlineComboboxItem
                             value="youtube"

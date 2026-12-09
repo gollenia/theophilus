@@ -10,7 +10,9 @@ import {
     useReadOnly,
 } from 'platejs/react';
 import { createContext, type FormEvent, useEffect, useId, useState } from 'react';
+import { articleReferenceBlockUrl } from '@/components/editor/article-reference-routes';
 import { parseBlockLink } from '@/components/editor/block-link';
+import { AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleKit } from '@/components/editor/plugins/bible-kit';
 import { CalloutKit } from '@/components/editor/plugins/callout-kit';
@@ -28,12 +30,11 @@ import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
+import { useArticleLinkNavigation } from '@/components/editor/use-article-link-navigation';
 import { Button } from '@/components/ui/button';
 import { Editor } from '@/components/ui/editor';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { show as showArticle } from '@/routes/articles';
-import { show as showBlock } from '@/routes/articles/blocks';
 
 export const BlockReferenceContext = createContext<{
     workspace: { slug: string };
@@ -68,6 +69,7 @@ function BlockContent({
             ...MusicKit,
             ...MermaidKit,
             ...FileBlockKit,
+            ...AudioBlockKit,
             ...ChartBlockKit,
             FontColorPlugin,
             ...ContentBlocksKit,
@@ -96,6 +98,7 @@ function BlockContent({
 }
 
 function BlockEmbed(props: PlateElementProps) {
+    const navigateToArticle = useArticleLinkNavigation();
     const url = typeof props.element.url === 'string' ? props.element.url : '';
     const readOnly = useReadOnly();
     const inputId = useId();
@@ -104,7 +107,9 @@ function BlockEmbed(props: PlateElementProps) {
     const [inputError, setInputError] = useState('');
     const [openInModal, setOpenInModal] = useState(false);
     const reference = parseBlockLink(url);
-    const [result, setResult] = useState<{ block: TElement; title: string } | null>(null);
+    const [result, setResult] = useState<{ block: TElement; title: string; workspace: string; article: number } | null>(
+        null,
+    );
     const [failed, setFailed] = useState(false);
     useEffect(() => {
         const reference = parseBlockLink(url);
@@ -120,7 +125,7 @@ function BlockEmbed(props: PlateElementProps) {
         const controller = new AbortController();
         setFailed(false);
         setResult(null);
-        fetch(showBlock.url({ workspace: reference.workspace, article: reference.article, block: reference.block }), {
+        fetch(articleReferenceBlockUrl(reference), {
             headers: { Accept: 'application/json' },
             signal: controller.signal,
         })
@@ -241,17 +246,25 @@ function BlockEmbed(props: PlateElementProps) {
                         <BlockContent
                             key={url}
                             block={result.block}
-                            workspace={{ slug: reference.workspace }}
-                            article={{ id: reference.article }}
+                            workspace={{ slug: result.workspace }}
+                            article={{ id: result.article }}
                         />
                         <div className="flex justify-between align-center">
                             <a
                                 className="mt-2 inline-block text-xs text-primary underline"
-                                href={
-                                    showArticle.url({ workspace: reference.workspace, article: reference.article }) +
-                                    '#block=' +
-                                    encodeURIComponent(reference.block)
-                                }
+                                href={url}
+                                onClick={(event) => {
+                                    if (
+                                        event.button !== 0 ||
+                                        event.metaKey ||
+                                        event.ctrlKey ||
+                                        event.shiftKey ||
+                                        event.altKey
+                                    )
+                                        return;
+                                    event.preventDefault();
+                                    void navigateToArticle(url, reference.block);
+                                }}
                             >
                                 Original öffnen: {result.title}
                             </a>

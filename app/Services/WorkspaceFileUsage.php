@@ -18,7 +18,7 @@ class WorkspaceFileUsage
             if (! is_array($node)) {
                 continue;
             }
-            if (($node['type'] ?? null) === 'file' && is_numeric($node['file_id'] ?? null)) {
+            if (in_array($node['type'] ?? null, ['file', 'audio'], true) && is_numeric($node['file_id'] ?? null)) {
                 $ids[] = (int) $node['file_id'];
             }
             if (is_array($node['children'] ?? null)) {

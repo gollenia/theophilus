@@ -75,3 +75,25 @@ test('the file picker can list and upload workspace files as json', function () 
     $response = $this->actingAs($editor)->postJson(route('files.store', $workspace), ['file' => UploadedFile::fake()->createWithContent('infos.txt', 'Test')])->assertCreated()->assertJsonMissingPath('path');
     $this->getJson(route('files.options', $workspace))->assertOk()->assertJsonPath('files.0.id', $response->json('id'))->assertJsonPath('files.0.original_name', 'infos.txt')->assertJsonMissingPath('files.0.path');
 });
+
+test('audio blocks stream referenced files to authorized document viewers', function () {
+    Storage::fake('local');
+    $workspace = Workspace::factory()->create(['name' => 'Audio', 'slug' => 'audio-test']);
+    $owner = User::factory()->create();
+    $guest = User::factory()->create();
+    $stranger = User::factory()->create();
+    $workspace->members()->attach($owner, ['role' => 'owner']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Audio']);
+    $article->document()->create(['content' => [], 'content_version' => 1]);
+    $path = UploadedFile::fake()->createWithContent('sound.mp3', 'audio')->store('workspace-files', 'local');
+    $file = WorkspaceFile::factory()->create(['workspace_id' => $workspace->id, 'path' => $path, 'original_name' => 'sound.mp3', 'mime_type' => 'audio/mpeg']);
+    $other = WorkspaceFile::factory()->create(['workspace_id' => $workspace->id, 'path' => $path, 'original_name' => 'other.mp3']);
+    $content = [['type' => 'audio', 'file_id' => $file->id, 'children' => [['text' => '']]]];
+    $this->actingAs($owner)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+    $article->shares()->forceCreate(['invited_by' => $owner->id, 'recipient_user_id' => $guest->id, 'recipient_email' => $guest->email, 'permission' => 'view', 'token_hash' => hash('sha256', 'audio-guest'), 'accepted_at' => now()]);
+    $this->actingAs($guest)->get(route('articles.files.audio', [$workspace, $article, $file]))->assertOk()->assertHeader('Content-Type', 'audio/mpeg');
+    $this->get(route('articles.files.audio', [$workspace, $article, $file]), ['Range' => 'bytes=1-3'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 1-3/5');
+    $this->get(route('articles.files.audio', [$workspace, $article, $other]))->assertNotFound();
+    $this->actingAs($stranger)->get(route('articles.files.audio', [$workspace, $article, $file]))->assertForbidden();
+    $this->actingAs($owner)->delete(route('files.destroy', [$workspace, $file]))->assertSessionHasErrors('file');
+});

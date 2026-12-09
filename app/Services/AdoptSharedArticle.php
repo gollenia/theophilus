@@ -83,7 +83,7 @@ class AdoptSharedArticle
             if (($node['type'] ?? null) === 'img' && is_numeric($node['asset_id'] ?? null)) {
                 $node['asset_id'] = $this->copyMedia((int) $node['asset_id'], $source, $target, $user);
             }
-            if (($node['type'] ?? null) === 'file' && is_numeric($node['file_id'] ?? null)) {
+            if (in_array($node['type'] ?? null, ['file', 'audio'], true) && is_numeric($node['file_id'] ?? null)) {
                 $node['file_id'] = $this->copyWorkspaceFile((int) $node['file_id'], $source, $target, $user);
             }
             if (isset($node['children']) && is_array($node['children'])) {

@@ -7,6 +7,15 @@ const backgroundProperties = new Set([
     'propertyInspector',
 ]);
 
+export async function navigateAfterDocumentSave(
+    flushPending: (() => Promise<boolean>) | null,
+    navigate: () => void,
+): Promise<boolean> {
+    if (flushPending && !(await flushPending())) return false;
+    navigate();
+    return true;
+}
+
 export function isSafeDocumentRefresh(
     visit: { url: URL; method: string; preserveState: unknown; only: string[] },
     currentUrl: string,

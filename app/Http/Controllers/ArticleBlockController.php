@@ -19,7 +19,7 @@ class ArticleBlockController extends Controller
             if (is_array($node) && ($node['id'] ?? null) === $block) {
                 abort_if(in_array($node['type'] ?? null, ['block_embed', 'child_pages'], true), 404);
 
-                return response()->json(['block' => $node, 'title' => $article->title]);
+                return response()->json(['block' => $node, 'title' => $article->title, 'workspace' => $workspace->slug, 'article' => $article->id]);
             }
         }
 

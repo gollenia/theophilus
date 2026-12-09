@@ -4,9 +4,11 @@ import { createSlatePlugin, type TElement, type Value } from 'platejs';
 import { createStaticEditor, SlateElement, type SlateElementProps } from 'platejs/static';
 import { type CSSProperties, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
+import { articleReferenceBlockUrl } from '@/components/editor/article-reference-routes';
 import { parseBlockLink } from '@/components/editor/block-link';
 import { BaseChildPagesKit } from '@/components/editor/child-pages';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
+import { BaseAudioBlockKit } from '@/components/editor/static/audio-block-base-kit';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
 import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-kit';
 import { BaseBibleKit } from '@/components/editor/static/bible-base-kit';
@@ -26,7 +28,6 @@ import { BaseTableKit } from '@/components/editor/static/table-base-kit';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { show as showBlock } from '@/routes/articles/blocks';
 
 const NestedContext = createContext(false);
 
@@ -46,12 +47,15 @@ function EmbeddedBlock(props: SlateElementProps) {
             return;
         }
         const controller = new AbortController();
-        fetch(showBlock.url(reference), { headers: { Accept: 'application/json' }, signal: controller.signal })
+        fetch(articleReferenceBlockUrl(reference), {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        })
             .then((response) => {
                 if (!response.ok) throw new Error();
                 return response.json();
             })
-            .then((data) => setResult({ ...data, workspace: reference.workspace, article: reference.article }))
+            .then((data) => setResult(data))
             .catch(() => {
                 if (!controller.signal.aborted) setFailed(true);
             });
@@ -114,6 +118,7 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BaseTableKit,
                     ...BaseExcalidrawKit,
                     ...BaseFileBlockKit,
+                    ...BaseAudioBlockKit,
                     ...BaseFootnoteKit,
                     ...BaseOtherKit,
                     ...BaseBlockReferenceKit,

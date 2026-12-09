@@ -1,18 +1,33 @@
 import type { ExcalidrawProps } from '@excalidraw/excalidraw/types';
 import type { TExcalidrawElement } from '@platejs/excalidraw';
-import { ExcalidrawPlugin, useExcalidrawElement } from '@platejs/excalidraw/react';
+import { ExcalidrawPlugin } from '@platejs/excalidraw/react';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
-import { useRef } from 'react';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
 import '@excalidraw/excalidraw/index.css';
 
 function ExcalidrawElement(props: PlateElementProps<TExcalidrawElement>) {
     const readOnly = useReadOnly();
-    const { Excalidraw, excalidrawProps } = useExcalidrawElement({ element: props.element });
+    const [Excalidraw, setExcalidraw] = useState<ComponentType<ExcalidrawProps> | null>(null);
+    const [loadFailed, setLoadFailed] = useState(false);
     const lastSaved = useRef('');
     const data = props.element.data as
         | (NonNullable<TExcalidrawElement['data']> & { files?: unknown })
         | null
         | undefined;
+    useEffect(() => {
+        let mounted = true;
+        import('@excalidraw/excalidraw')
+            .then(({ Excalidraw: component }) => {
+                if (mounted) setExcalidraw(() => component);
+            })
+            .catch((error: unknown) => {
+                console.error('Die Zeichenfläche konnte nicht geladen werden:', error);
+                if (mounted) setLoadFailed(true);
+            });
+        return () => {
+            mounted = false;
+        };
+    }, []);
     const onChange: NonNullable<ExcalidrawProps['onChange']> = (elements, state, files) => {
         if (readOnly) return;
         const next = {
@@ -30,14 +45,28 @@ function ExcalidrawElement(props: PlateElementProps<TExcalidrawElement>) {
 
     return (
         <PlateElement {...props} className="my-3">
-            <div contentEditable={false} className="h-[500px] w-full overflow-hidden rounded-md border">
+            <div
+                contentEditable={false}
+                className="h-[500px] w-full overflow-hidden rounded-md border border-neutral-300 dark:border-neutral-700"
+            >
                 {Excalidraw ? (
                     <Excalidraw
-                        {...excalidrawProps}
-                        initialData={{ ...(excalidrawProps.initialData as object), files: data?.files }}
+                        autoFocus={false}
+                        initialData={
+                            {
+                                elements: data?.elements ?? [],
+                                appState: data?.state,
+                                files: data?.files,
+                                scrollToContent: true,
+                            } as ExcalidrawProps['initialData']
+                        }
                         onChange={onChange}
                         viewModeEnabled={readOnly}
                     />
+                ) : loadFailed ? (
+                    <p role="alert" className="p-4 text-sm text-muted-foreground">
+                        Die Zeichenfläche konnte nicht geladen werden. Bitte lade die Seite neu.
+                    </p>
                 ) : (
                     <p className="p-4 text-sm text-muted-foreground">Zeichenfläche wird geladen …</p>
                 )}

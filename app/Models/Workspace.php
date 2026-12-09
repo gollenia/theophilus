@@ -54,6 +54,7 @@ class Workspace extends Model
                 'id' => $node->id,
                 'type' => $navigable instanceof Article ? 'article' : 'collection',
                 'resource_id' => $navigable->id,
+                'public_id' => $navigable instanceof Article ? $navigable->public_id : null,
                 'title' => $navigable instanceof Article ? $navigable->title : $navigable->name,
                 'icon' => $navigable->icon,
                 'icon_type' => $navigable->icon_type,

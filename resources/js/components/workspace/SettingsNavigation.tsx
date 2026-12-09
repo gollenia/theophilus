@@ -3,12 +3,13 @@ import { index as administrationUsers } from '@/routes/administration/users';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 import { index as mcpSettings } from '@/routes/settings/mcp';
+import { index as openAiSettings } from '@/routes/settings/openai';
 
 export function SettingsNavigation({
     current,
     isAdmin,
 }: {
-    current: 'profile' | 'users' | 'mcp' | 'calendar';
+    current: 'profile' | 'users' | 'mcp' | 'calendar' | 'openai';
     isAdmin: boolean;
 }) {
     const linkClass = (active: boolean) =>
@@ -29,6 +30,13 @@ export function SettingsNavigation({
                 href={calendarSettings()}
             >
                 Google Kalender
+            </Link>
+            <Link
+                aria-current={current === 'openai' ? 'page' : undefined}
+                className={linkClass(current === 'openai')}
+                href={openAiSettings()}
+            >
+                OpenAI
             </Link>
             <Link
                 aria-current={current === 'mcp' ? 'page' : undefined}

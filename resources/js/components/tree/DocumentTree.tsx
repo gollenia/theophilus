@@ -1,8 +1,6 @@
 import { router } from '@inertiajs/react';
-import { ChevronsUpDown } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import {
     Dialog,
     DialogContent,
@@ -11,11 +9,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
 import { flattenTree, getDescendantIds, moveTreeNode } from '@/components/ui/tree/lib/treeUtils';
 import { TreeView } from '@/components/ui/tree/TreeView';
 import { findNavigationPath } from '@/components/workspace/navigationPath';
+import { PagePicker } from '@/components/workspace/PagePicker';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { toArticleTreeNodes, toArticleTreePositions } from '@/lib/articleTree';
 import { update as articleTreeUpdate } from '@/routes/articles/tree';
@@ -69,7 +67,6 @@ export function DocumentTree({
     const [items, setItems] = useState(treeNodes);
     const [movingItem, setMovingItem] = useState<ArticleTreeItem | null>(null);
     const [moveParentId, setMoveParentId] = useState('root');
-    const [destinationOpen, setDestinationOpen] = useState(false);
     const [moveError, setMoveError] = useState('');
     const itemsRef = useRef(items);
 
@@ -177,7 +174,6 @@ export function DocumentTree({
                                 ? (item) => {
                                       const selected = flatItems.find((node) => node.id === String(item.id));
                                       setMoveParentId(selected?.parentId ?? 'root');
-                                      setDestinationOpen(false);
                                       setMovingItem(item);
                                   }
                                 : undefined
@@ -192,7 +188,6 @@ export function DocumentTree({
                 onOpenChange={(open) => {
                     if (!open) {
                         setMovingItem(null);
-                        setDestinationOpen(false);
                     }
                 }}
             >
@@ -206,49 +201,14 @@ export function DocumentTree({
                     <span id="document-move-parent-label" className="text-sm font-medium">
                         Ziel
                     </span>
-                    <Popover open={destinationOpen} onOpenChange={setDestinationOpen}>
-                        <PopoverTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    role="combobox"
-                                    aria-labelledby="document-move-parent-label"
-                                    aria-expanded={destinationOpen}
-                                    className="w-full justify-between font-normal"
-                                >
-                                    <span className="min-w-0 truncate">
-                                        {destinationOptions.find((item) => item.id === moveParentId)?.label ??
-                                            'Ziel auswählen'}
-                                    </span>
-                                    <ChevronsUpDown className="size-4 text-muted-foreground" />
-                                </Button>
-                            }
-                        />
-                        <PopoverContent align="start" className="w-(--anchor-width) gap-0 p-0">
-                            <Command>
-                                <CommandInput placeholder="Ziel suchen …" aria-label="Ziel suchen" />
-                                <CommandList>
-                                    <CommandEmpty>Kein Ziel gefunden.</CommandEmpty>
-                                    <CommandGroup>
-                                        {destinationOptions.map((item) => (
-                                            <CommandItem
-                                                key={item.id}
-                                                value={`${item.label} ${item.id}`}
-                                                data-checked={item.id === moveParentId}
-                                                onSelect={() => {
-                                                    setMoveParentId(item.id);
-                                                    setDestinationOpen(false);
-                                                }}
-                                            >
-                                                <span className="min-w-0 truncate">{item.label}</span>
-                                            </CommandItem>
-                                        ))}
-                                    </CommandGroup>
-                                </CommandList>
-                            </Command>
-                        </PopoverContent>
-                    </Popover>
+                    <PagePicker
+                        label="Ziel"
+                        value={moveParentId}
+                        options={destinationOptions.map((item) => ({ value: item.id, label: item.label }))}
+                        onChange={setMoveParentId}
+                        placeholder="Ziel auswählen"
+                        searchPlaceholder="Ziel suchen …"
+                    />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => setMovingItem(null)}>
                             Abbrechen

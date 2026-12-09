@@ -6,12 +6,15 @@ import { SlateElement } from 'platejs/static';
 import { useState } from 'react';
 import { parseArticleLink } from '@/components/editor/block-link';
 import { ReferenceDialog } from '@/components/editor/reference-dialog';
+import { useArticleLinkNavigation } from '@/components/editor/use-article-link-navigation';
 import { inlineSuggestionVariants } from '@/lib/suggestion';
 
 export function LinkElementStatic(props: SlateElementProps<TLinkElement>) {
     const [open, setOpen] = useState(false);
     const url = typeof props.element.url === 'string' ? props.element.url : '';
-    const modal = props.element.openInModal === true && parseArticleLink(url);
+    const reference = parseArticleLink(url);
+    const modal = props.element.openInModal === true && reference;
+    const navigateToArticle = useArticleLinkNavigation();
     return (
         <>
             <SlateElement
@@ -26,15 +29,17 @@ export function LinkElementStatic(props: SlateElementProps<TLinkElement>) {
                     ...getLinkAttributes(props.editor, props.element),
                     onClick: (event) => {
                         if (
-                            modal &&
+                            reference &&
                             event.button === 0 &&
+                            event.currentTarget.target !== '_blank' &&
                             !event.metaKey &&
                             !event.ctrlKey &&
                             !event.shiftKey &&
                             !event.altKey
                         ) {
                             event.preventDefault();
-                            setOpen(true);
+                            if (modal) setOpen(true);
+                            else void navigateToArticle(url, reference.block);
                         }
                     },
                 }}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Jobs\GenerateArticleEmbeddings;
+use App\Services\ArticlePublicId;
 use Database\Factories\ArticleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,18 +13,32 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 /**
  * @property int|null $collection_id
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property string|null $visited_at
+ * @property string|null $public_uuid
+ * @property-read string|null $public_id
  */
 #[Fillable(['title', 'slug', 'icon', 'icon_type', 'summary'])]
 class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */
     use HasFactory, SoftDeletes;
+
+    protected $appends = ['public_id'];
+
+    protected $hidden = ['public_uuid'];
+
+    public function getPublicIdAttribute(): ?string
+    {
+        $uuid = $this->getAttribute('public_uuid');
+
+        return is_string($uuid) ? ArticlePublicId::encode($uuid) : null;
+    }
 
     protected function casts(): array
     {
@@ -116,6 +131,10 @@ class Article extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $article): void {
+            $article->public_uuid = (string) Str::uuid();
+        });
+
         static::deleted(function (self $article): void {
             Collection::query()->where('default_template_id', $article->id)->update(['default_template_id' => null]);
             $article->navigationNode()->delete();

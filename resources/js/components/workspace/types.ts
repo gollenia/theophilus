@@ -12,6 +12,7 @@ export interface WorkspaceSummary {
 export interface ArticleTreeItem {
     id: number;
     resource_id: number;
+    public_id?: string | null;
     type: 'article' | 'collection';
     title: string;
     icon?: string | null;

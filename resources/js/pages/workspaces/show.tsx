@@ -216,6 +216,7 @@ export default function WorkspaceShow({
                                         <ArticleWidget
                                             widget={widget}
                                             articles={dashboardArticles}
+                                            navigation={articles}
                                             workspace={workspace}
                                             editing={false}
                                             change={change}
@@ -251,6 +252,7 @@ export default function WorkspaceShow({
                                                 <ArticleWidget
                                                     widget={widget}
                                                     articles={dashboardArticles}
+                                                    navigation={articles}
                                                     workspace={workspace}
                                                     editing={editing}
                                                     change={change}

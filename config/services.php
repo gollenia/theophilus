@@ -35,6 +35,10 @@ return [
         ],
     ],
 
+    'openai' => [
+        'transcription_model' => env('OPENAI_TRANSCRIPTION_MODEL', 'gpt-transcribe'),
+    ],
+
     'nominatim' => ['url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search')],
     'bible' => ['url' => env('BIBLE_API_URL', 'http://127.0.0.1:8080')],
     'google_calendar' => [

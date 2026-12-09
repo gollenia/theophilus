@@ -14,9 +14,13 @@ x-app-environment: &app-environment
   APP_NAME: Theophilus
   APP_ENV: production
   APP_DEBUG: "false"
+  PHP_UPLOAD_MAX_FILE_SIZE: "512M"
+  PHP_POST_MAX_SIZE: "520M"
+  NGINX_CLIENT_MAX_BODY_SIZE: "520M"
   APP_KEY: ${APP_KEY:?Set a persistent Laravel APP_KEY}
   APP_URL: ${APP_URL:?Set the public application URL}
   SETUP_TOKEN: ${SETUP_TOKEN:-}
+  OPENAI_TRANSCRIPTION_MODEL: ${OPENAI_TRANSCRIPTION_MODEL:-gpt-transcribe}
   GOOGLE_CALENDAR_CLIENT_ID: ${GOOGLE_CALENDAR_CLIENT_ID:-}
   GOOGLE_CALENDAR_CLIENT_SECRET: ${GOOGLE_CALENDAR_CLIENT_SECRET:-}
   TRUST_FORWARDED_PROTO: "true"
@@ -80,7 +84,7 @@ services:
   queue:
     image: *app-image
     pull_policy: always
-    command: ["php", "artisan", "queue:work", "database", "--sleep=3", "--tries=3", "--timeout=120", "--no-interaction"]
+    command: ["php", "artisan", "queue:work", "database", "--queue=default", "--sleep=3", "--tries=3", "--timeout=120", "--no-interaction"]
     environment: *app-environment
     volumes: *app-storage
     healthcheck:
@@ -92,6 +96,22 @@ services:
         condition: service_started
     restart: unless-stopped
     stop_grace_period: 150s
+
+  transcription:
+    image: *app-image
+    pull_policy: always
+    command: ["php", "artisan", "queue:work", "database", "--queue=transcription", "--sleep=3", "--tries=1", "--timeout=7200", "--no-interaction"]
+    environment:
+      <<: *app-environment
+      DB_QUEUE_RETRY_AFTER: "7500"
+    volumes: *app-storage
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 2h
 
   reverb:
     image: *app-image

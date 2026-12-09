@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
-import { show as showArticle, update as updateArticle } from '@/routes/articles';
+import { update as updateArticle } from '@/routes/articles';
 import {
     destroy as destroyEntry,
     duplicate as duplicateEntry,
@@ -17,6 +17,7 @@ import {
 } from '@/routes/collections/properties';
 import { update as updatePropertyIcon } from '@/routes/collections/properties/icon';
 import { update as updateView } from '@/routes/collections/view';
+import { show as showPublicArticle } from '@/routes/public-articles';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
 import { filterCollectionEntries } from '../collectionFilters';
 import { filterEntriesByTitle } from '../collectionTitleSearch';
@@ -149,7 +150,8 @@ export function CollectionTableView({
     }
     async function copyEntryLink(entry: CollectionEntry): Promise<void> {
         try {
-            const url = new URL(showArticle.url({ workspace, article: entry }), window.location.origin);
+            if (!entry.public_id) throw new Error('Public ID missing');
+            const url = new URL(showPublicArticle.url(entry.public_id), window.location.origin);
             await navigator.clipboard.writeText(url.href);
         } catch {
             setError('Der Link konnte nicht kopiert werden.');

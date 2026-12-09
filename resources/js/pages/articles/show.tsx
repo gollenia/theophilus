@@ -20,9 +20,11 @@ import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { print as printArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
+import { show as showPublicArticle } from '@/routes/public-articles';
 
 interface Article {
     id: number;
+    public_id: string;
     title: string;
     summary?: string | null;
     icon?: string | null;
@@ -128,6 +130,14 @@ export default function ArticleShow({
         [article.id],
     );
     const [block, setBlock] = useState<SelectedBlock | null>(null);
+    useEffect(() => {
+        if (!article.public_id || !/^\/workspaces\/[^/]+\/articles\/\d+\/?$/.test(window.location.pathname)) return;
+        router.replace({
+            url: `${showPublicArticle.url(article.public_id)}${window.location.search}${window.location.hash}`,
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }, [article.public_id]);
     useEffect(() => {
         function openPresentation(event: KeyboardEvent) {
             if (!isWorkspaceShortcut(event, 'v')) return;

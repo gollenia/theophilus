@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isSafeDocumentRefresh } from '../../resources/js/components/editor/document-navigation.ts';
+import {
+    isSafeDocumentRefresh,
+    navigateAfterDocumentSave,
+} from '../../resources/js/components/editor/document-navigation.ts';
 
 const current = 'https://example.test/workspaces/w/articles/1?view=full';
 const background = {
@@ -28,4 +31,39 @@ test('keeps unsaved changes protected on navigation and document refreshes', () 
     ]) {
         assert.equal(isSafeDocumentRefresh(visit, current), false);
     }
+});
+
+test('waits for pending saves before opening an internal link and stays put if saving fails', async () => {
+    let finishSave: (success: boolean) => void = () => {};
+    let visits = 0;
+    const pending = new Promise<boolean>((resolve) => {
+        finishSave = resolve;
+    });
+    const navigation = navigateAfterDocumentSave(
+        () => pending,
+        () => {
+            visits++;
+        },
+    );
+    assert.equal(visits, 0);
+    finishSave(true);
+    assert.equal(await navigation, true);
+    assert.equal(visits, 1);
+    assert.equal(
+        await navigateAfterDocumentSave(
+            async () => false,
+            () => {
+                visits++;
+            },
+        ),
+        false,
+    );
+    assert.equal(visits, 1);
+    assert.equal(
+        await navigateAfterDocumentSave(null, () => {
+            visits++;
+        }),
+        true,
+    );
+    assert.equal(visits, 2);
 });

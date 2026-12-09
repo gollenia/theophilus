@@ -1,12 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import type { TElement, Value } from 'platejs';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { articleReferenceBlockUrl, articleReferencePrintUrl } from '@/components/editor/article-reference-routes';
 import { parseArticleLink } from '@/components/editor/block-link';
 import { type PropertyBlockData, PropertyBlockDataContext } from '@/components/editor/property-block';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { print as printArticle } from '@/routes/articles';
-import { show as showBlock } from '@/routes/articles/blocks';
 
 const StaticContent = lazy(() =>
     import('@/components/editor/static/presentation').then((module) => ({ default: module.StaticContent })),
@@ -22,7 +21,13 @@ export function ReferenceDialog({
     onOpenChange: (open: boolean) => void;
 }) {
     const { version } = usePage();
-    const [result, setResult] = useState<{ title: string; content: Value; properties: PropertyBlockData } | null>(null);
+    const [result, setResult] = useState<{
+        title: string;
+        content: Value;
+        properties: PropertyBlockData;
+        workspace: string;
+        article: number;
+    } | null>(null);
     const [failed, setFailed] = useState(false);
     const reference = parseArticleLink(url);
 
@@ -33,7 +38,9 @@ export function ReferenceDialog({
         const controller = new AbortController();
         setResult(null);
         setFailed(false);
-        const requestUrl = target.block ? showBlock.url({ ...target, block: target.block }) : printArticle.url(target);
+        const requestUrl = target.block
+            ? articleReferenceBlockUrl({ ...target, block: target.block })
+            : articleReferencePrintUrl(target);
         const headers: Record<string, string> = target.block
             ? { Accept: 'application/json' }
             : {
@@ -48,12 +55,21 @@ export function ReferenceDialog({
                 return response.json();
             })
             .then((data) => {
-                if (target.block) setResult({ title: data.title, content: [data.block as TElement], properties: null });
+                if (target.block)
+                    setResult({
+                        title: data.title,
+                        content: [data.block as TElement],
+                        properties: null,
+                        workspace: data.workspace,
+                        article: data.article,
+                    });
                 else
                     setResult({
                         title: data.props.article.title,
                         content: data.props.content,
                         properties: data.props.propertyInspector ?? null,
+                        workspace: data.props.workspace.slug,
+                        article: data.props.article.id,
                     });
             })
             .catch(() => {
@@ -73,7 +89,7 @@ export function ReferenceDialog({
                     <p role="alert">Der Inhalt ist nicht verfügbar oder du hast keinen Zugriff.</p>
                 ) : result && reference ? (
                     <StaticImageContext.Provider
-                        value={{ workspace: { slug: reference.workspace }, article: { id: reference.article } }}
+                        value={{ workspace: { slug: result.workspace }, article: { id: result.article } }}
                     >
                         <Suspense fallback={<p role="status">Inhalt wird geladen …</p>}>
                             <PropertyBlockDataContext.Provider value={result.properties}>

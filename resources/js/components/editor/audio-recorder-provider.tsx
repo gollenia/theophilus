@@ -1,0 +1,271 @@
+import { router } from '@inertiajs/react';
+import { Mic, Square, X } from 'lucide-react';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { store } from '@/routes/files';
+import { show } from '@/routes/public-articles';
+
+export type RecordingTarget = {
+    workspace: { slug: string };
+    article: { id: number; public_id: string; title: string };
+    blockId?: string;
+};
+export type FinishedRecording = { target: RecordingTarget; file: { file_id: number; name: string; size: number } };
+
+type RecorderContextValue = {
+    start: (target: RecordingTarget) => void;
+    busy: boolean;
+    pending: FinishedRecording | null;
+    clearPending: () => void;
+};
+const RecorderContext = createContext<RecorderContextValue | null>(null);
+export function useAudioRecorder() {
+    const context = useContext(RecorderContext);
+    if (!context) throw new Error('Audio recorder provider fehlt.');
+    return context;
+}
+
+export function AudioRecorderProvider({ children }: { children: ReactNode }) {
+    const [target, setTarget] = useState<RecordingTarget | null>(null);
+    const [status, setStatus] = useState<'idle' | 'starting' | 'recording' | 'uploading' | 'ready' | 'error'>('idle');
+    const [error, setError] = useState('');
+    const [seconds, setSeconds] = useState(0);
+    const [pending, setPending] = useState<FinishedRecording | null>(null);
+    const recorder = useRef<MediaRecorder | null>(null);
+    const stream = useRef<MediaStream | null>(null);
+    const blob = useRef<File | null>(null);
+    const starting = useRef(false);
+    const cancelled = useRef(false);
+    const generation = useRef(0);
+    useEffect(() => {
+        if (status !== 'recording') return;
+        const startedAt = Date.now();
+        const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
+        return () => window.clearInterval(timer);
+    }, [status]);
+    useEffect(() => {
+        if (!['recording', 'uploading'].includes(status) && !(status === 'error' && blob.current)) return;
+        const warn = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [status]);
+    async function upload(file: File, destination: RecordingTarget) {
+        setStatus('uploading');
+        setError('');
+        const data = new FormData();
+        data.append('file', file);
+        try {
+            const response = await fetch(store.url({ workspace: destination.workspace }), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: data,
+            });
+            if (!response.ok) {
+                const result = await response.json().catch(() => null);
+                throw new Error(result?.errors?.file?.[0] ?? 'Aufnahme konnte nicht gespeichert werden.');
+            }
+            const saved = (await response.json()) as { id: number; original_name: string; size: number };
+            blob.current = null;
+            setPending({
+                target: destination,
+                file: { file_id: saved.id, name: saved.original_name, size: saved.size },
+            });
+            setStatus('ready');
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : 'Aufnahme konnte nicht gespeichert werden.');
+            setStatus('error');
+        }
+    }
+    async function start(destination: RecordingTarget) {
+        if (starting.current || recorder.current || blob.current || pending) return;
+        starting.current = true;
+        cancelled.current = false;
+        const recordingGeneration = ++generation.current;
+        setTarget(destination);
+        setSeconds(0);
+        setStatus('starting');
+        setError('');
+        try {
+            if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined')
+                throw new Error('Mikrofonaufnahmen sind in diesem Browser oder auf dieser Verbindung nicht verfügbar.');
+            const captured = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (cancelled.current || recordingGeneration !== generation.current) {
+                captured.getTracks().forEach((track) => {
+                    track.stop();
+                });
+                return;
+            }
+            stream.current = captured;
+            const mime = ['audio/webm', 'audio/mp4', 'audio/ogg'].find((type) => MediaRecorder.isTypeSupported(type));
+            if (!mime) throw new Error('Der Browser unterstützt kein Aufnahmeformat.');
+            const instance = new MediaRecorder(captured, { mimeType: mime });
+            recorder.current = instance;
+            const chunks: Blob[] = [];
+            let failed = false;
+            instance.ondataavailable = (event) => {
+                if (event.data.size) chunks.push(event.data);
+            };
+            instance.onerror = () => {
+                failed = true;
+                if (recordingGeneration !== generation.current) return;
+                setError('Die Aufnahme ist fehlgeschlagen.');
+                setStatus('error');
+            };
+            instance.onstop = () => {
+                captured.getTracks().forEach((track) => {
+                    track.stop();
+                });
+                if (recordingGeneration !== generation.current) return;
+                stream.current = null;
+                recorder.current = null;
+                if (cancelled.current || failed) return;
+                const recorded = new Blob(chunks, { type: mime });
+                if (!recorded.size) {
+                    setError('Die Aufnahme ist leer.');
+                    setStatus('error');
+                    return;
+                }
+                const extension = mime === 'audio/mp4' ? 'mp4' : mime === 'audio/ogg' ? 'ogg' : 'webm';
+                blob.current = new File([recorded], `Aufnahme-${Date.now()}.${extension}`, { type: mime });
+                void upload(blob.current, destination);
+            };
+            instance.start(1000);
+            setStatus('recording');
+        } catch (reason) {
+            if (recordingGeneration !== generation.current) return;
+            stream.current?.getTracks().forEach((track) => {
+                track.stop();
+            });
+            stream.current = null;
+            setError(reason instanceof Error ? reason.message : 'Das Mikrofon konnte nicht geöffnet werden.');
+            setStatus('error');
+        } finally {
+            starting.current = false;
+        }
+    }
+    function close() {
+        if ((status === 'recording' || blob.current) && !window.confirm('Aufnahme verwerfen?')) return;
+        cancelled.current = true;
+        generation.current += 1;
+        if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
+        recorder.current = null;
+        stream.current?.getTracks().forEach((track) => {
+            track.stop();
+        });
+        stream.current = null;
+        blob.current = null;
+        setPending(null);
+        setStatus('idle');
+        setTarget(null);
+    }
+    return (
+        <RecorderContext.Provider
+            value={{
+                start: (destination) => {
+                    void start(destination);
+                },
+                busy: status !== 'idle',
+                pending,
+                clearPending: () => {
+                    setPending(null);
+                    setStatus('idle');
+                    setTarget(null);
+                },
+            }}
+        >
+            {children}
+            {status !== 'idle' && (
+                <section
+                    aria-label="Audiorecorder"
+                    className="fixed top-3 right-4 z-[80] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-neutral-300 bg-background p-3 shadow-lg dark:border-neutral-700"
+                >
+                    <span
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${status === 'recording' ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400' : 'bg-muted text-muted-foreground'}`}
+                    >
+                        <Mic className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                            {status === 'recording'
+                                ? 'Aufnahme läuft'
+                                : status === 'starting'
+                                  ? 'Mikrofon wird geöffnet …'
+                                  : status === 'uploading'
+                                    ? 'Aufnahme wird gespeichert …'
+                                    : status === 'ready'
+                                      ? 'Aufnahme gespeichert'
+                                      : 'Aufnahme fehlgeschlagen'}
+                        </p>
+                        <p
+                            className="break-words text-xs text-muted-foreground"
+                            role={status === 'error' ? 'alert' : undefined}
+                        >
+                            {status === 'recording'
+                                ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${target?.article.title ?? 'Dokument'}`
+                                : error || target?.article.title}
+                        </p>
+                    </div>
+                    {status === 'recording' && (
+                        <Button
+                            size="icon-sm"
+                            variant="outline"
+                            aria-label="Aufnahme beenden"
+                            title="Aufnahme beenden"
+                            onClick={() => recorder.current?.stop()}
+                        >
+                            <Square />
+                        </Button>
+                    )}
+                    {status === 'ready' && pending && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => router.visit(show(pending.target.article.public_id))}
+                        >
+                            Zum Dokument
+                        </Button>
+                    )}
+                    {status === 'error' && blob.current && target && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                                if (blob.current) void upload(blob.current, target);
+                            }}
+                        >
+                            Erneut
+                        </Button>
+                    )}
+                    {status === 'error' && blob.current && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                                if (!blob.current) return;
+                                const url = URL.createObjectURL(blob.current);
+                                const link = document.createElement('a');
+                                link.href = url;
+                                link.download = blob.current.name;
+                                link.click();
+                                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                            }}
+                        >
+                            Download
+                        </Button>
+                    )}
+                    {status !== 'uploading' && (
+                        <Button size="icon-sm" variant="ghost" aria-label="Recorder schließen" onClick={close}>
+                            <X />
+                        </Button>
+                    )}
+                </section>
+            )}
+        </RecorderContext.Provider>
+    );
+}

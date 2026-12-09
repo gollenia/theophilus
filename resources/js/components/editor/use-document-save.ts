@@ -190,5 +190,15 @@ export function useDocumentSave(
         });
     }
 
-    return { status, canRetry: stopped.current && !conflict.current, scheduleSave, retrySave, saveNow };
+    function flushPending(): Promise<boolean> {
+        if (!latest.current && !saving.current) return Promise.resolve(true);
+        if (stopped.current) return Promise.resolve(false);
+        if (timer.current) clearTimeout(timer.current);
+        return new Promise((resolve) => {
+            waiters.current.push(resolve);
+            void save();
+        });
+    }
+
+    return { status, canRetry: stopped.current && !conflict.current, scheduleSave, retrySave, saveNow, flushPending };
 }

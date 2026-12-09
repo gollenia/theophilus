@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { PagePicker } from '@/components/workspace/PagePicker';
 import { search as searchArticles } from '@/routes/articles';
 
 export function RelationEditor({
@@ -25,14 +25,20 @@ export function RelationEditor({
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<{ article_id: number; title: string }[]>([]);
     const [error, setError] = useState(false);
+    const [searching, setSearching] = useState(false);
     const [semanticSearchFailed, setSemanticSearchFailed] = useState(false);
     useEffect(() => {
         if (query.trim().length < 2) {
             setResults([]);
+            setError(false);
             setSemanticSearchFailed(false);
+            setSearching(false);
             return;
         }
         const controller = new AbortController();
+        setResults([]);
+        setError(false);
+        setSearching(true);
         const timer = window.setTimeout(async () => {
             try {
                 const response = await fetch(searchArticles.url(workspace, { query: { q: query.trim() } }), {
@@ -51,6 +57,8 @@ export function RelationEditor({
                 setError(false);
             } catch {
                 if (!controller.signal.aborted) setError(true);
+            } finally {
+                if (!controller.signal.aborted) setSearching(false);
             }
         }, 200);
         return () => {
@@ -67,12 +75,6 @@ export function RelationEditor({
         >
             <PopoverTrigger render={<Button variant="ghost">Seiten auswählen</Button>} />
             <PopoverContent align="start" className="space-y-2">
-                <Input
-                    autoFocus
-                    placeholder="Seiten suchen …"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                />
                 {selected.map((item) => (
                     <Button
                         key={item.article_id}
@@ -87,20 +89,27 @@ export function RelationEditor({
                 {semanticSearchFailed && (
                     <p role="alert">Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.</p>
                 )}
-                <div className="max-h-48 overflow-auto">
-                    {results
+                <PagePicker
+                    mode="add"
+                    label="Seiten hinzufügen"
+                    query={query}
+                    onQueryChange={setQuery}
+                    autoFocus
+                    options={results
                         .filter((item) => !selected.some((entry) => entry.article_id === item.article_id))
-                        .map((item) => (
-                            <Button
-                                className="w-full justify-start"
-                                variant="ghost"
-                                key={item.article_id}
-                                onClick={() => setSelected([...selected, item])}
-                            >
-                                {item.title || 'Ohne Titel'}
-                            </Button>
-                        ))}
-                </div>
+                        .map((item) => ({ value: String(item.article_id), label: item.title || 'Ohne Titel' }))}
+                    message={
+                        query.trim().length < 2
+                            ? 'Mindestens zwei Zeichen eingeben.'
+                            : searching
+                              ? 'Suche läuft …'
+                              : undefined
+                    }
+                    onSelect={(value) => {
+                        const item = results.find((result) => result.article_id === Number(value));
+                        if (item) setSelected((current) => [...current, item]);
+                    }}
+                />
                 <Button
                     size="sm"
                     onClick={() => {

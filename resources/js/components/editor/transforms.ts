@@ -2,7 +2,6 @@
 
 import { insertCallout } from '@platejs/callout';
 import { insertCodeBlock, toggleCodeBlock } from '@platejs/code-block';
-import { insertCodeDrawing } from '@platejs/code-drawing';
 import { insertDate } from '@platejs/date';
 import { insertExcalidraw } from '@platejs/excalidraw';
 import { insertFootnote } from '@platejs/footnote';
@@ -10,7 +9,6 @@ import { insertColumnGroup, toggleColumnGroup } from '@platejs/layout';
 import { triggerFloatingLink } from '@platejs/link/react';
 import { insertEquation, insertInlineEquation } from '@platejs/math';
 import { insertAudioPlaceholder, insertFilePlaceholder, insertMedia, insertVideoPlaceholder } from '@platejs/media';
-import { SuggestionPlugin } from '@platejs/suggestion/react';
 import { TablePlugin } from '@platejs/table/react';
 import { insertToc } from '@platejs/toc';
 import { KEYS, type NodeEntry, type Path, PathApi, type TElement } from 'platejs';
@@ -50,7 +48,6 @@ const insertBlockMap: Record<string, (editor: PlateEditor, type: string) => void
     [KEYS.audio]: (editor) => insertAudioPlaceholder(editor, { select: true }),
     [KEYS.callout]: (editor) => insertCallout(editor, { select: true }),
     [KEYS.codeBlock]: (editor) => insertCodeBlock(editor, { select: true }),
-    [KEYS.codeDrawing]: (editor) => insertCodeDrawing(editor, {}, { select: true }),
     [KEYS.equation]: (editor) => insertEquation(editor, { select: true }),
     [KEYS.excalidraw]: (editor) => insertExcalidraw(editor, {}, { select: true }),
     [KEYS.file]: (editor) => insertFilePlaceholder(editor, { select: true }),
@@ -104,9 +101,7 @@ export const insertBlock = (editor: PlateEditor, type: string, options: InsertBl
             editor.tf.insertNodes(createBlockquote(editor), { at: insertPath });
 
             if (!isSameBlockType && isCurrentBlockEmpty) {
-                editor.getApi(SuggestionPlugin).suggestion.withoutSuggestions(() => {
-                    editor.tf.removeNodes({ at: path });
-                });
+                editor.tf.removeNodes({ at: path });
             }
 
             selectBlockquoteStart(editor, isCurrentBlockEmpty && !isSameBlockType ? path : insertPath);
@@ -123,9 +118,7 @@ export const insertBlock = (editor: PlateEditor, type: string, options: InsertBl
         }
 
         if (!isSameBlockType) {
-            editor.getApi(SuggestionPlugin).suggestion.withoutSuggestions(() => {
-                editor.tf.removeNodes({ previousEmptyBlock: true });
-            });
+            editor.tf.removeNodes({ previousEmptyBlock: true });
         }
     });
 };

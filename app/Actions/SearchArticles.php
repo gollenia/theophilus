@@ -14,7 +14,7 @@ class SearchArticles
     public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex) {}
 
     /**
-     * @return array{data: Collection<int, array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>, semantic_search_failed: bool}
+     * @return array{data: Collection<int, array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>, semantic_search_failed: bool}
      */
     public function handle(Workspace $workspace, string $query): array
     {
@@ -57,7 +57,7 @@ class SearchArticles
                     $query->whereLike('title', "%{$term}%");
                 }
             })
-            ->get(['id', 'workspace_id', 'title']);
+            ->get(['id', 'workspace_id', 'title', 'public_uuid']);
     }
 
     /**
@@ -67,7 +67,7 @@ class SearchArticles
     private function contentMatches(Workspace $workspace, array $terms): EloquentCollection
     {
         return ArticleSearchSegment::query()
-            ->with('article:id,workspace_id,title')
+            ->with('article:id,workspace_id,title,public_uuid')
             ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace)->where('is_template', false))
             ->where(function (Builder $query) use ($terms): void {
                 foreach ($terms as $term) {
@@ -93,7 +93,7 @@ class SearchArticles
         }
 
         return ArticleSearchSegment::query()
-            ->with('article:id,workspace_id,title')
+            ->with('article:id,workspace_id,title,public_uuid')
             ->whereKey($segmentIds)
             ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace)->where('is_template', false))
             ->get();
@@ -105,7 +105,7 @@ class SearchArticles
      * @param  EloquentCollection<int, ArticleSearchSegment>  $semanticMatches
      * @param  array<int, int>  $semanticRanks
      * @param  array<int, string>  $terms
-     * @return Collection<int, array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>
+     * @return Collection<int, array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>
      */
     private function rank(EloquentCollection $titleMatches, EloquentCollection $contentMatches, EloquentCollection $semanticMatches, array $semanticRanks, array $terms): Collection
     {
@@ -149,12 +149,13 @@ class SearchArticles
     }
 
     /**
-     * @return array{article_id: int, title: string, block_id: null, heading_path: null, excerpt: string}
+     * @return array{article_id: int, public_id: ?string, title: string, block_id: null, heading_path: null, excerpt: string}
      */
     private function titleResult(Article $article): array
     {
         return [
             'article_id' => $article->id,
+            'public_id' => $article->public_id,
             'title' => $article->title,
             'block_id' => null,
             'heading_path' => null,
@@ -164,12 +165,13 @@ class SearchArticles
 
     /**
      * @param  array<int, string>  $terms
-     * @return array{article_id: int, title: string, block_id: ?string, heading_path: ?string, excerpt: string}
+     * @return array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}
      */
     private function segmentResult(ArticleSearchSegment $segment, array $terms): array
     {
         return [
             'article_id' => $segment->article_id,
+            'public_id' => $segment->article->public_id,
             'title' => $segment->article->title,
             'block_id' => $segment->block_id,
             'heading_path' => $segment->heading_path,

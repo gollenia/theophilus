@@ -34,6 +34,7 @@ import { duplicate as duplicateArticle, print as printArticle, show as showArtic
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { duplicate as duplicateCollection, show as showCollection } from '@/routes/collections';
 import { show as showCollectionIcon } from '@/routes/collections/icon';
+import { show as showPublicArticle } from '@/routes/public-articles';
 import { store as storeTemplate } from '@/routes/templates';
 import type { TreeNodeRenderProps } from '../ui/tree/TreeView';
 import ArticleIcon from './ArticleIcon';
@@ -134,7 +135,9 @@ const TreeNode = ({
                                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5"
                                 href={
                                     isArticle
-                                        ? showArticle({ workspace, article: resource })
+                                        ? node.data.public_id
+                                            ? showPublicArticle(node.data.public_id)
+                                            : showArticle({ workspace, article: resource })
                                         : showCollection({ workspace, collection: resource })
                                 }
                                 only={
@@ -166,7 +169,9 @@ const TreeNode = ({
                             <a
                                 href={
                                     isArticle
-                                        ? showArticle.url({ workspace, article: resource })
+                                        ? node.data.public_id
+                                            ? showPublicArticle.url(node.data.public_id)
+                                            : showArticle.url({ workspace, article: resource })
                                         : showCollection.url({ workspace, collection: resource })
                                 }
                                 target="_blank"

@@ -1,32 +1,42 @@
 import { Link } from '@inertiajs/react';
+import { useMemo } from 'react';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import ArticleIcon from '@/components/tree/ArticleIcon';
+import { PagePicker } from '@/components/workspace/PagePicker';
+import { pageSearchPaths } from '@/components/workspace/pageSearchPaths';
+import type { ArticleTreeItem } from '@/components/workspace/types';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as articleShow } from '@/routes/articles';
 import { show as showCover } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
-import { WidgetSelect } from './DashboardWidgetSelect';
 import type { Article, Widget } from './dashboardTypes';
 
 export function ArticleWidget({
     widget,
     articles,
+    navigation,
     workspace,
     editing,
     change,
 }: {
     widget: Widget;
     articles: Article[];
+    navigation: ArticleTreeItem[];
     workspace: WorkspaceSummary;
     editing: boolean;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const paths = useMemo(() => pageSearchPaths(navigation), [navigation]);
     if (editing)
         return (
-            <WidgetSelect
+            <PagePicker
                 label="Dokument auswählen"
-                value={String(widget.article_id ?? '')}
-                options={articles.map((article) => ({ value: String(article.id), label: article.title }))}
+                value={widget.article_id ? String(widget.article_id) : null}
+                options={articles.map((article) => ({
+                    value: String(article.id),
+                    label: article.title || 'Unbenannt',
+                    detail: paths.get(article.id),
+                }))}
                 onChange={(value) => change(widget.id, { article_id: Number(value) })}
             />
         );

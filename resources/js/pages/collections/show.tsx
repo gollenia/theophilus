@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
@@ -21,6 +20,7 @@ import {
     saveViewPresentation,
     type ViewPresentation,
 } from '@/components/views/viewPresentation';
+import { PagePicker } from '@/components/workspace/PagePicker';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { update as updateCollection } from '@/routes/collections';
@@ -242,23 +242,21 @@ function CollectionShowContent({
                                 <label htmlFor="collection-template" className="text-sm font-medium">
                                     Standardvorlage
                                 </label>
-                                <Select
+                                <PagePicker
+                                    id="collection-template"
+                                    label="Standardvorlage"
+                                    searchPlaceholder="Vorlagen suchen …"
                                     value={collection.default_template_id?.toString() ?? 'none'}
-                                    onValueChange={updateDefaultTemplate}
+                                    options={[
+                                        { value: 'none', label: 'Keine Standardvorlage' },
+                                        ...templates.map((template) => ({
+                                            value: String(template.id),
+                                            label: template.title || 'Unbenannt',
+                                        })),
+                                    ]}
+                                    onChange={updateDefaultTemplate}
                                     disabled={savingTemplate}
-                                >
-                                    <SelectTrigger id="collection-template">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">Keine Standardvorlage</SelectItem>
-                                        {templates.map((template) => (
-                                            <SelectItem key={template.id} value={template.id.toString()}>
-                                                {template.title || 'Unbenannt'}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                />
                                 <p className="text-xs text-muted-foreground">Gilt für neue Einträge.</p>
                                 {templateError && (
                                     <p role="alert" className="text-sm text-destructive">

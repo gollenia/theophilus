@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { PagePicker } from '@/components/workspace/PagePicker';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceColorPicker } from '@/components/workspace/WorkspaceColorPicker';
 import { store as articleStore } from '@/routes/articles';
@@ -147,13 +148,22 @@ export function CreateRootArticleDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
-                    <label className="grid gap-2 text-sm font-medium">
-                        Vorlage
-                        <select
-                            className="h-9 rounded-md border bg-background px-3"
-                            value={form.data.template_id ?? ''}
-                            onChange={(event) => {
-                                const id = event.target.value ? Number(event.target.value) : null;
+                    <div className="grid gap-2 text-sm font-medium">
+                        <Label htmlFor="article-template">Vorlage</Label>
+                        <PagePicker
+                            id="article-template"
+                            label="Vorlage"
+                            searchPlaceholder="Vorlagen suchen …"
+                            value={form.data.template_id === null ? 'none' : String(form.data.template_id)}
+                            options={[
+                                { value: 'none', label: 'Leeres Dokument' },
+                                ...templates.map((template) => ({
+                                    value: String(template.id),
+                                    label: template.title || 'Unbenannt',
+                                })),
+                            ]}
+                            onChange={(value) => {
+                                const id = value === 'none' ? null : Number(value);
                                 const selected = templates.find((item) => item.id === id);
                                 form.setData((current) => ({
                                     ...current,
@@ -161,15 +171,8 @@ export function CreateRootArticleDialog({
                                     title: current.title || selected?.title || '',
                                 }));
                             }}
-                        >
-                            <option value="">Leeres Dokument</option>
-                            {templates.map((template) => (
-                                <option key={template.id} value={template.id}>
-                                    {template.title || 'Unbenannt'}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                        />
+                    </div>
                     <div className="grid gap-2">
                         <Label className="text-sm font-medium" htmlFor="article-title">
                             Titel

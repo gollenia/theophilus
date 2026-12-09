@@ -9,6 +9,7 @@ use App\Http\Controllers\ArticleIconController;
 use App\Http\Controllers\ArticleSearchController;
 use App\Http\Controllers\ArticleShareController;
 use App\Http\Controllers\ArticleTreeController;
+use App\Http\Controllers\AudioTranscriptionController;
 use App\Http\Controllers\BibleController;
 use App\Http\Controllers\ChartDataController;
 use App\Http\Controllers\CollectionCellController;
@@ -26,6 +27,8 @@ use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
+use App\Http\Controllers\OpenAiSettingsController;
+use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\UserAdministrationController;
 use App\Http\Controllers\WorkspaceController;
@@ -44,6 +47,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('d/{publicId}', [PublicArticleController::class, 'show'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.show');
+    Route::get('d/{publicId}/print', [PublicArticleController::class, 'printView'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.print');
+    Route::get('d/{publicId}/blocks/{block}', [PublicArticleController::class, 'block'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.blocks.show');
     Route::get('settings/google-calendar', [GoogleCalendarController::class, 'settings'])->name('settings.google-calendar.index');
     Route::get('settings/google-calendar/connect', [GoogleCalendarController::class, 'connect'])->name('settings.google-calendar.connect');
     Route::get('settings/google-calendar/callback', [GoogleCalendarController::class, 'callback'])->name('settings.google-calendar.callback');
@@ -57,6 +63,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('calendar/article-links', [GoogleCalendarArticleLinkController::class, 'destroy'])->name('google-calendar.article-links.destroy');
     Route::get('calendar/events', [GoogleCalendarController::class, 'events'])->name('google-calendar.events');
     Route::post('calendar/events', [GoogleCalendarController::class, 'store'])->name('google-calendar.store');
+    Route::get('settings/openai', [OpenAiSettingsController::class, 'index'])->name('settings.openai.index');
+    Route::put('settings/openai', [OpenAiSettingsController::class, 'update'])->name('settings.openai.update');
+    Route::delete('settings/openai', [OpenAiSettingsController::class, 'destroy'])->name('settings.openai.destroy');
     Route::get('settings/mcp', [McpSettingsController::class, 'index'])->name('settings.mcp.index');
     Route::put('settings/mcp/{workspace:slug}', [McpSettingsController::class, 'update'])->name('settings.mcp.update');
     Route::get('administration/users', [UserAdministrationController::class, 'index'])->name('administration.users.index');
@@ -183,6 +192,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('articles/{article}/comments/{comment}', [ArticleCommentController::class, 'update'])->name('articles.comments.update');
         Route::get('articles/{article}/media/{mediaAsset}', [MediaAssetController::class, 'show'])->withoutScopedBindings()->name('articles.media.show');
         Route::get('articles/{article}/files/{workspaceFile}/download', [WorkspaceFileController::class, 'downloadForArticle'])->withoutScopedBindings()->name('articles.files.download');
+        Route::get('articles/{article}/files/{workspaceFile}/audio', [WorkspaceFileController::class, 'audioForArticle'])->withoutScopedBindings()->name('articles.files.audio');
+        Route::get('articles/{article}/files/{workspaceFile}/transcription', [AudioTranscriptionController::class, 'show'])->withoutScopedBindings()->name('articles.files.transcription.show');
+        Route::post('articles/{article}/files/{workspaceFile}/transcription', [AudioTranscriptionController::class, 'store'])->withoutScopedBindings()->name('articles.files.transcription.store');
         Route::get('articles/{article}/cover-image', [ArticleCoverImageController::class, 'show'])->name('articles.cover-image.show');
         Route::delete('articles/{article}/cover-image', [ArticleCoverImageController::class, 'destroy'])->name('articles.cover-image.destroy');
 

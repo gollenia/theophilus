@@ -2,6 +2,26 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.21](https://github.com/gollenia/theophilus/releases/tag/v1.0.21) – 2026-12-09
+
+### Hinzugefügt
+
+- Audioblock mit Upload, Player und Mikrofonaufnahme ergänzt. Der Recorder bleibt beim Navigieren innerhalb der App sichtbar und aktiv.
+- Aufnahmen lassen sich mit OpenAI im Hintergrund transkribieren; das Ergebnis bleibt im Audioblock. Lange Aufnahmen werden für die API in Abschnitte geteilt.
+- Blockauswahl, Exit Break und Plate-Platzhalter für leere Blöcke im Editor ergänzt.
+- Einheitliche, durchsuchbare Seitenauswahl für bestehende und hinzuzufügende Seiten eingeführt.
+
+### Geändert
+
+- Dokumentlinks verwenden zufällige öffentliche Kennungen; Blocklinks nutzen `#b=`.
+- Interne Verweise navigieren ohne vollständigen Seitenreload und berücksichtigen ungespeicherte Dokumentänderungen.
+- Excalidraw-Ladefehler werden angezeigt, ältere Build-Dateien bleiben bei neuen Builds erhalten und die Ränder von Zeichnungsblock und Inspektor sind heller.
+- Der Transkriptionsdienst nutzt einen eigenen Queue-Worker; das Container-Image enthält FFmpeg für amd64 und arm64. Audio-Uploads sind bis 512 MB möglich.
+
+### Betrieb
+
+- Für die OpenAI-Transkription den persönlichen API-Schlüssel unter „Einstellungen → OpenAI“ hinterlegen und den neuen Compose-Dienst `transcription` starten. Die Datenbankmigrationen werden beim Compose-Deployment ausgeführt.
+
 ## [v1.0.20](https://github.com/gollenia/theophilus/releases/tag/v1.0.20) – 2026-12-08
 
 ### Hinzugefügt

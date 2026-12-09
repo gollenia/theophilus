@@ -245,7 +245,7 @@ export function WorkspaceShell({
                         />
                         <aside
                             aria-label="Inspector"
-                            className="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none"
+                            className="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l border-neutral-300 bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none dark:border-neutral-700"
                         >
                             <div className="mb-4 flex items-center justify-between">
                                 <h2 className="font-semibold">Inspector</h2>

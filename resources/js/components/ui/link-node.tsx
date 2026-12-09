@@ -7,6 +7,7 @@ import { PlateElement, type PlateElementProps, useEditorReadOnly } from 'platejs
 import { forwardRef, type HTMLAttributes, type MouseEvent, useRef, useState } from 'react';
 import { parseArticleLink, parseBlockLink } from '@/components/editor/block-link';
 import { ReferenceDialog } from '@/components/editor/reference-dialog';
+import { useArticleLinkNavigation } from '@/components/editor/use-article-link-navigation';
 import {
     ContextMenu,
     ContextMenuCheckboxItem,
@@ -47,6 +48,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const attributes = getLinkAttributes(editor, element);
     const internalReference = typeof element.url === 'string' && parseArticleLink(element.url);
+    const navigateToArticle = useArticleLinkNavigation();
 
     return (
         <>
@@ -77,6 +79,8 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                                     if (internalReference && element.openInModal === true) setDialogOpen(true);
                                     else if (attributes.target === '_blank')
                                         window.open(attributes.href, '_blank', 'noopener,noreferrer');
+                                    else if (internalReference)
+                                        void navigateToArticle(attributes.href, internalReference.block);
                                     else window.location.assign(attributes.href);
                                 },
                             }}

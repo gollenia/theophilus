@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { FileText, Link2, Search, X } from 'lucide-react';
+import { FileText, Link2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import { PagePicker } from '@/components/workspace/PagePicker';
 import { show as showArticle } from '@/routes/articles';
 import { articleSearch } from '@/routes/google-calendar';
 import { destroy, index, store } from '@/routes/google-calendar/article-links';
@@ -48,8 +48,9 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
             return;
         }
         const controller = new AbortController();
+        setResults([]);
+        setSearching(true);
         const timeout = window.setTimeout(async () => {
-            setSearching(true);
             try {
                 const response = await fetch(articleSearch.url({ query: { q: text } }), {
                     headers: { Accept: 'application/json' },
@@ -134,48 +135,33 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
             ) : (
                 <p className="text-sm text-muted-foreground">Noch keine Seiten verknüpft.</p>
             )}
-            <div className="relative">
-                <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-                <Input
-                    value={query}
-                    disabled={loading || pending}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Dokumente und Einträge suchen …"
-                    aria-label="Dokumente und Collection-Einträge suchen"
-                    className="pl-8"
-                    maxLength={100}
-                />
-            </div>
-            {query.trim().length >= 2 && (
-                <div className="max-h-44 overflow-y-auto rounded-md border p-1">
-                    {searching ? (
-                        <p className="px-2 py-1 text-sm text-muted-foreground">Suche läuft …</p>
-                    ) : results.filter((item) => !articles.some((linked) => linked.id === item.id)).length ? (
-                        results
-                            .filter((item) => !articles.some((linked) => linked.id === item.id))
-                            .map((article) => (
-                                <Button
-                                    key={article.id}
-                                    type="button"
-                                    variant="ghost"
-                                    disabled={pending}
-                                    className="h-auto w-full justify-start whitespace-normal text-left"
-                                    onClick={() => void changeLink(article, true)}
-                                >
-                                    <FileText />
-                                    <span className="min-w-0">
-                                        <span className="block truncate">{article.title || 'Unbenannt'}</span>
-                                        <span className="block truncate text-xs text-muted-foreground">
-                                            {[article.workspace.name, article.collection].filter(Boolean).join(' · ')}
-                                        </span>
-                                    </span>
-                                </Button>
-                            ))
-                    ) : (
-                        <p className="px-2 py-1 text-sm text-muted-foreground">Keine weiteren Seiten gefunden.</p>
-                    )}
-                </div>
-            )}
+            <PagePicker
+                mode="add"
+                query={query}
+                onQueryChange={setQuery}
+                disabled={loading || pending}
+                maxLength={100}
+                label="Dokumente und Collection-Einträge suchen"
+                placeholder="Dokumente und Einträge suchen …"
+                message={
+                    query.trim().length < 2
+                        ? 'Mindestens zwei Zeichen eingeben.'
+                        : searching
+                          ? 'Suche läuft …'
+                          : undefined
+                }
+                options={results
+                    .filter((item) => !articles.some((linked) => linked.id === item.id))
+                    .map((article) => ({
+                        value: String(article.id),
+                        label: article.title || 'Unbenannt',
+                        detail: [article.workspace.name, article.collection].filter(Boolean).join(' · '),
+                    }))}
+                onSelect={(value) => {
+                    const article = results.find((item) => item.id === Number(value));
+                    if (article) void changeLink(article, true);
+                }}
+            />
             {error && (
                 <p role="alert" className="text-sm text-destructive">
                     {error}

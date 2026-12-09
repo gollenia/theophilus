@@ -5,6 +5,8 @@ FROM serversideup/php:8.5-fpm-nginx AS application
 USER root
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data . .
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN ffmpeg -version >/dev/null && ffprobe -version >/dev/null && ffmpeg -encoders 2>/dev/null | grep -q libmp3lame
 RUN install-php-extensions gd
 RUN mkdir -p storage/app/public storage/app/private storage/framework/cache/data \
         storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \

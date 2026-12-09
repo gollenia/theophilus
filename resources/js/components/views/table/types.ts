@@ -68,6 +68,7 @@ export interface ArticleRelation {
     target_article: { id: number; title: string } | null;
 }
 export interface CollectionEntry {
+    public_id?: string | null;
     document?: { content: import('platejs').Value; updated_at: string | null } | null;
     document_statistics?: { wordCount: number; readingMinutes: number };
     formula_results?: Record<number, { value: string | number | boolean | null; error: string | null }>;
