@@ -2,6 +2,20 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.22](https://github.com/gollenia/theophilus/releases/tag/v1.0.22) – 2026-12-09
+
+### Hinzugefügt
+
+- Öffentliche Landingpage für Theophilus ergänzt.
+- Collection-Eigenschaften lassen sich anhand der Dokumentinhalte mit KI-Vorschlägen ergänzen.
+- Textabsätze können über das Block- oder Dokumentmenü mit KI geglättet und gemeinsam rückgängig gemacht werden.
+- Transkripte lassen sich unverändert, geglättet, zusammengefasst oder als Protokoll in Dokumentblöcke übernehmen.
+
+### Geändert
+
+- Der Audiorecorder lässt sich pausieren und fortsetzen. Transkripte erscheinen direkt unter dem Audioplayer und die Aktionen in der Block-Toolbar.
+- Die KI-Funktionen verwenden den persönlichen OpenAI-Schlüssel. Die verwendeten Textmodelle lassen sich über die Compose-Konfiguration einstellen.
+
 ## [v1.0.21](https://github.com/gollenia/theophilus/releases/tag/v1.0.21) – 2026-12-09
 
 ### Hinzugefügt

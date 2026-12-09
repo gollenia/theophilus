@@ -4,6 +4,7 @@ import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } 
 import { createContext, useContext } from 'react';
 import { AudioPlayer } from '@/components/editor/audio-player';
 import { AudioTranscription } from '@/components/editor/audio-transcription';
+import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { ImageContext } from '@/components/editor/plugins/image-kit';
 import { Button } from '@/components/ui/button';
 
@@ -13,44 +14,59 @@ function AudioBlock(props: PlateElementProps) {
     const edit = useContext(AudioBlockContext);
     const readOnly = useReadOnly();
     const element = props.element;
+    const player = (
+        <AudioPlayer
+            framed={!(context && Number(element.file_id) > 0 && typeof element.id === 'string')}
+            key={String(element.file_id ?? '')}
+            workspace={context?.workspace}
+            article={context?.article}
+            fileId={Number(element.file_id) || undefined}
+            name={typeof element.name === 'string' ? element.name : undefined}
+        />
+    );
     return (
         <PlateElement {...props} className="my-3">
-            <div contentEditable={false} className="group/audio relative">
-                <AudioPlayer
-                    key={String(element.file_id ?? '')}
-                    workspace={context?.workspace}
-                    article={context?.article}
-                    fileId={Number(element.file_id) || undefined}
-                    name={typeof element.name === 'string' ? element.name : undefined}
-                />
-                {context && Number(element.file_id) > 0 && typeof element.id === 'string' && (
+            <div contentEditable={false}>
+                {context && Number(element.file_id) > 0 && typeof element.id === 'string' ? (
                     <AudioTranscription
                         key={`${element.id}:${element.file_id}`}
+                        editor={props.editor}
                         workspace={context.workspace}
                         article={context.article}
                         fileId={Number(element.file_id)}
                         blockId={element.id}
                         transcript={typeof element.transcript === 'string' ? element.transcript : undefined}
                         readOnly={readOnly}
+                        onEdit={() => edit(element)}
                         onTranscript={(text) => {
                             const path = props.editor.api.findPath(element);
                             if (path) props.editor.tf.setNodes({ transcript: text }, { at: path });
                         }}
-                    />
-                )}
-                {!readOnly && (
-                    <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        title="Audio ändern"
-                        aria-label="Audio ändern"
-                        className="absolute top-1 right-1 bg-background opacity-0 focus-visible:opacity-100 group-hover/audio:opacity-100"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => edit(element)}
                     >
-                        <Pencil />
-                    </Button>
+                        {player}
+                    </AudioTranscription>
+                ) : (
+                    <BlockEditToolbar
+                        actionLabel="Audioblock-Aktionen"
+                        actions={
+                            !readOnly && (
+                                <Button
+                                    type="button"
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    className="size-7"
+                                    title="Audio ändern"
+                                    aria-label="Audio ändern"
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => edit(element)}
+                                >
+                                    <Pencil />
+                                </Button>
+                            )
+                        }
+                    >
+                        {player}
+                    </BlockEditToolbar>
                 )}
             </div>
             {props.children}

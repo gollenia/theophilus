@@ -1,6 +1,9 @@
-import { FileText, LoaderCircle } from 'lucide-react';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { FileText, LoaderCircle, Pencil } from 'lucide-react';
+import type { PlateEditor } from 'platejs/react';
+import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { DocumentNavigationContext } from '@/components/editor/document-navigation-context';
+import { TranscriptConvertMenu } from '@/components/editor/transcript-convert-menu';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import { show, store } from '@/routes/articles/files/transcription';
@@ -12,15 +15,16 @@ type Result = {
 };
 export function AudioTranscriptText({ text }: { text: string }) {
     return (
-        <details className="mt-3 rounded-lg border border-neutral-300 bg-background dark:border-neutral-700">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Transkript</summary>
-            <div className="max-h-96 overflow-auto border-t border-neutral-300 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap dark:border-neutral-700">
+        <section aria-label="Transkript" className="border-t border-neutral-300 px-4 py-4 dark:border-neutral-700">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Transkript</p>
+            <div className="max-h-96 overflow-auto text-sm leading-relaxed whitespace-pre-wrap">
                 {text || 'Keine Sprache erkannt.'}
             </div>
-        </details>
+        </section>
     );
 }
 export function AudioTranscription({
+    editor,
     workspace,
     article,
     fileId,
@@ -28,7 +32,10 @@ export function AudioTranscription({
     transcript,
     readOnly,
     onTranscript,
+    onEdit,
+    children,
 }: {
+    editor: PlateEditor;
     workspace: { slug: string };
     article: { id: number };
     fileId: number;
@@ -36,6 +43,8 @@ export function AudioTranscription({
     transcript?: string;
     readOnly: boolean;
     onTranscript: (text: string) => void;
+    onEdit: () => void;
+    children: ReactNode;
 }) {
     const [result, setResult] = useState<Result>({ status: 'idle', transcript: null, error: null });
     const [message, setMessage] = useState('');
@@ -114,22 +123,80 @@ export function AudioTranscription({
     const text = transcript ?? (result.status === 'completed' ? result.transcript : null);
     return (
         <div>
-            {text !== null && text !== undefined && <AudioTranscriptText text={text} />}
-            {!readOnly && text == null && (
-                <div className="mt-2 flex items-center gap-2">
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => void start()}>
-                        {busy ? <LoaderCircle className="animate-spin" /> : <FileText />}
-                        {busy
-                            ? 'Transkription läuft …'
-                            : result.status === 'failed'
-                              ? 'Erneut versuchen'
-                              : 'Mit OpenAI transkribieren'}
-                    </Button>
+            <BlockEditToolbar
+                actionLabel="Audioblock-Aktionen"
+                active={busy}
+                actions={
+                    !readOnly && (
+                        <>
+                            {text == null && (
+                                <Button
+                                    type="button"
+                                    size="icon-sm"
+                                    variant="ghost"
+                                    className="size-7"
+                                    disabled={busy}
+                                    aria-label={
+                                        result.status === 'failed'
+                                            ? 'Transkription erneut versuchen'
+                                            : 'Mit OpenAI transkribieren'
+                                    }
+                                    title={
+                                        result.status === 'failed'
+                                            ? 'Transkription erneut versuchen'
+                                            : 'Mit OpenAI transkribieren'
+                                    }
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => void start()}
+                                >
+                                    {busy ? <LoaderCircle className="animate-spin" /> : <FileText />}
+                                </Button>
+                            )}
+                            {text?.trim() && (
+                                <TranscriptConvertMenu
+                                    editor={editor}
+                                    workspace={workspace}
+                                    article={article}
+                                    blockId={blockId}
+                                    fileId={fileId}
+                                    text={text}
+                                    onStatus={setMessage}
+                                />
+                            )}
+                            <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                className="size-7"
+                                aria-label="Audio ändern"
+                                title="Audio ändern"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={onEdit}
+                            >
+                                <Pencil />
+                            </Button>
+                        </>
+                    )
+                }
+            >
+                <div className="rounded-xl border border-neutral-300 bg-background dark:border-neutral-700">
+                    {children}
+                    {text !== null && text !== undefined && <AudioTranscriptText text={text} />}
                 </div>
+            </BlockEditToolbar>
+            {busy && (
+                <p role="status" className="mt-2 text-xs text-muted-foreground">
+                    Transkription läuft …
+                </p>
             )}
-            {(message || result.error) && (
+            {message && (
+                <p role="status" className="mt-1 text-xs text-muted-foreground">
+                    {message}
+                </p>
+            )}
+            {result.error && (
                 <p role="alert" className="mt-1 text-sm text-destructive">
-                    {message || result.error}
+                    {result.error}
                 </p>
             )}
         </div>

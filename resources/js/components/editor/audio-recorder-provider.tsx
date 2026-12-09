@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Mic, Square, X } from 'lucide-react';
+import { Mic, Pause, Play, Square, X } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { store } from '@/routes/files';
@@ -27,7 +27,9 @@ export function useAudioRecorder() {
 
 export function AudioRecorderProvider({ children }: { children: ReactNode }) {
     const [target, setTarget] = useState<RecordingTarget | null>(null);
-    const [status, setStatus] = useState<'idle' | 'starting' | 'recording' | 'uploading' | 'ready' | 'error'>('idle');
+    const [status, setStatus] = useState<
+        'idle' | 'starting' | 'recording' | 'paused' | 'uploading' | 'ready' | 'error'
+    >('idle');
     const [error, setError] = useState('');
     const [seconds, setSeconds] = useState(0);
     const [pending, setPending] = useState<FinishedRecording | null>(null);
@@ -37,14 +39,21 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
     const starting = useRef(false);
     const cancelled = useRef(false);
     const generation = useRef(0);
+    const elapsed = useRef(0);
     useEffect(() => {
         if (status !== 'recording') return;
         const startedAt = Date.now();
-        const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
-        return () => window.clearInterval(timer);
+        const timer = window.setInterval(
+            () => setSeconds(Math.floor((elapsed.current + Date.now() - startedAt) / 1000)),
+            250,
+        );
+        return () => {
+            window.clearInterval(timer);
+            elapsed.current += Date.now() - startedAt;
+        };
     }, [status]);
     useEffect(() => {
-        if (!['recording', 'uploading'].includes(status) && !(status === 'error' && blob.current)) return;
+        if (!['recording', 'paused', 'uploading'].includes(status) && !(status === 'error' && blob.current)) return;
         const warn = (event: BeforeUnloadEvent) => {
             event.preventDefault();
             event.returnValue = '';
@@ -88,6 +97,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
         cancelled.current = false;
         const recordingGeneration = ++generation.current;
         setTarget(destination);
+        elapsed.current = 0;
         setSeconds(0);
         setStatus('starting');
         setError('');
@@ -150,7 +160,8 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
         }
     }
     function close() {
-        if ((status === 'recording' || blob.current) && !window.confirm('Aufnahme verwerfen?')) return;
+        if ((status === 'recording' || status === 'paused' || blob.current) && !window.confirm('Aufnahme verwerfen?'))
+            return;
         cancelled.current = true;
         generation.current += 1;
         if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
@@ -194,24 +205,47 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                         <p className="truncate text-sm font-medium">
                             {status === 'recording'
                                 ? 'Aufnahme läuft'
-                                : status === 'starting'
-                                  ? 'Mikrofon wird geöffnet …'
-                                  : status === 'uploading'
-                                    ? 'Aufnahme wird gespeichert …'
-                                    : status === 'ready'
-                                      ? 'Aufnahme gespeichert'
-                                      : 'Aufnahme fehlgeschlagen'}
+                                : status === 'paused'
+                                  ? 'Aufnahme pausiert'
+                                  : status === 'starting'
+                                    ? 'Mikrofon wird geöffnet …'
+                                    : status === 'uploading'
+                                      ? 'Aufnahme wird gespeichert …'
+                                      : status === 'ready'
+                                        ? 'Aufnahme gespeichert'
+                                        : 'Aufnahme fehlgeschlagen'}
                         </p>
                         <p
                             className="break-words text-xs text-muted-foreground"
                             role={status === 'error' ? 'alert' : undefined}
                         >
-                            {status === 'recording'
+                            {status === 'recording' || status === 'paused'
                                 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${target?.article.title ?? 'Dokument'}`
                                 : error || target?.article.title}
                         </p>
                     </div>
-                    {status === 'recording' && (
+                    {(status === 'recording' || status === 'paused') && (
+                        <Button
+                            size="icon-sm"
+                            variant="outline"
+                            aria-label={status === 'paused' ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
+                            title={status === 'paused' ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
+                            onClick={() => {
+                                const current = recorder.current;
+                                if (!current) return;
+                                if (current.state === 'recording') {
+                                    current.pause();
+                                    setStatus('paused');
+                                } else if (current.state === 'paused') {
+                                    current.resume();
+                                    setStatus('recording');
+                                }
+                            }}
+                        >
+                            {status === 'paused' ? <Play /> : <Pause />}
+                        </Button>
+                    )}
+                    {(status === 'recording' || status === 'paused') && (
                         <Button
                             size="icon-sm"
                             variant="outline"

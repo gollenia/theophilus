@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Columns3, Settings2 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
+import { requestDocumentSmoothing } from '@/components/editor/text-smoothing-navigation';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
@@ -235,6 +236,16 @@ export function CollectionTableGrid({
                         entry={row}
                         articleUrl={showArticle.url({ workspace, article: row })}
                         iconUrl={showArticleIcon.url({ workspace, article: row })}
+                        onSmooth={
+                            canEdit
+                                ? () =>
+                                      requestDocumentSmoothing({
+                                          workspace: workspace.slug,
+                                          article: row.id,
+                                          url: showArticle.url({ workspace, article: row }),
+                                      })
+                                : undefined
+                        }
                         onEdit={
                             canEdit
                                 ? () =>

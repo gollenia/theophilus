@@ -10,6 +10,7 @@ import {
     MessageSquare,
     Plus,
     Scissors,
+    Sparkles,
     Trash2,
 } from 'lucide-react';
 import { KEYS, type TElement } from 'platejs';
@@ -18,6 +19,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useState } fro
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
+import { plainParagraphText } from '@/components/editor/text-smoothing';
 import {
     adjacentBlockGroup,
     blockGroupEnd,
@@ -44,6 +46,7 @@ export const BlockCommentContext = createContext<{
     saveAnnotation: (id: number, body: string, color: string) => Promise<void>;
     deleteAnnotation: (id: number) => Promise<void>;
     copyBlockLink: (blockId: string) => Promise<void>;
+    smoothBlock: (element: TElement) => void;
 }>({
     openComments: () => {},
     annotations: [],
@@ -52,6 +55,7 @@ export const BlockCommentContext = createContext<{
     saveAnnotation: async () => {},
     deleteAnnotation: async () => {},
     copyBlockLink: async () => {},
+    smoothBlock: () => {},
 });
 
 function useToolbarTop(editor: PlateEditor, element: TElement) {
@@ -126,7 +130,7 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
 }
 
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
-    const { openComments, copyBlockLink } = useContext(BlockCommentContext);
+    const { openComments, copyBlockLink, smoothBlock } = useContext(BlockCommentContext);
     const { nodeRef, handleRef, isDragging } = useDraggable({ element });
     const { dropLine } = useDropLine();
     const { top: toolbarTop, align: alignToolbar } = useToolbarTop(editor, element);
@@ -362,6 +366,11 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                     ))}
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
+                        )}
+                        {plainParagraphText(element) !== null && (
+                            <DropdownMenuItem onClick={() => smoothBlock(element)}>
+                                <Sparkles /> Text glätten
+                            </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
                             disabled={typeof element.id !== 'string'}

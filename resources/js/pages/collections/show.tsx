@@ -9,6 +9,7 @@ import { CollectionTitleSearch } from '@/components/views/CollectionTitleSearch'
 import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
 import { filterEntriesByTitle } from '@/components/views/collectionTitleSearch';
+import { CollectionSmartFill } from '@/components/views/table/CollectionSmartFill';
 import { CollectionTableView } from '@/components/views/table/CollectionTableView';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
@@ -335,6 +336,14 @@ function CollectionShowContent({
                                     aria-label="Ansichtseinstellungen"
                                 />
                                 <CollectionTitleSearch value={searchQuery} onChange={setSearchQuery} />
+                                {canEditViews && activePresentation === 'table' && (
+                                    <CollectionSmartFill
+                                        workspace={workspace}
+                                        collection={collection}
+                                        entries={searchedEntries}
+                                        properties={properties}
+                                    />
+                                )}
                                 {canEditViews && (
                                     <Button
                                         type="button"

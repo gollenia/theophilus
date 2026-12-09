@@ -37,6 +37,8 @@ return [
 
     'openai' => [
         'transcription_model' => env('OPENAI_TRANSCRIPTION_MODEL', 'gpt-transcribe'),
+        'text_model' => env('OPENAI_TEXT_MODEL', 'gpt-6.1-terra'),
+        'smart_fill_model' => env('OPENAI_SMART_FILL_MODEL', 'gpt-6.1-terra'),
     ],
 
     'nominatim' => ['url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search')],

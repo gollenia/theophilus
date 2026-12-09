@@ -25,6 +25,12 @@ class CollectionCellController extends Controller
             if ((int) ($value->revision ?? 0) !== $request->integer('revision')) {
                 return response()->json(['message' => 'Diese Zelle wurde anderswo geändert. Bitte lade die aktuellen Werte neu.'], 409);
             }
+            if ($request->boolean('only_if_empty') && $value->exists && (
+                $value->value_text !== null || $value->value_number !== null || $value->value_date !== null
+                || $value->value_boolean !== null || $value->value_user_id !== null || $value->options()->exists()
+            )) {
+                return response()->json(['message' => 'Diese Zelle ist bereits ausgefüllt.'], 409);
+            }
             $value->article_id = $article->id;
             $value->property_id = $property->id;
             $value->revision = $request->integer('revision') + 1;

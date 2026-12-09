@@ -13,11 +13,13 @@ export function AudioPlayer({
     article,
     fileId,
     name,
+    framed = true,
 }: {
     workspace?: { slug: string };
     article?: { id: number };
     fileId?: number;
     name?: string;
+    framed?: boolean;
 }) {
     const player = useRef<HTMLAudioElement>(null);
     const [playing, setPlaying] = useState(false);
@@ -30,7 +32,11 @@ export function AudioPlayer({
     const source = audioFile.url({ workspace, article, workspaceFile: fileId });
     const validDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
     return (
-        <div className="rounded-xl border border-neutral-300 bg-background p-4 dark:border-neutral-700">
+        <div
+            className={
+                framed ? 'rounded-xl border border-neutral-300 bg-background p-4 dark:border-neutral-700' : 'p-4'
+            }
+        >
             {/* biome-ignore lint/a11y/useMediaCaption: User-provided audio has no available caption track. */}
             <audio
                 ref={player}
@@ -42,7 +48,7 @@ export function AudioPlayer({
                 onPause={() => setPlaying(false)}
                 onError={() => setFailed(true)}
             />
-            <div className="flex items-center gap-3 pr-7">
+            <div className="flex items-center gap-3 pr-16">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                     <AudioLines className="size-5" />
                 </span>

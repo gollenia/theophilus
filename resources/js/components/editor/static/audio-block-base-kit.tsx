@@ -10,13 +10,16 @@ function AudioBlockStatic(props: SlateElementProps) {
     const element = props.element;
     return (
         <SlateElement {...props} className="my-3">
-            <AudioPlayer
-                workspace={context?.workspace}
-                article={context?.article}
-                fileId={Number(element.file_id) || undefined}
-                name={typeof element.name === 'string' ? element.name : undefined}
-            />
-            {typeof element.transcript === 'string' && <AudioTranscriptText text={element.transcript} />}
+            <div className="rounded-xl border border-neutral-300 bg-background dark:border-neutral-700">
+                <AudioPlayer
+                    framed={false}
+                    workspace={context?.workspace}
+                    article={context?.article}
+                    fileId={Number(element.file_id) || undefined}
+                    name={typeof element.name === 'string' ? element.name : undefined}
+                />
+                {typeof element.transcript === 'string' && <AudioTranscriptText text={element.transcript} />}
+            </div>
             {props.children}
         </SlateElement>
     );

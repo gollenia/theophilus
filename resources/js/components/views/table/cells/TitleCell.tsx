@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Copy, ExternalLink, Link2, Pencil, PencilLine, Trash2 } from 'lucide-react';
+import { Copy, ExternalLink, Link2, Pencil, PencilLine, Sparkles, Trash2 } from 'lucide-react';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import type { CollectionEntry } from '../types';
@@ -13,6 +13,7 @@ export function TitleCell({
     onIcon,
     onCopy,
     onDuplicate,
+    onSmooth,
 }: {
     entry: CollectionEntry;
     articleUrl: string;
@@ -22,6 +23,7 @@ export function TitleCell({
     onIcon?: () => void;
     onCopy: () => void;
     onDuplicate?: () => void;
+    onSmooth?: () => void;
 }) {
     return (
         <ContextMenu>
@@ -39,6 +41,11 @@ export function TitleCell({
                 <ContextMenuItem render={<Link href={articleUrl} />}>
                     <ExternalLink /> Öffnen
                 </ContextMenuItem>
+                {onSmooth && (
+                    <ContextMenuItem onClick={onSmooth}>
+                        <Sparkles /> Text glätten
+                    </ContextMenuItem>
+                )}
                 {onEdit && (
                     <ContextMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
                         <Pencil /> Umbenennen

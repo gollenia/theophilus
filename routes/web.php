@@ -17,6 +17,7 @@ use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\CollectionEntryController;
 use App\Http\Controllers\CollectionIconController;
 use App\Http\Controllers\CollectionPropertyController;
+use App\Http\Controllers\CollectionSmartFillController;
 use App\Http\Controllers\CollectionViewController;
 use App\Http\Controllers\FileFolderController;
 use App\Http\Controllers\GoogleCalendarArticleLinkController;
@@ -29,7 +30,9 @@ use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\OpenAiSettingsController;
 use App\Http\Controllers\PublicArticleController;
+use App\Http\Controllers\SmoothTextController;
 use App\Http\Controllers\TemplateController;
+use App\Http\Controllers\TranscriptBlocksController;
 use App\Http\Controllers\UserAdministrationController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceFileController;
@@ -39,7 +42,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::redirect('/', '/workspaces');
+Route::get('/', fn () => Inertia::render('landing'))->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('setup', [InitialSetupController::class, 'show'])->name('setup.show');
@@ -161,10 +164,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('collections/{collection}/view', [CollectionViewController::class, 'destroy'])->name('collections.view.destroy');
         Route::patch('collections/{collection}/view/name', [CollectionViewController::class, 'rename'])->name('collections.view.rename');
         Route::patch('collections/{collection}/view/icon', [CollectionViewController::class, 'icon'])->name('collections.view.icon');
+        Route::post('collections/{collection}/smart-fill', [CollectionSmartFillController::class, 'store'])->name('collections.smart-fill.store');
         Route::put('collections/{collection}/entries/{article}/properties/{property}', [CollectionCellController::class, 'update'])
             ->withoutScopedBindings()
             ->name('collections.cells.update');
 
+        Route::post('articles/{article}/transcript-blocks', [TranscriptBlocksController::class, 'store'])->name('articles.transcript-blocks.store');
+        Route::post('articles/{article}/smooth-text', [SmoothTextController::class, 'store'])->name('articles.smooth-text.store');
         Route::post('articles/{article}/duplicate', [ArticleController::class, 'duplicate'])->name('articles.duplicate');
         Route::get('articles/{article}/shares', [ArticleShareController::class, 'index'])->name('articles.shares.index');
         Route::post('articles/{article}/shares', [ArticleShareController::class, 'store'])->name('articles.shares.store');

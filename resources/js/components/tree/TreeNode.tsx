@@ -13,10 +13,12 @@ import {
     PencilLine,
     Printer,
     Share2,
+    Sparkles,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { ShareArticleDialog } from '@/components/article/ShareArticleDialog';
+import { requestDocumentSmoothing } from '@/components/editor/text-smoothing-navigation';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
 import {
@@ -195,6 +197,21 @@ const TreeNode = ({
                         >
                             <Printer aria-hidden="true" className="size-4" />
                             Drucken
+                        </ContextMenuItem>
+                    )}
+                    {isArticle && (workspace.role === 'owner' || workspace.role === 'editor') && (
+                        <ContextMenuItem
+                            onClick={() =>
+                                requestDocumentSmoothing({
+                                    workspace: workspace.slug,
+                                    article: resource.id,
+                                    url: node.data.public_id
+                                        ? showPublicArticle.url(node.data.public_id)
+                                        : showArticle.url({ workspace, article: resource }),
+                                })
+                            }
+                        >
+                            <Sparkles aria-hidden="true" className="size-4" /> Text glätten
                         </ContextMenuItem>
                     )}
                     {isArticle && (

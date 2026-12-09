@@ -45,6 +45,7 @@ import { Presentation } from '@/components/editor/static/presentation';
 import { enclosingToggleIds, toggleContentIndent } from '@/components/editor/toggle-structure';
 import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
+import { useTextSmoothing } from '@/components/editor/use-text-smoothing';
 import { FilePicker } from '@/components/files/FilePicker';
 import { MediaPicker } from '@/components/media/MediaPicker';
 import { Editor, EditorContainer } from '@/components/ui/editor';
@@ -237,6 +238,7 @@ export function PlateEditor({
         updatePresentationValue,
         onSavedAt,
     );
+    const { smoothingStatus, smooth } = useTextSmoothing(editor, workspace, article, canEdit);
     const { error: imageError, uploading, uploadImage } = useImageUpload(editor, workspace, article, savedSelection);
     useEffect(() => {
         if (
@@ -318,6 +320,9 @@ export function PlateEditor({
                                 <BlockCommentContext.Provider
                                     value={{
                                         annotations,
+                                        smoothBlock: (element) => {
+                                            void smooth(element);
+                                        },
                                         fullWidth,
                                         canEdit,
                                         saveAnnotation: changeAnnotation,
@@ -481,6 +486,11 @@ export function PlateEditor({
                                                     </PropertyBlockContext.Provider>
                                                 </ChartBlockContext.Provider>
                                             </MermaidContext.Provider>
+                                            {smoothingStatus && (
+                                                <p className="mt-2 text-xs text-muted-foreground" role="status">
+                                                    {smoothingStatus}
+                                                </p>
+                                            )}
                                             {status && (
                                                 <p className="mt-2 text-xs text-muted-foreground" role="status">
                                                     {status}
