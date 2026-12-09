@@ -34,7 +34,7 @@ function MusicBlock(props: PlateElementProps) {
         <PlateElement {...props} className="my-3">
             <BlockEditToolbar
                 contentEditable={false}
-                className="overflow-hidden rounded-md border border-neutral-300 dark:border-neutral-700 [&>[data-slot=button-group]]:print:hidden"
+                className="overflow-hidden [&>[data-slot=button-group]]:print:hidden"
                 actionLabel="Musikblock-Aktionen"
                 actions={
                     (readOnly || !editing) && ((source.trim() && !invalid) || !readOnly) ? (

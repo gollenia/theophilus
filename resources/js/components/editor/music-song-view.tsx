@@ -7,7 +7,7 @@ export function MusicSongView({ song }: { song: ReturnType<typeof formatMusic> }
             {song.title && <p className="font-semibold">{song.title}</p>}
             {song.subtitle && <p>{song.subtitle}</p>}
             {song.paragraphs.map((paragraph) => (
-                <div key={paragraph.id}>
+                <div key={paragraph.id} className="flex flex-col gap-4">
                     {paragraph.label && <p className="font-medium">{paragraph.label}</p>}
                     {paragraph.lines.map((line) => {
                         const hasChords = line.parts.some((part) => part.chords);
@@ -22,13 +22,19 @@ export function MusicSongView({ song }: { song: ReturnType<typeof formatMusic> }
                                         <span key={part.id} className="inline-flex flex-col justify-end">
                                             {hasChords && (
                                                 <strong className="min-h-[1.25em] font-bold">
-                                                    {part.diagram ? (
-                                                        <GuitarChordPopover
-                                                            chord={part.chords}
-                                                            diagram={part.diagram}
-                                                        />
+                                                    {part.chords ? (
+                                                        <span className="inline-block rounded bg-neutral-100 px-1 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-100">
+                                                            {part.diagram ? (
+                                                                <GuitarChordPopover
+                                                                    chord={part.chords}
+                                                                    diagram={part.diagram}
+                                                                />
+                                                            ) : (
+                                                                part.chords
+                                                            )}
+                                                        </span>
                                                     ) : (
-                                                        part.chords || '\u00a0'
+                                                        '\u00a0'
                                                     )}
                                                 </strong>
                                             )}

@@ -12,9 +12,9 @@
             document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
         </script>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+        <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 
         @fonts
 

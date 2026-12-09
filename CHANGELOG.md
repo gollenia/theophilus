@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.23](https://github.com/gollenia/theophilus/releases/tag/v1.0.23) – 2026-12-09
+
+### Geändert
+
+- Neues App-Icon für Browser und iPhone-Startbildschirm eingebunden.
+- YouTube-Blöcke verwenden die gemeinsame Toolbar zum Bearbeiten, Kopieren und Öffnen des Links.
+- Musikblöcke sind rahmenlos; Akkorde und Notenzeilen sind übersichtlicher gestaltet.
+
+### Behoben
+
+- Die Eingabe eines YouTube-Links behält den Fokus; Enter wird nicht mehr als neuer Absatz im Dokument verarbeitet.
+- Das Blockmenü beim Plus-Button wird nicht mehr durch einen konkurrierenden Fokusaufruf geschlossen.
+
 ## [v1.0.22](https://github.com/gollenia/theophilus/releases/tag/v1.0.22) – 2026-12-09
 
 ### Hinzugefügt

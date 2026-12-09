@@ -19,6 +19,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useState } fro
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
+import { insertBlockWithMenu } from '@/components/editor/insert-block-with-menu';
 import { plainParagraphText } from '@/components/editor/text-smoothing';
 import {
     adjacentBlockGroup,
@@ -289,12 +290,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         if (element.type === KEYS.toggle && typeof element.id === 'string') {
             editor.getApi(TogglePlugin).toggle.toggleIds([element.id], true);
         }
-        editor.tf.insertNodes(editor.api.create.block({ type: KEYS.p, ...(indent > 0 ? { indent } : {}) }), {
-            at: nextPath,
-            select: true,
-        });
-        editor.tf.focus();
-        editor.tf.insertText('/');
+        insertBlockWithMenu(editor, nextPath, indent);
     }
 
     return (
