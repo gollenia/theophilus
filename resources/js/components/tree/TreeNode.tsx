@@ -166,6 +166,30 @@ const TreeNode = ({
                     </div>
                 </ContextMenuTrigger>
                 <ContextMenuContent>
+                    {isArticle && (
+                        <>
+                            <FavoriteMenuItem
+                                workspace={workspace}
+                                article={resource}
+                                onError={() => setFavoriteError(true)}
+                            />
+                            <ContextMenuSeparator />
+                        </>
+                    )}
+                    {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateChild && (
+                        <ContextMenuItem onClick={() => onCreateChild(node.data)}>
+                            <FilePlus2 aria-hidden="true" className="size-4" />
+                            {isTemplate ? 'Neue Untervorlage' : 'Neue Seite'}
+                        </ContextMenuItem>
+                    )}
+                    {(workspace.role === 'owner' || workspace.role === 'editor') &&
+                        isArticle &&
+                        onCreateChildCollection && (
+                            <ContextMenuItem onClick={() => onCreateChildCollection(node.data)}>
+                                <Database aria-hidden="true" className="size-4" />
+                                Neue Datenbank
+                            </ContextMenuItem>
+                        )}
                     <ContextMenuItem
                         render={
                             <a
@@ -214,13 +238,7 @@ const TreeNode = ({
                             <Sparkles aria-hidden="true" className="size-4" /> Text glätten
                         </ContextMenuItem>
                     )}
-                    {isArticle && (
-                        <FavoriteMenuItem
-                            workspace={workspace}
-                            article={resource}
-                            onError={() => setFavoriteError(true)}
-                        />
-                    )}
+
                     {isArticle && !isTemplate && (workspace.role === 'owner' || workspace.role === 'editor') && (
                         <ContextMenuItem onClick={() => window.setTimeout(() => setIsShareDialogOpen(true), 0)}>
                             <Share2 aria-hidden="true" className="size-4" />
@@ -235,20 +253,7 @@ const TreeNode = ({
                             Aus dieser Seite Vorlage machen
                         </ContextMenuItem>
                     )}
-                    {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateChild && (
-                        <ContextMenuItem onClick={() => onCreateChild(node.data)}>
-                            <FilePlus2 aria-hidden="true" className="size-4" />
-                            {isTemplate ? 'Neue Untervorlage' : 'Neue Seite'}
-                        </ContextMenuItem>
-                    )}
-                    {(workspace.role === 'owner' || workspace.role === 'editor') &&
-                        isArticle &&
-                        onCreateChildCollection && (
-                            <ContextMenuItem onClick={() => onCreateChildCollection(node.data)}>
-                                <Database aria-hidden="true" className="size-4" />
-                                Neue Datenbank
-                            </ContextMenuItem>
-                        )}
+
                     {(workspace.role === 'owner' || workspace.role === 'editor') &&
                         isArticle &&
                         (onCreateChild || onCreateChildCollection) && <ContextMenuSeparator />}

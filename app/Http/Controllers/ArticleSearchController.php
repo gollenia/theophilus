@@ -9,6 +9,16 @@ use Illuminate\Http\JsonResponse;
 
 class ArticleSearchController extends Controller
 {
+    public function global(SearchArticlesRequest $request, SearchArticles $searchArticles): JsonResponse
+    {
+        $workspace = null;
+        if ($request->filled('workspace_id')) {
+            $workspace = $request->user()->workspaces()->whereKey($request->integer('workspace_id'))->firstOrFail();
+        }
+
+        return response()->json($searchArticles->handle($workspace, $request->string('q')->toString(), $request->user()));
+    }
+
     public function index(SearchArticlesRequest $request, Workspace $workspace, SearchArticles $searchArticles): JsonResponse
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 404);

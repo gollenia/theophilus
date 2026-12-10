@@ -233,7 +233,7 @@ export function WorkspaceSidebar({
 
             {!isCollapsed && (
                 <div className="min-h-0 flex-1 overflow-y-auto">
-                    <WorkspaceSearch workspace={isMember ? workspace : undefined} />
+                    <WorkspaceSearch workspace={isMember ? workspace : undefined} workspaces={workspaces} />
                     <WorkspaceList
                         activeWorkspace={activeWorkspace}
                         onDelete={onDeleteWorkspace}

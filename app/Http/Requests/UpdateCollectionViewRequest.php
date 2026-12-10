@@ -21,6 +21,9 @@ class UpdateCollectionViewRequest extends FormRequest
             'sorts.*.direction' => ['required', 'in:asc,desc'],
             'columns' => ['sometimes', 'array'],
             'columns.*' => ['required', 'integer', 'distinct'],
+            'column_width' => ['sometimes', 'array:property_id,width'],
+            'column_width.property_id' => ['required_with:column_width', 'integer', 'min:0'],
+            'column_width.width' => ['required_with:column_width', 'integer', 'min:40', 'max:4000'],
         ];
     }
 }

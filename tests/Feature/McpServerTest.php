@@ -11,6 +11,7 @@ use App\Mcp\Tools\ReadCollection;
 use App\Mcp\Tools\ReadDocument;
 use App\Mcp\Tools\SearchDocuments;
 use App\Models\Article;
+use App\Models\Comment;
 use App\Models\InboxItem;
 use App\Models\OAuthUser;
 use App\Models\User;
@@ -63,6 +64,59 @@ test('workspace and document tools never return another users data', function ()
     TheophilusServer::actingAs($oauthUser)->tool(SearchDocuments::class, ['workspace_id' => $foreignWorkspace->id, 'query' => 'Inhalt'])->assertHasErrors();
     TheophilusServer::actingAs($oauthUser)->tool(ReadDocument::class, ['document_id' => $article->id])->assertOk()->assertSee('Eigener Inhalt');
     TheophilusServer::actingAs($oauthUser)->tool(ReadDocument::class, ['document_id' => $foreign->id])->assertHasErrors()->assertDontSee('Fremder Inhalt');
+});
+
+test('reading a document returns annotations for the current page of blocks only', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument']);
+    $blocks = array_fill(0, 51, ['type' => 'p', 'children' => [['text' => 'Inhalt']]]);
+    $blocks[0]['id'] = 'first-block';
+    $blocks[0]['children'][] = ['id' => 'nested-block', 'type' => 'p', 'children' => [['text' => 'Verschachtelt']]];
+    $blocks[50]['id'] = 'last-block';
+    $article->document()->create(['content' => $blocks]);
+
+    foreach ([
+        ['first-block', 'Erste Anmerkung', 'yellow'],
+        ['nested-block', 'Verschachtelte Anmerkung', 'blue'],
+        ['last-block', 'Spätere Anmerkung', 'green'],
+        ['first-block', 'Normaler Kommentar', null],
+    ] as [$blockId, $body, $color]) {
+        $comment = new Comment(['block_id' => $blockId, 'body' => $body, 'annotation_color' => $color]);
+        $comment->workspace_id = $workspace->id;
+        $comment->author_id = $user->id;
+        $article->comments()->save($comment);
+    }
+
+    TheophilusServer::actingAs($oauthUser)->tool(ReadDocument::class, ['document_id' => $article->id])
+        ->assertOk()->assertSee('Erste Anmerkung')->assertSee('Verschachtelte Anmerkung')
+        ->assertSee('yellow')->assertDontSee('Spätere Anmerkung')->assertDontSee('Normaler Kommentar');
+    TheophilusServer::actingAs($oauthUser)->tool(ReadDocument::class, ['document_id' => $article->id, 'offset' => 50])
+        ->assertOk()->assertSee('Spätere Anmerkung')->assertDontSee('Erste Anmerkung');
+});
+
+test('reading a collection entry includes its properties and accessible relations', function () {
+    [$owner, $workspace, $oauthUser] = mcpUser();
+    [$recipient, $foreignWorkspace, $foreignOauth] = mcpUser();
+    $collection = $workspace->collections()->create(['name' => 'Predigten']);
+    $status = $collection->properties()->create(['key' => 'status', 'name' => 'Status', 'type' => 'select']);
+    $option = $status->options()->create(['value' => 'ready', 'label' => 'Fertig']);
+    $relation = $collection->properties()->create(['key' => 'link', 'name' => 'Verknüpft', 'type' => 'relation']);
+    $collection->properties()->create(['key' => 'words', 'name' => 'Wörter', 'type' => 'word_count']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Eintrag']);
+    $article->document()->create(['content' => [['id' => 'one', 'type' => 'p', 'children' => [['text' => 'Zwei Wörter']]]]]);
+    $article->propertyValues()->forceCreate(['property_id' => $status->id])->options()->attach($option);
+    $target = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Sichtbares Ziel']);
+    $foreign = Article::factory()->create(['workspace_id' => $foreignWorkspace->id, 'title' => 'Fremdes Ziel']);
+    $article->outgoingRelations()->forceCreate(['property_id' => $relation->id, 'target_article_id' => $target->id]);
+    $article->outgoingRelations()->forceCreate(['property_id' => $relation->id, 'target_article_id' => $foreign->id]);
+
+    TheophilusServer::actingAs($oauthUser)->tool(ReadDocument::class, ['document_id' => $article->id])
+        ->assertOk()->assertSee('Predigten')->assertSee('Status')->assertSee('Fertig')->assertSee('Sichtbares Ziel')
+        ->assertSee('"type":"word_count","value":2')->assertDontSee('Fremdes Ziel');
+
+    $article->shares()->forceCreate(['invited_by' => $owner->id, 'recipient_user_id' => $recipient->id, 'recipient_email' => $recipient->email, 'token_hash' => hash('sha256', 'metadata-share'), 'permission' => 'view', 'accepted_at' => now()]);
+    TheophilusServer::actingAs($foreignOauth)->tool(ReadDocument::class, ['document_id' => $article->id])
+        ->assertOk()->assertSee('Zwei Wörter')->assertDontSee('Predigten')->assertDontSee('Fertig')->assertDontSee('Sichtbares Ziel');
 });
 
 test('MCP tools refuse deactivated users and invalid input', function () {

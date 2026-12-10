@@ -8,7 +8,6 @@ import './mapLayers.css';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
 import { store as storeEntry } from '@/routes/collections/entries';
@@ -112,7 +111,6 @@ export default function CollectionMapView({
     const [error, setError] = useState('');
     const [placing, setPlacing] = useState(false);
     const [creating, setCreating] = useState(false);
-    const [pendingPosition, setPendingPosition] = useState<{ latitude: number; longitude: number } | null>(null);
     const creatingRef = useRef(false);
     const skipNextFit = useRef(false);
     // biome-ignore lint/correctness/useExhaustiveDependencies: Cancel placement when the selected location property changes.
@@ -127,9 +125,7 @@ export default function CollectionMapView({
         window.addEventListener('keydown', cancelPlacement);
         return () => window.removeEventListener('keydown', cancelPlacement);
     }, [placing]);
-    async function createAtPosition(templateId: number | null, position = pendingPosition) {
-        setPendingPosition(null);
-        if (!position) return;
+    async function createAtPosition(position: { latitude: number; longitude: number }) {
         if (!property || creatingRef.current) return;
         creatingRef.current = true;
         setCreating(true);
@@ -139,7 +135,7 @@ export default function CollectionMapView({
                 storeEntry.url({ workspace, collection }),
                 {
                     location: { property_id: property.id, ...position },
-                    template_id: templateId,
+                    template_id: collection.default_template_id ?? null,
                 },
                 'POST',
             );
@@ -193,13 +189,6 @@ export default function CollectionMapView({
     }
     return (
         <div className="space-y-5">
-            <TemplateChoiceDialog
-                open={pendingPosition !== null}
-                onOpenChange={(open) => {
-                    if (!open) setPendingPosition(null);
-                }}
-                onChoose={(id) => void createAtPosition(id)}
-            />
             {canEdit && (
                 <ViewToolbarSlot target={toolbarTarget}>
                     <PropertyChoicePopover
@@ -294,12 +283,8 @@ export default function CollectionMapView({
                             <FitLocations locations={grouped.locations} skipNextFit={skipNextFit} />
                             {canEdit && (
                                 <MapPlacement
-                                    active={placing && pendingPosition === null}
-                                    onPlace={(position) =>
-                                        collection.default_template_id
-                                            ? void createAtPosition(collection.default_template_id, position)
-                                            : setPendingPosition(position)
-                                    }
+                                    active={placing}
+                                    onPlace={(position) => void createAtPosition(position)}
                                 />
                             )}
                             {grouped.locations.map((location) => (

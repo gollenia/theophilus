@@ -4,27 +4,34 @@ namespace App\Actions;
 
 use App\Models\Article;
 use App\Models\ArticleSearchSegment;
+use App\Models\User;
 use App\Models\Workspace;
+use App\Services\ArticlePublicId;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class SearchArticles
 {
-    public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex) {}
+    public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex, private ParseBibleReferences $bibleReferences) {}
 
     /**
      * @return array{data: Collection<int, array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>, semantic_search_failed: bool}
      */
-    public function handle(Workspace $workspace, string $query): array
+    public function handle(?Workspace $workspace, string $query, ?User $user = null): array
     {
         $terms = $this->terms($query);
         if ($terms === []) {
             return ['data' => collect(), 'semantic_search_failed' => false];
         }
 
-        $titleMatches = $this->titleMatches($workspace, $terms);
-        $contentMatches = $this->contentMatches($workspace, $terms);
+        $allowedIds = $workspace ? Article::query()->whereBelongsTo($workspace)->select('id') : Article::query()->where(function (Builder $query) use ($user): void {
+            $query->whereHas('workspace.members', fn (Builder $members) => $members->whereKey($user->id))
+                ->orWhereHas('shares', fn (Builder $shares) => $shares->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
+        })->select('id');
+        $titleMatches = $this->titleMatches($allowedIds, $terms);
+        $contentMatches = $this->contentMatches($allowedIds, $terms);
         $classicalArticleIds = $titleMatches->pluck('id')
             ->merge($contentMatches->pluck('article_id'))
             ->map(fn (int $id): int => $id)
@@ -37,20 +44,37 @@ class SearchArticles
             : null;
         $semanticSearchFailed = $configured && $semanticRanks === null;
         $semanticRanks ??= [];
-        $semanticMatches = $this->semanticMatches($workspace, array_keys($semanticRanks))
+        $semanticMatches = $this->semanticMatches($allowedIds, array_keys($semanticRanks))
             ->reject(fn (ArticleSearchSegment $segment): bool => $classicalArticleIds->contains($segment->article_id));
 
-        return ['data' => $this->rank($titleMatches, $contentMatches, $semanticMatches, $semanticRanks, $terms), 'semantic_search_failed' => $semanticSearchFailed];
+        $results = $this->rank($titleMatches, $contentMatches, $semanticMatches, $semanticRanks, $terms);
+        $reference = $this->bibleReferences->query($query);
+        if ($reference) {
+            $matches = DB::table('article_bible_references as refs')
+                ->join('articles', 'articles.id', '=', 'refs.article_id')
+                ->join('workspaces', 'workspaces.id', '=', 'articles.workspace_id')
+                ->whereIn('articles.id', $allowedIds)->where('articles.is_template', false)->whereNull('articles.deleted_at')
+                ->where('refs.book', $reference['book'])->where('refs.chapter', $reference['chapter'])
+                ->where('refs.verse_start', '<=', $reference['end'])->where('refs.verse_end', '>=', $reference['start'])
+                ->select('articles.id as article_id', 'articles.public_uuid', 'articles.title', 'articles.workspace_id', 'workspaces.name as workspace_name', 'refs.block_id', 'refs.label', 'refs.translation')
+                ->orderByRaw('CASE WHEN refs.verse_start = ? AND refs.verse_end = ? THEN 0 ELSE 1 END', [$reference['start'], $reference['end']])
+                ->orderBy('articles.id')->orderBy('refs.id')->get()->map(function ($match): array {
+                    return ['article_id' => $match->article_id, 'public_id' => ArticlePublicId::encode($match->public_uuid), 'title' => $match->title, 'workspace_id' => $match->workspace_id, 'workspace_name' => $match->workspace_name, 'block_id' => $match->block_id, 'heading_path' => null, 'excerpt' => $match->label, 'translation' => $match->translation];
+                });
+            $results = $matches->concat($results)->unique('article_id')->values();
+        }
+
+        return ['data' => $results, 'semantic_search_failed' => $semanticSearchFailed];
     }
 
     /**
      * @param  array<int, string>  $terms
      * @return EloquentCollection<int, Article>
      */
-    private function titleMatches(Workspace $workspace, array $terms): EloquentCollection
+    private function titleMatches(Builder $allowedIds, array $terms): EloquentCollection
     {
         return Article::query()
-            ->whereBelongsTo($workspace)
+            ->whereIn('id', $allowedIds)->with('workspace:id,name')
             ->where('is_template', false)
             ->where(function (Builder $query) use ($terms): void {
                 foreach ($terms as $term) {
@@ -64,11 +88,11 @@ class SearchArticles
      * @param  array<int, string>  $terms
      * @return EloquentCollection<int, ArticleSearchSegment>
      */
-    private function contentMatches(Workspace $workspace, array $terms): EloquentCollection
+    private function contentMatches(Builder $allowedIds, array $terms): EloquentCollection
     {
         return ArticleSearchSegment::query()
-            ->with('article:id,workspace_id,title,public_uuid')
-            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace)->where('is_template', false))
+            ->with('article:id,workspace_id,title,public_uuid', 'article.workspace:id,name')
+            ->whereHas('article', fn (Builder $query) => $query->whereIn('id', $allowedIds)->where('is_template', false))
             ->where(function (Builder $query) use ($terms): void {
                 foreach ($terms as $term) {
                     $query->where(function (Builder $query) use ($term): void {
@@ -86,16 +110,16 @@ class SearchArticles
      * @param  array<int, int>  $segmentIds
      * @return EloquentCollection<int, ArticleSearchSegment>
      */
-    private function semanticMatches(Workspace $workspace, array $segmentIds): EloquentCollection
+    private function semanticMatches(Builder $allowedIds, array $segmentIds): EloquentCollection
     {
         if ($segmentIds === []) {
             return new EloquentCollection;
         }
 
         return ArticleSearchSegment::query()
-            ->with('article:id,workspace_id,title,public_uuid')
+            ->with('article:id,workspace_id,title,public_uuid', 'article.workspace:id,name')
             ->whereKey($segmentIds)
-            ->whereHas('article', fn (Builder $query) => $query->whereBelongsTo($workspace)->where('is_template', false))
+            ->whereHas('article', fn (Builder $query) => $query->whereIn('id', $allowedIds)->where('is_template', false))
             ->get();
     }
 
@@ -157,6 +181,8 @@ class SearchArticles
             'article_id' => $article->id,
             'public_id' => $article->public_id,
             'title' => $article->title,
+            'workspace_id' => $article->workspace_id,
+            'workspace_name' => $article->workspace?->name,
             'block_id' => null,
             'heading_path' => null,
             'excerpt' => '',
@@ -173,6 +199,8 @@ class SearchArticles
             'article_id' => $segment->article_id,
             'public_id' => $segment->article->public_id,
             'title' => $segment->article->title,
+            'workspace_id' => $segment->article->workspace_id,
+            'workspace_name' => $segment->article->workspace?->name,
             'block_id' => $segment->block_id,
             'heading_path' => $segment->heading_path,
             'excerpt' => $this->excerpt($segment->plain_text, $terms[0]),

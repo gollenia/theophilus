@@ -174,6 +174,41 @@ test('updates only valid table view sorts and column positions', function () {
     expect($second->fresh()->position)->toBe(0);
 });
 
+test('stores title and property column widths with the table view', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'text']);
+    $column = $view->columns()->create(['property_id' => $property->id, 'position' => 0]);
+    $view->update(['settings' => ['existing' => 'preserved']]);
+    $url = route('collections.view.update', [$workspace, $collection]);
+
+    $this->actingAs($editor)->putJson($url, ['column_width' => ['property_id' => 0, 'width' => 360]])->assertOk();
+    $this->putJson($url, ['column_width' => ['property_id' => $property->id, 'width' => 245]])->assertOk();
+
+    expect($view->fresh()->settings)->toBe(['existing' => 'preserved', 'title_column_width' => 360])
+        ->and($column->fresh()->width)->toBe(245);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page
+        ->where('view.settings.title_column_width', 360)
+        ->where('view.columns.0.width', 245));
+});
+
+test('rejects unauthorized or invalid column widths and columns from other collections', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'text']);
+    $view->columns()->create(['property_id' => $property->id, 'position' => 0, 'width' => 200]);
+    $foreign = $workspace->collections()->create(['name' => 'Andere']);
+    $foreignProperty = $foreign->properties()->create(['name' => 'Anders', 'key' => 'andere', 'type' => 'text']);
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $url = route('collections.view.update', [$workspace, $collection]);
+
+    $this->actingAs($viewer)->putJson($url, ['column_width' => ['property_id' => $property->id, 'width' => 300]])->assertForbidden();
+    $this->actingAs($editor)->putJson($url, ['column_width' => ['property_id' => $foreignProperty->id, 'width' => 300]])->assertNotFound();
+    foreach ([0, 39, 4001, 'bad'] as $width) {
+        $this->putJson($url, ['column_width' => ['property_id' => $property->id, 'width' => $width]])->assertUnprocessable();
+    }
+    $this->assertDatabaseHas('view_columns', ['view_id' => $view->id, 'property_id' => $property->id, 'width' => 200]);
+});
+
 test('creates properties on either side of a column and saves order across table views', function () {
     [$editor, $workspace, $collection, $view] = tableWorkspace();
     $otherView = $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Zweite', 'presentation_type' => 'table']);

@@ -50,6 +50,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('search', [ArticleSearchController::class, 'global'])->name('global-search.index');
     Route::get('d/{publicId}', [PublicArticleController::class, 'show'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.show');
     Route::get('d/{publicId}/print', [PublicArticleController::class, 'printView'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.print');
     Route::get('d/{publicId}/blocks/{block}', [PublicArticleController::class, 'block'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.blocks.show');

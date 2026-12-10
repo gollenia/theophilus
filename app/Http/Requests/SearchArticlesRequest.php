@@ -24,6 +24,7 @@ class SearchArticlesRequest extends FormRequest
     {
         return [
             'q' => ['required', 'string', 'min:2', 'max:200'],
+            'workspace_id' => ['sometimes', 'integer', 'min:1'],
         ];
     }
 }

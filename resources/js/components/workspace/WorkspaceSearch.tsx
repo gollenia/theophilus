@@ -1,18 +1,22 @@
 import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { bibleTranslationName } from '@/components/editor/bible-translations';
 import { Button } from '@/components/ui/button';
 import { CommandDialog } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { PageSearch } from '@/components/workspace/PageSearch';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch } from '@/routes/articles';
+import { index as globalSearch } from '@/routes/global-search';
 import { show as showPublicArticle } from '@/routes/public-articles';
 
 interface WorkspaceSearchProps {
     workspace?: WorkspaceSummary;
+    workspaces?: WorkspaceSummary[];
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     onSelect?: (result: SearchResult) => void;
@@ -26,10 +30,15 @@ interface SearchResult {
     title: string;
     heading_path: string | null;
     excerpt: string;
+    block_id: string | null;
+    workspace_id: number;
+    workspace_name: string | null;
+    translation?: string | null;
 }
 
 export function WorkspaceSearch({
     workspace,
+    workspaces = [],
     open,
     onOpenChange,
     onSelect,
@@ -42,6 +51,7 @@ export function WorkspaceSearch({
     const isSearchOpen = open ?? internalOpen;
     const setIsSearchOpen = onOpenChange ?? setInternalOpen;
     const [query, setQuery] = useState('');
+    const [workspaceFilter, setWorkspaceFilter] = useState('all');
     const [results, setResults] = useState<SearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [semanticSearchFailed, setSemanticSearchFailed] = useState(false);
@@ -62,7 +72,7 @@ export function WorkspaceSearch({
     }, [onSelect, setIsSearchOpen]);
 
     useEffect(() => {
-        if (!workspace || query.trim().length < 2) {
+        if ((onSelect && !workspace) || query.trim().length < 2) {
             setResults([]);
             setIsSearching(false);
             setSemanticSearchFailed(false);
@@ -77,7 +87,16 @@ export function WorkspaceSearch({
         setSearchFailed(false);
         const timeout = window.setTimeout(async () => {
             try {
-                const response = await fetch(articleSearch.url(workspace, { query: { q: query.trim() } }), {
+                const url =
+                    onSelect && workspace
+                        ? articleSearch.url(workspace, { query: { q: query.trim() } })
+                        : globalSearch.url({
+                              query: {
+                                  q: query.trim(),
+                                  ...(workspaceFilter === 'all' ? {} : { workspace_id: workspaceFilter }),
+                              },
+                          });
+                const response = await fetch(url, {
                     headers: { Accept: 'application/json' },
                     signal: controller.signal,
                 });
@@ -103,7 +122,7 @@ export function WorkspaceSearch({
             controller.abort();
             window.clearTimeout(timeout);
         };
-    }, [query, workspace]);
+    }, [query, workspace, workspaceFilter, onSelect]);
 
     return (
         <>
@@ -119,7 +138,11 @@ export function WorkspaceSearch({
                 </Button>
             )}
             <CommandDialog
-                description="Durchsuche Dokumente im aktuellen Workspace."
+                description={
+                    onSelect
+                        ? 'Durchsuche Dokumente im aktuellen Workspace.'
+                        : 'Durchsuche deine Dokumente und Bibelstellen.'
+                }
                 onOpenChange={setIsSearchOpen}
                 open={isSearchOpen}
                 title="Dokumente durchsuchen"
@@ -130,9 +153,9 @@ export function WorkspaceSearch({
                     onQueryChange={setQuery}
                     autoFocus
                     label="Dokumente durchsuchen"
-                    placeholder={workspace ? 'Dokumente durchsuchen …' : 'Wähle zuerst einen Workspace aus'}
+                    placeholder="Dokumente oder Bibelstellen durchsuchen …"
                     message={
-                        !workspace
+                        onSelect && !workspace
                             ? 'Wähle zuerst einen Workspace aus.'
                             : query.trim().length < 2
                               ? 'Mindestens zwei Zeichen eingeben.'
@@ -145,19 +168,63 @@ export function WorkspaceSearch({
                     options={results.map((result, index) => ({
                         value: String(index),
                         label: result.title || 'Unbenannt',
-                        detail: [result.heading_path, result.excerpt].filter(Boolean).join(' · '),
+                        detail: [
+                            !onSelect && result.workspace_name,
+                            result.heading_path,
+                            result.excerpt,
+                            result.translation && bibleTranslationName(result.translation),
+                        ]
+                            .filter(Boolean)
+                            .join(' · '),
                     }))}
                     onSelect={(value) => {
                         const result = results[Number(value)];
-                        if (!result || !workspace) return;
+                        if (!result) return;
                         if (onSelect) onSelect(result);
-                        else
-                            router.visit(showPublicArticle(result.public_id), {
-                                only: articleNavigationProps(component, pageProps.workspace?.id, workspace?.id),
-                            });
+                        else {
+                            const path = showPublicArticle.url(result.public_id);
+                            const fragment = result.block_id ? `#b=${encodeURIComponent(result.block_id)}` : '';
+                            if (fragment && window.location.pathname === path) {
+                                if (window.location.hash === fragment) {
+                                    document
+                                        .getElementById(`block-${result.block_id}`)
+                                        ?.scrollIntoView({ block: 'center' });
+                                } else {
+                                    window.location.hash = fragment;
+                                }
+                            } else {
+                                router.visit(`${path}${fragment}`, {
+                                    only: articleNavigationProps(
+                                        component,
+                                        pageProps.workspace?.id,
+                                        result.workspace_id,
+                                    ),
+                                });
+                            }
+                        }
                         setIsSearchOpen(false);
                     }}
                 >
+                    {!onSelect && workspaces.length > 0 && (
+                        <div className="px-3 py-2">
+                            <Select
+                                value={workspaceFilter}
+                                onValueChange={(value) => setWorkspaceFilter(value ?? 'all')}
+                            >
+                                <SelectTrigger size="sm" aria-label="Workspace auswählen">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Alle Workspaces</SelectItem>
+                                    {workspaces.map((item) => (
+                                        <SelectItem key={item.id} value={String(item.id)}>
+                                            {item.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                     {onOpenInModalChange && (
                         <label htmlFor={modalSwitchId} className="flex items-center gap-2 px-3 py-2 text-sm">
                             <Switch id={modalSwitchId} checked={openInModal} onCheckedChange={onOpenInModalChange} />

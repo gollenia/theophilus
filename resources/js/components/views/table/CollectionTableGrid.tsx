@@ -1,15 +1,14 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Columns3, Settings2 } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
-import { requestDocumentSmoothing } from '@/components/editor/text-smoothing-navigation';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
+import { ColumnMenu } from './ColumnMenu';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
@@ -38,6 +37,7 @@ interface Props {
     onSort: (propertyId: number) => void;
     onSortDirection: (propertyId: number, direction: 'asc' | 'desc') => void;
     onDeleteEntry?: (entry: CollectionEntry) => void;
+    onFavoriteError: () => void;
     onIconEntry: (entry: CollectionEntry) => void;
     onCopyEntry: (entry: CollectionEntry) => void;
     onDuplicateEntry: (entry: CollectionEntry) => void;
@@ -63,9 +63,12 @@ interface Props {
         optionIds?: number[],
     ) => void;
     onColumnsReorder: (source: string, target: string) => void;
+    columnWidths: Record<string, number>;
+    onColumnResize: (key: string, width: number) => void;
     onAddProperty: (propertyId: number, side: 'left' | 'right', anchor: HTMLElement) => void;
     onIconChange: (property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string) => void;
     onEditProperty: (property: CollectionProperty) => void;
+    onDeleteProperty: (property: CollectionProperty) => void;
     onEditTitleProperty: () => void;
 }
 
@@ -87,68 +90,6 @@ function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
 
 const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
-function ColumnMenu({
-    canEdit,
-    sortable,
-    sorting,
-    titleColumn,
-    onEdit,
-    onSort,
-    onInsert,
-    children,
-}: {
-    canEdit: boolean;
-    sortable: boolean;
-    sorting: boolean;
-    titleColumn: boolean;
-    onEdit: () => void;
-    onSort: (direction: 'asc' | 'desc') => void;
-    onInsert: (side: 'left' | 'right', anchor: HTMLElement) => void;
-    children: ReactNode;
-}) {
-    const anchorRef = useRef<HTMLDivElement>(null);
-    const insert = (side: 'left' | 'right') => {
-        if (anchorRef.current) onInsert(side, anchorRef.current);
-    };
-    const actions = [
-        { label: 'Bearbeiten', icon: Settings2, disabled: !canEdit, run: onEdit },
-        {
-            label: 'Aufsteigend sortieren',
-            icon: ArrowUp,
-            disabled: !canEdit || !sortable || sorting,
-            run: () => onSort('asc'),
-        },
-        {
-            label: 'Absteigend sortieren',
-            icon: ArrowDown,
-            disabled: !canEdit || !sortable || sorting,
-            run: () => onSort('desc'),
-        },
-        {
-            label: 'Property links einfügen',
-            icon: Columns3,
-            disabled: !canEdit || titleColumn,
-            run: () => insert('left'),
-        },
-        { label: 'Property rechts einfügen', icon: Columns3, disabled: !canEdit, run: () => insert('right') },
-    ];
-    return (
-        <ContextMenu>
-            <ContextMenuTrigger ref={anchorRef} className="flex w-full min-w-0 items-center gap-1">
-                {children}
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-                {actions.map(({ label, icon: Icon, disabled, run }) => (
-                    <ContextMenuItem key={label} disabled={disabled} onClick={() => window.setTimeout(run, 0)}>
-                        <Icon />
-                        {label}
-                    </ContextMenuItem>
-                ))}
-            </ContextMenuContent>
-        </ContextMenu>
-    );
-}
-
 export function CollectionTableGrid({
     canEdit,
     sorts,
@@ -156,6 +97,7 @@ export function CollectionTableGrid({
     onSort,
     onSortDirection,
     onDeleteEntry,
+    onFavoriteError,
     onIconEntry,
     onCopyEntry,
     onDuplicateEntry,
@@ -168,9 +110,12 @@ export function CollectionTableGrid({
     onTitleSave,
     onValueSave,
     onColumnsReorder,
+    columnWidths,
+    onColumnResize,
     onAddProperty,
     onIconChange,
     onEditProperty,
+    onDeleteProperty,
     onEditTitleProperty,
     onCreateOption,
     onRelationsSave,
@@ -199,7 +144,9 @@ export function CollectionTableGrid({
             key: 'title',
             name: 'Titel',
             frozen: true,
-            width: 300,
+            width: columnWidths.title ?? 300,
+            minWidth: 40,
+            maxWidth: 4000,
             resizable: true,
             renderHeaderCell: () => (
                 <ColumnMenu
@@ -234,18 +181,10 @@ export function CollectionTableGrid({
                 ) : (
                     <TitleCell
                         entry={row}
+                        workspace={workspace}
+                        onFavoriteError={onFavoriteError}
                         articleUrl={showArticle.url({ workspace, article: row })}
                         iconUrl={showArticleIcon.url({ workspace, article: row })}
-                        onSmooth={
-                            canEdit
-                                ? () =>
-                                      requestDocumentSmoothing({
-                                          workspace: workspace.slug,
-                                          article: row.id,
-                                          url: showArticle.url({ workspace, article: row }),
-                                      })
-                                : undefined
-                        }
                         onEdit={
                             canEdit
                                 ? () =>
@@ -269,7 +208,9 @@ export function CollectionTableGrid({
             (property): Column<CollectionEntry> => ({
                 key: `property-${property.id}`,
                 name: property.name,
-                width: 200,
+                width: columnWidths[`property-${property.id}`] ?? 200,
+                minWidth: 40,
+                maxWidth: 4000,
                 resizable: true,
                 draggable: true,
                 renderHeaderCell: () => (
@@ -279,6 +220,7 @@ export function CollectionTableGrid({
                         sorting={sorting}
                         titleColumn={false}
                         onEdit={() => onEditProperty(property)}
+                        onDelete={() => onDeleteProperty(property)}
                         onSort={(direction) => onSortDirection(property.id, direction)}
                         onInsert={(side, anchor) => onAddProperty(property.id, side, anchor)}
                     >
@@ -534,6 +476,7 @@ export function CollectionTableGrid({
             headerRowHeight={36}
             style={{ height }}
             onColumnsReorder={onColumnsReorder}
+            onColumnResize={(column, width) => onColumnResize(column.key, width)}
             onCellClick={(args, event) => {
                 if (args.row.id === 0) {
                     event.preventGridDefault();

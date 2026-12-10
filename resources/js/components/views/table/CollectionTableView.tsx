@@ -1,7 +1,6 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
-import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
 import { update as updateArticle } from '@/routes/articles';
 import {
@@ -40,8 +39,11 @@ import {
 } from './propertyValueApi';
 import { SortRulesPopover } from './SortRulesPopover';
 import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
+import { type TableViewColumns, useColumnWidths } from './useColumnWidths';
 
 interface Props {
+    ref?: Ref<CollectionTableViewHandle>;
+    onCreateStarted: () => void;
     toolbarTarget: HTMLElement | null;
     searchQuery: string;
     formulaProperties: CollectionProperty[];
@@ -49,10 +51,16 @@ interface Props {
     workspace: { slug: string; role?: string | null };
     entries: CollectionEntry[];
     properties: CollectionProperty[];
-    view: { query_definition: { sorts?: SortRule[] } | null };
+    view: TableViewColumns & { query_definition: { sorts?: SortRule[] } | null };
+}
+
+export interface CollectionTableViewHandle {
+    createEntry: () => void;
 }
 
 export function CollectionTableView({
+    ref,
+    onCreateStarted,
     toolbarTarget,
     searchQuery,
     formulaProperties,
@@ -88,6 +96,13 @@ export function CollectionTableView({
     } | null>(null);
     const [editingProperty, setEditingProperty] = useState<CollectionProperty | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const { widths: columnWidths, resize: resizeColumn } = useColumnWidths(
+        view,
+        workspace,
+        collection,
+        workspace.role === 'owner' || workspace.role === 'editor',
+        () => setError('Die Spaltenbreite konnte nicht gespeichert werden.'),
+    );
     useEffect(() => setEntries(initialEntries), [initialEntries]);
     useEffect(() => setProperties(initialProperties), [initialProperties]);
     useEffect(() => setSorts(view.query_definition?.sorts ?? []), [view.query_definition]);
@@ -120,16 +135,15 @@ export function CollectionTableView({
             refreshEntries();
         }
     }
-    const [choosingTemplate, setChoosingTemplate] = useState(false);
-    function createEntry(templateId: number | null): void {
-        setChoosingTemplate(false);
+    function createEntry(): void {
         if (creatingEntry.current) return;
         creatingEntry.current = true;
+        onCreateStarted();
         setError(null);
         const existingIds = new Set(entries.map((entry) => entry.id));
         router.post(
             storeEntry.url({ workspace, collection }),
-            { template_id: templateId },
+            { template_id: collection.default_template_id ?? null },
             {
                 preserveScroll: true,
                 onError: () => setError('Der Eintrag konnte nicht erstellt werden.'),
@@ -148,6 +162,7 @@ export function CollectionTableView({
             },
         );
     }
+    useImperativeHandle(ref, () => ({ createEntry }));
     async function copyEntryLink(entry: CollectionEntry): Promise<void> {
         try {
             if (!entry.public_id) throw new Error('Public ID missing');
@@ -592,14 +607,11 @@ export function CollectionTableView({
                 onSort={sortColumn}
                 onSortDirection={sortColumnDirection}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
+                onFavoriteError={() => setError('Die Favoriten konnten nicht aktualisiert werden.')}
                 onIconEntry={setIconEntry}
                 onCopyEntry={(entry) => void copyEntryLink(entry)}
                 onDuplicateEntry={duplicateCollectionEntry}
-                onCreateEntry={() =>
-                    collection.default_template_id
-                        ? createEntry(collection.default_template_id)
-                        : setChoosingTemplate(true)
-                }
+                onCreateEntry={createEntry}
                 newEntryId={newEntryId}
                 onNewEntryFocused={() => setNewEntryId(null)}
                 workspace={workspace}
@@ -607,7 +619,10 @@ export function CollectionTableView({
                 properties={properties}
                 onAddProperty={insertProperty}
                 onColumnsReorder={reorderColumns}
+                columnWidths={columnWidths}
+                onColumnResize={resizeColumn}
                 onEditProperty={setEditingProperty}
+                onDeleteProperty={(property) => void preparePropertyDeletion(property)}
                 onEditTitleProperty={() => setEditingProperty({ id: 0, name: 'Titel', type: 'text', options: [] })}
                 onIconChange={savePropertyIcon}
                 onTitleSave={saveTitle}
@@ -622,7 +637,6 @@ export function CollectionTableView({
                     : entries.length}{' '}
                 {entries.length === 1 ? 'Eintrag' : 'Einträge'}
             </p>
-            <TemplateChoiceDialog open={choosingTemplate} onOpenChange={setChoosingTemplate} onChoose={createEntry} />
             <DeletePropertyDialog
                 property={propertyToDelete}
                 formulas={dependentFormulas}

@@ -1,7 +1,14 @@
 import { Link } from '@inertiajs/react';
-import { Copy, ExternalLink, Link2, Pencil, PencilLine, Sparkles, Trash2 } from 'lucide-react';
+import { Copy, ExternalLink, Link2, Pencil, PencilLine, Trash2 } from 'lucide-react';
 import ArticleIcon from '@/components/tree/ArticleIcon';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuSeparator,
+    ContextMenuTrigger,
+} from '@/components/ui/context-menu';
 import type { CollectionEntry } from '../types';
 
 export function TitleCell({
@@ -13,7 +20,8 @@ export function TitleCell({
     onIcon,
     onCopy,
     onDuplicate,
-    onSmooth,
+    workspace,
+    onFavoriteError,
 }: {
     entry: CollectionEntry;
     articleUrl: string;
@@ -23,7 +31,8 @@ export function TitleCell({
     onIcon?: () => void;
     onCopy: () => void;
     onDuplicate?: () => void;
-    onSmooth?: () => void;
+    workspace: { slug: string };
+    onFavoriteError: () => void;
 }) {
     return (
         <ContextMenu>
@@ -38,22 +47,14 @@ export function TitleCell({
                 </Link>
             </ContextMenuTrigger>
             <ContextMenuContent>
+                <FavoriteMenuItem workspace={workspace} article={entry} onError={onFavoriteError} />
+                <ContextMenuSeparator />
                 <ContextMenuItem render={<Link href={articleUrl} />}>
                     <ExternalLink /> Öffnen
                 </ContextMenuItem>
-                {onSmooth && (
-                    <ContextMenuItem onClick={onSmooth}>
-                        <Sparkles /> Text glätten
-                    </ContextMenuItem>
-                )}
                 {onEdit && (
                     <ContextMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
                         <Pencil /> Umbenennen
-                    </ContextMenuItem>
-                )}
-                {onDelete && (
-                    <ContextMenuItem variant="destructive" onClick={() => window.setTimeout(onDelete, 0)}>
-                        <Trash2 /> Löschen
                     </ContextMenuItem>
                 )}
                 {onIcon && (
@@ -64,9 +65,15 @@ export function TitleCell({
                 <ContextMenuItem onClick={onCopy}>
                     <Link2 /> Link kopieren
                 </ContextMenuItem>
+                {(onDuplicate || onDelete) && <ContextMenuSeparator />}
                 {onDuplicate && (
                     <ContextMenuItem onClick={onDuplicate}>
                         <Copy /> Duplizieren
+                    </ContextMenuItem>
+                )}
+                {onDelete && (
+                    <ContextMenuItem variant="destructive" onClick={() => window.setTimeout(onDelete, 0)}>
+                        <Trash2 /> Löschen
                     </ContextMenuItem>
                 )}
             </ContextMenuContent>

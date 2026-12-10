@@ -10,9 +10,10 @@ import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
 import { filterEntriesByTitle } from '@/components/views/collectionTitleSearch';
 import { CollectionSmartFill } from '@/components/views/table/CollectionSmartFill';
-import { CollectionTableView } from '@/components/views/table/CollectionTableView';
+import { CollectionTableView, type CollectionTableViewHandle } from '@/components/views/table/CollectionTableView';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty, SortRule } from '@/components/views/table/types';
+import type { TableViewColumns } from '@/components/views/table/useColumnWidths';
 import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
 import { useCollectionRealtime } from '@/components/views/use-collection-realtime';
 import {
@@ -22,7 +23,6 @@ import {
     type ViewPresentation,
 } from '@/components/views/viewPresentation';
 import { PagePicker } from '@/components/workspace/PagePicker';
-import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { update as updateCollection } from '@/routes/collections';
 import { store as storeEntry } from '@/routes/collections/entries';
@@ -63,7 +63,7 @@ interface CollectionShowProps {
     ganttView: { settings: { start_property_id?: number; end_property_id?: number } | null } | null;
     timelineView: { settings: { property_id?: number } | null } | null;
     boardView: { settings: { property_id?: number; order?: number[] } | null } | null;
-    view: { query_definition: { sorts?: SortRule[] } | null };
+    view: TableViewColumns & { query_definition: { sorts?: SortRule[] } | null };
 }
 
 export default function CollectionShow(props: CollectionShowProps) {
@@ -112,7 +112,7 @@ function CollectionShowContent({
     const creatingEntry = useRef(false);
     const [creating, setCreating] = useState(false);
     const [entryError, setEntryError] = useState('');
-    const [choosingTemplate, setChoosingTemplate] = useState(false);
+    const tableRef = useRef<CollectionTableViewHandle>(null);
     const [savingTemplate, setSavingTemplate] = useState(false);
     const [templateError, setTemplateError] = useState('');
     const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
@@ -130,15 +130,14 @@ function CollectionShowContent({
             },
         );
     }
-    function createAndOpenEntry(templateId: number | null) {
-        setChoosingTemplate(false);
+    function createAndOpenEntry() {
         if (creatingEntry.current) return;
         creatingEntry.current = true;
         setCreating(true);
         setEntryError('');
         router.post(
             storeEntry.url({ workspace, collection }),
-            { open_after_create: true, template_id: templateId },
+            { open_after_create: true, template_id: collection.default_template_id ?? null },
             {
                 onError: () => setEntryError('Der Eintrag konnte nicht erstellt werden.'),
                 onFinish: () => {
@@ -274,11 +273,6 @@ function CollectionShowContent({
                 workspace={workspace}
                 workspaces={workspaces}
             >
-                <TemplateChoiceDialog
-                    open={choosingTemplate}
-                    onOpenChange={setChoosingTemplate}
-                    onChoose={createAndOpenEntry}
-                />
                 <section className="w-full px-10 py-12">
                     <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
                     <p className="text-sm text-muted-foreground">Collection</p>
@@ -349,9 +343,9 @@ function CollectionShowContent({
                                         type="button"
                                         size="sm"
                                         onClick={() =>
-                                            collection.default_template_id
-                                                ? createAndOpenEntry(collection.default_template_id)
-                                                : setChoosingTemplate(true)
+                                            activePresentation === 'table'
+                                                ? tableRef.current?.createEntry()
+                                                : createAndOpenEntry()
                                         }
                                         disabled={creating}
                                     >
@@ -373,6 +367,8 @@ function CollectionShowContent({
                         )}
                         {activePresentation === 'table' ? (
                             <CollectionTableView
+                                ref={tableRef}
+                                onCreateStarted={() => setSearchQuery('')}
                                 toolbarTarget={toolbarTarget}
                                 searchQuery={searchQuery}
                                 formulaProperties={formulaProperties}

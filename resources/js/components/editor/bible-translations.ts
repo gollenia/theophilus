@@ -17,6 +17,10 @@ const fallbackTranslations: BibleTranslation[] = [
     { translation: 'wlc_esword', name: 'Westminster Leningrad Codex', lang: 'hb', font: 'hebrew', direction: 'rtl' },
 ];
 
+export function bibleTranslationName(id: string): string {
+    return (cachedTranslations ?? fallbackTranslations).find((item) => item.translation === id)?.name ?? id;
+}
+
 let cachedTranslations: BibleTranslation[] | null = null;
 let pendingTranslations: Promise<BibleTranslation[]> | null = null;
 

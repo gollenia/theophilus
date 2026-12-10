@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateArticleSearchSegments
 {
-    public function __construct(private ExtractArticleSearchSegments $extractArticleSearchSegments) {}
+    public function __construct(private ExtractArticleSearchSegments $extractArticleSearchSegments, private BibleReferenceIndex $bibleReferenceIndex) {}
 
     public function handle(ArticleDocument $document): void
     {
@@ -24,7 +24,7 @@ class UpdateArticleSearchSegments
 
         $segments = $this->extractArticleSearchSegments->handle($content);
 
-        DB::transaction(function () use ($article, $segments): void {
+        DB::transaction(function () use ($article, $segments, $document): void {
             $article->searchSegments()->delete();
 
             if ($segments !== []) {
@@ -33,6 +33,7 @@ class UpdateArticleSearchSegments
                     $segments,
                 ));
             }
+            $this->bibleReferenceIndex->update($document);
         });
 
         if (filled(config('services.semantic_search.token'))) {

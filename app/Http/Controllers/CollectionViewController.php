@@ -246,6 +246,18 @@ class CollectionViewController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validated();
         $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
+        if (array_key_exists('column_width', $data)) {
+            $width = $data['column_width'];
+            if ((int) $width['property_id'] === 0) {
+                DB::transaction(function () use ($view, $width): void {
+                    $lockedView = $view->newQuery()->whereKey($view->id)->lockForUpdate()->firstOrFail();
+                    $lockedView->update(['settings' => [...($lockedView->settings ?? []), 'title_column_width' => (int) $width['width']]]);
+                });
+            } else {
+                $column = $view->columns()->where('property_id', $width['property_id'])->firstOrFail();
+                $column->update(['width' => $width['width']]);
+            }
+        }
         if (array_key_exists('sorts', $data)) {
             $propertyIds = collect($request->array('sorts'))->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);
             abort_unless($collection->properties()->whereIn('id', $propertyIds)->whereNotIn('type', ['formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count() === $propertyIds->count(), 422);
