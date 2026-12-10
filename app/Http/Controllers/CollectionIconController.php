@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateCollectionIconRequest;
 use App\Models\Collection;
 use App\Models\Workspace;
+use App\Services\IconResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -52,12 +54,12 @@ class CollectionIconController extends Controller
         return back();
     }
 
-    public function show(Workspace $workspace, Collection $collection): StreamedResponse
+    public function show(Workspace $workspace, Collection $collection, IconResponse $iconResponse): Response|StreamedResponse
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
         abort_unless($collection->icon_type === 'upload' && $collection->icon_path && Storage::disk('local')->exists($collection->icon_path), 404);
 
-        return Storage::disk('local')->response($collection->icon_path, headers: ['X-Content-Type-Options' => 'nosniff']);
+        return $iconResponse->show($collection->icon_path);
     }
 }

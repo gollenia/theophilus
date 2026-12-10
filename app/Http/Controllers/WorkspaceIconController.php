@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateWorkspaceIconRequest;
 use App\Models\Workspace;
+use App\Services\IconResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -59,11 +61,11 @@ class WorkspaceIconController extends Controller
         return back();
     }
 
-    public function show(Workspace $workspace): StreamedResponse
+    public function show(Workspace $workspace, IconResponse $iconResponse): Response|StreamedResponse
     {
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
         abort_unless($workspace->icon_type === 'upload' && $workspace->icon_path && Storage::disk('local')->exists($workspace->icon_path), 404);
 
-        return Storage::disk('local')->response($workspace->icon_path);
+        return $iconResponse->show($workspace->icon_path);
     }
 }

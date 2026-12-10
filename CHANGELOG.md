@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.0.24](https://github.com/gollenia/theophilus/releases/tag/v1.0.24) – 2026-12-10
+
+### Behoben
+
+- SVG-Icons ohne Namespace werden bei Dokumenten, Collections und Workspaces korrekt angezeigt; bereits hochgeladene Dateien müssen nicht ersetzt werden.
+- Uploads von Workspace-Icons werden zuverlässig übertragen und Fehler im Dialog angezeigt.
+
 ## [v1.0.23](https://github.com/gollenia/theophilus/releases/tag/v1.0.23) – 2026-12-09
 
 ### Geändert

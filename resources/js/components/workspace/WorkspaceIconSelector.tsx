@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { update as updateWorkspaceIcon } from '@/routes/workspaces/icon';
 import type { WorkspaceSummary } from './types';
@@ -12,25 +13,30 @@ interface WorkspaceIconSelectorProps {
 
 export function WorkspaceIconSelector({ onOpenChange, open, workspace }: WorkspaceIconSelectorProps) {
     const workspaceIconRoute = updateWorkspaceIcon(workspace);
+    const [error, setError] = useState('');
 
     function selectIcon(iconType: 'emoji' | 'lucide', icon: string): void {
+        setError('');
         router.put(
             workspaceIconRoute,
             { icon_type: iconType, icon },
             {
                 onSuccess: () => onOpenChange(false),
+                onError: (errors) => setError(errors.icon ?? 'Das Icon konnte nicht gespeichert werden.'),
                 preserveScroll: true,
             },
         );
     }
 
     function uploadIcon(file: File): void {
-        router.put(
-            workspaceIconRoute,
-            { icon_type: 'upload', icon_file: file },
+        setError('');
+        router.post(
+            workspaceIconRoute.url,
+            { icon_type: 'upload', icon_file: file, _method: 'PUT' },
             {
                 forceFormData: true,
                 onSuccess: () => onOpenChange(false),
+                onError: (errors) => setError(errors.icon_file ?? 'Das Icon konnte nicht gespeichert werden.'),
                 preserveScroll: true,
             },
         );
@@ -39,7 +45,11 @@ export function WorkspaceIconSelector({ onOpenChange, open, workspace }: Workspa
     return (
         <IconSelectorDialog
             description="Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch."
-            onOpenChange={onOpenChange}
+            error={error}
+            onOpenChange={(next) => {
+                if (!next) setError('');
+                onOpenChange(next);
+            }}
             onSelectIcon={selectIcon}
             onUploadIcon={uploadIcon}
             open={open}

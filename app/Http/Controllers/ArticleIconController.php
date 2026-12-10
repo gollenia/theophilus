@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateArticleIconRequest;
 use App\Models\Article;
 use App\Models\Workspace;
+use App\Services\IconResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -63,11 +65,11 @@ class ArticleIconController extends Controller
         return back();
     }
 
-    public function show(Workspace $workspace, Article $article): StreamedResponse
+    public function show(Workspace $workspace, Article $article, IconResponse $iconResponse): Response|StreamedResponse
     {
         Gate::authorize('view', $article);
         abort_unless($article->icon_type === 'upload' && $article->icon_path && Storage::disk('local')->exists($article->icon_path), 404);
 
-        return Storage::disk('local')->response($article->icon_path);
+        return $iconResponse->show($article->icon_path);
     }
 }

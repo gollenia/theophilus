@@ -117,3 +117,43 @@ test('replacing an uploaded icon removes the previous file', function (string $k
     Storage::disk('local')->assertMissing($oldPath);
     Storage::disk('local')->assertExists($model->fresh()->icon_path);
 })->with(['workspace', 'article', 'collection']);
+
+test('uploaded SVG icons are returned with an SVG content type', function (string $kind): void {
+    Storage::fake('local');
+    [$user, $workspace, $collection] = collectionIconFixture();
+    $workspace->members()->updateExistingPivot($user->id, ['role' => 'owner']);
+    $model = match ($kind) {
+        'workspace' => $workspace,
+        'article' => $workspace->articles()->create(['title' => 'Test', 'created_by' => $user->id, 'updated_by' => $user->id]),
+        'collection' => $collection,
+    };
+    $args = $kind === 'workspace' ? [$workspace] : [$workspace, $model];
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
+    $this->actingAs($user)->post(route($kind === 'workspace' ? 'workspaces.icon.update' : $kind.'s.icon.update', $args), [
+        '_method' => 'PUT', 'icon_type' => 'upload', 'icon_file' => UploadedFile::fake()->createWithContent('icon.svg', $svg),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $this->get(route($kind === 'workspace' ? 'workspaces.icon.show' : $kind.'s.icon.show', $args))
+        ->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+})->with(['workspace', 'article', 'collection']);
+
+test('previously uploaded SVG icons without a namespace are displayed with the SVG namespace', function (string $kind): void {
+    Storage::fake('local');
+    [$user, $workspace, $collection] = collectionIconFixture();
+    $model = match ($kind) {
+        'workspace' => $workspace,
+        'article' => $workspace->articles()->create(['title' => 'Test', 'created_by' => $user->id, 'updated_by' => $user->id]),
+        'collection' => $collection,
+    };
+    $path = $kind.'-icons/missing-namespace.svg';
+    $svg = '<svg width="100%" height="100%" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
+    Storage::disk('local')->put($path, $svg);
+    $model->forceFill(['icon_type' => 'upload', 'icon_path' => $path])->save();
+    $args = $kind === 'workspace' ? [$workspace] : [$workspace, $model];
+    $response = $this->actingAs($user)->get(route($kind === 'workspace' ? 'workspaces.icon.show' : $kind.'s.icon.show', $args));
+    $response->assertOk()->assertHeader('Content-Type', 'image/svg+xml')->assertHeader('X-Content-Type-Options', 'nosniff');
+    $response->assertHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+    $xml = new DOMDocument;
+    expect($xml->loadXML($response->getContent(), LIBXML_NONET))->toBeTrue()
+        ->and($xml->documentElement->namespaceURI)->toBe('http://www.w3.org/2000/svg')
+        ->and(Storage::disk('local')->get($path))->toBe($svg);
+})->with(['workspace', 'article', 'collection']);
