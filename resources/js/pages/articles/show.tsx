@@ -130,6 +130,18 @@ export default function ArticleShow({
         [article.id],
     );
     const [block, setBlock] = useState<SelectedBlock | null>(null);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: The selected blocks belong to the previous article after navigation.
+    useEffect(() => {
+        setBlock(null);
+        setSelectedImage(null);
+        setSelectedTable(null);
+        setSelectedColumns(null);
+        setSelectedCallout(null);
+        setSelectedEquation(null);
+        setSelectedMermaid(null);
+        setSelectedChart(null);
+        setSelectedPropertyBlock(null);
+    }, [article.id]);
     useEffect(() => {
         if (!article.public_id || !/^\/workspaces\/[^/]+\/articles\/\d+\/?$/.test(window.location.pathname)) return;
         router.replace({
@@ -198,6 +210,7 @@ export default function ArticleShow({
             <Head title={article.title} />
 
             <WorkspaceShell
+                collectionNavigation={propertyInspector?.collection ?? null}
                 inspector={
                     <ArticleInspector
                         tab={inspectorTab}
@@ -283,6 +296,7 @@ export default function ArticleShow({
                                 />
                             )}
                             <ArticleTitleEditor
+                                key={article.id}
                                 article={article}
                                 workspace={workspace}
                                 className={`text-white ${documentFontClasses[fontFamily]}`}
@@ -308,6 +322,7 @@ export default function ArticleShow({
                                 />
                             )}
                             <ArticleTitleEditor
+                                key={article.id}
                                 article={article}
                                 workspace={workspace}
                                 className={documentFontClasses[fontFamily]}

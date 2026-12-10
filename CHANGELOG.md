@@ -2,6 +2,22 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.1](https://github.com/gollenia/theophilus/releases/tag/v1.1.1) – 2026-12-10
+
+### Hinzugefügt
+
+- Ein einklappbarer Collection-Drawer ermöglicht die Navigation zwischen Einträgen und filtert ihre Titel direkt im Browser.
+- Die globale Suche findet Bibelstellen über zugängliche Workspaces hinweg, einschließlich überlappender Versbereiche.
+- Der MCP-Server liefert beim Lesen eines Dokuments auch Anmerkungen, Collection-Eigenschaften und zugängliche Relationen.
+- Collection-Einträge lassen sich über ihr Kontextmenü zu den Favoriten hinzufügen.
+
+### Geändert
+
+- Neue Collection-Einträge werden ohne Vorlagenauswahl erstellt; eine Standardvorlage wird automatisch angewendet.
+- Spaltenbreiten werden in der Tabellenansicht gespeichert und beim erneuten Öffnen wiederhergestellt.
+- Das Kontextmenü für Collection-Einträge wurde übersichtlicher angeordnet; Properties lassen sich direkt über ihr Kontextmenü löschen.
+- Escape setzt die Suche im Collection-Drawer zurück.
+
 ## [v1.1.0](https://github.com/gollenia/theophilus/releases/tag/v1.1.0) – 2026-12-10
 
 ### Hinzugefügt

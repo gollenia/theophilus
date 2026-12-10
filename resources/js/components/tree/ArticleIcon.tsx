@@ -5,9 +5,10 @@ interface ArticleIconProps {
     article: Pick<ArticleTreeItem, 'icon' | 'icon_type'>;
     className?: string;
     uploadUrl?: string;
+    loading?: 'lazy' | 'eager';
 }
 
-const ArticleIcon = ({ article, className, uploadUrl }: ArticleIconProps) => {
+const ArticleIcon = ({ article, className, uploadUrl, loading }: ArticleIconProps) => {
     if (article.icon_type === 'emoji' && article.icon) {
         return (
             <span
@@ -20,7 +21,9 @@ const ArticleIcon = ({ article, className, uploadUrl }: ArticleIconProps) => {
     }
 
     if (article.icon_type === 'upload' && uploadUrl) {
-        return <img alt="" className={className ?? 'size-4 shrink-0 object-contain'} src={uploadUrl} />;
+        return (
+            <img alt="" className={className ?? 'size-4 shrink-0 object-contain'} src={uploadUrl} loading={loading} />
+        );
     }
 
     const Icon =

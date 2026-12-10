@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, LogOut, Moon, PanelRight, Presentation, Settings, Sun } from 'lucide-react';
+import { ChevronRight, LogOut, Moon, PanelLeft, PanelRight, Presentation, Settings, Sun } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,8 @@ interface WorkspaceTopbarProps {
     isCollectionPage: boolean;
     onToggleInspector?: () => void;
     inspectorOpen?: boolean;
+    onToggleCollectionNavigation?: () => void;
+    collectionNavigationOpen?: boolean;
     onOpenPresentation?: () => void;
     workspace?: WorkspaceSummary;
 }
@@ -54,6 +56,8 @@ export function WorkspaceTopbar({
     isCollectionPage,
     onToggleInspector,
     inspectorOpen,
+    onToggleCollectionNavigation,
+    collectionNavigationOpen,
     onOpenPresentation,
 }: WorkspaceTopbarProps) {
     const {
@@ -80,6 +84,20 @@ export function WorkspaceTopbar({
     return (
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
+                {onToggleCollectionNavigation && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={onToggleCollectionNavigation}
+                        aria-label="Collection-Navigation umschalten"
+                        aria-controls="collection-navigation"
+                        aria-expanded={collectionNavigationOpen}
+                        title="Collection-Navigation"
+                    >
+                        <PanelLeft aria-hidden="true" />
+                    </Button>
+                )}
                 {workspace?.role && (
                     <Link
                         className="flex shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"

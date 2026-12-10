@@ -16,6 +16,7 @@ use App\Http\Controllers\CollectionCellController;
 use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\CollectionEntryController;
 use App\Http\Controllers\CollectionIconController;
+use App\Http\Controllers\CollectionNavigationController;
 use App\Http\Controllers\CollectionPropertyController;
 use App\Http\Controllers\CollectionSmartFillController;
 use App\Http\Controllers\CollectionViewController;
@@ -145,6 +146,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('collections', CollectionController::class)->only(['store', 'show', 'update', 'destroy']);
         Route::put('collections/{collection}/icon', [CollectionIconController::class, 'update'])->name('collections.icon.update');
         Route::get('collections/{collection}/icon', [CollectionIconController::class, 'show'])->name('collections.icon.show');
+        Route::get('collections/{collection}/navigation', [CollectionNavigationController::class, 'index'])->name('collections.navigation.index');
         Route::post('collections/{collection}/entries', [CollectionEntryController::class, 'store'])->name('collections.entries.store');
         Route::post('collections/{collection}/entries/{article}/duplicate', [CollectionEntryController::class, 'duplicate'])->withoutScopedBindings()->name('collections.entries.duplicate');
         Route::delete('collections/{collection}/entries/{article}', [CollectionEntryController::class, 'destroy'])->withoutScopedBindings()->name('collections.entries.destroy');

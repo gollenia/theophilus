@@ -2,6 +2,7 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
+import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
@@ -32,6 +33,7 @@ interface WorkspaceShellProps {
     articles?: ArticleTreeItem[];
     children: ReactNode;
     inspector?: ReactNode;
+    collectionNavigation?: { id: number; name: string } | null;
     inspectorOpenRequest?: number;
     onOpenPresentation?: () => void;
     workspace?: WorkspaceSummary;
@@ -45,6 +47,7 @@ export function WorkspaceShell({
     articles = [],
     children,
     inspector,
+    collectionNavigation,
     inspectorOpenRequest,
     onOpenPresentation,
     workspace,
@@ -58,6 +61,21 @@ export function WorkspaceShell({
                 : ['inboxUnreadCount', 'sharedArticles', 'sharedWorkspaces', 'ownedWorkspaces'],
     }));
     const [inspectorOpen, setInspectorOpen] = useState(false);
+    const [collectionNavigationOpen, setCollectionNavigationOpen] = useState(() => {
+        try {
+            return window.localStorage.getItem('collection-navigation-open') === 'true';
+        } catch {
+            return false;
+        }
+    });
+    function setCollectionNavigatorOpen(open: boolean) {
+        setCollectionNavigationOpen(open);
+        try {
+            window.localStorage.setItem('collection-navigation-open', String(open));
+        } catch {
+            // Navigation remains usable without local storage.
+        }
+    }
     useEffect(() => {
         if (inspectorOpenRequest) setInspectorOpen(true);
     }, [inspectorOpenRequest]);
@@ -217,6 +235,16 @@ export function WorkspaceShell({
                     workspaces={workspaces}
                 />
 
+                {workspace && collectionNavigation && activeArticleId && (
+                    <CollectionNavigator
+                        workspace={workspace}
+                        collection={collectionNavigation}
+                        activeId={activeArticleId}
+                        open={collectionNavigationOpen}
+                        onClose={() => setCollectionNavigatorOpen(false)}
+                    />
+                )}
+
                 <div className="min-w-0 flex-1">
                     <WorkspaceTopbar
                         navigationPath={navigationPath ?? []}
@@ -225,6 +253,12 @@ export function WorkspaceShell({
                         workspace={workspace}
                         onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined}
                         inspectorOpen={inspectorOpen}
+                        onToggleCollectionNavigation={
+                            collectionNavigation
+                                ? () => setCollectionNavigatorOpen(!collectionNavigationOpen)
+                                : undefined
+                        }
+                        collectionNavigationOpen={collectionNavigationOpen}
                         onOpenPresentation={onOpenPresentation}
                     />
                     {shortcutError && (

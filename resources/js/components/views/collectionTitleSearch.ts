@@ -1,6 +1,4 @@
-import type { CollectionEntry } from './table/types';
-
-export function filterEntriesByTitle(entries: CollectionEntry[], query: string): CollectionEntry[] {
+export function filterEntriesByTitle<T extends { title: string }>(entries: T[], query: string): T[] {
     const search = query.trim().toLocaleLowerCase();
     if (!search) return entries;
 
