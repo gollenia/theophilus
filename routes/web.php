@@ -42,7 +42,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('landing'))->name('home');
+Route::redirect('/', '/workspaces')->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('setup', [InitialSetupController::class, 'show'])->name('setup.show');

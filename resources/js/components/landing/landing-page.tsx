@@ -1,37 +1,21 @@
-import { Head } from '@inertiajs/react';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LandingMockup } from '@/components/landing/landing-mockup';
 import { LandingOverlays } from '@/components/landing/landing-overlays';
 import { LandingSections } from '@/components/landing/landing-sections';
-import { index as workspaces } from '@/routes/workspaces';
 
-export default function Landing() {
+export function LandingPage({ appUrl }: { appUrl: string }) {
     const [enabled, setEnabled] = useState(true);
     const [cookieVisible, setCookieVisible] = useState(true);
     const [chatOpen, setChatOpen] = useState(false);
     const [seconds, setSeconds] = useState(299);
     const [offer, setOffer] = useState<{ title: string; description: string } | null>(null);
-    const appUrl = workspaces.url();
     useEffect(() => {
         if (!enabled) return;
+
         const timer = window.setInterval(() => setSeconds((value) => (value > 0 ? value - 1 : 299)), 1000);
-        const reminder = window.setInterval(
-            () =>
-                setOffer(
-                    (current) =>
-                        current ?? {
-                            title: 'Dein Potenzial wartet.',
-                            description:
-                                'Du bist seit 30 Sekunden hier und hast noch kein Abo abgeschlossen. Ist alles in Ordnung?',
-                        },
-                ),
-            30000,
-        );
-        return () => {
-            window.clearInterval(timer);
-            window.clearInterval(reminder);
-        };
+
+        return () => window.clearInterval(timer);
     }, [enabled]);
     const countdown = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
     function openOffer(title: string) {
@@ -41,10 +25,7 @@ export default function Landing() {
         }
         setOffer({
             title,
-            description:
-                title === '847 Einstellungen'
-                    ? 'Alle Partner und diese Datenschutzeinstellungen sind frei erfunden.'
-                    : 'Herzlichen Glückwunsch! Du hast ein rein fiktives Angebot ausgewählt.',
+            description: 'Herzlichen Glückwunsch! Du hast ein rein fiktives Angebot ausgewählt.',
         });
     }
     function toggle() {
@@ -54,7 +35,6 @@ export default function Landing() {
     }
     return (
         <div className="min-h-screen bg-[#fbfaff] font-sans text-[#241c33]">
-            <Head title="Theophilus AI™ — Knowledge, monetized." />
             <header className="sticky top-0 z-30 border-b border-[#ebe6f2] bg-white/90 backdrop-blur-xl">
                 <nav
                     aria-label="Hauptnavigation"
@@ -77,6 +57,12 @@ export default function Landing() {
                         className="hidden text-sm font-medium text-[#746b7e] hover:text-[#7046e8] md:block"
                     >
                         Pricing
+                    </a>
+                    <a
+                        href="#testimonials"
+                        className="hidden text-sm font-medium text-[#746b7e] hover:text-[#7046e8] md:block"
+                    >
+                        Kundenstimmen
                     </a>
                     <button
                         type="button"
@@ -124,14 +110,14 @@ export default function Landing() {
                                 onClick={() => openOffer('Deine kostenlose Testphase')}
                                 className="inline-flex items-center gap-2 rounded-lg bg-[#7046e8] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-200 hover:bg-[#5e35d1]"
                             >
-                                Start free trial <ArrowRight className="size-4" />
+                                Kostenlose Testversion <ArrowRight className="size-4" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openOffer('Demo für deine Demo')}
                                 className="rounded-lg border border-[#e8e2ef] bg-white px-5 py-3.5 text-sm font-semibold text-[#44394e] hover:bg-[#f8f6fc]"
                             >
-                                Book a demo
+                                Demo buchen
                             </button>
                         </div>
                         <p className="mt-4 text-xs text-[#aaa0b2]">
@@ -169,6 +155,7 @@ export default function Landing() {
             <LandingOverlays
                 enabled={enabled}
                 cookieVisible={cookieVisible}
+                countdown={countdown}
                 onCookieClose={() => setCookieVisible(false)}
                 chatOpen={chatOpen}
                 onChatToggle={() => setChatOpen((value) => !value)}

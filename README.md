@@ -40,7 +40,7 @@ Beim ersten Start `/setup` aufrufen und mit dem Einrichtungsschlüssel das erste
 
 ## Docker Compose
 
-Die Datei [compose.yaml](compose.yaml) beschreibt den Produktions-Stack mit Anwendung, Queue, Scheduler, MariaDB, Bibel-API und semantischer Suche. Sie verwendet standardmäßig veröffentlichte Images; bei Bedarf lassen sich die Image-Adressen über `APP_IMAGE`, `SEARCH_IMAGE` und `BIBLE_IMAGE` überschreiben.
+Die Datei [compose.yaml](compose.yaml) beschreibt den Produktions-Stack mit Anwendung, eigener Landingpage, Queue, Scheduler, MariaDB, Bibel-API und semantischer Suche. Sie verwendet standardmäßig veröffentlichte Images; bei Bedarf lassen sich die Image-Adressen über `APP_IMAGE`, `LANDING_IMAGE`, `SEARCH_IMAGE` und `BIBLE_IMAGE` überschreiben.
 
 Vor dem Start mindestens `APP_KEY`, `APP_URL`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `SEMANTIC_SEARCH_TOKEN` und für die Ersteinrichtung `SETUP_TOKEN` in der Compose-Umgebung setzen. Den Anwendungsschlüssel einmalig als `base64:` gefolgt von `openssl rand -base64 32` erzeugen und dauerhaft beibehalten.
 
@@ -49,7 +49,9 @@ docker compose pull
 docker compose up -d
 ```
 
-Der Dienst `web` stellt intern Port 8080 bereit. Für den Zugriff muss ein Reverse-Proxy beziehungsweise in Dokploy die öffentliche Domain mit diesem Dienst verbunden werden; die Compose-Datei veröffentlicht selbst keinen Host-Port. Für rein lokales HTTP ist `SESSION_SECURE_COOKIE=false` vorgesehen.
+Die Landingpage wird als eigenständiges Image `ghcr.io/gollenia/theophilus-landing` veröffentlicht. Ihre Inhalte liegen in `resources/js/components/landing`; lokal lässt sie sich mit `pnpm run dev:landing` bearbeiten und mit `pnpm run build:landing` bauen. Nach Änderungen muss das Image neu gebaut und in Dokploy aktualisiert werden. Der Link zur App verwendet die Compose-Variable `APP_URL`.
+
+Der Dienst `web` stellt intern Port 8080 bereit. Der Dienst `landing` stellt ebenfalls Port 8080 bereit. In Dokploy wird `app.theophilus.at` mit `web` und `theophilus.at` mit `landing` verbunden; `APP_URL` muss die vollständige App-Adresse `https://app.theophilus.at` enthalten. Für den Zugriff muss ein Reverse-Proxy beziehungsweise in Dokploy die öffentliche Domain mit diesem Dienst verbunden werden; die Compose-Datei veröffentlicht selbst keinen Host-Port. Für rein lokales HTTP ist `SESSION_SECURE_COOKIE=false` vorgesehen.
 
 Die Volumes `database`, `app-private` und `app-public` zusammen sichern. Im privaten Volume liegen auch die dauerhaft benötigten Passport-Schlüssel. Das Volume `semantic-models` enthält die Modelle des Suchdienstes.
 

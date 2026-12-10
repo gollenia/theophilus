@@ -1,5 +1,5 @@
 # Theophilus production stack for Docker Compose and Dokploy.
-# Publish the app and search images first, or override APP_IMAGE and SEARCH_IMAGE.
+# Publish the app, landing and search images first, or override APP_IMAGE, LANDING_IMAGE and SEARCH_IMAGE.
 # Required environment variables: APP_KEY, APP_URL, DB_PASSWORD,
 # DB_ROOT_PASSWORD and SEMANTIC_SEARCH_TOKEN.
 # Generate APP_KEY once as "base64:" followed by `openssl rand -base64 32`.
@@ -7,7 +7,8 @@
 # Keep APP_KEY and the database credentials unchanged across deployments.
 # Back up the database, app-private and app-public volumes together.
 # Passport signing keys are generated once and kept in the app-private volume.
-# In Dokploy, attach the public domain to service "web" on port 8080.
+# In Dokploy, attach app.theophilus.at to service "web" on port 8080.
+# Attach theophilus.at to service "landing" on port 8080.
 # Attach REVERB_PUBLIC_HOST to service "reverb" on port 8080 with WebSocket support.
 # For local HTTP-only use, set SESSION_SECURE_COOKIE=false.
 x-app-environment: &app-environment
@@ -67,6 +68,15 @@ x-app-storage: &app-storage
   - app-public:/var/www/html/storage/app/public
 
 services:
+  landing:
+    image: ${LANDING_IMAGE:-ghcr.io/gollenia/theophilus-landing:latest}
+    pull_policy: always
+    environment:
+      APP_URL: ${APP_URL:?Set the public application URL}
+    expose:
+      - "8080"
+    restart: unless-stopped
+
   web:
     image: *app-image
     pull_policy: always

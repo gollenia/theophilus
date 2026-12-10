@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.0](https://github.com/gollenia/theophilus/releases/tag/v1.1.0) – 2026-12-10
+
+### Hinzugefügt
+
+- Die Landingpage läuft als eigener Container und kann unabhängig von der Anwendung bereitgestellt werden.
+- Die Landingpage zeigt Testimonials sowie wechselnde satirische Upgrade-Hinweise und einen Countdown.
+- Ein eigener Cookie-Einstellungsdialog ergänzt die satirischen Datenschutzhinweise.
+
+### Geändert
+
+- Die Adresse der Anwendung für die Landingpage ist konfigurierbar.
+- Beim Akzeptieren aller Cookie-Einstellungen werden die aktivierten Schalter kurz angezeigt, bevor sich der Dialog schließt.
+
 ## [v1.0.24](https://github.com/gollenia/theophilus/releases/tag/v1.0.24) – 2026-12-10
 
 ### Behoben

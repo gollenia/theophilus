@@ -1,0 +1,15 @@
+@import './app.css';
+
+@source '../js/components/landing';
+@source '../js/components/ui/button.tsx';
+@source '../js/components/ui/dialog.tsx';
+@source '../js/components/ui/switch.tsx';
+
+@theme {
+    --animate-landing-slide-in: landing-slide-in 500ms ease-out both;
+
+    @keyframes landing-slide-in {
+        from { transform: translateY(100%); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+}

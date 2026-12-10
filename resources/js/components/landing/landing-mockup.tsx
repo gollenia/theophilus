@@ -30,7 +30,7 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                         <div className="mb-2 flex items-center justify-between text-[10px] font-semibold tracking-wider uppercase">
                             Dokumente <Plus className="size-3" />
                         </div>
-                        {['Meine Dokumente', 'Predigten', 'Musik', 'Schnuddelwutz'].map((item, index) => (
+                        {['Meine Dokumente', 'Predigten', 'Musik', 'Hobbies'].map((item, index) => (
                             <div
                                 key={item}
                                 className={`mb-1 flex items-center gap-2 rounded-md px-2 py-2 ${index === 1 ? 'bg-[#eee9fc] font-medium text-[#594299]' : ''}`}
@@ -56,13 +56,16 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                             <FileText className="size-5" />
                         </div>
                         <h3 className="font-serif text-[clamp(1.35rem,3vw,2rem)] leading-tight font-semibold tracking-tight text-[#241c33]">
-                            Gott versorgt anders als erwartet
+                            Sola Gratia: Gottes Gnade allein
                         </h3>
-                        <p className="mt-6 text-sm leading-7 text-[#6e657d]">Unser tägliches Brot gib uns heute.</p>
+                        <p className="mt-6 text-sm leading-7 text-[#6e657d]">
+                            Durch Christus sind wir frei. Wir können für unser Heil weder etwas tun noch dafür bezahlen.
+                        </p>
                         <p
                             className={`mt-2 text-sm leading-7 ${enabled ? 'text-[#9b91ab] blur-[3px] select-none' : 'text-[#6e657d]'}`}
                         >
-                            Denn dein ist das Reich und die Kraft und die Herrlichkeit in Ewigkeit.
+                            Wir bekommen das Heil nicht durch unsere eigenen Werke, sondern allein durch Gottes Gnade.
+                            Es ist ein Geschenk, das wir nicht verdienen können.
                         </p>
                         {enabled && (
                             <div className="mt-5 flex items-start gap-3 rounded-lg border border-[#e6ddfa] bg-[#f8f5ff] p-4">
@@ -71,10 +74,10 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-xs font-semibold text-[#35294d]">
-                                        Dein kostenloses Gebetslimit ist erreicht.
+                                        Dein kostenloses Schreiblimit ist erreicht.
                                     </p>
                                     <p className="mt-1 text-[11px] text-[#8b7b9f]">
-                                        Schalte das vollständige Vaterunser mit Pro frei.
+                                        Schalte Artikel mit über 1000 Wörtern mit Pro frei.
                                     </p>
                                     <button
                                         type="button"

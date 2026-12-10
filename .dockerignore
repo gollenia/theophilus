@@ -10,6 +10,7 @@ vendor
 
 public/build
 public/hot
+dist
 
 storage
 bootstrap/cache/*

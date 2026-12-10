@@ -4,6 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:landing": "vite build --config vite.landing.config.ts",
+        "dev:landing": "vite --config vite.landing.config.ts",
+        "test:landing": "APP_URL=https://landing-test.invalid vite build --config vite.landing.config.ts && node --experimental-strip-types --test tests/Unit/landingBuild.test.ts tests/Unit/landingDev.test.ts tests/Unit/nagSelection.test.ts",
         "dev": "vite",
         "check": "biome check resources/js",
         "types:check": "tsc --noEmit"
