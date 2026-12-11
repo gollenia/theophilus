@@ -1,5 +1,6 @@
-import { FileText, Search, Upload } from 'lucide-react';
+import { Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { WorkspaceFileIcon } from '@/components/files/WorkspaceFileIcon';
 import { type FolderSelection, FolderTree, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -166,10 +167,7 @@ export function FilePicker({
                                         className="flex w-full min-w-0 items-center gap-2 rounded-md p-2 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
                                         onClick={() => onSelect(file)}
                                     >
-                                        <FileText
-                                            aria-hidden="true"
-                                            className="size-4 shrink-0 text-muted-foreground"
-                                        />
+                                        <WorkspaceFileIcon name={file.original_name} />
                                         <span className="min-w-0 flex-1 truncate">
                                             {file.original_name}
                                             {query && (

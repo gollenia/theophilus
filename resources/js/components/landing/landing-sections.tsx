@@ -1,9 +1,22 @@
-import { ArrowRight, Check, Leaf, HeartHandshake, RefreshCw, CreditCard, Sparkles, Bell, ShieldCheck, Globe, Users, PackageMinus, Database } from 'lucide-react';
+import {
+    ArrowRight,
+    Bell,
+    Check,
+    CreditCard,
+    Database,
+    Globe,
+    HeartHandshake,
+    Leaf,
+    PackageMinus,
+    RefreshCw,
+    ShieldCheck,
+    Sparkles,
+    Users,
+} from 'lucide-react';
 import { TestimonialsSection } from '@/components/landing/testimonials-section';
 
 type Props = { enabled: boolean; countdown: string; onOffer: (title: string) => void; appUrl: string };
 const features = [
-
     {
         icon: RefreshCw,
         title: 'Continuous Innovation',
@@ -40,14 +53,26 @@ const plans = [
         name: 'Free',
         price: '0',
         description: 'Für den ersten Absatz.',
-        features: ['3 Absätze pro Monat', 'Serverbetrieb mit Braunkohle', '1 Workspace', 'Unbegrenzte Upgrade-Hinweise', 'Lesen (mit Werbung)'],
+        features: [
+            '3 Absätze pro Monat',
+            'Serverbetrieb mit Braunkohle',
+            '1 Workspace',
+            'Unbegrenzte Upgrade-Hinweise',
+            'Lesen (mit Werbung)',
+        ],
         action: 'Get started',
     },
     {
         name: 'Pro',
         price: '39',
         description: 'Für ernsthafte Produktivität.',
-        features: ['10 Absätze pro Monat', 'Serverbetrieb mit Atomstrom', 'Dunkelmodus', 'Leerzeichen inklusive', 'Satzzeichen inklusive'],
+        features: [
+            '10 Absätze pro Monat',
+            'Serverbetrieb mit Atomstrom',
+            'Dunkelmodus',
+            'Leerzeichen inklusive',
+            'Satzzeichen inklusive',
+        ],
         action: 'Unlock productivity',
         featured: true,
     },
@@ -57,7 +82,7 @@ const plans = [
         description: 'Für maximale Synergie.',
         features: [
             'Unbegrenzte Absätze*',
-			'Serverbetrieb mit Sonnenenergie',
+            'Serverbetrieb mit Sonnenenergie',
             'Priorisierter Wartebildschirm',
             'Export nach Anfrage',
             'Persönlicher Account Manager',

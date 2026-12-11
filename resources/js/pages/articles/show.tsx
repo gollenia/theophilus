@@ -7,6 +7,7 @@ import { ArticleInspector } from '@/components/article/ArticleInspector';
 import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { useArticleLayout } from '@/components/article/useArticleLayout';
+import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
@@ -72,6 +73,7 @@ export default function ArticleShow({
     document,
     propertyInspector,
 }: ArticleShowProps) {
+    useDocumentFavicon(article, showArticleIcon.url({ workspace, article }));
     const [presentationTitle, setPresentationTitle] = useState(article.title);
     const layout = useArticleLayout(workspace, article, document);
     const { fullWidth, headerLayout, fontFamily } = layout;

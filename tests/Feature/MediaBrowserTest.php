@@ -46,6 +46,34 @@ test('shows article cover images in the media browser', function () {
         ->where('assets.0.kind', 'asset')->where('assets.0.usages.0.id', $article->id));
 });
 
+test('lists each document once per image including nested blocks, covers and deleted documents', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Medien', 'slug' => 'medien']);
+    $otherWorkspace = Workspace::factory()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $image = MediaAsset::factory()->create(['workspace_id' => $workspace->id, 'article_id' => null]);
+    $unused = MediaAsset::factory()->create(['workspace_id' => $workspace->id, 'article_id' => null]);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Bild und Cover', 'cover_media_id' => $image->id]);
+    $deleted = Article::factory()->for($workspace)->create(['title' => 'Papierkorb']);
+    Article::factory()->for($workspace)->create(['title' => 'Ohne Inhalt']);
+    $foreign = Article::factory()->for($otherWorkspace)->create(['title' => 'Fremder Workspace']);
+    $nestedImage = ['type' => 'img', 'asset_id' => (string) $image->id, 'children' => [['text' => '']]];
+    $article->document()->create(['content' => [['type' => 'blockquote', 'children' => [$nestedImage, $nestedImage]]]]);
+    $deleted->document()->create(['content' => [$nestedImage]]);
+    $foreign->document()->create(['content' => [$nestedImage]]);
+    $deleted->delete();
+
+    $this->actingAs($viewer)->get(route('media.index', $workspace))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('assets', function ($assets) use ($image, $unused, $article, $deleted): bool {
+            $byId = collect($assets)->keyBy('id');
+
+            return $byId[$image->id]['usages'] === [
+                ['id' => $article->id, 'title' => 'Bild und Cover', 'deleted' => false],
+                ['id' => $deleted->id, 'title' => 'Papierkorb', 'deleted' => true],
+            ] && $byId[$unused->id]['usages'] === [];
+        }));
+});
+
 test('workspace editors can upload images that workspace viewers can browse', function () {
     Storage::fake('local');
     $workspace = Workspace::factory()->create(['name' => 'Test', 'slug' => 'test']);

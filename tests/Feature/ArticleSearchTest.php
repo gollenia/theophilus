@@ -4,8 +4,11 @@ use App\Actions\SyncSemanticSearchIndex;
 use App\Jobs\GenerateArticleEmbeddings;
 use App\Jobs\ReloadArticleSemanticIndex;
 use App\Models\Article;
+use App\Models\Collection;
+use App\Models\NavigationNode;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -73,7 +76,9 @@ test('searches indexed article sections within the current workspace', function 
         ->getJson(route('articles.search', $workspace).'?q=Gnade')
         ->assertOk()
         ->assertJsonPath('data.0.article_id', $article->id)
-        ->assertJsonPath('data.0.heading_path', 'Die Gnade Gottes');
+        ->assertJsonPath('data.0.heading_path', 'Die Gnade Gottes')
+        ->assertJsonPath('data.0.block_id', 'heading')
+        ->assertJsonPath('data.0.preview', 'Die Gnade Gottes Paulus beschreibt die Gnade als Geschenk.');
 });
 
 test('searches article titles when no search segments exist and semantic search is unavailable', function () {
@@ -205,6 +210,193 @@ test('global bible search finds overlapping references and respects workspace an
     $hidden->shares()->forceCreate(['invited_by' => $other->id, 'recipient_user_id' => $user->id, 'recipient_email' => $user->email, 'token_hash' => hash('sha256', 'bible-search-share'), 'permission' => 'view', 'accepted_at' => now()]);
     $this->getJson(route('global-search.index', ['q' => 'Johannes 3,16']))->assertOk()->assertJsonFragment(['article_id' => $hidden->id]);
     $this->getJson(route('global-search.index', ['q' => 'Joh 3,19']))->assertOk()->assertJsonMissing(['article_id' => $a->id]);
+});
+
+test('book searches find references across chapters and respect book numbers and access', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $private = $other->workspaces()->firstOrFail();
+
+    foreach ([['1samuel', 25, $workspace], ['2samuel', 3, $workspace], ['1samuel', 10, $private], ['1koenige', 1, $workspace]] as [$book, $chapter, $owner]) {
+        $article = Article::factory()->create(['workspace_id' => $owner->id, 'title' => 'Eintrag '.$book.$chapter]);
+        $article->document()->create(['content' => [[
+            'id' => 'ref-'.$book.$chapter, 'type' => 'bible_reference', 'book' => $book, 'chapter' => $chapter,
+            'start' => 1, 'end' => 5, 'label' => $book.' '.$chapter.',1–5', 'children' => [['text' => '']],
+        ]]]);
+    }
+
+    $first = Article::where('title', 'Eintrag 1samuel25')->sole();
+    $second = Article::where('title', 'Eintrag 2samuel3')->sole();
+    $hidden = Article::where('title', 'Eintrag 1samuel10')->sole();
+    $otherBook = Article::where('title', 'Eintrag 1koenige1')->sole();
+
+    $this->actingAs($user)->getJson(route('global-search.index', ['q' => 'Samuel']))->assertOk()
+        ->assertJsonFragment(['article_id' => $first->id, 'block_id' => 'ref-1samuel25'])
+        ->assertJsonFragment(['article_id' => $second->id, 'block_id' => 'ref-2samuel3'])
+        ->assertJsonMissing(['article_id' => $hidden->id])->assertJsonMissing(['article_id' => $otherBook->id]);
+    $this->getJson(route('global-search.index', ['q' => '1. Samuel']))->assertOk()
+        ->assertJsonFragment(['article_id' => $first->id, 'block_id' => 'ref-1samuel25'])
+        ->assertJsonMissing(['article_id' => $second->id])->assertJsonMissing(['article_id' => $hidden->id]);
+    $this->getJson(route('global-search.index', ['q' => '1 Sam']))->assertOk()
+        ->assertJsonFragment(['article_id' => $first->id, 'block_id' => 'ref-1samuel25']);
+});
+
+test('search filters by page hierarchy including collection entries and never exposes private pages', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $private = $other->workspaces()->firstOrFail();
+    $parent = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Bereich']);
+    $child = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gnade Unterseite']);
+    $outside = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gnade außerhalb']);
+    $hidden = Article::factory()->create(['workspace_id' => $private->id, 'title' => 'Gnade geheim']);
+    $collection = Collection::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Sammlung']);
+    $entry = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Gnade Eintrag']);
+    $root = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $parent->id, 'position' => 0]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $root->id, 'navigable_type' => Article::class, 'navigable_id' => $child->id, 'position' => 0]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $root->id, 'navigable_type' => Collection::class, 'navigable_id' => $collection->id, 'position' => 1]);
+
+    $this->actingAs($user)->getJson(route('global-search.index', ['q' => 'Gnade', 'parent_id' => $parent->id]))->assertOk()
+        ->assertJsonFragment(['article_id' => $child->id])->assertJsonFragment(['article_id' => $entry->id])
+        ->assertJsonMissing(['article_id' => $outside->id])->assertJsonMissing(['article_id' => $hidden->id]);
+    $this->getJson(route('global-search.index', ['q' => 'Gnade', 'parent_id' => $hidden->id]))->assertNotFound();
+    $privateChild = Article::factory()->create(['workspace_id' => $private->id, 'title' => 'Gnade privates Kind']);
+    $privateRoot = NavigationNode::query()->forceCreate(['workspace_id' => $private->id, 'navigable_type' => Article::class, 'navigable_id' => $hidden->id, 'position' => 0]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $private->id, 'parent_id' => $privateRoot->id, 'navigable_type' => Article::class, 'navigable_id' => $privateChild->id, 'position' => 0]);
+    $hidden->shares()->forceCreate(['invited_by' => $other->id, 'recipient_user_id' => $user->id, 'recipient_email' => $user->email, 'token_hash' => hash('sha256', 'search-parent-share'), 'permission' => 'view', 'accepted_at' => now()]);
+    $this->getJson(route('global-search.index', ['q' => 'Gnade', 'parent_id' => $hidden->id]))->assertOk()
+        ->assertJsonFragment(['article_id' => $hidden->id])->assertJsonMissing(['article_id' => $privateChild->id]);
+});
+
+test('the page filter traverses only the selected subtree and follows moves without caching', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $root = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Bereich']);
+    $middle = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Ordner']);
+    $deep = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gesucht tief']);
+    $outside = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gesucht außerhalb']);
+    $collection = Collection::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Sammlung']);
+    $entry = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Gesucht Eintrag']);
+    $rootNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $root->id, 'position' => 0]);
+    $middleNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $rootNode->id, 'navigable_type' => Article::class, 'navigable_id' => $middle->id, 'position' => 0]);
+    $deepNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $middleNode->id, 'navigable_type' => Article::class, 'navigable_id' => $deep->id, 'position' => 0]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $middleNode->id, 'navigable_type' => Collection::class, 'navigable_id' => $collection->id, 'position' => 1]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $outside->id, 'position' => 1]);
+    $recursiveQueries = [];
+    DB::listen(function (QueryExecuted $query) use (&$recursiveQueries): void {
+        if (str_starts_with(strtolower(ltrim($query->sql)), 'with recursive')) {
+            $recursiveQueries[] = ['sql' => $query->sql, 'bindings' => $query->bindings];
+        }
+    });
+    $url = route('global-search.index', ['q' => 'Gesucht', 'parent_id' => $root->id]);
+
+    $this->actingAs($user)->getJson($url)->assertOk()->assertJsonFragment(['article_id' => $deep->id])
+        ->assertJsonFragment(['article_id' => $entry->id])->assertJsonMissing(['article_id' => $outside->id]);
+    expect($recursiveQueries)->toHaveCount(1);
+    $nodes = DB::select($recursiveQueries[0]['sql'], $recursiveQueries[0]['bindings']);
+    expect($nodes)->toHaveCount(4);
+    $deepNode->update(['parent_id' => null]);
+    $this->getJson($url)->assertOk()->assertJsonMissing(['article_id' => $deep->id])->assertJsonFragment(['article_id' => $entry->id]);
+    $this->getJson(route('global-search.index', ['q' => 'Gesucht', 'parent_id' => $entry->id]))->assertOk()
+        ->assertJsonFragment(['article_id' => $entry->id])->assertJsonMissing(['article_id' => $deep->id]);
+});
+
+test('the page filter tolerates a cycle in navigation data without including other branches', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $root = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Bereich']);
+    $child = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gesucht']);
+    $rootNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $root->id, 'position' => 0]);
+    $childNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $rootNode->id, 'navigable_type' => Article::class, 'navigable_id' => $child->id, 'position' => 0]);
+    $rootNode->update(['parent_id' => $childNode->id]);
+
+    $this->actingAs($user)->getJson(route('global-search.index', ['q' => 'Gesucht', 'parent_id' => $root->id]))
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonFragment(['article_id' => $child->id]);
+});
+
+test('the page filter continues when a recursive query reaches its iteration limit', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $root = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Bereich']);
+    $middle = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Ordner']);
+    $deep = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gesucht']);
+    $rootNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $root->id, 'position' => 0]);
+    $middleNode = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $rootNode->id, 'navigable_type' => Article::class, 'navigable_id' => $middle->id, 'position' => 0]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'parent_id' => $middleNode->id, 'navigable_type' => Article::class, 'navigable_id' => $deep->id, 'position' => 0]);
+    $rootNode->update(['parent_id' => $middleNode->id]);
+    $truncated = DB::table('navigation_nodes')->whereIn('id', [$rootNode->id, $middleNode->id])->get(['id', 'parent_id', 'navigable_type', 'navigable_id'])->all();
+    $database = DB::getFacadeRoot();
+    $mock = Mockery::mock($database)->makePartial();
+    $mock->shouldReceive('select')->once()->andReturn($truncated);
+    DB::swap($mock);
+
+    try {
+        $this->actingAs($user)->getJson(route('global-search.index', ['q' => 'Gesucht', 'parent_id' => $root->id]))
+            ->assertOk()->assertJsonFragment(['article_id' => $deep->id]);
+    } finally {
+        DB::swap($database);
+    }
+});
+
+test('title and date filters and previews use indexed text and document edits', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $title = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Gnade im Titel', 'icon' => '📖', 'icon_type' => 'emoji', 'cover_image_path' => 'covers/test.jpg']);
+    $title->document()->create(['content' => [['id' => 'p1', 'type' => 'p', 'children' => [['text' => str_repeat('ä', 900)]]]]]);
+    $body = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Anderes Thema']);
+    $body->document()->create(['content' => [['id' => 'p2', 'type' => 'p', 'children' => [['text' => 'Gnade im Inhalt']]]]]);
+    $title->forceFill(['created_at' => '2025-01-01 10:00:00', 'updated_at' => '2025-01-02 10:00:00'])->save();
+    $title->document()->update(['updated_at' => '2025-02-01 23:30:00']);
+    $body->forceFill(['created_at' => '2025-01-01 10:00:00', 'updated_at' => '2025-01-02 10:00:00'])->save();
+    $body->document()->update(['updated_at' => '2025-01-02 10:00:00']);
+
+    $response = $this->actingAs($user)->getJson(route('global-search.index', ['q' => 'Gnade', 'title_only' => 1, 'date_field' => 'edited', 'date_from' => '2025-02-02', 'date_to' => '2025-02-02', 'timezone' => 'Europe/Vienna']))->assertOk();
+    $response->assertJsonCount(1, 'data')->assertJsonPath('data.0.article_id', $title->id)
+        ->assertJsonPath('data.0.icon', '📖')->assertJsonPath('data.0.preview', str_repeat('ä', 800));
+    expect($response->json('data.0.cover_url'))->toContain('size=thumb');
+    $this->getJson(route('global-search.index', ['q' => 'Gnade', 'date_field' => 'created', 'date_from' => '2025-02-01']))->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson(route('global-search.index', ['q' => 'Gnade', 'date_field' => 'edited', 'date_to' => '2025-01-03']))->assertOk()
+        ->assertJsonFragment(['article_id' => $body->id])->assertJsonMissing(['article_id' => $title->id]);
+    $this->getJson(route('global-search.index', ['q' => 'Gnade', 'title_only' => 1]))->assertOk()
+        ->assertJsonFragment(['article_id' => $title->id])->assertJsonMissing(['article_id' => $body->id]);
+});
+
+test('search previews retrieve at most 800 characters per document from the database', function () {
+    config()->set('services.semantic_search.token', '');
+    $user = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $long = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorschau lang']);
+    $long->document()->create(['content' => [['type' => 'p', 'children' => [['text' => str_repeat('ä', 30000)]]]]]);
+    $multiple = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorschau mehrere']);
+    $multiple->document()->create(['content' => [
+        ['type' => 'p', 'children' => [['text' => str_repeat('α', 500)]]],
+        ['type' => 'p', 'children' => [['text' => str_repeat('界', 400)]]],
+        ['type' => 'p', 'children' => [['text' => 'Dieser Abschnitt ist zu weit hinten.']]],
+    ]]);
+
+    $previewQuery = null;
+    DB::listen(function (QueryExecuted $query) use (&$previewQuery): void {
+        if (str_contains($query->sql, 'preceding_length')) {
+            $previewQuery = ['sql' => $query->sql, 'bindings' => $query->bindings];
+        }
+    });
+    $response = $this->actingAs($user)->getJson(route('global-search.index', ['q' => 'Vorschau', 'title_only' => 1]))->assertOk();
+
+    $byId = collect($response->json('data'))->keyBy('article_id');
+    expect($byId[$long->id]['preview'])->toBe(str_repeat('ä', 800))
+        ->and($byId[$multiple->id]['preview'])->toBe(str_repeat('α', 500).' '.str_repeat('界', 299));
+    expect($previewQuery)->not->toBeNull();
+    $rows = collect(DB::select($previewQuery['sql'], $previewQuery['bindings']))->groupBy('article_id');
+    expect(mb_strlen($rows[$long->id]->pluck('plain_text')->implode(' ')))->toBe(800)
+        ->and(mb_strlen($rows[$multiple->id]->pluck('plain_text')->implode(' ')))->toBe(800)
+        ->and($rows[$multiple->id])->toHaveCount(2);
 });
 
 test('bible references are updated when a document changes and rebuilt for older documents', function () {

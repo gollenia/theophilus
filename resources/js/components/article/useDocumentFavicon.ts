@@ -1,0 +1,35 @@
+import { useEffect } from 'react';
+import { documentFavicon } from './documentFavicon';
+
+export function useDocumentFavicon(
+    article: { icon?: string | null; icon_type?: string | null; updated_at?: string | null },
+    uploadUrl: string,
+): void {
+    const { icon, icon_type, updated_at } = article;
+
+    useEffect(() => {
+        const links = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]'));
+        const originals = links.map((link) => ({
+            link,
+            href: link.getAttribute('href'),
+            type: link.getAttribute('type'),
+            sizes: link.getAttribute('sizes'),
+        }));
+        const favicon = documentFavicon({ icon, icon_type, updated_at }, uploadUrl);
+
+        for (const { link } of originals) {
+            link.href = favicon;
+            link.removeAttribute('type');
+            link.removeAttribute('sizes');
+        }
+
+        return () => {
+            for (const { link, href, type, sizes } of originals) {
+                for (const [name, value] of Object.entries({ href, type, sizes })) {
+                    if (value === null) link.removeAttribute(name);
+                    else link.setAttribute(name, value);
+                }
+            }
+        };
+    }, [icon, icon_type, updated_at, uploadUrl]);
+}

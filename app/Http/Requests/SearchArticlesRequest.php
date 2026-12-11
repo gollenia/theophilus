@@ -25,6 +25,12 @@ class SearchArticlesRequest extends FormRequest
         return [
             'q' => ['required', 'string', 'min:2', 'max:200'],
             'workspace_id' => ['sometimes', 'integer', 'min:1'],
+            'title_only' => ['sometimes', 'boolean'],
+            'parent_id' => ['sometimes', 'integer', 'min:1'],
+            'date_field' => ['sometimes', 'in:created,edited'],
+            'date_from' => ['sometimes', 'date_format:Y-m-d'],
+            'date_to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'timezone' => ['sometimes', 'timezone'],
         ];
     }
 }

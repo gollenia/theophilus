@@ -72,6 +72,17 @@ export function FolderTree({
     dragType = 'application/x-media-item',
 }: Props) {
     const [expanded, setExpanded] = useState<string[]>([]);
+    const [dragTarget, setDragTarget] = useState<string | null>(null);
+
+    useEffect(() => {
+        const clearTarget = () => setDragTarget(null);
+        window.addEventListener('dragend', clearTarget);
+        window.addEventListener('drop', clearTarget);
+        return () => {
+            window.removeEventListener('dragend', clearTarget);
+            window.removeEventListener('drop', clearTarget);
+        };
+    }, []);
     const items = useMemo<TreeNodeNested<Node>[]>(() => {
         function children(parent: number | null): TreeNodeNested<Node>[] {
             return folders
@@ -102,8 +113,10 @@ export function FolderTree({
     }, [selected, folders]);
 
     function drop(event: React.DragEvent, folderId: number | null) {
+        if (!event.dataTransfer.types.includes(dragType)) return;
         event.preventDefault();
         event.stopPropagation();
+        setDragTarget(null);
         try {
             const item = JSON.parse(event.dataTransfer.getData(dragType)) as {
                 kind: 'asset' | 'folder';
@@ -131,9 +144,34 @@ export function FolderTree({
         const canReceive = editable && (folder !== undefined || node.data.selection === 'unfiled');
         const Icon = folder ? Archive : node.data.selection === 'all' ? GalleryVerticalEnd : CirclePile;
         const row = (
-            <div
-                className={`group flex items-center gap-1.5 rounded-md px-2 py-1 text-sm select-none hover:bg-accent/50 ${isSelected ? 'bg-accent text-accent-foreground' : ''} ${isFocused && !isSelected ? 'ring-1 ring-ring' : ''}`}
+            <fieldset
+                aria-label={node.data.name}
+                className={`group flex min-w-0 items-center gap-1.5 rounded-md border-0 px-2 py-1 text-sm select-none hover:bg-accent/50 ${isSelected ? 'bg-accent text-accent-foreground' : ''} ${isFocused && !isSelected ? 'ring-1 ring-ring' : ''} ${dragTarget === node.id ? 'bg-accent ring-1 ring-neutral-300 dark:ring-neutral-600' : ''}`}
                 style={{ paddingLeft: depth * 20 + 8 + indentationOffset }}
+                onDragOver={
+                    canReceive
+                        ? (event) => {
+                              if (!event.dataTransfer.types.includes(dragType)) return;
+                              event.preventDefault();
+                              event.stopPropagation();
+                              event.dataTransfer.dropEffect = 'move';
+                              setDragTarget(node.id);
+                          }
+                        : undefined
+                }
+                onDragLeave={
+                    canReceive
+                        ? (event) => {
+                              if (
+                                  event.relatedTarget instanceof globalThis.Node &&
+                                  event.currentTarget.contains(event.relatedTarget)
+                              )
+                                  return;
+                              setDragTarget((current) => (current === node.id ? null : current));
+                          }
+                        : undefined
+                }
+                onDrop={canReceive ? (event) => drop(event, target) : undefined}
             >
                 <button
                     type="button"
@@ -167,14 +205,12 @@ export function FolderTree({
                         event.stopPropagation();
                         event.dataTransfer.setData(dragType, JSON.stringify({ kind: 'folder', id: folder.id }));
                     }}
-                    onDragOver={canReceive ? (event) => event.preventDefault() : undefined}
-                    onDrop={canReceive ? (event) => drop(event, target) : undefined}
                     onClick={(event) => select(event)}
                 >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">{node.data.name}</span>
                 </button>
-            </div>
+            </fieldset>
         );
         if (!folder || !editable || !onFolderAction) return row;
         return (

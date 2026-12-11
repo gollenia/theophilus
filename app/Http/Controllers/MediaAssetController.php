@@ -52,7 +52,10 @@ class MediaAssetController extends Controller
             'role' => $item->getRelationValue('pivot')->role,
         ]);
 
-        $articles = Article::withTrashed()->where('workspace_id', $workspace->id)->with('document')->get();
+        $articles = Article::withTrashed()->where('workspace_id', $workspace->id)
+            ->select(['id', 'title', 'cover_media_id', 'deleted_at'])
+            ->with('document:id,article_id,content')->lazyById(100);
+        $usages = $usage->byArticle($articles);
         $assets = MediaAsset::query()->where('workspace_id', $workspace->id)
             ->latest()->get()
             ->map(fn (MediaAsset $asset): array => [
@@ -63,7 +66,7 @@ class MediaAssetController extends Controller
                 'mime_type' => $asset->mime_type,
                 'size' => $asset->size,
                 'created_at' => $asset->created_at,
-                'usages' => $usage->articles($asset, $articles),
+                'usages' => $usages[$asset->id] ?? [],
             ]);
 
         $assets = $assets->values();

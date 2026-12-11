@@ -12,14 +12,16 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+/** @phpstan-import-type SearchResult from ArticleSearchPreview */
 class SearchArticles
 {
-    public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex, private ParseBibleReferences $bibleReferences) {}
+    public function __construct(private SyncSemanticSearchIndex $syncSemanticSearchIndex, private ParseBibleReferences $bibleReferences, private ArticleSearchScope $scope, private ArticleSearchPreview $preview) {}
 
     /**
-     * @return array{data: Collection<int, array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>, semantic_search_failed: bool}
+     * @param  array<string, mixed>  $filters
+     * @return array{data: Collection<int, covariant SearchResult>, semantic_search_failed: bool}
      */
-    public function handle(?Workspace $workspace, string $query, ?User $user = null): array
+    public function handle(?Workspace $workspace, string $query, ?User $user = null, array $filters = []): array
     {
         $terms = $this->terms($query);
         if ($terms === []) {
@@ -30,7 +32,13 @@ class SearchArticles
             $query->whereHas('workspace.members', fn (Builder $members) => $members->whereKey($user->id))
                 ->orWhereHas('shares', fn (Builder $shares) => $shares->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
         })->select('id');
+        $this->scope->apply($allowedIds, $filters);
         $titleMatches = $this->titleMatches($allowedIds, $terms);
+        if (filter_var($filters['title_only'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $results = $titleMatches->map(fn (Article $article): array => $this->titleResult($article));
+
+            return ['data' => $this->preview->addTo($results), 'semantic_search_failed' => false];
+        }
         $contentMatches = $this->contentMatches($allowedIds, $terms);
         $classicalArticleIds = $titleMatches->pluck('id')
             ->merge($contentMatches->pluck('article_id'))
@@ -49,26 +57,35 @@ class SearchArticles
 
         $results = $this->rank($titleMatches, $contentMatches, $semanticMatches, $semanticRanks, $terms);
         $reference = $this->bibleReferences->query($query);
-        if ($reference) {
-            $matches = DB::table('article_bible_references as refs')
+        $books = $reference ? [$reference['book']] : $this->bibleReferences->books($query);
+        if ($books !== []) {
+            $referenceQuery = DB::table('article_bible_references as refs')
                 ->join('articles', 'articles.id', '=', 'refs.article_id')
                 ->join('workspaces', 'workspaces.id', '=', 'articles.workspace_id')
                 ->whereIn('articles.id', $allowedIds)->where('articles.is_template', false)->whereNull('articles.deleted_at')
-                ->where('refs.book', $reference['book'])->where('refs.chapter', $reference['chapter'])
-                ->where('refs.verse_start', '<=', $reference['end'])->where('refs.verse_end', '>=', $reference['start'])
-                ->select('articles.id as article_id', 'articles.public_uuid', 'articles.title', 'articles.workspace_id', 'workspaces.name as workspace_name', 'refs.block_id', 'refs.label', 'refs.translation')
-                ->orderByRaw('CASE WHEN refs.verse_start = ? AND refs.verse_end = ? THEN 0 ELSE 1 END', [$reference['start'], $reference['end']])
-                ->orderBy('articles.id')->orderBy('refs.id')->get()->map(function ($match): array {
-                    return ['article_id' => $match->article_id, 'public_id' => ArticlePublicId::encode($match->public_uuid), 'title' => $match->title, 'workspace_id' => $match->workspace_id, 'workspace_name' => $match->workspace_name, 'block_id' => $match->block_id, 'heading_path' => null, 'excerpt' => $match->label, 'translation' => $match->translation];
-                });
+                ->whereIn('refs.book', $books)
+                ->select('articles.id as article_id', 'articles.public_uuid', 'articles.title', 'articles.workspace_id', 'workspaces.name as workspace_name', 'refs.block_id', 'refs.label', 'refs.translation');
+            if ($reference) {
+                $referenceQuery->where('refs.chapter', $reference['chapter'])
+                    ->where('refs.verse_start', '<=', $reference['end'])->where('refs.verse_end', '>=', $reference['start'])
+                    ->orderByRaw('CASE WHEN refs.verse_start = ? AND refs.verse_end = ? THEN 0 ELSE 1 END', [$reference['start'], $reference['end']]);
+            }
+            $matches = $referenceQuery->orderBy('articles.id')->orderBy('refs.id')->get()->map(fn (\stdClass $match): array => $this->referenceResult($match));
             $results = $matches->concat($results)->unique('article_id')->values();
         }
 
-        return ['data' => $results, 'semantic_search_failed' => $semanticSearchFailed];
+        return ['data' => $this->preview->addTo($results), 'semantic_search_failed' => $semanticSearchFailed];
+    }
+
+    /** @return SearchResult */
+    private function referenceResult(\stdClass $match): array
+    {
+        return ['article_id' => $match->article_id, 'public_id' => ArticlePublicId::encode($match->public_uuid), 'title' => $match->title, 'workspace_id' => $match->workspace_id, 'workspace_name' => $match->workspace_name, 'block_id' => $match->block_id, 'heading_path' => null, 'excerpt' => $match->label, 'translation' => $match->translation];
     }
 
     /**
      * @param  array<int, string>  $terms
+     * @param  Builder<Article>  $allowedIds
      * @return EloquentCollection<int, Article>
      */
     private function titleMatches(Builder $allowedIds, array $terms): EloquentCollection
@@ -86,6 +103,7 @@ class SearchArticles
 
     /**
      * @param  array<int, string>  $terms
+     * @param  Builder<Article>  $allowedIds
      * @return EloquentCollection<int, ArticleSearchSegment>
      */
     private function contentMatches(Builder $allowedIds, array $terms): EloquentCollection
@@ -108,6 +126,7 @@ class SearchArticles
 
     /**
      * @param  array<int, int>  $segmentIds
+     * @param  Builder<Article>  $allowedIds
      * @return EloquentCollection<int, ArticleSearchSegment>
      */
     private function semanticMatches(Builder $allowedIds, array $segmentIds): EloquentCollection
@@ -129,7 +148,7 @@ class SearchArticles
      * @param  EloquentCollection<int, ArticleSearchSegment>  $semanticMatches
      * @param  array<int, int>  $semanticRanks
      * @param  array<int, string>  $terms
-     * @return Collection<int, array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}>
+     * @return Collection<int, SearchResult>
      */
     private function rank(EloquentCollection $titleMatches, EloquentCollection $contentMatches, EloquentCollection $semanticMatches, array $semanticRanks, array $terms): Collection
     {
@@ -173,7 +192,7 @@ class SearchArticles
     }
 
     /**
-     * @return array{article_id: int, public_id: ?string, title: string, block_id: null, heading_path: null, excerpt: string}
+     * @return SearchResult
      */
     private function titleResult(Article $article): array
     {
@@ -191,7 +210,7 @@ class SearchArticles
 
     /**
      * @param  array<int, string>  $terms
-     * @return array{article_id: int, public_id: ?string, title: string, block_id: ?string, heading_path: ?string, excerpt: string}
+     * @return SearchResult
      */
     private function segmentResult(ArticleSearchSegment $segment, array $terms): array
     {

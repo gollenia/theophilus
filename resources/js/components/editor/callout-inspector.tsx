@@ -1,9 +1,11 @@
+import { Paintbrush, X } from 'lucide-react';
 import type { TElement } from 'platejs';
 
 import { calloutColors, resolveCalloutColor } from '@/components/editor/callout-colors';
 import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Button } from '@/components/ui/button';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { InspectorSection } from '@/components/ui/inspector-section';
 
 export function CalloutInspector({
     callout,
@@ -29,45 +31,55 @@ export function CalloutInspector({
         if (updated) onChange({ editor, element: updated[0] });
     }
     return (
-        <section className="space-y-4">
+        <div className="space-y-4">
             <h3 className="text-sm font-semibold">Callout</h3>
-            <FieldSet className="gap-2">
-                <FieldLegend variant="label" className="mb-0">
-                    Hintergrund
-                </FieldLegend>
-                {/* biome-ignore lint/a11y/useSemanticElements: This is a labeled group of action buttons, not a form fieldset. */}
-                <div className="flex flex-wrap gap-1" role="group" aria-label="Hintergrundfarbe">
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant={!element.backgroundColor ? 'secondary' : 'ghost'}
-                        aria-pressed={!element.backgroundColor}
-                        disabled={!canEdit}
-                        onClick={() => setColor(null)}
-                    >
-                        Standard
-                    </Button>
-                    {calloutColors.map(({ key, label, className }) => (
+            <InspectorSection title="Design" icon={<Paintbrush />}>
+                <FieldSet className="gap-2">
+                    <FieldLegend variant="label" className="mb-2">
+                        Hintergrund
+                    </FieldLegend>
+                    {/* biome-ignore lint/a11y/useSemanticElements: This is a labeled group of action buttons, not a form fieldset. */}
+                    <div className="flex flex-wrap gap-1" role="group" aria-label="Hintergrundfarbe">
                         <Button
-                            key={key}
                             type="button"
                             size="icon-sm"
                             variant="ghost"
-                            aria-label={label}
-                            title={label}
-                            aria-pressed={selectedColor?.key === key}
+                            aria-label="Standardfarbe"
+                            title="Standardfarbe"
+                            aria-pressed={!element.backgroundColor}
                             disabled={!canEdit}
-                            onClick={() => setColor(key)}
-                            className={selectedColor?.key === key ? 'ring-2 ring-ring' : ''}
+                            onClick={() => setColor(null)}
+                            className={!element.backgroundColor ? 'ring-2 ring-ring' : ''}
                         >
                             <span
                                 aria-hidden="true"
-                                className={`size-5 rounded-full border border-foreground/20 ${className}`}
-                            />
+                                className="flex size-5 items-center justify-center rounded-full border border-foreground/20"
+                            >
+                                <X className="size-3" />
+                            </span>
                         </Button>
-                    ))}
-                </div>
-            </FieldSet>
-        </section>
+                        {calloutColors.map(({ key, label, className }) => (
+                            <Button
+                                key={key}
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={label}
+                                title={label}
+                                aria-pressed={selectedColor?.key === key}
+                                disabled={!canEdit}
+                                onClick={() => setColor(key)}
+                                className={selectedColor?.key === key ? 'ring-2 ring-ring' : ''}
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className={`size-5 rounded-full border border-foreground/20 ${className}`}
+                                />
+                            </Button>
+                        ))}
+                    </div>
+                </FieldSet>
+            </InspectorSection>
+        </div>
     );
 }

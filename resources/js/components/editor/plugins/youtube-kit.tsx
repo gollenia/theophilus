@@ -1,13 +1,14 @@
 import { MediaEmbedPlugin } from '@platejs/media/react';
-import { Copy, ExternalLink, Pencil } from 'lucide-react';
+import { Copy, CornerDownLeft, ExternalLink, Pencil } from 'lucide-react';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { useId, useState } from 'react';
 
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { youtubeVideoId } from '@/components/editor/youtube-url';
 import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 
 function YoutubeEmbed(props: PlateElementProps) {
     const readOnly = useReadOnly();
@@ -130,39 +131,41 @@ function YoutubeEmbed(props: PlateElementProps) {
                     >
                         <Field className="gap-2">
                             <FieldLabel htmlFor={inputId}>YouTube-Link</FieldLabel>
-                            <Input
-                                id={inputId}
-                                type="url"
-                                value={url}
-                                placeholder="https://www.youtube.com/watch?v=…"
-                                onChange={(event) => setUrl(event.target.value)}
-                                aria-invalid={!!error}
-                            />
+                            <ButtonGroup className="w-full">
+                                <InputGroup className="h-9">
+                                    <InputGroupInput
+                                        id={inputId}
+                                        type="url"
+                                        value={url}
+                                        placeholder="https://www.youtube.com/watch?v=…"
+                                        onChange={(event) => setUrl(event.target.value)}
+                                        aria-invalid={!!error}
+                                    />
+                                </InputGroup>
+                                <Button type="submit" size="icon" aria-label="Video einbetten" title="Video einbetten">
+                                    <CornerDownLeft />
+                                </Button>
+                            </ButtonGroup>
                         </Field>
                         {error && (
                             <p role="alert" className="text-sm text-destructive">
                                 {error}
                             </p>
                         )}
-                        <div className="flex gap-2">
-                            <Button type="submit" size="sm">
-                                Einbetten
+                        {videoId && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                    setUrl(String(props.element.url ?? ''));
+                                    setError('');
+                                    setEditing(false);
+                                }}
+                            >
+                                Abbrechen
                             </Button>
-                            {videoId && (
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => {
-                                        setUrl(String(props.element.url ?? ''));
-                                        setError('');
-                                        setEditing(false);
-                                    }}
-                                >
-                                    Abbrechen
-                                </Button>
-                            )}
-                        </div>
+                        )}
                     </form>
                 )}
                 {readOnly && !videoId && (

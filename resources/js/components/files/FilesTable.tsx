@@ -1,22 +1,7 @@
 import { type SortingState, useTable } from '@tanstack/react-table';
-import {
-    ArrowDown,
-    ArrowUp,
-    ArrowUpDown,
-    Download,
-    FileArchive,
-    FileAudio,
-    FileCode,
-    FileSpreadsheet,
-    FileText,
-    FileVideo,
-    Folder,
-    FolderInput,
-    Link2,
-    Presentation,
-    Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, Folder, FolderInput, Link2, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { WorkspaceFileIcon } from '@/components/files/WorkspaceFileIcon';
 import { folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { DataGrid, dataGridFeatures } from '@/components/reui/data-grid/data-grid';
 import { DataGridTable } from '@/components/reui/data-grid/data-grid-table';
@@ -43,16 +28,6 @@ export type WorkspaceFile = {
     usages: { id: number; title: string; deleted: boolean }[];
 };
 
-function fileIcon(name: string) {
-    const extension = name.split('.').pop()?.toLowerCase() ?? '';
-    if (['zip', '7z', 'rar', 'tar', 'gz'].includes(extension)) return FileArchive;
-    if (['xls', 'xlsx', 'ods', 'csv', 'tsv'].includes(extension)) return FileSpreadsheet;
-    if (['ppt', 'pptx', 'odp'].includes(extension)) return Presentation;
-    if (['gpx', 'kml', 'json', 'xml'].includes(extension)) return FileCode;
-    if (['mp3', 'wav', 'ogg'].includes(extension)) return FileAudio;
-    if (['mp4', 'mov'].includes(extension)) return FileVideo;
-    return FileText;
-}
 function fileSize(bytes: number) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('de-AT', { maximumFractionDigits: 1 })} KB`;
@@ -113,10 +88,9 @@ export function FilesTable({
                 ),
                 cell: ({ row }: { row: { original: WorkspaceFile } }) => {
                     const file = row.original;
-                    const Icon = fileIcon(file.original_name);
                     return (
                         <div className="flex min-w-0 items-center gap-2">
-                            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            <WorkspaceFileIcon name={file.original_name} />
                             <a
                                 className="min-w-0 truncate font-medium hover:underline"
                                 href={download.url({ workspace, workspaceFile: file.id })}

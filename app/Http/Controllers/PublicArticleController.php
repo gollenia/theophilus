@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\BuildArticlePropertyInspector;
+use App\Actions\NormalizeDocumentText;
 use App\Models\Article;
 use App\Services\ArticlePublicId;
-use App\Services\FormulaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Response;
@@ -21,18 +22,18 @@ class PublicArticleController extends Controller
         return $article;
     }
 
-    public function show(string $publicId, ArticleController $controller, FormulaService $formulaService): Response
+    public function show(string $publicId, ArticleController $controller, BuildArticlePropertyInspector $inspector, NormalizeDocumentText $normalizeText): Response
     {
         $article = $this->article($publicId);
 
-        return $controller->show($article->workspace, $article, $formulaService);
+        return $controller->show($article->workspace, $article, $inspector, $normalizeText);
     }
 
-    public function printView(string $publicId, ArticleController $controller, FormulaService $formulaService): Response
+    public function printView(string $publicId, ArticleController $controller, BuildArticlePropertyInspector $inspector, NormalizeDocumentText $normalizeText): Response
     {
         $article = $this->article($publicId);
 
-        return $controller->printView($article->workspace, $article, $formulaService);
+        return $controller->printView($article->workspace, $article, $inspector, $normalizeText);
     }
 
     public function block(string $publicId, string $block, ArticleBlockController $controller): JsonResponse

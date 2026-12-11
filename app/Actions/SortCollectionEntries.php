@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\Article;
 use App\Models\ArticleRelation;
 use App\Models\Collection;
 use App\Models\Property;
@@ -11,12 +12,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SortCollectionEntries
 {
-    /** @param array<int, array{property_id?: int, direction?: string}> $sorts */
+    /**
+     * @param  HasMany<Article, Collection>  $entries
+     * @param  array<int, array{property_id?: int, direction?: string}>  $sorts
+     */
     public function apply(HasMany $entries, Collection $collection, array $sorts): void
     {
         foreach ($sorts as $sort) {
+            $direction = ($sort['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
             if (isset($sort['property_id']) && (int) $sort['property_id'] === 0) {
-                $entries->orderBy('articles.title', $sort['direction'] === 'desc' ? 'desc' : 'asc');
+                $entries->orderBy('articles.title', $direction);
 
                 continue;
             }
@@ -38,7 +43,7 @@ class SortCollectionEntries
                         ->whereColumn('property_values.article_id', 'articles.id')
                         ->where('property_options.property_id', $property->id)
                         ->orderBy('property_options.position')->limit(1),
-                    $sort['direction'] === 'desc' ? 'desc' : 'asc',
+                    $direction,
                 );
 
                 continue;
@@ -52,7 +57,7 @@ class SortCollectionEntries
                         ->where('article_relations.property_id', $property->id)
                         ->where('targets.workspace_id', $collection->workspace_id)->whereNull('targets.deleted_at')
                         ->orderBy('targets.title')->limit(1),
-                    $sort['direction'] === 'desc' ? 'desc' : 'asc',
+                    $direction,
                 );
 
                 continue;
@@ -62,7 +67,7 @@ class SortCollectionEntries
                 $entries->orderBy(
                     PropertyValue::query()->select('users.name')->join('users', 'users.id', '=', 'property_values.value_user_id')
                         ->whereColumn('property_values.article_id', 'articles.id')->where('property_values.property_id', $property->id),
-                    $sort['direction'] === 'desc' ? 'desc' : 'asc',
+                    $direction,
                 );
 
                 continue;
@@ -79,7 +84,7 @@ class SortCollectionEntries
                     ->select($column)
                     ->whereColumn('property_values.article_id', 'articles.id')
                     ->where('property_id', $property->id),
-                $sort['direction'] === 'desc' ? 'desc' : 'asc',
+                $direction,
             );
         }
 

@@ -71,4 +71,26 @@ class ParseBibleReferences
 
         return $matches[0];
     }
+
+    /** @return list<string> */
+    public function books(string $text): array
+    {
+        $normalized = preg_replace('/[.\s]+/u', '', Str::ascii(mb_strtolower(trim($text)), 'de'));
+        if ($normalized === '' || $normalized === null) {
+            return [];
+        }
+
+        $books = [];
+        foreach (self::BOOKS as $book => $names) {
+            foreach (explode('|', $names) as $name) {
+                $alias = str_replace(' ', '', $name);
+                if ($normalized === $alias || (! ctype_digit($normalized[0]) && $normalized === preg_replace('/^[1-3]/', '', $alias))) {
+                    $books[] = $book;
+                    break;
+                }
+            }
+        }
+
+        return $books;
+    }
 }

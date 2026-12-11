@@ -227,6 +227,20 @@ test('loads legacy null text nodes as empty strings without changing stored cont
     expect($article->document->fresh()->content)->toBe($content);
 });
 
+test('normalizes null text nodes when saving nested document content', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Notiz']);
+    $article->document()->create(['content' => [], 'content_version' => 1]);
+    $content = [['type' => 'p', 'children' => [['text' => null, 'bold' => true]]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])
+        ->assertOk()->assertJsonPath('content_version', 2);
+
+    expect($article->document()->firstOrFail()->content)->toBe([['type' => 'p', 'children' => [['text' => '', 'bold' => true]]]]);
+});
+
 test('saves and reloads text color in a document', function () {
     $editor = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'IT', 'slug' => 'it']);

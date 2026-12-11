@@ -2,6 +2,22 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.3](https://github.com/gollenia/theophilus/releases/tag/v1.1.3) – 2026-12-11
+
+### Hinzugefügt
+
+- Die globale Suche bietet Filter für Workspaces, Titel, Unterseiten und Änderungsdatum sowie eine Dokumentvorschau mit Icon und Beitragsbild.
+- Dokumente und Collection-Einträge zeigen ihr Icon als Favicon im Browser an.
+- Die Medienverwaltung bietet eine Bildvorschau mit Navigation und eine umschaltbare Detailansicht.
+- Der Dateimanager und die Dateiauswahl zeigen Symbole passend zum Dateityp.
+
+### Geändert
+
+- Die Bibelstellensuche findet auch einzelne Büchernamen; die Suchergebnisse lassen sich einfacher mit der Tastatur bedienen.
+- Bilder lassen sich über ein Kontextmenü oder per Drag-and-drop in Ordner verschieben; der Upload befindet sich neben der Suche.
+- Der Callout-Inspektor bündelt die Farbwahl unter „Design“; beim YouTube-Block ist die Einbettungsaktion direkt am Linkfeld angeordnet.
+- Die Medienverwaltung und die Suche laden und verarbeiten Dokumentinformationen effizienter. Backend-Aktionen für das Speichern, den Inspektor und die Dashboard-Validierung sind klarer aufgeteilt.
+
 ## [v1.1.2](https://github.com/gollenia/theophilus/releases/tag/v1.1.2) – 2026-12-11
 
 ### Hinzugefügt

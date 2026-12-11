@@ -2,13 +2,16 @@ import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { bibleTranslationName } from '@/components/editor/bible-translations';
+import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
 import { CommandDialog } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { PageSearch } from '@/components/workspace/PageSearch';
+import { SearchFiltersBar } from '@/components/workspace/SearchFiltersBar';
+import { SearchPreview } from '@/components/workspace/SearchPreview';
+import type { SearchFilters, SearchResult } from '@/components/workspace/searchTypes';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch } from '@/routes/articles';
 import { index as globalSearch } from '@/routes/global-search';
@@ -22,18 +25,6 @@ interface WorkspaceSearchProps {
     onSelect?: (result: SearchResult) => void;
     openInModal?: boolean;
     onOpenInModalChange?: (open: boolean) => void;
-}
-
-interface SearchResult {
-    article_id: number;
-    public_id: string;
-    title: string;
-    heading_path: string | null;
-    excerpt: string;
-    block_id: string | null;
-    workspace_id: number;
-    workspace_name: string | null;
-    translation?: string | null;
 }
 
 export function WorkspaceSearch({
@@ -51,7 +42,14 @@ export function WorkspaceSearch({
     const isSearchOpen = open ?? internalOpen;
     const setIsSearchOpen = onOpenChange ?? setInternalOpen;
     const [query, setQuery] = useState('');
-    const [workspaceFilter, setWorkspaceFilter] = useState('all');
+    const [filters, setFilters] = useState<SearchFilters>({
+        workspace: 'all',
+        titleOnly: false,
+        parent: null,
+        dateField: 'edited',
+        dateFrom: '',
+        dateTo: '',
+    });
     const [results, setResults] = useState<SearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [semanticSearchFailed, setSemanticSearchFailed] = useState(false);
@@ -93,7 +91,17 @@ export function WorkspaceSearch({
                         : globalSearch.url({
                               query: {
                                   q: query.trim(),
-                                  ...(workspaceFilter === 'all' ? {} : { workspace_id: workspaceFilter }),
+                                  ...(filters.workspace === 'all' ? {} : { workspace_id: filters.workspace }),
+                                  ...(filters.titleOnly ? { title_only: '1' } : {}),
+                                  ...(filters.parent ? { parent_id: filters.parent.id } : {}),
+                                  ...(filters.dateFrom ? { date_from: filters.dateFrom } : {}),
+                                  ...(filters.dateTo ? { date_to: filters.dateTo } : {}),
+                                  ...(filters.dateFrom || filters.dateTo
+                                      ? {
+                                            date_field: filters.dateField,
+                                            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                                        }
+                                      : {}),
                               },
                           });
                 const response = await fetch(url, {
@@ -122,7 +130,7 @@ export function WorkspaceSearch({
             controller.abort();
             window.clearTimeout(timeout);
         };
-    }, [query, workspace, workspaceFilter, onSelect]);
+    }, [query, workspace, filters, onSelect]);
 
     return (
         <>
@@ -146,6 +154,7 @@ export function WorkspaceSearch({
                 onOpenChange={setIsSearchOpen}
                 open={isSearchOpen}
                 title="Dokumente durchsuchen"
+                className={!onSelect ? 'top-[12%] sm:max-w-4xl' : undefined}
             >
                 <PageSearch
                     remote
@@ -168,6 +177,13 @@ export function WorkspaceSearch({
                     options={results.map((result, index) => ({
                         value: String(index),
                         label: result.title || 'Unbenannt',
+                        icon: (
+                            <ArticleIcon
+                                article={result}
+                                uploadUrl={result.icon_url ?? undefined}
+                                className="size-5 shrink-0"
+                            />
+                        ),
                         detail: [
                             !onSelect && result.workspace_name,
                             result.heading_path,
@@ -177,6 +193,7 @@ export function WorkspaceSearch({
                             .filter(Boolean)
                             .join(' · '),
                     }))}
+                    preview={!onSelect ? (value) => <SearchPreview result={results[Number(value)]} /> : undefined}
                     onSelect={(value) => {
                         const result = results[Number(value)];
                         if (!result) return;
@@ -205,26 +222,7 @@ export function WorkspaceSearch({
                         setIsSearchOpen(false);
                     }}
                 >
-                    {!onSelect && workspaces.length > 0 && (
-                        <div className="px-3 py-2">
-                            <Select
-                                value={workspaceFilter}
-                                onValueChange={(value) => setWorkspaceFilter(value ?? 'all')}
-                            >
-                                <SelectTrigger size="sm" aria-label="Workspace auswählen">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Alle Workspaces</SelectItem>
-                                    {workspaces.map((item) => (
-                                        <SelectItem key={item.id} value={String(item.id)}>
-                                            {item.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    )}
+                    {!onSelect && <SearchFiltersBar filters={filters} onChange={setFilters} workspaces={workspaces} />}
                     {onOpenInModalChange && (
                         <label htmlFor={modalSwitchId} className="flex items-center gap-2 px-3 py-2 text-sm">
                             <Switch id={modalSwitchId} checked={openInModal} onCheckedChange={onOpenInModalChange} />

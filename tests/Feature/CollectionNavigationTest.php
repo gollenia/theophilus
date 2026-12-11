@@ -30,6 +30,16 @@ test('collection navigation follows the table sorting with compact entry data', 
     $this->getJson($url)->assertOk()->assertJsonMissingPath('entries.0.document')->assertJsonMissingPath('entries.0.property_values');
 });
 
+test('collection navigation sorts ascending when a stored sort has no direction', function () {
+    [$user, $workspace, $collection] = navigationCollection();
+    $later = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Zweiter']);
+    $earlier = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Erster']);
+    $collection->views()->firstOrFail()->update(['query_definition' => ['sorts' => [['property_id' => 0]]]]);
+
+    $this->actingAs($user)->getJson(route('collections.navigation.index', [$workspace, $collection]))
+        ->assertOk()->assertJsonPath('entries.0.id', $earlier->id)->assertJsonPath('entries.1.id', $later->id);
+});
+
 test('collection entry links return an inertia partial response with the target document', function () {
     [$user, $workspace, $collection] = navigationCollection();
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Ziel']);

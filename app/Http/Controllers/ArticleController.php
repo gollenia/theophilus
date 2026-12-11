@@ -2,20 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\DocumentUpdated;
+use App\Actions\BuildArticlePropertyInspector;
+use App\Actions\NormalizeDocumentText;
+use App\Actions\SaveArticleDocument;
 use App\Http\Requests\StoreArticleRequest;
 use App\Http\Requests\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\ArticleDocument;
-use App\Models\MediaAsset;
+use App\Models\OAuthUser;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\WorkspaceFile;
-use App\Services\AudioBlockReferences;
 use App\Services\CopyTemplateDocument;
 use App\Services\DuplicateTreeItem;
-use App\Services\FormulaService;
-use App\Services\WorkspaceFileUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,27 +26,31 @@ use InvalidArgumentException;
 
 class ArticleController extends Controller
 {
-    public function printView(Workspace $workspace, Article $article, FormulaService $formulaService): Response
+    public function printView(Workspace $workspace, Article $article, BuildArticlePropertyInspector $inspector, NormalizeDocumentText $normalizeText): Response
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
+        $user = request()->user();
+        abort_unless($user instanceof User || $user instanceof OAuthUser, 403);
 
         return Inertia::render('articles/print', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article->only(['id', 'title']),
-            'propertyInspector' => $this->propertyInspector($workspace, $article, $formulaService),
+            'propertyInspector' => $inspector->handle($workspace, $article, $user),
             'childArticles' => fn () => $this->childArticles($workspace, $article),
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
-            'content' => $this->normalizeDocumentText($article->document?->content ?? []),
+            'content' => $normalizeText->handle($article->document?->content ?? []),
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'fontFamily' => $article->document?->font_family ?? 'normal',
         ]);
     }
 
-    public function show(Workspace $workspace, Article $article, FormulaService $formulaService): Response
+    public function show(Workspace $workspace, Article $article, BuildArticlePropertyInspector $inspector, NormalizeDocumentText $normalizeText): Response
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
+        $user = request()->user();
+        abort_unless($user instanceof User || $user instanceof OAuthUser, 403);
 
         if (! $article->is_template) {
             DB::table('article_visits')->upsert(
@@ -58,12 +60,12 @@ class ArticleController extends Controller
             );
         }
 
-        $inspector = $this->propertyInspector($workspace, $article, $formulaService);
+        $propertyInspector = $inspector->handle($workspace, $article, $user);
 
         $articleDocument = $article->document;
         $document = $articleDocument?->toArray();
         if ($articleDocument !== null) {
-            $document['content'] = $this->normalizeDocumentText($articleDocument->content ?? []);
+            $document['content'] = $normalizeText->handle($articleDocument->content ?? []);
         }
 
         $publicId = $article->public_id;
@@ -76,7 +78,7 @@ class ArticleController extends Controller
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article,
             'childArticles' => fn () => $this->childArticles($workspace, $article),
-            'propertyInspector' => $inspector,
+            'propertyInspector' => $propertyInspector,
             'document' => $document,
             'canEditDocument' => Gate::allows('update', $article),
             'canEditCoverImage' => Gate::allows('update', $article),
@@ -149,64 +151,21 @@ class ArticleController extends Controller
         return response()->json(['full_width' => $document->full_width, 'header_layout' => $document->header_layout, 'font_family' => $document->font_family ?? 'normal']);
     }
 
-    public function update(UpdateArticleRequest $request, Workspace $workspace, Article $article): JsonResponse|RedirectResponse
+    public function update(UpdateArticleRequest $request, Workspace $workspace, Article $article, SaveArticleDocument $saveDocument): JsonResponse|RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
         $data = $request->validated();
         if (array_key_exists('content', $data)) {
-            return DB::transaction(function () use ($article, $data, $request): JsonResponse {
-                Workspace::query()->whereKey($article->workspace_id)->lockForUpdate()->firstOrFail();
-                $assetIds = $this->documentMediaIds($data['content']);
-                if (MediaAsset::query()->where('workspace_id', $article->workspace_id)->whereIn('id', $assetIds)->count() !== count($assetIds)) {
-                    throw ValidationException::withMessages(['content' => 'Ein verwendetes Medium ist nicht mehr verfügbar.']);
-                }
-                Article::query()->whereKey($article->getKey())->lockForUpdate()->firstOrFail();
-                $document = $article->document()->lockForUpdate()->first();
-                $existingContent = $document === null ? [] : ($document->content ?? []);
-                if (! $request->user()->workspaces()->whereKey($article->workspace_id)->exists()) {
-                    $newAssetIds = array_diff($assetIds, $this->documentMediaIds($existingContent));
-                    if ($newAssetIds !== [] && MediaAsset::query()->whereIn('id', $newAssetIds)->where('uploaded_by', $request->user()->id)->count() !== count($newAssetIds)) {
-                        throw ValidationException::withMessages(['content' => 'Du kannst keine fremden Medien aus diesem Workspace hinzufügen.']);
-                    }
-                }
-                $fileUsage = app(WorkspaceFileUsage::class);
-                $fileIds = $fileUsage->ids($data['content']);
-                if (WorkspaceFile::query()->where('workspace_id', $article->workspace_id)->whereIn('id', $fileIds)->count() !== count($fileIds)) {
-                    throw ValidationException::withMessages(['content' => 'Eine verwendete Datei ist nicht mehr verfügbar.']);
-                }
-                if ($fileIds !== [] && ! $request->user()->workspaces()->whereKey($article->workspace_id)->exists()
-                    && array_diff($fileIds, $fileUsage->ids($existingContent)) !== []) {
-                    throw ValidationException::withMessages(['content' => 'Du kannst keine Dateien aus diesem Workspace hinzufügen.']);
-                }
-                if ($document === null) {
-                    if ($data['content_version'] !== 1) {
-                        return response()->json(['message' => 'Document was updated elsewhere.', 'document' => null], 409);
-                    }
+            $user = $request->user();
+            abort_unless($user instanceof User || $user instanceof OAuthUser, 403);
+            $result = $saveDocument->handle($article, $user, $data);
+            if ($result['conflict']) {
+                return response()->json(['message' => 'Document was updated elsewhere.', 'document' => $result['document']], 409);
+            }
+            $document = $result['document'];
 
-                    $document = $article->document()->create([
-                        'content' => $this->normalizeDocumentText($data['content']),
-                        'content_version' => 2,
-                    ]);
-
-                    app(AudioBlockReferences::class)->removeUnlinked($article->id, $data['content']);
-
-                    broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
-
-                    return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
-                }
-                if ($document->content_version !== $data['content_version']) {
-                    return response()->json(['message' => 'Document was updated elsewhere.', 'document' => $document], 409);
-                }
-
-                $document->update(['content' => $this->normalizeDocumentText($data['content']), 'content_version' => $document->content_version + 1]);
-
-                app(AudioBlockReferences::class)->removeUnlinked($article->id, $data['content']);
-
-                broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
-
-                return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
-            });
+            return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
         }
         $article->fill($data);
         $article->updated_by = $request->user()->id;
@@ -217,44 +176,6 @@ class ArticleController extends Controller
         }
 
         return back();
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function propertyInspector(Workspace $workspace, Article $article, FormulaService $formulaService): ?array
-    {
-        $inspector = null;
-        if ($article->collection_id && request()->user()->workspaces()->whereKey($workspace->id)->exists()) {
-            $collection = $article->collection()->with(['properties.options', 'properties.formula'])->first();
-            if ($collection && $collection->workspace_id === $workspace->id) {
-                if ($collection->properties->contains('type', 'person')) {
-                    $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
-                    $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
-                }
-                $article->load(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
-                $results = [];
-                foreach ($collection->properties->where('type', 'formula') as $property) {
-                    try {
-                        if (! $property->formula) {
-                            throw new InvalidArgumentException;
-                        }
-                        $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $article), 'error' => null];
-                    } catch (InvalidArgumentException $exception) {
-                        $results[$property->id] = ['value' => null, 'error' => true];
-                    }
-                }
-                $article->setAttribute('formula_results', $results);
-                $inspector = [
-                    'collection' => $collection->only(['id', 'name']),
-                    'properties' => $collection->properties->sortBy('position')->values(),
-                    'entry' => $article,
-                    'canEdit' => request()->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(),
-                ];
-            }
-        }
-
-        return $inspector;
     }
 
     /** @return array<int, array{id: int, title: string, icon: ?string, icon_type: ?string, summary: ?string, has_cover: bool, cover_focus_x: int, cover_focus_y: int, updated_at: ?string}> */
@@ -291,48 +212,6 @@ class ArticleController extends Controller
                     'updated_at' => $navigable->updated_at?->toJSON(),
                 ];
             })->all();
-    }
-
-    /**
-     * @param  array<mixed>  $nodes
-     * @return array<mixed>
-     */
-    private function normalizeDocumentText(array $nodes): array
-    {
-        foreach ($nodes as &$node) {
-            if (! is_array($node)) {
-                continue;
-            }
-            if (array_key_exists('text', $node) && $node['text'] === null) {
-                $node['text'] = '';
-            }
-            if (isset($node['children']) && is_array($node['children'])) {
-                $node['children'] = $this->normalizeDocumentText($node['children']);
-            }
-        }
-
-        return $nodes;
-    }
-
-    /** @param array<mixed> $nodes
-     * @return list<int>
-     */
-    private function documentMediaIds(array $nodes): array
-    {
-        $ids = [];
-        foreach ($nodes as $node) {
-            if (! is_array($node)) {
-                continue;
-            }
-            if (($node['type'] ?? null) === 'img' && is_numeric($node['asset_id'] ?? null)) {
-                $ids[] = (int) $node['asset_id'];
-            }
-            if (is_array($node['children'] ?? null)) {
-                $ids = [...$ids, ...$this->documentMediaIds($node['children'])];
-            }
-        }
-
-        return array_values(array_unique($ids));
     }
 
     public function duplicate(Request $request, Workspace $workspace, Article $article, DuplicateTreeItem $duplicator): RedirectResponse
