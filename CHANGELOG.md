@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.2](https://github.com/gollenia/theophilus/releases/tag/v1.1.2) – 2026-12-11
+
+### Hinzugefügt
+
+- Die Workspace-Übersicht zeigt die sechs zuletzt geöffneten Dokumente einschließlich Collection-Einträgen.
+- Tabellenblöcke lassen sich im Inspektor aus CSV-Dateien befüllen.
+- Profilbilder können in den persönlichen Einstellungen verwaltet werden.
+
+### Geändert
+
+- Das Benutzermenü sitzt dauerhaft am unteren Rand der Seitenleiste; die Systemeinstellungen sind für Administratoren separat erreichbar.
+- Die Einstellungen und der CSV-Import für Tabellenblöcke sind im Inspektor in eigenen Panels angeordnet.
+
 ## [v1.1.1](https://github.com/gollenia/theophilus/releases/tag/v1.1.1) – 2026-12-10
 
 ### Hinzugefügt

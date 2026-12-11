@@ -30,6 +30,7 @@ use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\OpenAiSettingsController;
+use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\SmoothTextController;
 use App\Http\Controllers\TemplateController;
@@ -81,6 +82,9 @@ Route::middleware('auth')->group(function () {
     Route::post('inbox/{inboxItem}/open', [InboxController::class, 'open'])->name('inbox.open');
     Route::post('inbox/{inboxItem}/approve', [InboxController::class, 'approve'])->name('inbox.approve');
     Route::delete('inbox/{inboxItem}', [InboxController::class, 'destroy'])->name('inbox.destroy');
+    Route::get('profile/avatar', [ProfileAvatarController::class, 'show'])->name('profile.avatar.show');
+    Route::post('profile/avatar', [ProfileAvatarController::class, 'store'])->name('profile.avatar.store');
+    Route::delete('profile/avatar', [ProfileAvatarController::class, 'destroy'])->name('profile.avatar.destroy');
     Route::get('profile', function () {
         $user = request()->user();
         abort_unless($user instanceof User, 403);

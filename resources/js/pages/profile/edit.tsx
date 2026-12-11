@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ProfileAvatar } from '@/components/workspace/ProfileAvatar';
 import { SettingsNavigation } from '@/components/workspace/SettingsNavigation';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { destroy, registrationOptions, store } from '@/routes/passkey';
@@ -17,6 +18,8 @@ interface ProfileEditProps {
             name: string;
             email: string;
             is_admin: boolean;
+            avatar_path?: string | null;
+            updated_at?: string | null;
         };
     };
     workspaces: WorkspaceSummary[];
@@ -93,6 +96,7 @@ export default function ProfileEdit({ auth, workspaces, passkeys }: ProfileEditP
                 <section className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-2xl flex-col gap-6 px-8 py-12">
                     <h1 className="text-2xl font-semibold">Einstellungen</h1>
                     <SettingsNavigation current="profile" isAdmin={auth.user.is_admin} />
+                    <ProfileAvatar user={auth.user} />
                     <Card className="w-full">
                         <CardHeader>
                             <CardTitle>Profil</CardTitle>

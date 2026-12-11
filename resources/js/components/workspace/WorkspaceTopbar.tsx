@@ -1,27 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, LogOut, Moon, PanelLeft, PanelRight, Presentation, Settings, Sun } from 'lucide-react';
+import { ChevronRight, Moon, PanelLeft, PanelRight, Presentation, Sun } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { colorStyle } from '@/lib/color-palette';
 import { isDarkMode, setDarkMode, subscribeToThemeChanges } from '@/lib/theme';
-import { logout } from '@/routes';
 import { show as showArticle } from '@/routes/articles';
 import { show as showCollection } from '@/routes/collections';
-import { edit as profileEdit } from '@/routes/profile';
 import { show as workspaceShow } from '@/routes/workspaces';
 
 interface WorkspaceTopbarProps {
@@ -36,18 +24,7 @@ interface WorkspaceTopbarProps {
     workspace?: WorkspaceSummary;
 }
 
-interface AuthUser {
-    name: string;
-    email: string;
-    is_admin: boolean;
-}
-
-type PageProps = {
-    auth: {
-        user: AuthUser;
-    };
-    workspace?: WorkspaceSummary;
-};
+type PageProps = { workspace?: WorkspaceSummary };
 
 export function WorkspaceTopbar({
     articleTitle,
@@ -62,7 +39,7 @@ export function WorkspaceTopbar({
 }: WorkspaceTopbarProps) {
     const {
         component,
-        props: { auth, workspace: currentWorkspace },
+        props: { workspace: currentWorkspace },
     } = usePage<PageProps>();
     const darkMode = useSyncExternalStore(subscribeToThemeChanges, isDarkMode, () => false);
     useEffect(() => {
@@ -74,12 +51,6 @@ export function WorkspaceTopbar({
         window.addEventListener('keydown', toggleDarkMode);
         return () => window.removeEventListener('keydown', toggleDarkMode);
     }, [darkMode]);
-    const initials = auth.user.name
-        .split(' ')
-        .map((part) => part[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
 
     return (
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
@@ -194,48 +165,6 @@ export function WorkspaceTopbar({
                         <PanelRight />
                     </Button>
                 )}
-                <DropdownMenu>
-                    <DropdownMenuTrigger
-                        render={
-                            <Button
-                                aria-label="Benutzermenü öffnen"
-                                className="rounded-full"
-                                size="icon"
-                                variant="ghost"
-                            >
-                                <Avatar size="sm">
-                                    <AvatarFallback>{initials}</AvatarFallback>
-                                </Avatar>
-                            </Button>
-                        }
-                    />
-                    <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuGroup>
-                            <DropdownMenuLabel>
-                                <p className="truncate text-sm font-medium text-foreground">{auth.user.name}</p>
-                                <p className="truncate font-normal">{auth.user.email}</p>
-                            </DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                render={
-                                    <Link href={profileEdit()}>
-                                        <Settings />
-                                        Einstellungen
-                                    </Link>
-                                }
-                            />
-                            <DropdownMenuItem
-                                variant="destructive"
-                                render={
-                                    <Link as="button" href={logout()} method="post">
-                                        <LogOut />
-                                        Abmelden
-                                    </Link>
-                                }
-                            />
-                        </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
             </div>
         </header>
     );

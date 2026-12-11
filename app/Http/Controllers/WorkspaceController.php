@@ -11,6 +11,7 @@ use App\Models\Property;
 use App\Models\Workspace;
 use App\Services\CollectionChartData;
 use App\Services\FormulaService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,25 @@ class WorkspaceController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('workspaces/index', ['workspaces' => $this->workspaces()]);
+        $user = request()->user();
+        $recentArticles = Article::query()
+            ->where('is_template', false)
+            ->where(function (Builder $query) use ($user): void {
+                $query->whereHas('workspace.members', fn (Builder $members) => $members->whereKey($user->id))
+                    ->orWhereHas('shares', fn (Builder $shares) => $shares->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
+            })
+            ->join('article_visits', 'article_visits.article_id', '=', 'articles.id')
+            ->where('article_visits.user_id', $user->id)
+            ->with('workspace:id,name,slug')
+            ->orderByDesc('article_visits.visited_at')->orderByDesc('articles.id')->limit(6)
+            ->get(['articles.id', 'articles.workspace_id', 'articles.public_uuid', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.updated_at', 'article_visits.visited_at'])
+            ->map(fn (Article $article): array => [
+                ...$article->only(['id', 'public_id', 'title', 'icon', 'icon_type', 'updated_at']),
+                'visited_at' => Carbon::parse($article->visited_at)->toISOString(),
+                'workspace' => $article->workspace->only(['id', 'name', 'slug']),
+            ]);
+
+        return Inertia::render('workspaces/index', ['workspaces' => $this->workspaces(), 'recentArticles' => $recentArticles]);
     }
 
     public function store(StoreWorkspaceRequest $request): RedirectResponse

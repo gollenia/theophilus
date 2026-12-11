@@ -71,9 +71,9 @@ export default function Users({
     return (
         <WorkspaceShell workspaces={workspaces}>
             <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <Head title="Einstellungen – Benutzerverwaltung" />
+                <Head title="Systemeinstellungen – Benutzerverwaltung" />
                 <div>
-                    <h1 className="text-2xl font-semibold">Einstellungen</h1>
+                    <h1 className="text-2xl font-semibold">Systemeinstellungen</h1>
                 </div>
                 <SettingsNavigation current="users" isAdmin />
                 <Card>

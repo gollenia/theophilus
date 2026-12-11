@@ -15,6 +15,16 @@ export function SettingsNavigation({
     const linkClass = (active: boolean) =>
         `rounded-md px-3 py-2 text-sm ${active ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}`;
 
+    if (current === 'users' && isAdmin) {
+        return (
+            <nav aria-label="Systemeinstellungen" className="flex flex-wrap gap-1 border-b pb-3">
+                <Link aria-current="page" className={linkClass(true)} href={administrationUsers()}>
+                    Benutzerverwaltung
+                </Link>
+            </nav>
+        );
+    }
+
     return (
         <nav aria-label="Einstellungen" className="flex flex-wrap gap-1 border-b pb-3">
             <Link
@@ -45,15 +55,6 @@ export function SettingsNavigation({
             >
                 MCP
             </Link>
-            {isAdmin && (
-                <Link
-                    aria-current={current === 'users' ? 'page' : undefined}
-                    className={linkClass(current === 'users')}
-                    href={administrationUsers()}
-                >
-                    Benutzerverwaltung
-                </Link>
-            )}
         </nav>
     );
 }

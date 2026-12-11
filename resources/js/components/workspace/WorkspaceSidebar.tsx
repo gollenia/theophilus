@@ -26,6 +26,7 @@ import { store as createTemplate, index as templatesIndex } from '@/routes/templ
 import { FavoriteList } from './FavoriteList';
 import { FileSidebar } from './FileSidebar';
 import { SharedArticleList } from './SharedArticleList';
+import { SidebarAccount } from './SidebarAccount';
 import { SidebarSection } from './SidebarSection';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
 import { WorkspaceCreateMenu } from './WorkspaceCreateMenu';
@@ -361,6 +362,7 @@ export function WorkspaceSidebar({
                     )}
                 </div>
             )}
+            <SidebarAccount collapsed={isCollapsed} />
         </aside>
     );
 }

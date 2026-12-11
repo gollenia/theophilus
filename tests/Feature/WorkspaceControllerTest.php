@@ -4,7 +4,51 @@ use App\Jobs\GenerateArticleEmbeddings;
 use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+
+test('workspace overview shows six recent accessible documents across workspaces including collection entries', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $first = Workspace::query()->create(['name' => 'Erster', 'slug' => 'erster']);
+    $second = Workspace::query()->create(['name' => 'Zweiter', 'slug' => 'zweiter']);
+    $private = Workspace::query()->create(['name' => 'Fremd', 'slug' => 'fremd']);
+    $first->members()->attach($user, ['role' => 'owner']);
+    $second->members()->attach($user, ['role' => 'viewer']);
+    $private->members()->attach($other, ['role' => 'owner']);
+    $collection = $second->collections()->create(['name' => 'Sammlung']);
+    $articles = collect(range(1, 7))->map(fn (int $number) => Article::factory()->create([
+        'workspace_id' => $number === 7 ? $second->id : $first->id,
+        'collection_id' => $number === 7 ? $collection->id : null,
+        'title' => 'Dokument '.$number,
+    ]));
+    foreach ($articles as $index => $article) {
+        DB::table('article_visits')->insert(['user_id' => $user->id, 'article_id' => $article->id, 'visited_at' => now()->subMinutes(20 - $index)]);
+    }
+    $shared = Article::factory()->create(['workspace_id' => $private->id, 'title' => 'Geteilt']);
+    $shared->shares()->forceCreate(['invited_by' => $other->id, 'recipient_user_id' => $user->id, 'recipient_email' => $user->email, 'token_hash' => hash('sha256', 'recent-share'), 'permission' => 'view', 'accepted_at' => now()]);
+    $revoked = Article::factory()->create(['workspace_id' => $private->id, 'title' => 'Nicht mehr geteilt']);
+    $template = Article::factory()->create(['workspace_id' => $first->id, 'title' => 'Vorlage', 'is_template' => true]);
+    $deleted = Article::factory()->create(['workspace_id' => $first->id, 'title' => 'Gelöscht']);
+    Queue::fake([GenerateArticleEmbeddings::class]);
+    $deleted->delete();
+    foreach ([$shared, $revoked, $template, $deleted] as $article) {
+        DB::table('article_visits')->insert(['user_id' => $user->id, 'article_id' => $article->id, 'visited_at' => now()]);
+    }
+    DB::table('article_visits')->insert(['user_id' => $other->id, 'article_id' => $articles[0]->id, 'visited_at' => now()]);
+
+    $this->actingAs($user)->get(route('workspaces.index'))->assertOk()->assertInertia(fn ($page) => $page
+        ->has('recentArticles', 6)
+        ->where('recentArticles.0.id', $shared->id)
+        ->where('recentArticles.1.id', $articles[6]->id)
+        ->where('recentArticles.1.workspace.name', 'Zweiter')
+        ->where('recentArticles.1.public_id', $articles[6]->public_id)
+        ->where('recentArticles.5.id', $articles[2]->id));
+
+    $shared->shares()->delete();
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page
+        ->has('recentArticles', 6)->where('recentArticles.0.id', $articles[6]->id));
+});
 
 test('allows an owner to rename a workspace and change its icon', function () {
     $owner = User::factory()->create();

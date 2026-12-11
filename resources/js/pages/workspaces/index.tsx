@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { type RecentWorkspaceArticle, RecentWorkspaceArticles } from '@/components/workspace/RecentWorkspaceArticles';
 import { CreateWorkspaceDialog, RenameWorkspaceDialog } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -10,9 +11,10 @@ import { show as workspaceShow } from '@/routes/workspaces';
 
 interface WorkspacesIndexProps {
     workspaces: WorkspaceSummary[];
+    recentArticles: RecentWorkspaceArticle[];
 }
 
-export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
+export default function WorkspacesIndex({ workspaces, recentArticles }: WorkspacesIndexProps) {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<WorkspaceSummary | null>(null);
 
@@ -88,6 +90,7 @@ export default function WorkspacesIndex({ workspaces }: WorkspacesIndexProps) {
                             </p>
                         </div>
                     )}
+                    <RecentWorkspaceArticles articles={recentArticles} />
                 </section>
                 <CreateWorkspaceDialog open={creating} onOpenChange={setCreating} />
                 {editing && (
