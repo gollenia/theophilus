@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import { Button } from '@/components/ui/button';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
@@ -26,6 +27,7 @@ import { PagePicker } from '@/components/workspace/PagePicker';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { update as updateCollection } from '@/routes/collections';
 import { store as storeEntry } from '@/routes/collections/entries';
+import { show as showCollectionIcon } from '@/routes/collections/icon';
 import {
     destroy as destroyView,
     rename as renameView,
@@ -43,6 +45,7 @@ interface Collection {
     description?: string | null;
     icon?: string | null;
     icon_type?: string | null;
+    updated_at?: string | null;
     default_template_id: number | null;
 }
 
@@ -89,6 +92,7 @@ function CollectionShowContent({
     workspace,
     workspaces,
 }: CollectionShowProps) {
+    useDocumentFavicon(collection, showCollectionIcon.url({ workspace, collection }), 'collection');
     const { hasRemoteChanges, disconnected } = useCollectionRealtime(collection.id);
     const storageKey = `collection-presentation:${workspace.slug}:${collection.id}`;
     const [presentation, setCurrentPresentation] = useState<ViewPresentation>(() => {

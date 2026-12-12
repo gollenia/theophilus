@@ -14,12 +14,14 @@ export function AudioPlayer({
     fileId,
     name,
     framed = true,
+    url,
 }: {
     workspace?: { slug: string };
     article?: { id: number };
     fileId?: number;
     name?: string;
     framed?: boolean;
+    url?: string;
 }) {
     const player = useRef<HTMLAudioElement>(null);
     const [playing, setPlaying] = useState(false);
@@ -27,9 +29,10 @@ export function AudioPlayer({
     const [duration, setDuration] = useState(0);
     const [time, setTime] = useState(0);
     const [failed, setFailed] = useState(false);
-    if (!fileId || !workspace || !article)
+    if (!fileId || (!url && (!workspace || !article)))
         return <p className="text-sm text-muted-foreground">Audio nicht verfügbar.</p>;
-    const source = audioFile.url({ workspace, article, workspaceFile: fileId });
+    const source =
+        url ?? (workspace && article ? audioFile.url({ workspace, article, workspaceFile: fileId }) : undefined);
     const validDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
     return (
         <div

@@ -5,11 +5,13 @@ import { createContext, useContext } from 'react';
 import { imageLinkUrl } from '@/components/editor/image-link';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show } from '@/routes/articles/media';
+import { image as sharedImage } from '@/routes/shared-pages';
 
 export const StaticImageContext = createContext<{
     workspace: Pick<WorkspaceSummary, 'slug'>;
     article: { id: number };
     original?: boolean;
+    publicToken?: string;
 } | null>(null);
 
 function ImageElementStatic(props: SlateElementProps) {
@@ -28,10 +30,14 @@ function ImageElementStatic(props: SlateElementProps) {
     const image = context && Number.isInteger(assetId) && assetId > 0 && (
         <img
             className="block w-full max-w-full"
-            src={show.url(
-                { workspace: context.workspace, article: context.article, mediaAsset: assetId },
-                context.original ? undefined : { query: { size: 'content' } },
-            )}
+            src={
+                context.publicToken
+                    ? sharedImage.url({ token: context.publicToken, mediaAsset: assetId })
+                    : show.url(
+                          { workspace: context.workspace, article: context.article, mediaAsset: assetId },
+                          context.original ? undefined : { query: { size: 'content' } },
+                      )
+            }
             alt={String(element.alt ?? '')}
             style={{
                 borderWidth,

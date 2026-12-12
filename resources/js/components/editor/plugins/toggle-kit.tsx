@@ -1,38 +1,32 @@
 import { TogglePlugin, useToggleButton, useToggleButtonState } from '@platejs/toggle/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
+import { useToggleFrames } from '@/components/editor/toggle-frame';
+import { Button } from '@/components/ui/button';
 
 function ToggleElement(props: PlateElementProps) {
+    const frames = useToggleFrames(props.editor, props.element);
     const state = useToggleButtonState(String(props.element.id));
     const { buttonProps, open } = useToggleButton(state);
 
     return (
-        <PlateElement {...props} className="relative rounded-md py-1 pl-6 hover:bg-accent cursor-pointer">
-            <button
+        <PlateElement
+            {...props}
+            className={`relative min-h-10 px-3 py-3 pr-10 font-medium ${frames.some((frame) => frame.first) ? '' : 'rounded-lg border border-neutral-300 dark:border-neutral-700'}`}
+        >
+            {props.children}
+            <Button
                 {...buttonProps}
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 contentEditable={false}
                 aria-label={open ? 'Inhalt zuklappen' : 'Inhalt aufklappen'}
                 aria-expanded={open}
-                className="absolute top-1 left-0 flex size-6 items-center justify-center rounded text-muted-foreground cursor-pointer"
+                className="absolute top-2 right-1 text-muted-foreground"
             >
-                <ChevronRight className={`size-5 transition-transform ${open ? 'rotate-90' : ''}`} />
-            </button>
-            {/* The editable title remains text; the adjacent button provides keyboard access. */}
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: The toggle button supplies the accessible control. */}
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard activation is provided by the toggle button. */}
-            <span
-                onClick={(event) => {
-                    if (event.detail !== 1 || (event.target as HTMLElement).closest('button, a, input, textarea'))
-                        return;
-                    if (!window.getSelection()?.isCollapsed) return;
-                    if (typeof props.element.id === 'string') {
-                        props.editor.getApi(TogglePlugin).toggle.toggleIds([props.element.id]);
-                    }
-                }}
-            >
-                {props.children}
-            </span>
+                <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? '' : '-rotate-90'}`} />
+            </Button>
         </PlateElement>
     );
 }

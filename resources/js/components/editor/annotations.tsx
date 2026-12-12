@@ -58,7 +58,7 @@ export function InlineAnnotation({
         const body = textRef.current?.innerText.trim() ?? '';
         if (!body) {
             if (textRef.current) textRef.current.textContent = item.body;
-            setError('Die Annotation darf nicht leer sein.');
+            setError('Die Randnotiz darf nicht leer sein.');
             return;
         }
         if (body === item.body) return;
@@ -83,7 +83,7 @@ export function InlineAnnotation({
                 ref={textRef}
                 role="textbox"
                 tabIndex={canEdit ? 0 : -1}
-                aria-label="Annotation"
+                aria-label="Randnotiz"
                 aria-multiline="true"
                 aria-readonly={!canEdit}
                 aria-disabled={busy || undefined}
@@ -113,8 +113,8 @@ export function InlineAnnotation({
                             type="button"
                             size="icon-xs"
                             variant="ghost"
-                            aria-label="Annotationsfarbe ändern"
-                            title="Annotationsfarbe ändern"
+                            aria-label="Farbe der Randnotiz ändern"
+                            title="Farbe der Randnotiz ändern"
                             disabled={busy}
                             onClick={onEditColor}
                         >
@@ -125,8 +125,8 @@ export function InlineAnnotation({
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        aria-label="Annotation löschen"
-                        title="Annotation löschen"
+                        aria-label="Randnotiz löschen"
+                        title="Randnotiz löschen"
                         disabled={busy}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => {
@@ -174,7 +174,7 @@ export function AnnotationDialog({
         try {
             await action();
         } catch {
-            setError('Die Annotation konnte nicht gespeichert werden.');
+            setError('Die Randnotiz konnte nicht gespeichert werden.');
         } finally {
             setBusy(false);
         }
@@ -188,7 +188,7 @@ export function AnnotationDialog({
         >
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Annotationen</DialogTitle>
+                    <DialogTitle>Randnotizen</DialogTitle>
                     <DialogDescription>Notizen zu diesem Block.</DialogDescription>
                 </DialogHeader>
                 {annotations.map((item) => (
@@ -218,7 +218,7 @@ export function AnnotationDialog({
                         }}
                     >
                         <label className="block text-sm" htmlFor="annotation-body">
-                            {editing ? 'Annotation bearbeiten' : 'Neue Annotation'}
+                            {editing ? 'Randnotiz bearbeiten' : 'Neue Randnotiz'}
                         </label>
                         <Textarea
                             id="annotation-body"

@@ -25,6 +25,12 @@ class PdfBlockRenderer
     /** @var array<string, list<array{body: string, color: string}>> */
     private array $annotations = [];
 
+    private bool $documentHasMargins = false;
+
+    private bool $documentHasNotes = false;
+
+    private int $renderDepth = 0;
+
     /** @param array<array-key, mixed> $nodes */
     public function document(array $nodes, Article $article, User $user): string
     {
@@ -35,29 +41,51 @@ class PdfBlockRenderer
             }
         }
 
-        return $this->render($nodes, $article, $user);
+        $this->documentHasNotes = false;
+        $this->documentHasMargins = false;
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            $id = $node['id'] ?? null;
+            $this->documentHasNotes = $this->documentHasNotes || (is_string($id) && isset($this->annotations[$id]));
+            $this->documentHasMargins = $this->documentHasMargins || is_array($node['blockMarker'] ?? null);
+        }
+        $this->documentHasMargins = $this->documentHasMargins || $this->documentHasNotes;
+
+        try {
+            return $this->render($nodes, $article, $user);
+        } finally {
+            $this->documentHasMargins = false;
+            $this->documentHasNotes = false;
+        }
     }
 
     /** @param array<array-key, mixed> $nodes */
     public function render(array $nodes, Article $article, User $user): string
     {
-        $html = '';
-        $numbered = [];
-        foreach ($nodes as $node) {
-            if (is_array($node)) {
-                $type = $node['listStyleType'] ?? null;
-                $indent = is_numeric($node['indent'] ?? null) ? (int) $node['indent'] : 1;
-                if (in_array($type, ['decimal', 'decimal-leading-zero'], true)) {
-                    $numbered[$indent] = is_numeric($node['listStart'] ?? null) ? (int) $node['listStart'] : (($numbered[$indent] ?? 0) + 1);
-                    $node['listStart'] = $numbered[$indent];
-                } elseif ($type === null) {
-                    $numbered = [];
+        $this->renderDepth++;
+        try {
+            $html = '';
+            $numbered = [];
+            foreach ($nodes as $node) {
+                if (is_array($node)) {
+                    $type = $node['listStyleType'] ?? null;
+                    $indent = is_numeric($node['indent'] ?? null) ? (int) $node['indent'] : 1;
+                    if (in_array($type, ['decimal', 'decimal-leading-zero'], true)) {
+                        $numbered[$indent] = is_numeric($node['listStart'] ?? null) ? (int) $node['listStart'] : (($numbered[$indent] ?? 0) + 1);
+                        $node['listStart'] = $numbered[$indent];
+                    } elseif ($type === null) {
+                        $numbered = [];
+                    }
+                    $html .= $this->node($node, $article, $user);
                 }
-                $html .= $this->node($node, $article, $user);
             }
-        }
 
-        return $html;
+            return $html;
+        } finally {
+            $this->renderDepth--;
+        }
     }
 
     /** @param array<array-key, mixed> $node */
@@ -102,13 +130,14 @@ class PdfBlockRenderer
         $marker = $node['blockMarker'] ?? null;
         $symbol = is_array($marker) && is_string($marker['icon'] ?? null) ? $this->symbol($marker['icon'], $marker['type'] ?? '', $marker['color'] ?? null) : '';
         $notes = is_string($node['id'] ?? null) ? ($this->annotations[$node['id']] ?? []) : [];
-        if ($body !== '' && ($symbol !== '' || $notes !== [])) {
+        $reserveMargin = $this->documentHasMargins && $this->renderDepth === 1;
+        if ($body !== '' && ($symbol !== '' || $notes !== [] || $reserveMargin)) {
             $margin = $symbol;
             foreach ($notes as $note) {
                 $margin .= '<p class="annotation" style="color:'.(self::TEXT_COLORS[$note['color']] ?? '#525252').'">'.$this->escape($note['body']).'</p>';
             }
-            $class = $notes === [] ? '' : ' marker-table-annotated';
-            $body = $type === 'callout'
+            $class = $notes !== [] || ($reserveMargin && $this->documentHasNotes) ? ' marker-table-annotated' : '';
+            $body = $type === 'callout' && ($symbol !== '' || $notes !== [])
                 ? '<table class="marker-table'.$class.'"><tr><td class="marker-content">'.$body.'</td><td class="marker-icon">'.$margin.'</td></tr></table>'
                 : '<div class="marker-wrap'.$class.'"><div class="marker-icon">'.$margin.'</div><div class="marker-content">'.$body.'</div></div>';
         }
@@ -253,7 +282,17 @@ class PdfBlockRenderer
         $content = data_get($target->document()->first(), 'content', []);
         foreach (is_array($content) ? $content : [] as $block) {
             if (is_array($block) && ($block['id'] ?? null) === $blockId && ! in_array($block['type'] ?? null, ['block_embed', 'child_pages'], true)) {
-                return '<div class="reference">'.$this->node($block, $target, $user).'</div>';
+                $design = $node['referenceDesign'] ?? 'seamless';
+                if ($design === 'link') {
+                    $href = route('public-articles.show', $matches[1]).'#b='.rawurlencode($blockId);
+
+                    return '<p><a href="'.$this->escape($href).'">'.$this->escape($target->title ?: 'Blockverweis').'</a></p>';
+                }
+                $body = $this->node($block, $target, $user);
+
+                return $design === 'accordion'
+                    ? '<div class="reference"><p><strong>'.$this->escape($target->title ?: 'Blockverweis').'</strong></p>'.$body.'</div>'
+                    : $body;
             }
         }
 

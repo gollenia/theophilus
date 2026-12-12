@@ -32,6 +32,8 @@ test('collection icons can be uploaded viewed and replaced', function () {
     $this->actingAs($user)->post(route('collections.icon.update', [$workspace, $collection]), ['_method' => 'PUT', 'icon_type' => 'upload', 'icon_file' => UploadedFile::fake()->image('icon.png')])->assertRedirect();
     $path = $collection->fresh()->icon_path;
     Storage::disk('local')->assertExists($path);
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('collection.icon_type', 'upload')->where('collection.updated_at', $collection->fresh()->updated_at->toJSON()));
     $this->get(route('collections.icon.show', [$workspace, $collection]))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     $this->put(route('collections.icon.update', [$workspace, $collection]), ['icon_type' => 'emoji', 'icon' => '⛰️'])->assertRedirect();
     Storage::disk('local')->assertMissing($path);

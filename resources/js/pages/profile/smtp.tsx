@@ -130,6 +130,7 @@ export default function SmtpSettings({
                     <div className="grid gap-2">
                         <Label htmlFor="smtp-encryption">Verschlüsselung</Label>
                         <Select
+                            items={{ starttls: 'STARTTLS (meist Port 587)', tls: 'TLS (meist Port 465)' }}
                             value={form.data.encryption}
                             onValueChange={(value) => {
                                 if (value === 'starttls' || value === 'tls') form.setData('encryption', value);

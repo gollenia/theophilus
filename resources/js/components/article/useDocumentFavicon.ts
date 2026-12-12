@@ -4,6 +4,7 @@ import { documentFavicon } from './documentFavicon';
 export function useDocumentFavicon(
     article: { icon?: string | null; icon_type?: string | null; updated_at?: string | null },
     uploadUrl: string,
+    fallback: 'document' | 'collection' = 'document',
 ): void {
     const { icon, icon_type, updated_at } = article;
 
@@ -15,7 +16,7 @@ export function useDocumentFavicon(
             type: link.getAttribute('type'),
             sizes: link.getAttribute('sizes'),
         }));
-        const favicon = documentFavicon({ icon, icon_type, updated_at }, uploadUrl);
+        const favicon = documentFavicon({ icon, icon_type, updated_at }, uploadUrl, fallback);
 
         for (const { link } of originals) {
             link.href = favicon;
@@ -31,5 +32,5 @@ export function useDocumentFavicon(
                 }
             }
         };
-    }, [icon, icon_type, updated_at, uploadUrl]);
+    }, [icon, icon_type, updated_at, uploadUrl, fallback]);
 }

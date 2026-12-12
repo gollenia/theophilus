@@ -7,18 +7,22 @@ export function FileDownload({
     fileId,
     name,
     size,
+    url,
 }: {
     workspace?: { slug: string };
     article?: { id: number };
     fileId: number;
     name: string;
     size?: number;
+    url?: string;
 }) {
-    const valid = workspace && article && Number.isSafeInteger(fileId) && fileId > 0;
+    const valid = (url || (workspace && article)) && Number.isSafeInteger(fileId) && fileId > 0;
     if (!valid) return <p className="text-sm text-muted-foreground">Datei nicht verfügbar.</p>;
     return (
         <a
-            href={download.url({ workspace, article, workspaceFile: fileId })}
+            href={
+                url ?? (workspace && article ? download.url({ workspace, article, workspaceFile: fileId }) : undefined)
+            }
             className="flex min-w-0 items-center gap-3 rounded-md border border-neutral-300 p-3 text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring dark:border-neutral-700"
             aria-label={`${name} herunterladen`}
         >

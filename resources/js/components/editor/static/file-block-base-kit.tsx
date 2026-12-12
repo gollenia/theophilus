@@ -3,6 +3,7 @@ import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { useContext } from 'react';
 import { FileDownload } from '@/components/editor/file-download';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
+import { file as sharedFile } from '@/routes/shared-pages';
 
 function FileBlockStatic(props: SlateElementProps) {
     const context = useContext(StaticImageContext);
@@ -15,6 +16,11 @@ function FileBlockStatic(props: SlateElementProps) {
                 fileId={Number(element.file_id)}
                 name={typeof element.name === 'string' ? element.name : 'Datei'}
                 size={typeof element.size === 'number' ? element.size : undefined}
+                url={
+                    context?.publicToken
+                        ? sharedFile.url({ token: context.publicToken, workspaceFile: Number(element.file_id) })
+                        : undefined
+                }
             />
             {props.children}
         </SlateElement>

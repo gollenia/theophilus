@@ -7,8 +7,10 @@ use App\Http\Controllers\ArticleCoverImageController;
 use App\Http\Controllers\ArticleFavoriteController;
 use App\Http\Controllers\ArticleIconController;
 use App\Http\Controllers\ArticlePdfController;
+use App\Http\Controllers\ArticlePublicShareController;
 use App\Http\Controllers\ArticleSearchController;
 use App\Http\Controllers\ArticleShareController;
+use App\Http\Controllers\ArticleShareMailController;
 use App\Http\Controllers\ArticleTreeController;
 use App\Http\Controllers\AudioTranscriptionController;
 use App\Http\Controllers\BibleController;
@@ -33,6 +35,7 @@ use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\OpenAiSettingsController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\PublicArticleController;
+use App\Http\Controllers\SharedPageController;
 use App\Http\Controllers\SmoothTextController;
 use App\Http\Controllers\SmtpSettingsController;
 use App\Http\Controllers\TemplateController;
@@ -42,11 +45,20 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceFileController;
 use App\Http\Controllers\WorkspaceIconController;
 use App\Http\Controllers\WorkspaceMemberController;
+use App\Http\Middleware\SharedPageHeaders;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::redirect('/', '/workspaces')->name('home');
+
+Route::middleware(SharedPageHeaders::class)->group(function (): void {
+    Route::get('shared/{token}', [SharedPageController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->name('shared-pages.show');
+    Route::post('shared/{token}', [SharedPageController::class, 'unlock'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:10,1')->name('shared-pages.unlock');
+    Route::get('shared/{token}/images/{mediaAsset}', [SharedPageController::class, 'image'])->where('token', '[A-Za-z0-9]{48}')->name('shared-pages.image');
+    Route::get('shared/{token}/icon', [SharedPageController::class, 'icon'])->where('token', '[A-Za-z0-9]{48}')->name('shared-pages.icon');
+    Route::get('shared/{token}/files/{workspaceFile}', [SharedPageController::class, 'file'])->where('token', '[A-Za-z0-9]{48}')->name('shared-pages.file');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('setup', [InitialSetupController::class, 'show'])->name('setup.show');
@@ -187,6 +199,10 @@ Route::middleware('auth')->group(function () {
         Route::post('articles/{article}/smooth-text', [SmoothTextController::class, 'store'])->name('articles.smooth-text.store');
         Route::post('articles/{article}/duplicate', [ArticleController::class, 'duplicate'])->name('articles.duplicate');
         Route::get('articles/{article}/shares', [ArticleShareController::class, 'index'])->name('articles.shares.index');
+        Route::get('articles/{article}/public-share', [ArticlePublicShareController::class, 'show'])->name('articles.public-share.show');
+        Route::post('articles/{article}/public-share', [ArticlePublicShareController::class, 'store'])->name('articles.public-share.store');
+        Route::delete('articles/{article}/public-share', [ArticlePublicShareController::class, 'destroy'])->name('articles.public-share.destroy');
+        Route::post('articles/{article}/share-mail', [ArticleShareMailController::class, 'store'])->middleware('throttle:10,1')->name('articles.share-mail.store');
         Route::post('articles/{article}/shares', [ArticleShareController::class, 'store'])->name('articles.shares.store');
         Route::patch('articles/{article}/shares/{articleShare}', [ArticleShareController::class, 'update'])->withoutScopedBindings()->name('articles.shares.update');
         Route::delete('articles/{article}/shares/{articleShare}', [ArticleShareController::class, 'destroy'])->withoutScopedBindings()->name('articles.shares.destroy');

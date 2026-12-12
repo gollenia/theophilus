@@ -2,6 +2,23 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.7](https://github.com/gollenia/theophilus/releases/tag/v1.1.7) – 2026-12-12
+
+### Hinzugefügt
+
+- Dokumente können über öffentliche Leselinks mit optionalem Passwort freigegeben und per E-Mail als Link oder PDF versendet werden.
+- Blockverweise unterstützen verschiedene Darstellungen, darunter eine Link- und eine Akkordeonansicht.
+
+### Geändert
+
+- Bibelstellen zeigen links ein dezentes Buch-Icon statt einer gestrichelten Unterstreichung.
+- Der Teilen-Dialog, aufklappbare Blöcke, die Icon-Auswahl und die Darstellung im Vortragsmodus wurden überarbeitet.
+- PDF-Exporte berücksichtigen die Gestaltung von Blockverweisen und richten Randnotizen und Blockmarker einheitlicher aus.
+
+### Deployment
+
+- Die Datenbankmigration für öffentliche Dokumentfreigaben muss ausgeführt werden. Für den E-Mail-Versand muss die Warteschlange laufen.
+
 ## [v1.1.6](https://github.com/gollenia/theophilus/releases/tag/v1.1.6) – 2026-12-12
 
 ### Geändert

@@ -1,14 +1,21 @@
 import { BaseFontColorPlugin } from '@platejs/basic-styles';
 import { ChevronsLeftRight, Maximize, Minimize, Minus, Plus, X } from 'lucide-react';
-import { createSlatePlugin, type TElement, type Value } from 'platejs';
+import { createSlatePlugin, type Value } from 'platejs';
 import { createStaticEditor, SlateElement, type SlateElementProps } from 'platejs/static';
 import { type CSSProperties, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
-import { articleReferenceBlockUrl } from '@/components/editor/article-reference-routes';
-import { parseBlockLink } from '@/components/editor/block-link';
+import type { Annotation } from '@/components/editor/annotations';
+import { readBlockMarker } from '@/components/editor/block-marker';
+import { blockReferenceDesign } from '@/components/editor/block-reference-design';
+import { BlockReferenceDisplay } from '@/components/editor/block-reference-display';
 import { BaseChildPagesKit } from '@/components/editor/child-pages';
 import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
+import {
+    BaseAnnotations,
+    StaticAnnotationsContext,
+    StaticMarginsContext,
+} from '@/components/editor/static/annotation-base-kit';
 import { BaseAudioBlockKit } from '@/components/editor/static/audio-block-base-kit';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
 import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-kit';
@@ -27,6 +34,12 @@ import { BaseMusicKit } from '@/components/editor/static/music-base-kit';
 import { BaseOtherKit } from '@/components/editor/static/other-base-kit';
 import { BasePropertyBlockKit } from '@/components/editor/static/property-block-base-kit';
 import { BaseTableKit } from '@/components/editor/static/table-base-kit';
+import {
+    BaseStaticToggle,
+    BaseStaticToggleVisibility,
+    StaticToggleProvider,
+} from '@/components/editor/static/toggle-base-kit';
+import { useBlockReference } from '@/components/editor/use-block-reference';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -39,63 +52,49 @@ function EmbeddedBlock(props: SlateElementProps) {
     const nested = useContext(NestedContext);
     const pdfExport = useContext(PdfExportContext);
     const url = typeof props.element.url === 'string' ? props.element.url : '';
-    const [result, setResult] = useState<{ block: TElement; title: string; workspace: string; article: number } | null>(
-        null,
-    );
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        if (nested) return;
-        const reference = parseBlockLink(url);
-        if (!reference) {
-            setFailed(true);
-            return;
-        }
-        const controller = new AbortController();
-        fetch(articleReferenceBlockUrl(reference), {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-        })
-            .then((response) => {
-                if (!response.ok) throw new Error();
-                return response.json();
-            })
-            .then((data) => setResult(data))
-            .catch(() => {
-                if (!controller.signal.aborted) setFailed(true);
-            });
-        return () => controller.abort();
-    }, [url, nested]);
+    const design = blockReferenceDesign(props.element.referenceDesign);
+    const { result, failed } = useBlockReference(url, !nested);
     const value = useMemo(() => {
         const blocks = result ? [result.block] : [];
         return pdfExport ? pdfExportValue(blocks) : blocks;
     }, [result, pdfExport]);
     if (result && pdfExport && !value.length) return null;
     return (
-        <SlateElement {...props} className="my-3 rounded-lg border p-4">
+        <SlateElement {...props}>
             {nested ? (
                 <p>Verschachtelte Einbindung</p>
-            ) : failed ? (
-                <p role="alert">Eingebundener Block konnte nicht geladen werden.</p>
+            ) : failed || !url ? (
+                <p role="alert" className="text-sm text-muted-foreground">
+                    Eingebundener Block konnte nicht geladen werden.
+                </p>
             ) : result ? (
-                <>
-                    <p className="mb-2 text-sm text-muted-foreground">{result.title}</p>
-                    <NestedContext.Provider value>
-                        <StaticImageContext.Provider
-                            value={{
-                                workspace: { slug: result.workspace },
-                                article: { id: result.article },
-                                original: parentImageContext?.original,
-                            }}
-                        >
-                            <PropertyBlockDataContext.Provider value={null}>
-                                <StaticContent value={value} />
-                            </PropertyBlockDataContext.Provider>
-                        </StaticImageContext.Provider>
-                    </NestedContext.Provider>
-                </>
+                <BlockReferenceDisplay
+                    design={design}
+                    url={url}
+                    title={result.title}
+                    hasMarker={Boolean(readBlockMarker(props.element))}
+                >
+                    {design !== 'link' && (
+                        <NestedContext.Provider value>
+                            <StaticImageContext.Provider
+                                value={{
+                                    workspace: { slug: result.workspace },
+                                    article: { id: result.article },
+                                    original: parentImageContext?.original,
+                                }}
+                            >
+                                <PropertyBlockDataContext.Provider value={null}>
+                                    <StaticAnnotationsContext.Provider value={[]}>
+                                        <StaticContent value={value} />
+                                    </StaticAnnotationsContext.Provider>
+                                </PropertyBlockDataContext.Provider>
+                            </StaticImageContext.Provider>
+                        </NestedContext.Provider>
+                    )}
+                </BlockReferenceDisplay>
             ) : (
                 <p role="status" data-print-loading>
-                    Eingebundener Block wird geladen …
+                    Block wird geladen …
                 </p>
             )}
             {props.children}
@@ -108,10 +107,13 @@ const BaseBlockReferenceKit = [
 ];
 
 export function StaticContent({ value }: { value: Value }) {
+    const annotations = useContext(StaticAnnotationsContext);
+    const hasMargins = annotations.length > 0 || value.some((node) => readBlockMarker(node) !== null);
     const editor = useMemo(
         () =>
             createStaticEditor({
                 plugins: [
+                    BaseAnnotations,
                     BaseBlockMarker,
                     ...BaseBasicBlocksKit,
                     ...BaseBasicMarksKit,
@@ -130,14 +132,22 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BaseAudioBlockKit,
                     ...BaseFootnoteKit,
                     ...BaseOtherKit,
+                    BaseStaticToggle,
                     ...BaseBlockReferenceKit,
                     ...BaseChildPagesKit,
+                    BaseStaticToggleVisibility,
                 ],
                 value,
             }),
         [value],
     );
-    return <EditorStatic editor={editor} />;
+    return (
+        <StaticMarginsContext.Provider value={hasMargins}>
+            <StaticToggleProvider value={value}>
+                <EditorStatic editor={editor} className="overflow-visible" />
+            </StaticToggleProvider>
+        </StaticMarginsContext.Provider>
+    );
 }
 
 export function Presentation({
@@ -146,6 +156,7 @@ export function Presentation({
     title,
     workspace,
     article,
+    annotations,
     onClose,
 }: {
     value: Value;
@@ -153,6 +164,7 @@ export function Presentation({
     title: string;
     workspace: WorkspaceSummary;
     article: { id: number };
+    annotations: Annotation[];
     onClose: () => void;
 }) {
     const [textScale, setTextScale] = useState(100);
@@ -287,12 +299,14 @@ export function Presentation({
                     .presentation-content .text-4xl { font-size: calc(2.25rem * var(--presentation-scale)); line-height: normal; }
                 `}</style>
                 <main
-                    className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
+                    className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : annotations.length ? 'max-w-5xl' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
                     style={{ '--presentation-scale': textScale / 100 } as CSSProperties}
                 >
                     <DialogTitle className="mb-6 text-3xl font-semibold">{title || 'Unbenannt'}</DialogTitle>
                     <StaticImageContext.Provider value={{ workspace, article }}>
-                        <StaticContent value={value} />
+                        <StaticAnnotationsContext.Provider value={annotations}>
+                            <StaticContent value={value} />
+                        </StaticAnnotationsContext.Provider>
                     </StaticImageContext.Provider>
                 </main>
             </DialogContent>

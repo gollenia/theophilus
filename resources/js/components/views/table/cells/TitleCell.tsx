@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { Copy, ExternalLink, Link2, Pencil, PencilLine, Trash2 } from 'lucide-react';
+import { Copy, ExternalLink, Link2, Pencil, PencilLine, Share2, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ShareArticleDialog } from '@/components/article/ShareArticleDialog';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
 import {
@@ -34,49 +36,58 @@ export function TitleCell({
     workspace: { slug: string };
     onFavoriteError: () => void;
 }) {
+    const [shareOpen, setShareOpen] = useState(false);
     return (
-        <ContextMenu>
-            <ContextMenuTrigger className="flex h-full min-w-0 items-center gap-1">
-                <ArticleIcon article={entry} uploadUrl={iconUrl} />
-                <Link
-                    href={articleUrl}
-                    className="min-w-0 flex-1 truncate hover:underline"
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    {entry.title || 'Unbenannt'}
-                </Link>
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-                <FavoriteMenuItem workspace={workspace} article={entry} onError={onFavoriteError} />
-                <ContextMenuSeparator />
-                <ContextMenuItem render={<Link href={articleUrl} />}>
-                    <ExternalLink /> Öffnen
-                </ContextMenuItem>
-                {onEdit && (
-                    <ContextMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
-                        <Pencil /> Umbenennen
+        <>
+            <ContextMenu>
+                <ContextMenuTrigger className="flex h-full min-w-0 items-center gap-1">
+                    <ArticleIcon article={entry} uploadUrl={iconUrl} />
+                    <Link
+                        href={articleUrl}
+                        className="min-w-0 flex-1 truncate hover:underline"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        {entry.title || 'Unbenannt'}
+                    </Link>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                    <FavoriteMenuItem workspace={workspace} article={entry} onError={onFavoriteError} />
+                    <ContextMenuSeparator />
+                    <ContextMenuItem render={<Link href={articleUrl} />}>
+                        <ExternalLink /> Öffnen
                     </ContextMenuItem>
-                )}
-                {onIcon && (
-                    <ContextMenuItem onClick={() => window.setTimeout(onIcon, 0)}>
-                        <PencilLine /> Icon ändern
+                    {onEdit && (
+                        <ContextMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
+                            <Pencil /> Umbenennen
+                        </ContextMenuItem>
+                    )}
+                    {onIcon && (
+                        <ContextMenuItem onClick={() => window.setTimeout(onIcon, 0)}>
+                            <PencilLine /> Icon ändern
+                        </ContextMenuItem>
+                    )}
+                    <ContextMenuItem onClick={onCopy}>
+                        <Link2 /> Link kopieren
                     </ContextMenuItem>
-                )}
-                <ContextMenuItem onClick={onCopy}>
-                    <Link2 /> Link kopieren
-                </ContextMenuItem>
-                {(onDuplicate || onDelete) && <ContextMenuSeparator />}
-                {onDuplicate && (
-                    <ContextMenuItem onClick={onDuplicate}>
-                        <Copy /> Duplizieren
-                    </ContextMenuItem>
-                )}
-                {onDelete && (
-                    <ContextMenuItem variant="destructive" onClick={() => window.setTimeout(onDelete, 0)}>
-                        <Trash2 /> Löschen
-                    </ContextMenuItem>
-                )}
-            </ContextMenuContent>
-        </ContextMenu>
+                    {onEdit && (
+                        <ContextMenuItem onClick={() => window.setTimeout(() => setShareOpen(true), 0)}>
+                            <Share2 /> Teilen
+                        </ContextMenuItem>
+                    )}
+                    {(onDuplicate || onDelete) && <ContextMenuSeparator />}
+                    {onDuplicate && (
+                        <ContextMenuItem onClick={onDuplicate}>
+                            <Copy /> Duplizieren
+                        </ContextMenuItem>
+                    )}
+                    {onDelete && (
+                        <ContextMenuItem variant="destructive" onClick={() => window.setTimeout(onDelete, 0)}>
+                            <Trash2 /> Löschen
+                        </ContextMenuItem>
+                    )}
+                </ContextMenuContent>
+            </ContextMenu>
+            {shareOpen && <ShareArticleDialog workspace={workspace} article={entry} open onOpenChange={setShareOpen} />}
+        </>
     );
 }

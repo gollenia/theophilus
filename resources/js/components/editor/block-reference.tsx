@@ -1,6 +1,5 @@
 import { FontColorPlugin } from '@platejs/basic-styles/react';
-import { Pencil } from 'lucide-react';
-import type { TElement, Value } from 'platejs';
+import type { TElement } from 'platejs';
 import {
     createPlatePlugin,
     Plate,
@@ -9,9 +8,11 @@ import {
     usePlateEditor,
     useReadOnly,
 } from 'platejs/react';
-import { createContext, type FormEvent, useEffect, useId, useState } from 'react';
-import { articleReferenceBlockUrl } from '@/components/editor/article-reference-routes';
+import { createContext, type FormEvent, useContext, useId, useState } from 'react';
 import { parseBlockLink } from '@/components/editor/block-link';
+import { readBlockMarker } from '@/components/editor/block-marker';
+import { blockReferenceDesign } from '@/components/editor/block-reference-design';
+import { BlockReferenceDisplay } from '@/components/editor/block-reference-display';
 import { AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleKit } from '@/components/editor/plugins/bible-kit';
@@ -30,16 +31,13 @@ import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
-import { useArticleLinkNavigation } from '@/components/editor/use-article-link-navigation';
+import { useBlockReference } from '@/components/editor/use-block-reference';
 import { Button } from '@/components/ui/button';
 import { Editor } from '@/components/ui/editor';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 
 export const BlockReferenceContext = createContext<{
-    workspace: { slug: string };
-    article: { id: number };
-    saveNow: (value: Value) => Promise<boolean>;
+    selectBlock: (element: TElement) => void;
 } | null>(null);
 
 function NestedReference(props: PlateElementProps) {
@@ -98,49 +96,17 @@ function BlockContent({
 }
 
 function BlockEmbed(props: PlateElementProps) {
-    const navigateToArticle = useArticleLinkNavigation();
+    const context = useContext(BlockReferenceContext);
     const url = typeof props.element.url === 'string' ? props.element.url : '';
     const readOnly = useReadOnly();
     const inputId = useId();
     const [editing, setEditing] = useState(!url);
     const [input, setInput] = useState(url);
     const [inputError, setInputError] = useState('');
-    const [openInModal, setOpenInModal] = useState(false);
-    const reference = parseBlockLink(url);
-    const [result, setResult] = useState<{ block: TElement; title: string; workspace: string; article: number } | null>(
-        null,
-    );
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        const reference = parseBlockLink(url);
-        if (!reference) {
-            setResult(null);
-            if (!url) {
-                setFailed(false);
-                return;
-            }
-            setFailed(true);
-            return;
-        }
-        const controller = new AbortController();
-        setFailed(false);
-        setResult(null);
-        fetch(articleReferenceBlockUrl(reference), {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-        })
-            .then((response) => {
-                if (!response.ok) throw new Error();
-                return response.json();
-            })
-            .then(setResult)
-            .catch(() => {
-                if (!controller.signal.aborted) setFailed(true);
-            });
-        return () => controller.abort();
-    }, [url]);
+    const { result, failed } = useBlockReference(url);
+    const design = blockReferenceDesign(props.element.referenceDesign);
 
-    function saveReference(asLink: boolean) {
+    function saveReference() {
         const nextUrl = input.trim();
         if (!parseBlockLink(nextUrl)) {
             setInputError('Bitte gib einen gültigen Blocklink dieser Anwendung ein.');
@@ -148,28 +114,9 @@ function BlockEmbed(props: PlateElementProps) {
         }
         const path = props.editor.api.findPath(props.element);
         if (!path) return;
-        if (asLink) {
-            props.editor.tf.withoutNormalizing(() => {
-                props.editor.tf.removeNodes({ at: path });
-                props.editor.tf.insertNodes(
-                    {
-                        type: 'p',
-                        children: [
-                            {
-                                type: 'a',
-                                url: nextUrl,
-                                openInModal,
-                                children: [{ text: result?.title && nextUrl === url ? result.title : 'Blockverweis' }],
-                            },
-                        ],
-                    },
-                    { at: path, select: true },
-                );
-            });
-            props.editor.tf.focus();
-            return;
-        }
         props.editor.tf.setNodes({ url: nextUrl }, { at: path });
+        const updated = props.editor.api.node<TElement>(path);
+        if (updated) context?.selectBlock(updated[0]);
         setInputError('');
         setEditing(false);
     }
@@ -177,14 +124,15 @@ function BlockEmbed(props: PlateElementProps) {
         <PlateElement {...props}>
             <div
                 contentEditable={false}
-                className="my-3 rounded-lg border border-neutral-300 bg-muted/30 p-4 dark:border-neutral-700"
+                onMouseDownCapture={() => context?.selectBlock(props.element)}
+                onFocusCapture={() => context?.selectBlock(props.element)}
             >
                 {!readOnly && editing ? (
                     <form
-                        className="grid gap-3"
+                        className="my-3 grid gap-3 rounded-lg border border-neutral-300 p-4 dark:border-neutral-700"
                         onSubmit={(event: FormEvent<HTMLFormElement>) => {
                             event.preventDefault();
-                            saveReference(false);
+                            saveReference();
                         }}
                         onKeyDown={(event) => event.stopPropagation()}
                     >
@@ -206,16 +154,9 @@ function BlockEmbed(props: PlateElementProps) {
                                 {inputError}
                             </p>
                         )}
-                        <label htmlFor={`${inputId}-modal`} className="flex items-center gap-2 text-sm">
-                            <Switch id={`${inputId}-modal`} checked={openInModal} onCheckedChange={setOpenInModal} />
-                            Link im Modal öffnen
-                        </label>
                         <div className="flex gap-2">
                             <Button size="sm" type="submit">
                                 Block einbinden
-                            </Button>
-                            <Button size="sm" type="button" variant="outline" onClick={() => saveReference(true)}>
-                                Als Link einfügen
                             </Button>
                             {url && (
                                 <Button
@@ -235,57 +176,30 @@ function BlockEmbed(props: PlateElementProps) {
                     </form>
                 ) : !url ? (
                     <p className="text-sm text-muted-foreground">
-                        Für diese Blockreferenz wurde noch kein Link angegeben.
+                        Für diesen Blockverweis wurde noch kein Link angegeben.
                     </p>
                 ) : failed ? (
                     <p className="text-sm text-muted-foreground">
                         Der Block ist nicht verfügbar oder du hast keinen Zugriff.
                     </p>
-                ) : result && reference ? (
-                    <>
-                        <BlockContent
-                            key={url}
-                            block={result.block}
-                            workspace={{ slug: result.workspace }}
-                            article={{ id: result.article }}
-                        />
-                        <div className="flex justify-between align-center">
-                            <a
-                                className="mt-2 inline-block text-xs text-primary underline"
-                                href={url}
-                                onClick={(event) => {
-                                    if (
-                                        event.button !== 0 ||
-                                        event.metaKey ||
-                                        event.ctrlKey ||
-                                        event.shiftKey ||
-                                        event.altKey
-                                    )
-                                        return;
-                                    event.preventDefault();
-                                    void navigateToArticle(url, reference.block);
-                                }}
-                            >
-                                Original öffnen: {result.title}
-                            </a>
-                            {!readOnly && !editing && (
-                                <Button
-                                    aria-label="Blocklink ändern"
-                                    title="Blocklink ändern"
-                                    className="mt-3 ml-auto flex"
-                                    size="icon-sm"
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => {
-                                        setInput(url);
-                                        setEditing(true);
-                                    }}
-                                >
-                                    <Pencil aria-hidden="true" />
-                                </Button>
+                ) : result ? (
+                    <div className="group/block-reference relative">
+                        <BlockReferenceDisplay
+                            design={design}
+                            url={url}
+                            title={result.title}
+                            hasMarker={Boolean(readBlockMarker(props.element))}
+                        >
+                            {design !== 'link' && (
+                                <BlockContent
+                                    key={url}
+                                    block={result.block}
+                                    workspace={{ slug: result.workspace }}
+                                    article={{ id: result.article }}
+                                />
                             )}
-                        </div>
-                    </>
+                        </BlockReferenceDisplay>
+                    </div>
                 ) : (
                     <p className="text-sm text-muted-foreground">Block wird geladen …</p>
                 )}

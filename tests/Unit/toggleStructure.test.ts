@@ -9,8 +9,24 @@ import {
     enclosingToggleIds,
     insertInsideToggle,
     moveBlockGroup,
+    toggleAncestorIndexes,
     toggleContentIndent,
+    toggleFrameSegments,
 } from '../../resources/js/components/editor/toggle-structure.ts';
+
+test('associates nested toggle content and list items with their enclosing toggles', () => {
+    const blocks = [
+        { id: 'outside', type: 'p' },
+        { id: 'outer', type: 'toggle' },
+        { id: 'content', type: 'p', indent: 1 },
+        { id: 'inner', type: 'toggle', indent: 1 },
+        { id: 'item', type: 'p', indent: 3, listStyleType: 'disc' },
+        { id: 'outer-content', type: 'p', indent: 1 },
+        { id: 'after', type: 'p' },
+    ];
+
+    assert.deepEqual(toggleAncestorIndexes(blocks), [[], [], [1], [1], [1, 3], [1], []]);
+});
 
 test('finds only toggle blocks enclosing a heading', () => {
     const blocks = [
@@ -99,4 +115,27 @@ test('keeps an inserted block inside the current toggle', () => {
     assert.equal(editor.children[2].id, 'image');
     assert.equal(editor.children[2].indent, 1);
     assert.equal(editor.children[3].id, 'after');
+});
+
+test('frames only visible toggle content and closes nested frames at the right block', () => {
+    const blocks = [
+        { type: 'toggle' },
+        { type: 'p', indent: 1 },
+        { type: 'toggle', indent: 1 },
+        { type: 'p', indent: 2 },
+        { type: 'p', indent: 1 },
+        { type: 'p' },
+    ];
+    const closed = toggleFrameSegments(blocks, new Set());
+    assert.deepEqual(closed[0], [{ index: 0, depth: 0, first: true, last: true }]);
+    assert.deepEqual(closed[1], []);
+    const outerOpen = toggleFrameSegments(blocks, new Set([0]));
+    assert.deepEqual(outerOpen[2], [
+        { index: 0, depth: 0, first: false, last: false },
+        { index: 2, depth: 1, first: true, last: true },
+    ]);
+    assert.equal(outerOpen[4][0].last, true);
+    const allOpen = toggleFrameSegments(blocks, new Set([0, 2]));
+    assert.equal(allOpen[3][1].last, true);
+    assert.deepEqual(allOpen[5], []);
 });

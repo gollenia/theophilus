@@ -64,3 +64,15 @@ test('does not expose blocks to unauthorized users or through another workspace'
     $this->post('/logout');
     $this->getJson(route('articles.blocks.show', [$workspace, $article, 'block-1']))->assertUnauthorized();
 });
+
+test('stores the chosen block reference design without copying its source', function (string $design) {
+    [$editor, $workspace, $source] = blockFixture();
+    $target = Article::factory()->for($workspace)->create(['title' => 'Ziel']);
+    $target->document()->create(['content' => []]);
+    $url = route('public-articles.show', $source->public_id).'#b=block-1';
+    $content = [['type' => 'block_embed', 'url' => $url, 'referenceDesign' => $design, 'children' => [['text' => '']]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $target]), ['content' => $content, 'content_version' => 1])->assertOk();
+
+    expect($target->document->fresh()->content)->toBe($content);
+})->with(['link', 'seamless', 'accordion']);

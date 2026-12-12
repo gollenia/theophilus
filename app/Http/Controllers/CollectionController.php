@@ -63,7 +63,7 @@ class CollectionController extends Controller
 
         return Inertia::render('collections/show', [
             'workspace' => $this->workspaceSummary($workspace),
-            'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type', 'default_template_id']),
+            'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type', 'updated_at', 'default_template_id']),
             'view' => $view,
             'boardView' => $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->first(['id', 'settings']),
             'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),

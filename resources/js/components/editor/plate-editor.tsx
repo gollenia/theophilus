@@ -47,6 +47,7 @@ import { TocKit } from '@/components/editor/plugins/toc-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
 import { Presentation } from '@/components/editor/static/presentation';
+import { ToggleFramesProvider } from '@/components/editor/toggle-frame';
 import { enclosingToggleIds, toggleContentIndent } from '@/components/editor/toggle-structure';
 import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
@@ -337,7 +338,14 @@ export function PlateEditor({
     return (
         <TooltipProvider>
             <DocumentNavigationContext.Provider value={flushPending}>
-                <BlockReferenceContext.Provider value={{ workspace, article, saveNow }}>
+                <BlockReferenceContext.Provider
+                    value={{
+                        selectBlock: (element) => {
+                            const path = editor.api.findPath(element);
+                            if (path) reportSelectedBlock({ editor, element, path, type: 'block_embed' });
+                        },
+                    }}
+                >
                     <ImageContext.Provider value={{ workspace, article, onSelectImage }}>
                         <BibleContext.Provider
                             value={{
@@ -561,13 +569,15 @@ export function PlateEditor({
                                                                     setAudioOpen(true);
                                                                 }}
                                                             >
-                                                                <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                                                    {canEdit && <FloatingTextToolbar />}
-                                                                    <Editor
-                                                                        variant="none"
-                                                                        className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
-                                                                    />
-                                                                </EditorContainer>
+                                                                <ToggleFramesProvider>
+                                                                    <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
+                                                                        {canEdit && <FloatingTextToolbar />}
+                                                                        <Editor
+                                                                            variant="none"
+                                                                            className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
+                                                                        />
+                                                                    </EditorContainer>
+                                                                </ToggleFramesProvider>
                                                             </AudioBlockContext.Provider>
                                                         </FileBlockContext.Provider>
                                                     </PropertyBlockContext.Provider>
@@ -606,7 +616,7 @@ export function PlateEditor({
                                             )}
                                             {commentSummaryError && (
                                                 <p role="alert" className="text-sm text-destructive">
-                                                    Annotationen konnten nicht geladen werden.
+                                                    Randnotizen konnten nicht geladen werden.
                                                 </p>
                                             )}
                                             {canRetry && !serverRequestFailed && (
@@ -622,6 +632,7 @@ export function PlateEditor({
                                                 title={article.title}
                                                 workspace={workspace}
                                                 article={article}
+                                                annotations={annotations}
                                                 onClose={() => setPresentationValue(null)}
                                             />
                                         )}

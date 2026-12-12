@@ -17,6 +17,43 @@ export function blockDepth(block: IndentedBlock): number {
     return Math.max(0, indent - (block.listStyleType ? 1 : 0));
 }
 
+export function toggleAncestorIndexes(blocks: IndentedBlock[]): number[][] {
+    const parents: { index: number; depth: number }[] = [];
+    return blocks.map((block, index) => {
+        const depth = blockDepth(block);
+        while (parents.length && parents[parents.length - 1].depth >= depth) parents.pop();
+        const ancestors = parents.map((parent) => parent.index);
+        if (block.type === 'toggle') parents.push({ index, depth });
+        return ancestors;
+    });
+}
+
+export type ToggleFrameSegment = { index: number; depth: number; first: boolean; last: boolean };
+
+export function toggleFrameSegments(blocks: IndentedBlock[], open: ReadonlySet<number>): ToggleFrameSegment[][] {
+    const ancestors = toggleAncestorIndexes(blocks);
+    const memberships = blocks.map((block, index) => {
+        const parents = ancestors[index];
+        if (!parents.every((parent) => open.has(parent))) return [];
+        return block.type === 'toggle' ? [...parents, index] : parents;
+    });
+    const last = new Map<number, number>();
+    memberships.forEach((frames, index) => {
+        frames.forEach((frame) => {
+            last.set(frame, index);
+        });
+    });
+
+    return memberships.map((frames, index) =>
+        frames.map((frame, depth) => ({
+            index: frame,
+            depth,
+            first: frame === index,
+            last: last.get(frame) === index,
+        })),
+    );
+}
+
 export function blockGroupEnd(blocks: IndentedBlock[], index: number): number {
     if (blocks[index]?.type !== 'toggle') return index + 1;
     const depth = blockDepth(blocks[index]);

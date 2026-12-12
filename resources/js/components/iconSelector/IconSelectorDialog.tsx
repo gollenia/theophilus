@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 
 import {
     Dialog,
@@ -18,12 +18,14 @@ interface IconSelectorDialogProps {
     description: string;
     error?: string;
     onOpenChange: (open: boolean) => void;
-    onSelectIcon: (iconType: 'emoji' | 'lucide', icon: string) => void;
+    onSelectIcon: (iconType: 'emoji' | 'lucide', icon: string, color?: string | null) => void;
     onUploadIcon?: (file: File) => void;
     open: boolean;
     preview?: ReactNode;
     title: string;
     trigger?: ReactElement;
+    enableColor?: boolean;
+    initialColor?: string | null;
 }
 
 export function IconSelectorDialog({
@@ -36,7 +38,13 @@ export function IconSelectorDialog({
     preview,
     title,
     trigger,
+    enableColor = false,
+    initialColor = null,
 }: IconSelectorDialogProps) {
+    const [color, setColor] = useState(initialColor);
+    useEffect(() => {
+        if (open) setColor(initialColor);
+    }, [open, initialColor]);
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
             {trigger && <DialogTrigger render={trigger} />}
@@ -61,7 +69,11 @@ export function IconSelectorDialog({
                         <EmojiSelector onSelect={(emoji) => onSelectIcon('emoji', emoji)} />
                     </TabsContent>
                     <TabsContent className="pt-2" value="lucide">
-                        <LucideIconSelector onSelect={(icon) => onSelectIcon('lucide', icon)} />
+                        <LucideIconSelector
+                            onSelect={(icon) => onSelectIcon('lucide', icon, enableColor ? color : undefined)}
+                            color={enableColor ? color : undefined}
+                            onColorChange={enableColor ? setColor : undefined}
+                        />
                     </TabsContent>
                     {onUploadIcon && (
                         <TabsContent className="pt-2" value="upload">

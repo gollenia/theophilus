@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { DocumentInspector } from '@/components/article/DocumentInspector';
 import { BlockInspector } from '@/components/editor/block-inspector';
 import { BlockMarkerInspector } from '@/components/editor/block-marker-inspector';
+import { BlockReferenceInspector } from '@/components/editor/block-reference-inspector';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
 
@@ -36,7 +37,16 @@ export function ArticleInspector({ tab, onTabChange, document, block, onBlockCha
                     {block.block && (
                         <BlockMarkerInspector block={block.block} canEdit={block.canEdit} onChange={onBlockChange} />
                     )}
-                    <BlockInspector {...block} />
+                    {block.block?.type === 'block_embed' ? (
+                        <BlockReferenceInspector
+                            key={String(block.block.element.id ?? block.block.path)}
+                            block={block.block}
+                            canEdit={block.canEdit}
+                            onChange={onBlockChange}
+                        />
+                    ) : (
+                        <BlockInspector {...block} />
+                    )}
                 </div>
             </TabsContent>
             {properties && (

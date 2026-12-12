@@ -4,7 +4,6 @@ import { BaseColumnItemPlugin, BaseColumnPlugin } from '@platejs/layout';
 import { BaseEquationPlugin } from '@platejs/math';
 import { BaseMediaEmbedPlugin } from '@platejs/media';
 import { BaseTocPlugin } from '@platejs/toc';
-import { BaseTogglePlugin } from '@platejs/toggle';
 import katex from 'katex';
 import 'katex/contrib/mhchem';
 import { icons } from 'lucide-react';
@@ -114,14 +113,6 @@ function Youtube(props: SlateElementProps) {
         </SlateElement>
     );
 }
-function Toggle(props: SlateElementProps) {
-    return (
-        <SlateElement {...props} className="py-1 font-medium">
-            {props.children}
-        </SlateElement>
-    );
-}
-
 function TableOfContents(props: SlateElementProps) {
     const headings = props.editor.children.filter((node) => 'type' in node && /^h[1-6]$/.test(String(node.type)));
     return (
@@ -156,6 +147,5 @@ export const BaseOtherKit = [
     BaseCodeSyntaxPlugin.withComponent(CodeSyntax),
     BaseEquationPlugin.withComponent(Equation),
     BaseMediaEmbedPlugin.withComponent(Youtube),
-    BaseTogglePlugin.withComponent(Toggle),
     BaseTocPlugin.withComponent(TableOfContents),
 ];

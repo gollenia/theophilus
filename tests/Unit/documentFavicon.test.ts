@@ -26,3 +26,11 @@ test('uses the uploaded icon URL and changes it when the icon is updated', () =>
     assert.equal(favicon, `${iconUrl}?v=2026-12-11T12%3A00%3A00Z`);
     assert.notEqual(favicon, documentFavicon({ icon_type: 'upload', updated_at: 'later' }, iconUrl));
 });
+
+test('uses the collection icon as fallback for collections', () => {
+    const favicon = decodeURIComponent(documentFavicon({}, iconUrl, 'collection'));
+    const invalidIcon = decodeURIComponent(documentFavicon({ icon_type: 'lucide', icon: 'unknown' }, iconUrl, 'collection'));
+
+    assert.match(favicon, /lucide-database/);
+    assert.match(invalidIcon, /lucide-database/);
+});

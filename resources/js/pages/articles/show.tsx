@@ -350,6 +350,14 @@ export default function ArticleShow({
                         onBlockChange={(next) => {
                             setBlock(next);
                             if (next?.type !== 'img') setSelectedImage(null);
+                            if (
+                                next?.type === 'block_embed' &&
+                                next.element.url &&
+                                (next.element.id !== block?.element.id || !block?.element.url)
+                            ) {
+                                setInspectorTab('block');
+                                setInspectorOpenRequest((value) => value + 1);
+                            }
                         }}
                         onSelectImage={(editor, element) => {
                             setSelectedImage({ editor, element });

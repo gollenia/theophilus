@@ -62,7 +62,13 @@ export function ShareWorkspaceDialog({
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-wrap gap-2">
-                    <Select value={userId} onValueChange={(value) => setUserId(value ?? '')}>
+                    <Select
+                        items={Object.fromEntries(
+                            available.map((user) => [String(user.id), `${user.name} (${user.email})`]),
+                        )}
+                        value={userId}
+                        onValueChange={(value) => setUserId(value ?? '')}
+                    >
                         <SelectTrigger aria-label="Nutzer auswählen" className="min-w-0 flex-1">
                             <SelectValue placeholder="Nutzer auswählen" />
                         </SelectTrigger>

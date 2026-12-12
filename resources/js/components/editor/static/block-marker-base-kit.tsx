@@ -4,12 +4,13 @@ import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-mark
 export const BaseBlockMarker = createSlatePlugin({
     key: 'block_marker',
     render: {
-        aboveNodes: ({ element }) => {
+        aboveNodes: ({ element, path }) => {
+            if (path?.length === 1) return;
             const marker = readBlockMarker(element);
             if (!marker) return;
             return ({ children }) => (
-                <div className="relative flow-root pr-8">
-                    <div className="absolute top-0 right-0">
+                <div className="relative flow-root">
+                    <div className="absolute top-0 left-full ml-1">
                         <BlockMarkerIcon marker={marker} />
                     </div>
                     {children}

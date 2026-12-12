@@ -1,10 +1,14 @@
-import { FileText, icons } from 'lucide-react';
+import { Database, FileText, icons } from 'lucide-react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 type DocumentIcon = { icon?: string | null; icon_type?: string | null; updated_at?: string | null };
 
-export function documentFavicon(article: DocumentIcon, uploadUrl: string): string {
+export function documentFavicon(
+    article: DocumentIcon,
+    uploadUrl: string,
+    fallback: 'document' | 'collection' = 'document',
+): string {
     if (article.icon_type === 'upload') {
         const separator = uploadUrl.includes('?') ? '&' : '?';
         return `${uploadUrl}${separator}v=${encodeURIComponent(article.updated_at ?? '')}`;
@@ -23,7 +27,9 @@ export function documentFavicon(article: DocumentIcon, uploadUrl: string): strin
         const Icon =
             article.icon_type === 'lucide' && article.icon && Object.hasOwn(icons, article.icon)
                 ? icons[article.icon as keyof typeof icons]
-                : FileText;
+                : fallback === 'collection'
+                  ? Database
+                  : FileText;
         svg = renderToStaticMarkup(createElement(Icon, { color: '#525252', xmlns: 'http://www.w3.org/2000/svg' }));
     }
 

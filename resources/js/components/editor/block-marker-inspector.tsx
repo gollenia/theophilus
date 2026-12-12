@@ -66,8 +66,11 @@ export function BlockMarkerInspector({
                     onOpenChange={setOpen}
                     title="Blockmarker"
                     description="Wähle ein Emoji oder ein Lucide-Symbol."
-                    onSelectIcon={(type, icon) => {
-                        update({ type, icon, ...(marker?.color ? { color: marker.color } : {}) });
+                    enableColor
+                    initialColor={marker?.color ?? null}
+                    onSelectIcon={(type, icon, color) => {
+                        const selectedColor = type === 'lucide' ? color : marker?.color;
+                        update({ type, icon, ...(selectedColor ? { color: selectedColor } : {}) });
                         setOpen(false);
                     }}
                 />

@@ -1,11 +1,16 @@
-import { Trash2 } from 'lucide-react';
+import { Info, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { PublicShareSettings } from '@/components/article/PublicShareSettings';
+import { ShareByEmail } from '@/components/article/ShareByEmail';
+import ArticleIcon from '@/components/tree/ArticleIcon';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WriteAccessSwitch } from '@/components/workspace/WriteAccessSwitch';
 import { shareRequest } from '@/lib/share-request';
+import { show as showArticleIcon } from '@/routes/articles/icon';
 import { destroy, index, store, update } from '@/routes/articles/shares';
 
 type Permission = 'view' | 'edit';
@@ -18,8 +23,8 @@ export function ShareArticleDialog({
     open,
     onOpenChange,
 }: {
-    workspace: WorkspaceSummary;
-    article: { id: number; title: string };
+    workspace: Pick<WorkspaceSummary, 'slug'>;
+    article: { id: number; title: string; icon?: string | null; icon_type?: string | null };
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -29,6 +34,7 @@ export function ShareArticleDialog({
     const [permission, setPermission] = useState<Permission>('view');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [publicLinkEnabled, setPublicLinkEnabled] = useState(false);
     const params = { workspace: workspace.slug, article: article.id };
     const load = useCallback(async () => {
         const data = await shareRequest<{ users: User[]; shares: Share[] }>(
@@ -60,81 +66,128 @@ export function ShareArticleDialog({
     const available = users.filter((user) => !shares.some((share) => share.recipient?.id === user.id));
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Dokument teilen</DialogTitle>
-                    <DialogDescription>
-                        Teile „{article.title || 'Unbenannt'}“ direkt mit anderen Nutzern. Unterdokumente werden nicht
-                        automatisch geteilt.
+            <DialogContent className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto sm:max-w-xl">
+                <DialogHeader className="border-b border-neutral-300 pb-5 dark:border-neutral-700">
+                    <DialogTitle className="text-lg font-semibold">Dokument teilen</DialogTitle>
+                    <DialogDescription className="sr-only">
+                        Teile das Dokument mit Personen oder über einen öffentlichen Leselink.
                     </DialogDescription>
+                    <div className="flex min-w-0 items-center gap-3 pt-3 pr-8">
+                        <ArticleIcon
+                            article={article}
+                            uploadUrl={showArticleIcon.url({ workspace, article })}
+                            className="size-5 shrink-0 text-muted-foreground"
+                        />
+                        <span className="truncate text-base font-semibold">{article.title || 'Unbenannt'}</span>
+                    </div>
                 </DialogHeader>
-                <div className="flex flex-wrap gap-2">
-                    <Select value={userId} onValueChange={(value) => setUserId(value ?? '')}>
-                        <SelectTrigger aria-label="Nutzer auswählen" className="min-w-0 flex-1">
-                            <SelectValue placeholder="Nutzer auswählen" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {available.map((user) => (
-                                <SelectItem key={user.id} value={String(user.id)}>
-                                    {user.name} ({user.email})
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <WriteAccessSwitch
-                        checked={permission === 'edit'}
-                        onCheckedChange={(checked) => setPermission(checked ? 'edit' : 'view')}
-                        disabled={busy}
-                    />
-                    <Button
-                        disabled={!userId || busy}
-                        onClick={() => void mutate(store.url(params), 'POST', { user_id: Number(userId), permission })}
-                    >
-                        Teilen
+                <section className="space-y-4 py-5">
+                    <h3 className="font-semibold">Personen</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select
+                            items={Object.fromEntries(
+                                available.map((user) => [String(user.id), `${user.name} (${user.email})`]),
+                            )}
+                            value={userId}
+                            onValueChange={(value) => setUserId(value ?? '')}
+                        >
+                            <SelectTrigger aria-label="Nutzer auswählen" className="min-w-0 flex-1">
+                                <SelectValue placeholder="Nutzer auswählen" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {available.map((user) => (
+                                    <SelectItem key={user.id} value={String(user.id)}>
+                                        {user.name} ({user.email})
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            disabled={!userId || busy}
+                            onClick={() =>
+                                void mutate(store.url(params), 'POST', { user_id: Number(userId), permission })
+                            }
+                        >
+                            Teilen
+                        </Button>
+                        <div className="w-full sm:w-auto">
+                            <WriteAccessSwitch
+                                checked={permission === 'edit'}
+                                onCheckedChange={(checked) => setPermission(checked ? 'edit' : 'view')}
+                                disabled={busy}
+                            />
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                            <Users aria-hidden="true" className="size-5" />
+                        </span>
+                        <div className="min-w-0">
+                            <p className="font-medium">Workspace-Mitglieder</p>
+                            <p className="text-sm text-muted-foreground">Gemäß Workspace-Berechtigungen</p>
+                        </div>
+                    </div>
+                    {shares.map((share) => (
+                        <div key={share.id} className="flex flex-wrap items-center gap-3">
+                            <Avatar size="lg">
+                                <AvatarFallback>
+                                    {(share.recipient?.name ?? '?').trim().slice(0, 1).toLocaleUpperCase()}
+                                </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium">{share.recipient?.name ?? 'Unbekannter Nutzer'}</p>
+                                <p className="truncate text-sm text-muted-foreground">{share.recipient?.email}</p>
+                            </div>
+                            <WriteAccessSwitch
+                                checked={share.permission === 'edit'}
+                                recipient={share.recipient?.name ?? 'Nutzer'}
+                                onCheckedChange={(checked) =>
+                                    void mutate(update.url({ ...params, articleShare: share.id }), 'PATCH', {
+                                        permission: checked ? 'edit' : 'view',
+                                    })
+                                }
+                                disabled={busy}
+                            />
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                disabled={busy}
+                                aria-label={`Freigabe für ${share.recipient?.name ?? 'Nutzer'} entfernen`}
+                                onClick={() =>
+                                    void mutate(destroy.url({ ...params, articleShare: share.id }), 'DELETE')
+                                }
+                            >
+                                <Trash2 />
+                            </Button>
+                        </div>
+                    ))}
+                    {error && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {error}
+                        </p>
+                    )}
+                </section>
+                <PublicShareSettings
+                    key={`${workspace.slug}:${article.id}`}
+                    workspace={workspace.slug}
+                    article={article.id}
+                    onShareChange={setPublicLinkEnabled}
+                />
+                <ShareByEmail
+                    key={`${workspace.slug}:${article.id}`}
+                    workspace={workspace.slug}
+                    article={article.id}
+                    publicLinkEnabled={publicLinkEnabled}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-300 pt-5 dark:border-neutral-700">
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Info aria-hidden="true" className="size-4 shrink-0" /> Unterseiten werden nicht automatisch
+                        freigegeben.
+                    </p>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                        Fertig
                     </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                    Bestehende Workspace-Rechte gelten unabhängig von dieser Freigabe.
-                </p>
-                {shares.length > 0 && (
-                    <div className="grid gap-2 border-t pt-4">
-                        <h3 className="text-sm font-medium">Zugriff</h3>
-                        {shares.map((share) => (
-                            <div key={share.id} className="flex items-center gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm">{share.recipient?.name ?? 'Unbekannter Nutzer'}</p>
-                                    <p className="truncate text-xs text-muted-foreground">{share.recipient?.email}</p>
-                                </div>
-                                <WriteAccessSwitch
-                                    checked={share.permission === 'edit'}
-                                    recipient={share.recipient?.name ?? 'Nutzer'}
-                                    onCheckedChange={(checked) =>
-                                        void mutate(update.url({ ...params, articleShare: share.id }), 'PATCH', {
-                                            permission: checked ? 'edit' : 'view',
-                                        })
-                                    }
-                                    disabled={busy}
-                                />
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    disabled={busy}
-                                    aria-label={`Freigabe für ${share.recipient?.name ?? 'Nutzer'} entfernen`}
-                                    onClick={() =>
-                                        void mutate(destroy.url({ ...params, articleShare: share.id }), 'DELETE')
-                                    }
-                                >
-                                    <Trash2 />
-                                </Button>
-                            </div>
-                        ))}
-                    </div>
-                )}
-                {error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
             </DialogContent>
         </Dialog>
     );

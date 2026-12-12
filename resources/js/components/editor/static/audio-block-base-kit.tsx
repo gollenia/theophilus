@@ -4,6 +4,7 @@ import { useContext } from 'react';
 import { AudioPlayer } from '@/components/editor/audio-player';
 import { AudioTranscriptText } from '@/components/editor/audio-transcription';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
+import { file as sharedFile } from '@/routes/shared-pages';
 
 function AudioBlockStatic(props: SlateElementProps) {
     const context = useContext(StaticImageContext);
@@ -17,6 +18,14 @@ function AudioBlockStatic(props: SlateElementProps) {
                     article={context?.article}
                     fileId={Number(element.file_id) || undefined}
                     name={typeof element.name === 'string' ? element.name : undefined}
+                    url={
+                        context?.publicToken && Number(element.file_id)
+                            ? sharedFile.url(
+                                  { token: context.publicToken, workspaceFile: Number(element.file_id) },
+                                  { query: { audio: 1 } },
+                              )
+                            : undefined
+                    }
                 />
                 {typeof element.transcript === 'string' && <AudioTranscriptText text={element.transcript} />}
             </div>

@@ -111,3 +111,19 @@ test('a database queue worker produces the PDF requested by the user', function 
     $this->get($url.'?download=1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
     expect(Storage::disk('local')->get('pdf-exports/'.$id.'.pdf'))->toStartWith('%PDF-');
 });
+
+test('PDF export respects the block reference display design', function () {
+    [$workspace, $user, $article] = pdfArticle();
+    $target = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Quelldokument', 'created_by' => $user->id, 'updated_by' => $user->id]);
+    $target->document()->create(['content' => [['id' => 'source-block', 'type' => 'p', 'children' => [['text' => 'Verweisinhalt']]]]]);
+    $url = '/d/'.$target->public_id.'#b=source-block';
+    $node = ['type' => 'block_embed', 'url' => $url, 'children' => [['text' => '']]];
+    $renderer = app(PdfBlockRenderer::class);
+
+    $link = $renderer->render([[...$node, 'referenceDesign' => 'link']], $article, $user);
+    expect($link)->toContain('Quelldokument', '<a href=')->not->toContain('Verweisinhalt');
+    $seamless = $renderer->render([[...$node, 'referenceDesign' => 'seamless']], $article, $user);
+    expect($seamless)->toContain('Verweisinhalt')->not->toContain('class="reference"');
+    $accordion = $renderer->render([[...$node, 'referenceDesign' => 'accordion']], $article, $user);
+    expect($accordion)->toContain('Quelldokument', 'Verweisinhalt', 'class="reference"');
+});
