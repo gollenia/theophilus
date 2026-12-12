@@ -14,6 +14,7 @@ import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/bl
 import { ChildPagesKit } from '@/components/editor/child-pages';
 import { DocumentConnectionNotice } from '@/components/editor/DocumentConnectionNotice';
 import { DocumentDraftRecovery } from '@/components/editor/DocumentDraftRecovery';
+import { DocumentSaveFeedback } from '@/components/editor/DocumentSaveFeedback';
 import { DocumentNavigationContext } from '@/components/editor/document-navigation-context';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
@@ -94,6 +95,7 @@ type Props = {
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
     onSavedAt: (updatedAt: string | null) => void;
+    onSaveStateChange: (state: 'saved' | 'saving' | 'error', serverRequestFailed: boolean) => void;
 };
 
 export function PlateEditor({
@@ -108,6 +110,7 @@ export function PlateEditor({
     onOutlineChange,
     onStatisticsChange,
     onSavedAt,
+    onSaveStateChange,
     onSelectImage,
     onSelectTable,
     onSelectColumns,
@@ -249,6 +252,7 @@ export function PlateEditor({
     const imageInput = useRef<HTMLInputElement>(null);
     const {
         status,
+        saveState,
         serverRequestFailed,
         canRetry,
         scheduleSave,
@@ -271,6 +275,9 @@ export function PlateEditor({
         updatePresentationValue,
         onSavedAt,
     );
+    useEffect(() => {
+        onSaveStateChange(saveState, serverRequestFailed);
+    }, [onSaveStateChange, saveState, serverRequestFailed]);
     const { smoothingStatus, smooth } = useTextSmoothing(editor, workspace, article, canEdit);
     const { error: imageError, uploading, uploadImage } = useImageUpload(editor, workspace, article, savedSelection);
     useEffect(() => {
@@ -440,11 +447,13 @@ export function PlateEditor({
                                             canRetry={canRetry}
                                             retry={retrySave}
                                         />
-                                        {canEdit && draftsLoading && (
-                                            <p className="text-xs text-muted-foreground" role="status">
-                                                Lokale Entwürfe werden geprüft …
-                                            </p>
-                                        )}
+                                        <DocumentSaveFeedback
+                                            status={status}
+                                            storageError={draftStorageError}
+                                            serverRequestFailed={serverRequestFailed}
+                                            canRetry={canRetry}
+                                            retry={retrySave}
+                                        />
                                         {canEdit && (
                                             <DocumentDraftRecovery
                                                 drafts={drafts}
@@ -588,22 +597,6 @@ export function PlateEditor({
                                                     {smoothingStatus}
                                                 </p>
                                             )}
-                                            {draftStorageError && (
-                                                <p className="mt-2 text-xs text-destructive" role="alert">
-                                                    Die lokale Sicherung ist nicht verfügbar. Ungespeicherte Änderungen
-                                                    können beim Schließen verloren gehen.
-                                                </p>
-                                            )}
-                                            {locallySaved && status !== 'Gespeichert' && (
-                                                <p className="mt-2 text-xs text-muted-foreground" role="status">
-                                                    Änderungen sind lokal in diesem Browser gesichert.
-                                                </p>
-                                            )}
-                                            {status && (
-                                                <p className="mt-2 text-xs text-muted-foreground" role="status">
-                                                    {status}
-                                                </p>
-                                            )}
                                             {uploading && (
                                                 <p className="text-sm text-muted-foreground" role="status">
                                                     Bild wird hochgeladen …
@@ -618,11 +611,6 @@ export function PlateEditor({
                                                 <p role="alert" className="text-sm text-destructive">
                                                     Randnotizen konnten nicht geladen werden.
                                                 </p>
-                                            )}
-                                            {canRetry && !serverRequestFailed && (
-                                                <button type="button" className="text-sm underline" onClick={retrySave}>
-                                                    Erneut versuchen
-                                                </button>
                                             )}
                                         </Plate>
                                         {presentationValue && (

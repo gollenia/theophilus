@@ -70,7 +70,9 @@ export function IconSelectorDialog({
                     </TabsContent>
                     <TabsContent className="pt-2" value="lucide">
                         <LucideIconSelector
-                            onSelect={(icon) => onSelectIcon('lucide', icon, enableColor ? color : undefined)}
+                            onSelect={(icon, selectedColor) =>
+                                onSelectIcon('lucide', icon, enableColor ? selectedColor : undefined)
+                            }
                             color={enableColor ? color : undefined}
                             onColorChange={enableColor ? setColor : undefined}
                         />

@@ -60,7 +60,7 @@ export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            <SettingsDialog page={settingsPage} onClose={() => setSettingsPage(null)} />
+            {settingsPage && <SettingsDialog page={settingsPage} onClose={() => setSettingsPage(null)} />}
         </div>
     );
 }

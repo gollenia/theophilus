@@ -23,7 +23,15 @@ export function settingsNavigationUrl(page: SettingsPage): string {
     return links[page]().url;
 }
 
-export function SettingsNavigation({ current, isAdmin }: { current: SettingsPage; isAdmin: boolean }) {
+export function SettingsNavigation({
+    current,
+    isAdmin,
+    onSelect,
+}: {
+    current: SettingsPage;
+    isAdmin: boolean;
+    onSelect?: (page: SettingsPage) => void;
+}) {
     return (
         <nav aria-label="Einstellungen" className="space-y-5">
             {settingsNavigationItems(isAdmin).map((section) => (
@@ -38,6 +46,14 @@ export function SettingsNavigation({ current, isAdmin }: { current: SettingsPage
                                 aria-current={current === item.id ? 'page' : undefined}
                                 className={`flex items-center gap-2 rounded-md px-2 py-2 text-sm ${current === item.id ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}`}
                                 href={links[item.id]()}
+                                onClick={
+                                    onSelect
+                                        ? (event) => {
+                                              event.preventDefault();
+                                              onSelect(item.id);
+                                          }
+                                        : undefined
+                                }
                             >
                                 <Icon aria-hidden="true" className="size-4 shrink-0" />
                                 {item.label}

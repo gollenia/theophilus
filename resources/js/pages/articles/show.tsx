@@ -9,6 +9,7 @@ import { type DocumentFont, documentFontClasses } from '@/components/article/doc
 import { useArticleLayout } from '@/components/article/useArticleLayout';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
+import { DocumentSaveIndicator } from '@/components/editor/DocumentSaveIndicator';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
@@ -98,6 +99,17 @@ export default function ArticleShow({
         ...getDocumentStatistics(document?.content ?? []),
     }));
     const [savedAt, setSavedAt] = useState(() => ({ articleId: article.id, value: document?.updated_at ?? null }));
+    const [saveIndicator, setSaveIndicator] = useState<{
+        articleId: number;
+        state: 'saved' | 'saving' | 'error';
+        serverRequestFailed: boolean;
+    }>({ articleId: article.id, state: 'saved', serverRequestFailed: false });
+    const updateSaveIndicator = useCallback(
+        (state: 'saved' | 'saving' | 'error', serverRequestFailed: boolean) => {
+            setSaveIndicator({ articleId: article.id, state, serverRequestFailed });
+        },
+        [article.id],
+    );
     const updateStatistics = useCallback(
         (value: { wordCount: number; readingMinutes: number }) => {
             setStatistics((current) =>
@@ -212,6 +224,14 @@ export default function ArticleShow({
             <Head title={article.title} />
 
             <WorkspaceShell
+                documentSaveIndicator={
+                    canEditDocument && saveIndicator.articleId === article.id ? (
+                        <DocumentSaveIndicator
+                            state={saveIndicator.state}
+                            serverRequestFailed={saveIndicator.serverRequestFailed}
+                        />
+                    ) : undefined
+                }
                 collectionNavigation={propertyInspector?.collection ?? null}
                 inspector={
                     <ArticleInspector
@@ -347,6 +367,7 @@ export default function ArticleShow({
                         onOutlineChange={updateOutline}
                         onStatisticsChange={updateStatistics}
                         onSavedAt={updateSavedAt}
+                        onSaveStateChange={updateSaveIndicator}
                         onBlockChange={(next) => {
                             setBlock(next);
                             if (next?.type !== 'img') setSelectedImage(null);

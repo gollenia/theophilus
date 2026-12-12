@@ -4,28 +4,69 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
+import { settingsRequest } from '@/components/workspace/settings-request';
 import { destroy, registrationOptions, store } from '@/routes/passkey';
+import { update as updatePasskeyName } from '@/routes/profile/passkeys/name';
 
 export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: string }[] }) {
+    const dialog = useSettingsDialog();
     const [name, setName] = useState('');
     const [error, setError] = useState('');
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editingName, setEditingName] = useState('');
+    const [renaming, setRenaming] = useState(false);
     const registration = usePasskeyRegister({
         routes: { options: registrationOptions.url(), submit: store.url() },
         onSuccess: () => {
             setName('');
-            router.reload({ only: ['passkeys'] });
+            if (dialog) dialog.refresh();
+            else router.reload({ only: ['passkeys'] });
         },
     });
 
     function removePasskey(id: number, passkeyName: string) {
         if (!window.confirm(`Passkey „${passkeyName}“ entfernen?`)) return;
         setError('');
+        if (dialog) {
+            void settingsRequest(destroy.url(id), 'DELETE')
+                .then(dialog.refresh)
+                .catch(() => setError('Der Passkey konnte nicht entfernt werden.'));
+            return;
+        }
         router.delete(destroy.url(id), {
             preserveScroll: true,
             onError: () => setError('Der Passkey konnte nicht entfernt werden.'),
             onHttpException: () => setError('Der Passkey konnte nicht entfernt werden.'),
             onNetworkError: () => setError('Der Passkey konnte nicht entfernt werden.'),
         });
+    }
+
+    function renamePasskey(id: number) {
+        setError('');
+        setRenaming(true);
+        if (dialog) {
+            void settingsRequest(updatePasskeyName.url(id), 'PATCH', { name: editingName.trim() })
+                .then(() => {
+                    setEditingId(null);
+                    dialog.refresh();
+                })
+                .catch(() => setError('Der Passkey-Name konnte nicht geändert werden.'))
+                .finally(() => setRenaming(false));
+            return;
+        }
+        router.patch(
+            updatePasskeyName.url(id),
+            { name: editingName.trim() },
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditingId(null),
+                onError: () => setError('Der Passkey-Name konnte nicht geändert werden.'),
+                onHttpException: () => setError('Der Passkey-Name konnte nicht geändert werden.'),
+                onNetworkError: () => setError('Der Passkey-Name konnte nicht geändert werden.'),
+                onFinish: () => setRenaming(false),
+            },
+        );
     }
 
     return (
@@ -38,9 +79,56 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                 <ul className="grid gap-3">
                     {passkeys.map((item) => (
                         <li className="flex items-center justify-between gap-4" key={item.id}>
-                            <span className="text-sm">{item.name}</span>
+                            {editingId === item.id ? (
+                                <form
+                                    className="flex min-w-0 flex-1 items-center gap-2"
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        renamePasskey(item.id);
+                                    }}
+                                >
+                                    <Input
+                                        aria-label="Passkey-Name"
+                                        autoComplete="off"
+                                        maxLength={255}
+                                        required
+                                        value={editingName}
+                                        onChange={(event) => setEditingName(event.target.value)}
+                                    />
+                                    <Button type="submit" size="sm" disabled={renaming || !editingName.trim()}>
+                                        Speichern
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={renaming}
+                                        onClick={() => setEditingId(null)}
+                                    >
+                                        Abbrechen
+                                    </Button>
+                                </form>
+                            ) : (
+                                <>
+                                    <span className="min-w-0 flex-1 text-sm">{item.name}</span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={registration.isLoading || renaming}
+                                        aria-label={`Passkey ${item.name} umbenennen`}
+                                        onClick={() => {
+                                            setError('');
+                                            setEditingName(item.name);
+                                            setEditingId(item.id);
+                                        }}
+                                    >
+                                        Umbenennen
+                                    </Button>
+                                </>
+                            )}
                             <Button
-                                disabled={registration.isLoading}
+                                disabled={registration.isLoading || renaming}
                                 size="sm"
                                 type="button"
                                 variant="outline"
@@ -64,6 +152,7 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                     <Label htmlFor="passkey-name">Name des Passkeys</Label>
                     <Input
                         id="passkey-name"
+                        autoComplete="off"
                         maxLength={255}
                         onChange={(event) => setName(event.target.value)}
                         placeholder="Zum Beispiel: Mein Laptop"

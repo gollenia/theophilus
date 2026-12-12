@@ -1,13 +1,14 @@
 import { icons } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Input } from '@/components/ui/input';
 import { colorStyle } from '@/lib/color-palette';
+import { type RecentLucideIcon, readRecentLucideIcons, rememberLucideIcon } from './recent-lucide-icons';
 
 interface LucideIconSelectorProps {
-    onSelect: (name: string) => void;
+    onSelect: (name: string, color: string | null) => void;
     color?: string | null;
     onColorChange?: (color: string | null) => void;
 }
@@ -16,6 +17,34 @@ const lucideIcons = Object.entries(icons);
 
 export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIconSelectorProps) {
     const [query, setQuery] = useState('');
+    const recentContainer = useRef<HTMLDivElement>(null);
+    const [visibleRecentCount, setVisibleRecentCount] = useState(0);
+    const [recentIcons, setRecentIcons] = useState<RecentLucideIcon[]>(() => {
+        try {
+            return readRecentLucideIcons(window.localStorage);
+        } catch {
+            return [];
+        }
+    });
+    useEffect(() => {
+        const container = recentContainer.current;
+        if (!container) return;
+
+        const observer = new ResizeObserver(([entry]) => {
+            const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+            setVisibleRecentCount(Math.floor((entry.contentRect.width + rem * 0.5) / (rem * 3)));
+        });
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, []);
+    function selectIcon(name: string, selectedColor: string | null) {
+        try {
+            setRecentIcons(rememberLucideIcon(window.localStorage, { name, color: selectedColor }));
+        } catch {
+            // Selecting an icon must still work when browser storage is unavailable.
+        }
+        onSelect(name, selectedColor);
+    }
     const matchingIcons = useMemo(() => {
         const normalizedQuery = query.trim().toLowerCase();
 
@@ -42,12 +71,34 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
                     </div>
                 )}
             </div>
+            <div ref={recentContainer} className={recentIcons.length ? 'flex min-h-10 gap-2' : 'hidden'}>
+                {recentIcons
+                    .filter(({ name }) => Object.hasOwn(icons, name))
+                    .slice(0, visibleRecentCount)
+                    .map(({ name, color: recentColor }) => {
+                        const Icon = icons[name as keyof typeof icons];
+                        if (!Icon) return null;
+                        return (
+                            <Button
+                                aria-label={`${name} erneut auswählen${onColorChange && recentColor ? `, ${colorStyle(recentColor).label}` : ''}`}
+                                key={`${name}:${recentColor ?? ''}`}
+                                onClick={() => selectIcon(name, onColorChange ? recentColor : null)}
+                                size="icon-lg"
+                                title={name}
+                                variant="outline"
+                                className={onColorChange && recentColor ? colorStyle(recentColor).icon : undefined}
+                            >
+                                <Icon aria-hidden="true" />
+                            </Button>
+                        );
+                    })}
+            </div>
             <div className="grid max-h-96 grid-cols-6 gap-2 overflow-y-auto pr-1 sm:grid-cols-8">
                 {matchingIcons.map(([name, Icon]) => (
                     <Button
                         aria-label={`${name} auswählen`}
                         key={name}
-                        onClick={() => onSelect(name)}
+                        onClick={() => selectIcon(name, color ?? null)}
                         size="icon-lg"
                         title={name}
                         variant="outline"

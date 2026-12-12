@@ -28,6 +28,7 @@ export function useDocumentSave(
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const waiters = useRef<Array<(success: boolean) => void>>([]);
     const [status, setStatus] = useState('');
+    const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
     const [serverRequestFailed, setServerRequestFailed] = useState(false);
     const pageVersion = usePage().version;
     const appliedValue = useRef<string | null>(null);
@@ -100,7 +101,9 @@ export function useDocumentSave(
             }
             void synchronize();
         };
-        const onDisconnected = () => setStatus('Echtzeitverbindung unterbrochen.');
+        const onDisconnected = () => {
+            if (!stopped.current) setStatus('Echtzeitverbindung unterbrochen.');
+        };
         connection.bind('connected', onConnected);
         connection.bind('unavailable', onDisconnected);
         connection.bind('disconnected', onDisconnected);
@@ -152,6 +155,7 @@ export function useDocumentSave(
         const submittedRevision = local.revision.current;
         latest.current = null;
         saving.current = true;
+        setSaveState('saving');
         setStatus('Speichern …');
         try {
             let response: Response;
@@ -170,6 +174,7 @@ export function useDocumentSave(
                 latest.current ??= value;
                 stopped.current = true;
                 conflict.current = true;
+                setSaveState('error');
                 setStatus(
                     'Dieses Dokument wurde anderswo geändert. Deine Änderungen bleiben hier erhalten. Kopiere sie, bevor du die Seite neu lädst.',
                 );
@@ -181,10 +186,12 @@ export function useDocumentSave(
             local.confirm(submittedRevision);
             if (latest.current) local.backup(latest.current, version.current);
             onSavedAt(result.updated_at ?? null);
+            setSaveState(latest.current ? 'saving' : 'saved');
             setStatus('Gespeichert');
         } catch {
             latest.current ??= value;
             stopped.current = true;
+            setSaveState('error');
             setStatus('Speichern fehlgeschlagen. Deine Änderungen bleiben hier erhalten.');
         } finally {
             saving.current = false;
@@ -206,13 +213,15 @@ export function useDocumentSave(
         appliedValue.current = null;
         latest.current = structuredClone(value);
         local.backup(value, version.current);
-        setStatus('Ungespeicherte Änderungen');
+        setSaveState(stopped.current ? 'error' : 'saving');
+        if (!stopped.current) setStatus('Ungespeicherte Änderungen');
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void save(), 700);
     }
 
     function retrySave(): void {
         stopped.current = false;
+        setSaveState('saving');
         void save();
     }
 
@@ -251,6 +260,7 @@ export function useDocumentSave(
 
     return {
         status,
+        saveState,
         serverRequestFailed,
         canRetry: stopped.current && !conflict.current,
         scheduleSave,

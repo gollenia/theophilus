@@ -10,12 +10,29 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/sonner';
+import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
+import { SettingsRequestError, settingsRequest } from '@/components/workspace/settings-request';
 import type { ManagedUser } from '@/components/workspace/UserTable';
 import { update } from '@/routes/administration/users';
 
 export function UserActions({ user }: { user: ManagedUser }) {
     const [processing, setProcessing] = useState(false);
+    const dialog = useSettingsDialog();
     function change(next: { is_admin: boolean; is_active: boolean }) {
+        if (dialog) {
+            setProcessing(true);
+            void settingsRequest(update.url(user.id), 'PATCH', next)
+                .then(dialog.refresh)
+                .catch((error: unknown) =>
+                    toast.error(
+                        error instanceof SettingsRequestError
+                            ? (error.errors.is_admin?.[0] ?? error.errors.is_active?.[0] ?? error.message)
+                            : 'Der Benutzer konnte nicht geändert werden.',
+                    ),
+                )
+                .finally(() => setProcessing(false));
+            return;
+        }
         router.patch(update.url(user.id), next, {
             preserveScroll: true,
             onStart: () => setProcessing(true),

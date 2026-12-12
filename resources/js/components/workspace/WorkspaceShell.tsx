@@ -37,6 +37,7 @@ interface WorkspaceShellProps {
     inspectorOpenRequest?: number;
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
+    documentSaveIndicator?: ReactNode;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }
@@ -52,6 +53,7 @@ export function WorkspaceShell({
     inspectorOpenRequest,
     onOpenPresentation,
     onExportPdf,
+    documentSaveIndicator,
     workspace,
     workspaces,
 }: WorkspaceShellProps) {
@@ -263,6 +265,7 @@ export function WorkspaceShell({
                         collectionNavigationOpen={collectionNavigationOpen}
                         onOpenPresentation={onOpenPresentation}
                         onExportPdf={onExportPdf}
+                        documentSaveIndicator={documentSaveIndicator}
                     />
                     {shortcutError && (
                         <p role="alert" className="px-4 py-2 text-sm text-destructive">

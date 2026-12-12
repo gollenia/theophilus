@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 
 test('renders the profile page for an authenticated user', function () {
@@ -17,6 +18,20 @@ test('renders the profile page for an authenticated user', function () {
 test('redirects guests from the profile page to login', function () {
     $this->get(route('profile.edit'))
         ->assertRedirect(route('login'));
+});
+
+test('profile settings can be loaded as an inertia response without changing the current page', function () {
+    $user = User::factory()->create();
+    $passkey = $user->passkeys()->create(['name' => 'Mein Laptop', 'credential_id' => 'dialog-credential', 'credential' => []]);
+
+    $version = app(HandleInertiaRequests::class)->version(request()) ?? '';
+
+    $this->actingAs($user)->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version])->get(route('profile.edit'))
+        ->assertOk()
+        ->assertHeader('X-Inertia', 'true')
+        ->assertJsonPath('component', 'profile/edit')
+        ->assertJsonPath('props.passkeys.0.id', $passkey->id)
+        ->assertJsonPath('props.passkeys.0.name', 'Mein Laptop');
 });
 
 test('shows only the current users passkeys without credential data', function () {

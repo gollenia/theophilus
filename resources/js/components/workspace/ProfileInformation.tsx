@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SETTINGS_FRAME_NAME } from '@/components/workspace/settingsNavigationItems';
 import { update } from '@/routes/user-profile-information';
 
 type Profile = { name: string; email: string };
@@ -54,9 +53,7 @@ export function ProfileInformation({ user }: { user: Profile }) {
                 setErrors({});
                 setStatus(JSON.stringify(latest.current) === JSON.stringify(snapshot) ? 'Gespeichert' : '');
             }
-            if (window.parent !== window && window.name === SETTINGS_FRAME_NAME) {
-                window.parent.postMessage({ type: 'theophilus:settings-user-updated' }, window.location.origin);
-            } else if (mounted.current) {
+            if (mounted.current) {
                 router.reload({ only: ['auth'] });
             }
         } catch {

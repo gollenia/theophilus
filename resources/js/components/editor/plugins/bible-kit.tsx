@@ -1,4 +1,4 @@
-import { BookPlus, Pencil } from 'lucide-react';
+import { BookOpen, Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
@@ -110,13 +110,13 @@ export function BibleReferencePopover({
                 render={
                     <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded text-primary"
+                        className="inline-flex items-baseline gap-1 rounded text-primary"
                         aria-label={`Bibelstelle ${element.label} anzeigen`}
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => event.stopPropagation()}
                         onDoubleClick={(event) => event.stopPropagation()}
                     >
-                        <BookPlus aria-hidden="true" className="size-[1em] text-foreground/50" />
+                        <BookOpen aria-hidden="true" className="relative top-[0.125em] size-[1em] text-foreground/50" />
                         {element.label}
                     </button>
                 }

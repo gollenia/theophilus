@@ -1,5 +1,3 @@
-export const SETTINGS_FRAME_NAME = 'theophilus-settings';
-
 export type SettingsPage = 'profile' | 'users' | 'mcp' | 'calendar' | 'openai' | 'smtp';
 
 export function settingsNavigationItems(

@@ -4,7 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from '@/components/ui/sonner';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
+import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
+import { SettingsRequestError, settingsRequest } from '@/components/workspace/settings-request';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { status, test, update } from '@/routes/settings/smtp';
 
@@ -40,6 +43,8 @@ export default function SmtpSettings({
         from_name: settings?.from_name ?? 'Theophilus',
     });
     const testForm = useForm({ recipient: testRecipient });
+    const dialog = useSettingsDialog();
+    const [dialogProcessing, setDialogProcessing] = useState(false);
     const [testStatus, setTestStatus] = useState<TestStatus>(settings?.test_status ?? null);
     const [statusError, setStatusError] = useState('');
 
@@ -72,6 +77,26 @@ export default function SmtpSettings({
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (dialog) {
+            setDialogProcessing(true);
+            void settingsRequest(update.url(), 'PUT', form.data)
+                .then(() => {
+                    form.setDefaults({ ...form.data, password: '' });
+                    form.reset('password');
+                    dialog.refresh();
+                })
+                .catch((error: unknown) => {
+                    if (error instanceof SettingsRequestError && Object.keys(error.errors).length)
+                        form.setError(
+                            Object.fromEntries(
+                                Object.entries(error.errors).map(([field, messages]) => [field, messages[0]]),
+                            ),
+                        );
+                    else toast.error('Die SMTP-Einstellungen konnten nicht gespeichert werden.');
+                })
+                .finally(() => setDialogProcessing(false));
+            return;
+        }
         form.put(update.url(), {
             preserveScroll: true,
             onSuccess: () => {
@@ -82,6 +107,21 @@ export default function SmtpSettings({
     }
     function sendTest(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (dialog) {
+            setDialogProcessing(true);
+            void settingsRequest(test.url(), 'POST', testForm.data)
+                .then(() => {
+                    setTestStatus('pending');
+                    setStatusError('');
+                })
+                .catch((error: unknown) => {
+                    if (error instanceof SettingsRequestError && error.errors.recipient)
+                        testForm.setError('recipient', error.errors.recipient[0]);
+                    else toast.error('Die Testmail konnte nicht versendet werden.');
+                })
+                .finally(() => setDialogProcessing(false));
+            return;
+        }
         testForm.post(test.url(), {
             preserveScroll: true,
             onSuccess: () => {
@@ -195,7 +235,7 @@ export default function SmtpSettings({
                         <p className="text-sm text-muted-foreground" aria-live="polite">
                             {form.recentlySuccessful ? 'Einstellungen gespeichert.' : ''}
                         </p>
-                        <Button type="submit" disabled={form.processing || !form.isDirty}>
+                        <Button type="submit" disabled={dialogProcessing || form.processing || !form.isDirty}>
                             Verbindung speichern
                         </Button>
                     </div>
@@ -223,7 +263,7 @@ export default function SmtpSettings({
                             <Button
                                 type="submit"
                                 variant="outline"
-                                disabled={!settings || form.isDirty || testForm.processing}
+                                disabled={!settings || form.isDirty || testForm.processing || dialogProcessing}
                             >
                                 Testmail senden
                             </Button>

@@ -33,6 +33,7 @@ use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\OpenAiSettingsController;
+use App\Http\Controllers\PasskeyNameController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\SharedPageController;
@@ -104,6 +105,7 @@ Route::middleware('auth')->group(function () {
     Route::get('profile/avatar', [ProfileAvatarController::class, 'show'])->name('profile.avatar.show');
     Route::post('profile/avatar', [ProfileAvatarController::class, 'store'])->name('profile.avatar.store');
     Route::delete('profile/avatar', [ProfileAvatarController::class, 'destroy'])->name('profile.avatar.destroy');
+    Route::patch('profile/passkeys/{passkeyId}/name', PasskeyNameController::class)->whereNumber('passkeyId')->name('profile.passkeys.name.update');
     Route::get('profile', function () {
         $user = request()->user();
         abort_unless($user instanceof User, 403);

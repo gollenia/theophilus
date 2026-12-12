@@ -3,19 +3,38 @@ import { type FormEvent, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
+import { settingsRequest } from '@/components/workspace/settings-request';
 import { destroy, store } from '@/routes/profile/avatar';
 import { type SidebarUser, UserAvatar } from './UserAvatar';
 
 export function ProfileAvatar({ user }: { user: SidebarUser }) {
+    const dialog = useSettingsDialog();
     const form = useForm<{ avatar: File | null }>({ avatar: null });
     const input = useRef<HTMLInputElement>(null);
     const [removing, setRemoving] = useState(false);
+    const [uploading, setUploading] = useState(false);
     const [removeError, setRemoveError] = useState('');
     const [uploadError, setUploadError] = useState('');
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!form.data.avatar) return;
         setUploadError('');
+        if (dialog) {
+            setUploading(true);
+            const data = new FormData();
+            data.set('avatar', form.data.avatar);
+            void settingsRequest(store.url(), 'POST', data)
+                .then(() => {
+                    form.reset();
+                    if (input.current) input.current.value = '';
+                    dialog.refresh();
+                    router.reload({ only: ['auth'] });
+                })
+                .catch(() => setUploadError('Das Profilbild konnte nicht gespeichert werden.'))
+                .finally(() => setUploading(false));
+            return;
+        }
         form.post(store.url(), {
             preserveScroll: true,
             onSuccess: () => {
@@ -28,6 +47,17 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
     }
     function remove() {
         setRemoveError('');
+        if (dialog) {
+            setRemoving(true);
+            void settingsRequest(destroy.url(), 'DELETE')
+                .then(() => {
+                    dialog.refresh();
+                    router.reload({ only: ['auth'] });
+                })
+                .catch(() => setRemoveError('Das Profilbild konnte nicht entfernt werden.'))
+                .finally(() => setRemoving(false));
+            return;
+        }
         router.delete(destroy.url(), {
             preserveScroll: true,
             onStart: () => setRemoving(true),
@@ -51,7 +81,7 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                             <Button
                                 type="button"
                                 variant="outline"
-                                disabled={removing || form.processing}
+                                disabled={removing || uploading || form.processing}
                                 onClick={remove}
                             >
                                 Bild entfernen
@@ -83,8 +113,12 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                             {uploadError}
                         </p>
                     )}
-                    <Button type="submit" variant="outline" disabled={!form.data.avatar || form.processing || removing}>
-                        {form.processing ? 'Wird gespeichert …' : 'Profilbild speichern'}
+                    <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={!form.data.avatar || form.processing || uploading || removing}
+                    >
+                        {form.processing || uploading ? 'Wird gespeichert …' : 'Profilbild speichern'}
                     </Button>
                 </form>
             </div>

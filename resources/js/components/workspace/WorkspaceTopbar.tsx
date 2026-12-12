@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, FileDown, Moon, PanelLeft, PanelRight, Presentation, Sun } from 'lucide-react';
-import { useEffect, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
@@ -22,6 +22,7 @@ interface WorkspaceTopbarProps {
     collectionNavigationOpen?: boolean;
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
+    documentSaveIndicator?: ReactNode;
     workspace?: WorkspaceSummary;
 }
 
@@ -38,6 +39,7 @@ export function WorkspaceTopbar({
     collectionNavigationOpen,
     onOpenPresentation,
     onExportPdf,
+    documentSaveIndicator,
 }: WorkspaceTopbarProps) {
     const {
         component,
@@ -129,6 +131,7 @@ export function WorkspaceTopbar({
                     )}
             </nav>
             <div className="flex shrink-0 items-center gap-1">
+                {documentSaveIndicator}
                 <div className="flex items-center gap-2 px-2 text-muted-foreground">
                     <Sun aria-hidden="true" className="size-4" />
                     <Switch

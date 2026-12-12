@@ -1,6 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/sonner';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
+import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
+import { settingsRequest } from '@/components/workspace/settings-request';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { index as calendarIndex } from '@/routes/google-calendar';
 import { connect, disconnect } from '@/routes/settings/google-calendar';
@@ -18,6 +21,7 @@ export default function GoogleCalendarSettings({
 }) {
     const { auth, errors } = usePage<{ auth: { user: { is_admin: boolean } }; errors: { google_calendar?: string } }>()
         .props;
+    const dialog = useSettingsDialog();
     return (
         <SettingsPageLayout workspaces={workspaces} current="calendar" isAdmin={auth.user.is_admin}>
             <Head title="Einstellungen – Google Kalender" />
@@ -50,7 +54,21 @@ export default function GoogleCalendarSettings({
                                     <Button render={<a href={calendarIndex.url()} target="_top" />}>
                                         Kalender öffnen
                                     </Button>
-                                    <Button variant="outline" onClick={() => router.delete(disconnect.url())}>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            dialog
+                                                ? void settingsRequest(disconnect.url(), 'DELETE')
+                                                      .then(() => {
+                                                          dialog.refresh();
+                                                          router.reload({ only: ['googleCalendarConnected'] });
+                                                      })
+                                                      .catch(() =>
+                                                          toast.error('Die Verbindung konnte nicht getrennt werden.'),
+                                                      )
+                                                : router.delete(disconnect.url())
+                                        }
+                                    >
                                         Verbindung trennen
                                     </Button>
                                 </div>

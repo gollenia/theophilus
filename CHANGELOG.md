@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.8](https://github.com/gollenia/theophilus/releases/tag/v1.1.8) – 2026-12-12
+
+### Hinzugefügt
+
+- Zuletzt gewählte Lucide-Icons erscheinen einschließlich ihrer Farbe unter der Suche und werden lokal im Browser gespeichert.
+- Passkeys können in den Profileinstellungen umbenannt werden.
+
+### Geändert
+
+- Der Einstellungsdialog läuft direkt in der Anwendung und lädt seine Bereiche ohne iframe.
+- Ein Cloud-Icon in der oberen Leiste zeigt den Speicher- und Verbindungsstatus des Dokuments; Probleme erscheinen als Benachrichtigung.
+- Bibelstellen verwenden das Icon „Book Open“ und sind an der Textgrundlinie ausgerichtet.
+
 ## [v1.1.7](https://github.com/gollenia/theophilus/releases/tag/v1.1.7) – 2026-12-12
 
 ### Hinzugefügt
