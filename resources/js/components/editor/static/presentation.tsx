@@ -7,11 +7,13 @@ import { type DocumentFont, documentFontClasses } from '@/components/article/doc
 import { articleReferenceBlockUrl } from '@/components/editor/article-reference-routes';
 import { parseBlockLink } from '@/components/editor/block-link';
 import { BaseChildPagesKit } from '@/components/editor/child-pages';
+import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
 import { BaseAudioBlockKit } from '@/components/editor/static/audio-block-base-kit';
 import { BaseBasicBlocksKit } from '@/components/editor/static/basic-blocks-base-kit';
 import { BaseBasicMarksKit } from '@/components/editor/static/basic-marks-base-kit';
 import { BaseBibleKit } from '@/components/editor/static/bible-base-kit';
+import { BaseBlockMarker } from '@/components/editor/static/block-marker-base-kit';
 import { BaseChartBlockKit } from '@/components/editor/static/chart-block-base-kit';
 import { EditorStatic } from '@/components/editor/static/editor-static';
 import { BaseExcalidrawKit } from '@/components/editor/static/excalidraw-base-kit';
@@ -30,10 +32,12 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import type { WorkspaceSummary } from '@/components/workspace/types';
 
 const NestedContext = createContext(false);
+export const PdfExportContext = createContext(false);
 
 function EmbeddedBlock(props: SlateElementProps) {
     const parentImageContext = useContext(StaticImageContext);
     const nested = useContext(NestedContext);
+    const pdfExport = useContext(PdfExportContext);
     const url = typeof props.element.url === 'string' ? props.element.url : '';
     const [result, setResult] = useState<{ block: TElement; title: string; workspace: string; article: number } | null>(
         null,
@@ -61,7 +65,11 @@ function EmbeddedBlock(props: SlateElementProps) {
             });
         return () => controller.abort();
     }, [url, nested]);
-    const value = useMemo(() => (result ? [result.block] : []), [result]);
+    const value = useMemo(() => {
+        const blocks = result ? [result.block] : [];
+        return pdfExport ? pdfExportValue(blocks) : blocks;
+    }, [result, pdfExport]);
+    if (result && pdfExport && !value.length) return null;
     return (
         <SlateElement {...props} className="my-3 rounded-lg border p-4">
             {nested ? (
@@ -104,6 +112,7 @@ export function StaticContent({ value }: { value: Value }) {
         () =>
             createStaticEditor({
                 plugins: [
+                    BaseBlockMarker,
                     ...BaseBasicBlocksKit,
                     ...BaseBasicMarksKit,
                     BaseFontColorPlugin,

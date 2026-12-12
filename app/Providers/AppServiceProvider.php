@@ -7,9 +7,13 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AudioTranscriptionProvider;
 use App\Services\OpenAiTranscription;
+use App\Services\SmtpConfiguration;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Passport\Passport;
@@ -22,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AudioTranscriptionProvider::class, OpenAiTranscription::class);
+        $this->app->singleton(SmtpConfiguration::class);
     }
 
     /**
@@ -37,6 +42,14 @@ class AppServiceProvider extends ServiceProvider
             'documents:read' => 'Dokumente und Workspaces lesen, auf die du Zugriff hast',
             'mcp:use' => 'Workspaces und Dokumente lesen sowie im Rahmen deiner Rechte erstellen und bearbeiten',
         ]);
+
+        Event::listen(JobProcessing::class, fn () => app(SmtpConfiguration::class)->apply());
+
+        Event::listen(Login::class, function (Login $event): void {
+            if ($event->guard === 'web' && $event->user instanceof User) {
+                DB::table('users')->where('id', $event->user->getKey())->update(['last_login_at' => now()]);
+            }
+        });
 
         User::created(function (User $user): void {
             $workspace = Workspace::query()->create([

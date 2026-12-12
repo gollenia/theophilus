@@ -68,6 +68,25 @@ test('preserves music block source when an editor saves a document', function ()
     expect($article->document->fresh()->content)->toBe($content);
 });
 
+test('preserves block markers when saving and preparing the print view', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Marker', 'slug' => 'marker']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Notiz', 'created_by' => $editor->id, 'updated_by' => $editor->id]);
+    $article->document()->create(['content' => [], 'content_version' => 1]);
+    $content = [
+        ['id' => 'first', 'type' => 'p', 'blockMarker' => ['type' => 'lucide', 'icon' => 'Bookmark', 'color' => 'blue'], 'children' => [['text' => 'Erster Block']]],
+        ['id' => 'second', 'type' => 'h2', 'blockMarker' => ['type' => 'emoji', 'icon' => '📌'], 'children' => [['text' => 'Zweiter Block']]],
+    ];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+    $this->postJson(route('articles.annotations.store', [$workspace, $article]), ['block_id' => 'first', 'body' => 'Randnotiz', 'annotation_color' => 'yellow'])->assertCreated();
+    expect($article->document->fresh()->content)->toBe($content);
+    $this->getJson(route('articles.annotations.index', [$workspace, $article]))->assertOk()->assertJsonFragment(['block_id' => 'first', 'body' => 'Randnotiz']);
+    $this->get(route('articles.print', [$workspace, $article]))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('content', $content));
+});
+
 test('stores the header layout independently of document width and content', function (bool $collectionEntry) {
     $editor = User::factory()->create();
     $viewer = User::factory()->create();

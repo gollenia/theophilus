@@ -1,7 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { type FormEvent, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { destroy, store } from '@/routes/profile/avatar';
@@ -39,12 +38,12 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
         });
     }
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Profilbild</CardTitle>
-                <CardDescription>JPG, PNG oder WebP, höchstens 5 MB.</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <section className="grid gap-4">
+            <div className="grid gap-1">
+                <h2 className="font-semibold">Profilbild</h2>
+                <p className="text-sm text-muted-foreground">JPG, PNG oder WebP, höchstens 5 MB.</p>
+            </div>
+            <div>
                 <form onSubmit={submit} className="space-y-4">
                     <div className="flex items-center gap-4">
                         <UserAvatar user={user} size="lg" />
@@ -88,7 +87,7 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                         {form.processing ? 'Wird gespeichert …' : 'Profilbild speichern'}
                     </Button>
                 </form>
-            </CardContent>
-        </Card>
+            </div>
+        </section>
     );
 }

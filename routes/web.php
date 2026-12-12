@@ -6,6 +6,7 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\ArticleCoverImageController;
 use App\Http\Controllers\ArticleFavoriteController;
 use App\Http\Controllers\ArticleIconController;
+use App\Http\Controllers\ArticlePdfController;
 use App\Http\Controllers\ArticleSearchController;
 use App\Http\Controllers\ArticleShareController;
 use App\Http\Controllers\ArticleTreeController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\OpenAiSettingsController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\SmoothTextController;
+use App\Http\Controllers\SmtpSettingsController;
 use App\Http\Controllers\TemplateController;
 use App\Http\Controllers\TranscriptBlocksController;
 use App\Http\Controllers\UserAdministrationController;
@@ -74,8 +76,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('settings/openai', [OpenAiSettingsController::class, 'destroy'])->name('settings.openai.destroy');
     Route::get('settings/mcp', [McpSettingsController::class, 'index'])->name('settings.mcp.index');
     Route::put('settings/mcp/{workspace:slug}', [McpSettingsController::class, 'update'])->name('settings.mcp.update');
+    Route::get('settings/smtp', [SmtpSettingsController::class, 'index'])->name('settings.smtp.index');
+    Route::put('settings/smtp', [SmtpSettingsController::class, 'update'])->name('settings.smtp.update');
+    Route::post('settings/smtp/test', [SmtpSettingsController::class, 'test'])->middleware('throttle:5,1')->name('settings.smtp.test');
+    Route::get('settings/smtp/status', [SmtpSettingsController::class, 'status'])->name('settings.smtp.status');
     Route::get('administration/users', [UserAdministrationController::class, 'index'])->name('administration.users.index');
     Route::post('administration/users', [UserAdministrationController::class, 'store'])->name('administration.users.store');
+    Route::get('administration/users/{user}/avatar', [ProfileAvatarController::class, 'showForAdministrator'])->name('administration.users.avatar');
     Route::patch('administration/users/{user}', [UserAdministrationController::class, 'update'])->name('administration.users.update');
     Route::get('bible', [BibleController::class, 'show'])->name('bible.show');
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
@@ -186,6 +193,7 @@ Route::middleware('auth')->group(function () {
         Route::post('articles/{article}/favorite', [ArticleFavoriteController::class, 'store'])->name('articles.favorites.store');
         Route::delete('articles/{article}/favorite', [ArticleFavoriteController::class, 'destroy'])->name('articles.favorites.destroy');
         Route::get('articles/{article}/print', [ArticleController::class, 'printView'])->name('articles.print');
+        Route::post('articles/{article}/pdf', [ArticlePdfController::class, 'store'])->middleware('throttle:10,1')->name('articles.pdf');
         Route::patch('articles/{article}/layout', [ArticleController::class, 'updateLayout'])->name('articles.layout.update');
         Route::resource('articles', ArticleController::class)
             ->only(['store', 'show', 'update', 'destroy']);

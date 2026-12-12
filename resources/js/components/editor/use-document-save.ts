@@ -2,7 +2,10 @@ import { router, usePage } from '@inertiajs/react';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
+import { shouldRetryDocumentSave } from '@/components/editor/document-connection';
+import { canRestoreDocumentDraft, type DocumentDraft } from '@/components/editor/document-drafts';
 import { isSafeDocumentRefresh } from '@/components/editor/document-navigation';
+import { useDocumentDrafts } from '@/components/editor/use-document-drafts';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { realtime } from '@/lib/realtime';
@@ -13,6 +16,7 @@ export function useDocumentSave(
     workspace: WorkspaceSummary,
     article: { id: number },
     initialVersion: number,
+    canEdit: boolean,
     onRemoteValue: (value: Value) => void,
     onSavedAt: (updatedAt: string | null) => void,
 ) {
@@ -24,8 +28,12 @@ export function useDocumentSave(
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const waiters = useRef<Array<(success: boolean) => void>>([]);
     const [status, setStatus] = useState('');
+    const [serverRequestFailed, setServerRequestFailed] = useState(false);
     const pageVersion = usePage().version;
     const appliedValue = useRef<string | null>(null);
+    const local = useDocumentDrafts(canEdit, workspace.id, article.id);
+    const retrySaveRef = useRef<() => void>(() => {});
+    retrySaveRef.current = retrySave;
 
     useEffect(() => {
         if (!realtime) return;
@@ -34,10 +42,13 @@ export function useDocumentSave(
         const channelName = `documents.${article.id}`;
         const channel = realtime.private(channelName);
 
-        async function synchronize() {
+        async function synchronize(remoteChange = false) {
             const currentRequest = ++requestId;
             if (latest.current || saving.current || stopped.current) {
-                setStatus('Das Dokument wurde anderswo geändert. Deine ungespeicherten Änderungen bleiben erhalten.');
+                if (remoteChange || conflict.current)
+                    setStatus(
+                        'Das Dokument wurde anderswo geändert. Deine ungespeicherten Änderungen bleiben erhalten.',
+                    );
                 return;
             }
             try {
@@ -80,9 +91,15 @@ export function useDocumentSave(
             }
         }
 
-        channel.listen('DocumentUpdated', () => void synchronize());
+        channel.listen('DocumentUpdated', () => void synchronize(true));
         const connection = realtime.connector.pusher.connection;
-        const onConnected = () => void synchronize();
+        const onConnected = () => {
+            if (shouldRetryDocumentSave(stopped.current, conflict.current, !!latest.current)) {
+                retrySaveRef.current();
+                return;
+            }
+            void synchronize();
+        };
         const onDisconnected = () => setStatus('Echtzeitverbindung unterbrochen.');
         connection.bind('connected', onConnected);
         connection.bind('unavailable', onDisconnected);
@@ -96,6 +113,14 @@ export function useDocumentSave(
             connection.unbind('disconnected', onDisconnected);
         };
     }, [article.id, editor, onRemoteValue, onSavedAt, pageVersion, workspace.slug]);
+
+    useEffect(() => {
+        const onOnline = () => {
+            if (shouldRetryDocumentSave(stopped.current, conflict.current, !!latest.current)) retrySaveRef.current();
+        };
+        window.addEventListener('online', onOnline);
+        return () => window.removeEventListener('online', onOnline);
+    }, []);
 
     useEffect(() => {
         const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -124,15 +149,23 @@ export function useDocumentSave(
             return;
         }
         const value = latest.current;
+        const submittedRevision = local.revision.current;
         latest.current = null;
         saving.current = true;
         setStatus('Speichern …');
         try {
-            const response = await fetch(updateArticle.url({ workspace, article }), {
-                method: 'PATCH',
-                headers: csrfHeaders(),
-                body: JSON.stringify({ content: value, content_version: version.current }),
-            });
+            let response: Response;
+            try {
+                response = await fetch(updateArticle.url({ workspace, article }), {
+                    method: 'PATCH',
+                    headers: csrfHeaders(),
+                    body: JSON.stringify({ content: value, content_version: version.current }),
+                });
+            } catch (error) {
+                setServerRequestFailed(true);
+                throw error;
+            }
+            setServerRequestFailed(false);
             if (response.status === 409) {
                 latest.current ??= value;
                 stopped.current = true;
@@ -145,6 +178,8 @@ export function useDocumentSave(
             if (!response.ok) throw new Error();
             const result = await response.json();
             version.current = result.content_version;
+            local.confirm(submittedRevision);
+            if (latest.current) local.backup(latest.current, version.current);
             onSavedAt(result.updated_at ?? null);
             setStatus('Gespeichert');
         } catch {
@@ -170,6 +205,7 @@ export function useDocumentSave(
         }
         appliedValue.current = null;
         latest.current = structuredClone(value);
+        local.backup(value, version.current);
         setStatus('Ungespeicherte Änderungen');
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void save(), 700);
@@ -183,6 +219,7 @@ export function useDocumentSave(
     function saveNow(value: Value): Promise<boolean> {
         if (stopped.current) return Promise.resolve(false);
         latest.current = structuredClone(value);
+        local.backup(value, version.current);
         if (timer.current) clearTimeout(timer.current);
         return new Promise((resolve) => {
             waiters.current.push(resolve);
@@ -200,5 +237,32 @@ export function useDocumentSave(
         });
     }
 
-    return { status, canRetry: stopped.current && !conflict.current, scheduleSave, retrySave, saveNow, flushPending };
+    function restoreDraft(draft: DocumentDraft): boolean {
+        if (!canRestoreDocumentDraft(draft, version.current, !!latest.current || saving.current || stopped.current))
+            return false;
+        const value = structuredClone(draft.content);
+        appliedValue.current = null;
+        scheduleSave(value);
+        appliedValue.current = JSON.stringify(value);
+        editor.tf.setValue(value);
+        onRemoteValue(value);
+        return true;
+    }
+
+    return {
+        status,
+        serverRequestFailed,
+        canRetry: stopped.current && !conflict.current,
+        scheduleSave,
+        retrySave,
+        saveNow,
+        flushPending,
+        drafts: local.drafts,
+        draftsLoading: local.loading,
+        draftStorageError: local.storageError,
+        locallySaved: local.localSaved,
+        discardDraft: local.discard,
+        restoreDraft,
+        currentVersion: version.current,
+    };
 }

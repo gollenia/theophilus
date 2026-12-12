@@ -20,7 +20,16 @@ class UserAdministrationController extends Controller
         abort_unless($user instanceof User && $user->is_admin, 403);
 
         return Inertia::render('profile/users', [
-            'users' => User::query()->orderBy('name')->get(['id', 'name', 'email', 'is_admin', 'is_active']),
+            'users' => User::query()->orderBy('name')->get(['id', 'name', 'email', 'is_admin', 'is_active', 'last_login_at', 'avatar_path'])
+                ->map(fn (User $account): array => [
+                    'id' => $account->id,
+                    'name' => $account->name,
+                    'email' => $account->email,
+                    'is_admin' => $account->is_admin,
+                    'is_active' => $account->is_active,
+                    'last_login_at' => $account->last_login_at?->toJSON(),
+                    'avatar_url' => $account->avatar_path ? route('administration.users.avatar', $account, false) : null,
+                ]),
             'currentUserId' => $user->id,
             'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']),
         ]);

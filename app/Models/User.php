@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Notifications\QueuedResetPassword;
+use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,6 +28,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $last_login_at
  */
 #[Fillable(['name', 'email', 'password', 'locale', 'avatar_path', 'color_scheme'])]
 #[Hidden(['password', 'remember_token', 'openai_api_key'])]
@@ -38,6 +41,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'is_admin' => false,
         'is_active' => true,
     ];
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new QueuedResetPassword($token));
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new QueuedVerifyEmail);
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -52,6 +65,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'openai_api_key' => 'encrypted',
             'is_admin' => 'boolean',
             'is_active' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 

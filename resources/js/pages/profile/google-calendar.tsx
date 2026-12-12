@@ -1,8 +1,7 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { SettingsNavigation } from '@/components/workspace/SettingsNavigation';
-import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { index as calendarIndex } from '@/routes/google-calendar';
 import { connect, disconnect } from '@/routes/settings/google-calendar';
 
@@ -20,19 +19,18 @@ export default function GoogleCalendarSettings({
     const { auth, errors } = usePage<{ auth: { user: { is_admin: boolean } }; errors: { google_calendar?: string } }>()
         .props;
     return (
-        <WorkspaceShell workspaces={workspaces}>
+        <SettingsPageLayout workspaces={workspaces} current="calendar" isAdmin={auth.user.is_admin}>
             <Head title="Einstellungen – Google Kalender" />
             <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <h1 className="text-2xl font-semibold">Einstellungen</h1>
-                <SettingsNavigation current="calendar" isAdmin={auth.user.is_admin} />
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Google Kalender</CardTitle>
-                        <CardDescription>
+                <h1 className="text-2xl font-semibold">Google Kalender</h1>
+
+                <section className="grid gap-4">
+                    <div className="grid gap-1">
+                        <p className="text-sm text-muted-foreground">
                             Verbinde dein eigenes Google-Konto, um deine Kalender anzuzeigen und Termine zu erstellen.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                        </p>
+                    </div>
+                    <div className="space-y-4">
                         {errors.google_calendar && (
                             <p role="alert" className="text-sm text-destructive">
                                 {errors.google_calendar}
@@ -49,20 +47,28 @@ export default function GoogleCalendarSettings({
                             <>
                                 <p className="text-sm">Dein Google-Konto ist verbunden.</p>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button render={<Link href={calendarIndex()} />}>Kalender öffnen</Button>
+                                    <Button render={<a href={calendarIndex.url()} target="_top" />}>
+                                        Kalender öffnen
+                                    </Button>
                                     <Button variant="outline" onClick={() => router.delete(disconnect.url())}>
                                         Verbindung trennen
                                     </Button>
                                 </div>
                             </>
                         ) : configured ? (
-                            <Button render={<a href={connect.url()}>Mit Google verbinden</a>} />
+                            <Button
+                                render={
+                                    <a href={connect.url()} target="_top">
+                                        Mit Google verbinden
+                                    </a>
+                                }
+                            />
                         ) : (
                             <Button disabled>Mit Google verbinden</Button>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </section>
             </main>
-        </WorkspaceShell>
+        </SettingsPageLayout>
     );
 }

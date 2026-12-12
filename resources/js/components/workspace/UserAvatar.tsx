@@ -9,7 +9,15 @@ export type SidebarUser = {
     updated_at?: string | null;
 };
 
-export function UserAvatar({ user, size = 'default' }: { user: SidebarUser; size?: 'default' | 'sm' | 'lg' }) {
+export function UserAvatar({
+    user,
+    size = 'default',
+    avatarUrl,
+}: {
+    user: SidebarUser;
+    size?: 'default' | 'sm' | 'lg';
+    avatarUrl?: string | null;
+}) {
     const initials = user.name
         .trim()
         .split(/\s+/)
@@ -19,7 +27,9 @@ export function UserAvatar({ user, size = 'default' }: { user: SidebarUser; size
         .toLocaleUpperCase();
     return (
         <Avatar size={size}>
-            {user.avatar_path && <AvatarImage src={show.url({ query: { v: user.avatar_path } })} alt="" />}
+            {(avatarUrl || user.avatar_path) && (
+                <AvatarImage src={avatarUrl ?? show.url({ query: { v: user.avatar_path } })} alt="" />
+            )}
             <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
     );

@@ -1,6 +1,6 @@
 import os
 from dataclasses import dataclass
-from threading import RLock
+from threading import Lock, RLock
 
 import numpy as np
 from fastapi import FastAPI, Header, HTTPException
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 MODEL = "jinaai/jina-embeddings-v2-base-de"
 MAX_TOKENS = 512
+EMBEDDING_BATCH_SIZE = 16
 TOKEN = os.environ.get("SEMANTIC_SEARCH_TOKEN", "")
 
 
@@ -43,18 +44,23 @@ class Entry:
 class Engine:
     def __init__(self) -> None:
         self.model: TextEmbedding | None = None
+        self.model_lock = Lock()
 
     def loaded_model(self) -> TextEmbedding:
-        if self.model is None:
-            self.model = TextEmbedding(model_name=MODEL)
+        with self.model_lock:
+            if self.model is None:
+                self.model = TextEmbedding(model_name=MODEL)
 
-        return self.model
+            return self.model
 
     def token_count(self, text: str) -> int:
         return self.loaded_model().token_count(text)
 
     def passages(self, texts: list[str]) -> list[np.ndarray]:
-        return [self.normalize(vector) for vector in self.loaded_model().passage_embed(texts)]
+        return [
+            self.normalize(vector)
+            for vector in self.loaded_model().passage_embed(texts, batch_size=EMBEDDING_BATCH_SIZE)
+        ]
 
     def query(self, text: str) -> np.ndarray:
         return self.normalize(next(self.loaded_model().query_embed(text)))

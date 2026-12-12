@@ -34,11 +34,11 @@ test('shows only the current users passkeys without credential data', function (
             ->missing('passkeys.0.credential_id'));
 });
 
-test('requires password confirmation before registering a passkey', function () {
+test('requires a valid registration payload without password confirmation', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->getJson(route('passkey.registration-options'))
-        ->assertStatus(423);
+    $this->actingAs($user)->postJson(route('passkey.store'), [])
+        ->assertUnprocessable();
 });
 
 test('allows a user to begin passkey registration after confirming their password', function () {

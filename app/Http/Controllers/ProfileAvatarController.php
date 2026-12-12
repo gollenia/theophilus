@@ -15,8 +15,24 @@ class ProfileAvatarController extends Controller
 {
     public function show(Request $request): StreamedResponse
     {
-        $path = $request->user()->avatar_path;
-        abort_unless(is_string($path) && str_starts_with($path, 'avatars/'.$request->user()->id.'/') && Storage::disk('local')->exists($path), 404);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $this->avatarResponse($user);
+    }
+
+    public function showForAdministrator(Request $request, User $user): StreamedResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor instanceof User && $actor->is_admin, 403);
+
+        return $this->avatarResponse($user);
+    }
+
+    private function avatarResponse(User $user): StreamedResponse
+    {
+        $path = $user->avatar_path;
+        abort_unless(is_string($path) && str_starts_with($path, 'avatars/'.$user->id.'/') && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }

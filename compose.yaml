@@ -1,7 +1,7 @@
 # Theophilus production stack for Docker Compose and Dokploy.
 # Publish the app, landing and search images first, or override APP_IMAGE, LANDING_IMAGE and SEARCH_IMAGE.
 # Required environment variables: APP_KEY, APP_URL, DB_PASSWORD,
-# DB_ROOT_PASSWORD and SEMANTIC_SEARCH_TOKEN.
+# DB_ROOT_PASSWORD, SEMANTIC_SEARCH_TOKEN and GOTENBERG_API_PASSWORD.
 # Generate APP_KEY once as "base64:" followed by `openssl rand -base64 32`.
 # Set SETUP_TOKEN to a random secret of at least 32 characters for initial setup.
 # Keep APP_KEY and the database credentials unchanged across deployments.
@@ -80,7 +80,13 @@ services:
   web:
     image: *app-image
     pull_policy: always
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      GOTENBERG_URL: http://gotenberg:3000
+      GOTENBERG_API_PASSWORD: ${GOTENBERG_API_PASSWORD:?Set a private Gotenberg password}
+    networks:
+      - default
+      - pdf-internal
     volumes: *app-storage
     expose:
       - "8080"
@@ -97,7 +103,13 @@ services:
     image: *app-image
     pull_policy: always
     command: ["php", "artisan", "queue:work", "database", "--queue=default", "--sleep=3", "--tries=3", "--timeout=120", "--no-interaction"]
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      GOTENBERG_URL: http://gotenberg:3000
+      GOTENBERG_API_PASSWORD: ${GOTENBERG_API_PASSWORD:?Set a private Gotenberg password}
+    networks:
+      - default
+      - pdf-internal
     volumes: *app-storage
     healthcheck:
       disable: true
@@ -108,6 +120,34 @@ services:
         condition: service_started
     restart: unless-stopped
     stop_grace_period: 150s
+
+  gotenberg:
+    image: ${GOTENBERG_IMAGE:-gotenberg/gotenberg:9.1.0-chromium}
+    pull_policy: always
+    environment:
+      API_ENABLE_BASIC_AUTH: "true"
+      GOTENBERG_API_BASIC_AUTH_USERNAME: theophilus
+      GOTENBERG_API_BASIC_AUTH_PASSWORD: ${GOTENBERG_API_PASSWORD:?Set a private Gotenberg password}
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      WEBHOOK_DISABLE: "true"
+      PDF_DISABLE_ROUTES: "true"
+      PDF_DISABLE_STAGES: "true"
+      CHROMIUM_DENY_PRIVATE_IPS: "true"
+      CHROMIUM_DENY_PUBLIC_IPS: "true"
+      CHROMIUM_MAX_CONCURRENCY: "1"
+      CHROMIUM_IDLE_SHUTDOWN_TIMEOUT: 2m
+      API_TIMEOUT: 60s
+      API_BODY_LIMIT: 25MB
+      CHROMIUM_DISABLE_JAVASCRIPT: "true"
+    networks:
+      - pdf-internal
+    mem_limit: 1g
+    cpus: 2
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
 
   transcription:
     image: *app-image
@@ -212,3 +252,7 @@ volumes:
   app-private:
   app-public:
   semantic-models:
+
+networks:
+  pdf-internal:
+    internal: true

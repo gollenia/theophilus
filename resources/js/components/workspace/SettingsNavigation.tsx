@@ -1,60 +1,51 @@
 import { Link } from '@inertiajs/react';
+import { Bot, CalendarDays, KeyRound, Mail, UserRound, UsersRound } from 'lucide-react';
+import { type SettingsPage, settingsNavigationItems } from '@/components/workspace/settingsNavigationItems';
 import { index as administrationUsers } from '@/routes/administration/users';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 import { index as mcpSettings } from '@/routes/settings/mcp';
 import { index as openAiSettings } from '@/routes/settings/openai';
+import { index as smtpSettings } from '@/routes/settings/smtp';
 
-export function SettingsNavigation({
-    current,
-    isAdmin,
-}: {
-    current: 'profile' | 'users' | 'mcp' | 'calendar' | 'openai';
-    isAdmin: boolean;
-}) {
-    const linkClass = (active: boolean) =>
-        `rounded-md px-3 py-2 text-sm ${active ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}`;
+const links: Record<SettingsPage, () => { url: string; method: 'get' }> = {
+    profile: profileEdit,
+    calendar: calendarSettings,
+    openai: openAiSettings,
+    mcp: mcpSettings,
+    users: administrationUsers,
+    smtp: smtpSettings,
+};
+const icons = { profile: UserRound, calendar: CalendarDays, openai: KeyRound, mcp: Bot, users: UsersRound, smtp: Mail };
 
-    if (current === 'users' && isAdmin) {
-        return (
-            <nav aria-label="Systemeinstellungen" className="flex flex-wrap gap-1 border-b pb-3">
-                <Link aria-current="page" className={linkClass(true)} href={administrationUsers()}>
-                    Benutzerverwaltung
-                </Link>
-            </nav>
-        );
-    }
+export type { SettingsPage };
+export function settingsNavigationUrl(page: SettingsPage): string {
+    return links[page]().url;
+}
 
+export function SettingsNavigation({ current, isAdmin }: { current: SettingsPage; isAdmin: boolean }) {
     return (
-        <nav aria-label="Einstellungen" className="flex flex-wrap gap-1 border-b pb-3">
-            <Link
-                aria-current={current === 'profile' ? 'page' : undefined}
-                className={linkClass(current === 'profile')}
-                href={profileEdit()}
-            >
-                Profil und Anmeldung
-            </Link>
-            <Link
-                aria-current={current === 'calendar' ? 'page' : undefined}
-                className={linkClass(current === 'calendar')}
-                href={calendarSettings()}
-            >
-                Google Kalender
-            </Link>
-            <Link
-                aria-current={current === 'openai' ? 'page' : undefined}
-                className={linkClass(current === 'openai')}
-                href={openAiSettings()}
-            >
-                OpenAI
-            </Link>
-            <Link
-                aria-current={current === 'mcp' ? 'page' : undefined}
-                className={linkClass(current === 'mcp')}
-                href={mcpSettings()}
-            >
-                MCP
-            </Link>
+        <nav aria-label="Einstellungen" className="space-y-5">
+            {settingsNavigationItems(isAdmin).map((section) => (
+                <div key={section.label} className="space-y-1">
+                    <p className="px-2 text-xs font-medium text-muted-foreground">{section.label}</p>
+                    {section.items.map((item) => {
+                        const Icon = icons[item.id];
+                        return (
+                            <Link
+                                key={item.id}
+                                replace
+                                aria-current={current === item.id ? 'page' : undefined}
+                                className={`flex items-center gap-2 rounded-md px-2 py-2 text-sm ${current === item.id ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'}`}
+                                href={links[item.id]()}
+                            >
+                                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                                {item.label}
+                            </Link>
+                        );
+                    })}
+                </div>
+            ))}
         </nav>
     );
 }

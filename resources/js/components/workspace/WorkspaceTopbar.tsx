@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, Moon, PanelLeft, PanelRight, Presentation, Sun } from 'lucide-react';
+import { ChevronRight, FileDown, Moon, PanelLeft, PanelRight, Presentation, Sun } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -21,6 +21,7 @@ interface WorkspaceTopbarProps {
     onToggleCollectionNavigation?: () => void;
     collectionNavigationOpen?: boolean;
     onOpenPresentation?: () => void;
+    onExportPdf?: () => void;
     workspace?: WorkspaceSummary;
 }
 
@@ -36,6 +37,7 @@ export function WorkspaceTopbar({
     onToggleCollectionNavigation,
     collectionNavigationOpen,
     onOpenPresentation,
+    onExportPdf,
 }: WorkspaceTopbarProps) {
     const {
         component,
@@ -149,6 +151,18 @@ export function WorkspaceTopbar({
                         onClick={onOpenPresentation}
                     >
                         <Presentation aria-hidden="true" />
+                    </Button>
+                )}
+                {onExportPdf && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Als PDF exportieren"
+                        title="Als PDF exportieren"
+                        onClick={onExportPdf}
+                    >
+                        <FileDown aria-hidden="true" />
                     </Button>
                 )}
                 {onToggleInspector && (

@@ -1,23 +1,26 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LogOut, Settings, UserRound } from 'lucide-react';
+import { LogOut, Settings } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SettingsDialog } from '@/components/workspace/SettingsDialog';
+import type { SettingsPage } from '@/components/workspace/settingsNavigationItems';
 import { logout } from '@/routes';
-import { index as administrationUsers } from '@/routes/administration/users';
-import { edit as profileEdit } from '@/routes/profile';
 import { type SidebarUser, UserAvatar } from './UserAvatar';
 
 export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
     const {
         auth: { user },
     } = usePage<{ auth: { user: SidebarUser } }>().props;
+    const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
     return (
         <div
             className={`mt-auto shrink-0 border-t border-neutral-300 pt-3 dark:border-neutral-700 ${collapsed ? 'flex flex-col items-center gap-1' : 'flex items-center gap-1'}`}
@@ -39,31 +42,25 @@ export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
                     }
                 />
                 <DropdownMenuContent side="top" align="start" className="w-56">
-                    <DropdownMenuLabel>
-                        <span className="block truncate">{user.name}</span>
-                        <span className="block truncate text-xs font-normal text-muted-foreground">{user.email}</span>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem render={<Link href={profileEdit()} />}>
-                        <UserRound /> Persönliche Einstellungen
-                    </DropdownMenuItem>
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>
+                            <span className="block truncate">{user.name}</span>
+                            <span className="block truncate text-xs font-normal text-muted-foreground">
+                                {user.email}
+                            </span>
+                        </DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => window.setTimeout(() => setSettingsPage('profile'), 0)}>
+                            <Settings /> Einstellungen
+                        </DropdownMenuItem>
+                    </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" render={<Link as="button" href={logout()} method="post" />}>
                         <LogOut /> Abmelden
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {user.is_admin && (
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Systemeinstellungen"
-                    title="Systemeinstellungen"
-                    render={<Link href={administrationUsers()} />}
-                >
-                    <Settings />
-                </Button>
-            )}
+            <SettingsDialog page={settingsPage} onClose={() => setSettingsPage(null)} />
         </div>
     );
 }

@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { show as showMedia, store as storeMedia } from '@/routes/articles/media';
 
-export type SelectedBlock = { type: string; path: number[] };
+export type SelectedBlock = { type: string; path: number[]; editor: PlateEditor; element: TElement };
 type SelectedImage = { editor: PlateEditor; element: TElement };
 
 type Props = {
@@ -89,11 +89,8 @@ export function BlockInspector({
     if (!image && callout) return <CalloutInspector callout={callout} canEdit={canEdit} onChange={onCalloutChange} />;
     if (!image && columns) return <ColumnInspector columns={columns} canEdit={canEdit} onChange={onColumnsChange} />;
     if (!image) {
-        return (
-            <p className="text-sm text-muted-foreground">
-                {block ? 'Für diesen Block sind noch keine Eigenschaften verfügbar.' : 'Wähle einen Block aus.'}
-            </p>
-        );
+        if (block) return null;
+        return <p className="text-sm text-muted-foreground">Wähle einen Block aus.</p>;
     }
 
     const { editor, element } = image;

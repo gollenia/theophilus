@@ -3,6 +3,7 @@ import '../css/app.css';
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { AudioRecorderProvider } from '@/components/editor/audio-recorder-provider';
+import { Toaster } from '@/components/ui/sonner';
 import { initializeTheme } from '@/lib/theme';
 
 const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx');
@@ -23,6 +24,7 @@ void createInertiaApp({
         createRoot(el).render(
             <AudioRecorderProvider>
                 <App {...props} />
+                <Toaster />
             </AudioRecorderProvider>,
         );
     },

@@ -9,12 +9,17 @@ import { type DocumentFont, documentFontClasses } from '@/components/article/doc
 import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { AudioSourceDialog } from '@/components/editor/audio-source-dialog';
+import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
 import { ChildPagesKit } from '@/components/editor/child-pages';
+import { DocumentConnectionNotice } from '@/components/editor/DocumentConnectionNotice';
+import { DocumentDraftRecovery } from '@/components/editor/DocumentDraftRecovery';
 import { DocumentNavigationContext } from '@/components/editor/document-navigation-context';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
+import { PdfExport } from '@/components/editor/PdfExport';
+import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { AudioBlockContext, AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
@@ -63,7 +68,11 @@ import {
 import { show as showPublicArticle } from '@/routes/public-articles';
 
 type Document = { content: Value; content_version: number };
-export type PresentationHandle = { openPresentation: () => void; navigateToHeading: (heading: OutlineHeading) => void };
+export type PresentationHandle = {
+    openPresentation: () => void;
+    exportPdf: () => void;
+    navigateToHeading: (heading: OutlineHeading) => void;
+};
 type Props = {
     article: { id: number; title: string; public_id: string };
     workspace: WorkspaceSummary;
@@ -80,7 +89,7 @@ type Props = {
     onSelectMermaid: (editor: EditorInstance, element: TElement | null) => void;
     onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
     onSelectPropertyBlock: (editor: EditorInstance, element: TElement | null) => void;
-    onBlockChange: (block: { type: string; path: number[] } | null) => void;
+    onBlockChange: (block: SelectedBlock | null) => void;
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
     onSavedAt: (updatedAt: string | null) => void;
@@ -145,6 +154,7 @@ export function PlateEditor({
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [referenceOpenInModal, setReferenceOpenInModal] = useState(false);
     const [presentationValue, setPresentationValue] = useState<Value | null>(null);
+    const [pdfValue, setPdfValue] = useState<Value | null>(null);
     const updatePresentationValue = useCallback(
         (value: Value) => {
             setPresentationValue((current) => (current === null ? null : structuredClone(value)));
@@ -161,6 +171,7 @@ export function PlateEditor({
         presentationRef,
         () => ({
             openPresentation: () => setPresentationValue(structuredClone(editor.children)),
+            exportPdf: () => setPdfValue((current) => current ?? pdfExportValue(structuredClone(editor.children))),
             navigateToHeading: (heading) => {
                 const entry = heading.id
                     ? editor.api.node<TElement>({ at: [], match: { id: heading.id } })
@@ -229,12 +240,33 @@ export function PlateEditor({
     const selectedMermaidId = useRef<unknown>(null);
     const selectedChartId = useRef<unknown>(null);
     const selectedPropertyBlockId = useRef<unknown>(null);
+    const selectedMarkerBlock = useRef<SelectedBlock | null>(null);
+    function reportSelectedBlock(block: SelectedBlock | null) {
+        selectedMarkerBlock.current = block;
+        onBlockChange(block);
+    }
     const imageInput = useRef<HTMLInputElement>(null);
-    const { status, canRetry, scheduleSave, retrySave, saveNow, flushPending } = useDocumentSave(
+    const {
+        status,
+        serverRequestFailed,
+        canRetry,
+        scheduleSave,
+        retrySave,
+        saveNow,
+        flushPending,
+        drafts,
+        draftsLoading,
+        draftStorageError,
+        locallySaved,
+        discardDraft,
+        restoreDraft,
+        currentVersion,
+    } = useDocumentSave(
         editor,
         workspace,
         article,
         initialDocument?.content_version ?? 1,
+        canEdit,
         updatePresentationValue,
         onSavedAt,
     );
@@ -320,6 +352,16 @@ export function PlateEditor({
                                 <BlockCommentContext.Provider
                                     value={{
                                         annotations,
+                                        selectMarkerBlock: (element) => {
+                                            const path = editor.api.findPath(element);
+                                            if (path)
+                                                reportSelectedBlock({
+                                                    editor,
+                                                    element,
+                                                    path,
+                                                    type: String(element.listStyleType ?? element.type),
+                                                });
+                                        },
                                         smoothBlock: (element) => {
                                             void smooth(element);
                                         },
@@ -382,9 +424,30 @@ export function PlateEditor({
                                             },
                                         }}
                                     >
+                                        <DocumentConnectionNotice
+                                            serverRequestFailed={serverRequestFailed}
+                                            canEdit={canEdit}
+                                            locallySaved={locallySaved}
+                                            storageError={draftStorageError}
+                                            canRetry={canRetry}
+                                            retry={retrySave}
+                                        />
+                                        {canEdit && draftsLoading && (
+                                            <p className="text-xs text-muted-foreground" role="status">
+                                                Lokale Entwürfe werden geprüft …
+                                            </p>
+                                        )}
+                                        {canEdit && (
+                                            <DocumentDraftRecovery
+                                                drafts={drafts}
+                                                currentVersion={currentVersion}
+                                                restore={restoreDraft}
+                                                discard={discardDraft}
+                                            />
+                                        )}
                                         <Plate
                                             editor={editor}
-                                            readOnly={!canEdit}
+                                            readOnly={!canEdit || draftsLoading}
                                             onSelectionChange={() => {
                                                 const mermaid = editor.api.above<TElement>({
                                                     match: { type: 'mermaid' },
@@ -444,17 +507,41 @@ export function PlateEditor({
                                                     selectedTableId.current = tableId;
                                                     onSelectTable(editor, table?.[0] ?? null);
                                                 }
-                                                const entry = editor.api.block();
-                                                onBlockChange(
-                                                    entry
-                                                        ? {
-                                                              type: String(entry[0].listStyleType ?? entry[0].type),
-                                                              path: entry[1],
-                                                          }
-                                                        : null,
-                                                );
+                                                if (!editingInInspector) {
+                                                    const entry = editor.api.block();
+                                                    const path = entry?.[1] ?? null;
+                                                    const root = entry?.[0] ?? null;
+                                                    reportSelectedBlock(
+                                                        root && path
+                                                            ? {
+                                                                  editor,
+                                                                  element: root,
+                                                                  path,
+                                                                  type: String(root.listStyleType ?? root.type),
+                                                              }
+                                                            : null,
+                                                    );
+                                                }
                                             }}
                                             onValueChange={({ value }) => {
+                                                const selected = selectedMarkerBlock.current;
+                                                if (selected && typeof selected.element.id === 'string') {
+                                                    const current = editor.api.node<TElement>({
+                                                        at: [],
+                                                        match: { id: selected.element.id },
+                                                    });
+                                                    if (
+                                                        current &&
+                                                        JSON.stringify(current[0].blockMarker) !==
+                                                            JSON.stringify(selected.element.blockMarker)
+                                                    ) {
+                                                        reportSelectedBlock({
+                                                            ...selected,
+                                                            element: current[0],
+                                                            path: current[1],
+                                                        });
+                                                    }
+                                                }
                                                 updatePresentationValue(value);
                                                 if (canEdit) scheduleSave(value);
                                             }}
@@ -491,6 +578,17 @@ export function PlateEditor({
                                                     {smoothingStatus}
                                                 </p>
                                             )}
+                                            {draftStorageError && (
+                                                <p className="mt-2 text-xs text-destructive" role="alert">
+                                                    Die lokale Sicherung ist nicht verfügbar. Ungespeicherte Änderungen
+                                                    können beim Schließen verloren gehen.
+                                                </p>
+                                            )}
+                                            {locallySaved && status !== 'Gespeichert' && (
+                                                <p className="mt-2 text-xs text-muted-foreground" role="status">
+                                                    Änderungen sind lokal in diesem Browser gesichert.
+                                                </p>
+                                            )}
                                             {status && (
                                                 <p className="mt-2 text-xs text-muted-foreground" role="status">
                                                     {status}
@@ -511,7 +609,7 @@ export function PlateEditor({
                                                     Annotationen konnten nicht geladen werden.
                                                 </p>
                                             )}
-                                            {canRetry && (
+                                            {canRetry && !serverRequestFailed && (
                                                 <button type="button" className="text-sm underline" onClick={retrySave}>
                                                     Erneut versuchen
                                                 </button>
@@ -525,6 +623,15 @@ export function PlateEditor({
                                                 workspace={workspace}
                                                 article={article}
                                                 onClose={() => setPresentationValue(null)}
+                                            />
+                                        )}
+                                        {pdfValue && (
+                                            <PdfExport
+                                                value={pdfValue}
+                                                fontFamily={fontFamily}
+                                                article={article}
+                                                workspace={workspace}
+                                                onFinish={() => setPdfValue(null)}
                                             />
                                         )}
                                         <input

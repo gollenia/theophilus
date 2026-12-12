@@ -3,6 +3,7 @@ import { TogglePlugin } from '@platejs/toggle/react';
 import {
     ArrowDown,
     ArrowUp,
+    Bookmark,
     Clipboard,
     Copy,
     GripVertical,
@@ -19,6 +20,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useState } fro
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
+import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
 import { insertBlockWithMenu } from '@/components/editor/insert-block-with-menu';
 import { plainParagraphText } from '@/components/editor/text-smoothing';
 import {
@@ -27,6 +29,7 @@ import {
     moveBlockGroup,
     toggleContentIndent,
 } from '@/components/editor/toggle-structure';
+import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -48,6 +51,7 @@ export const BlockCommentContext = createContext<{
     deleteAnnotation: (id: number) => Promise<void>;
     copyBlockLink: (blockId: string) => Promise<void>;
     smoothBlock: (element: TElement) => void;
+    selectMarkerBlock: (element: TElement) => void;
 }>({
     openComments: () => {},
     annotations: [],
@@ -57,6 +61,7 @@ export const BlockCommentContext = createContext<{
     deleteAnnotation: async () => {},
     copyBlockLink: async () => {},
     smoothBlock: () => {},
+    selectMarkerBlock: () => {},
 });
 
 function useToolbarTop(editor: PlateEditor, element: TElement) {
@@ -81,11 +86,14 @@ function CommentMarker({ element, top }: { element: TElement; top: number }) {
         useContext(BlockCommentContext);
     const id = typeof element.id === 'string' ? element.id : '';
     const items = annotations.filter((item) => item.block_id === id);
+    const hasMarker = !!readBlockMarker(element);
     if (!items.length) return null;
     return (
         <div contentEditable={false} className="relative z-10">
             {!fullWidth && (
-                <div className="hidden space-y-1 xl:float-right xl:-mr-52 xl:block xl:w-48">
+                <div
+                    className={`hidden space-y-1 xl:float-right xl:block xl:w-48 ${hasMarker ? 'xl:-mr-60' : 'xl:-mr-52'}`}
+                >
                     {items.map((item) => (
                         <InlineAnnotation
                             key={item.id}
@@ -113,8 +121,19 @@ function CommentMarker({ element, top }: { element: TElement; top: number }) {
     );
 }
 
-const BlockDraggable: RenderNodeWrapper = ({ editor, path }) => {
-    if (path.length !== 1) return;
+const BlockDraggable: RenderNodeWrapper = ({ editor, path, element }) => {
+    if (path.length !== 1) {
+        const marker = readBlockMarker(element);
+        if (!marker) return;
+        return ({ children }) => (
+            <div className="relative flow-root pr-8">
+                <div contentEditable={false} className="absolute top-0 right-0">
+                    <BlockMarkerIcon marker={marker} />
+                </div>
+                <MemoizedChildren>{children}</MemoizedChildren>
+            </div>
+        );
+    }
     if (editor.dom.readOnly) return (props) => <ReadOnlyBlock {...props} />;
 
     return (props) => <DraggableBlock {...props} />;
@@ -122,21 +141,29 @@ const BlockDraggable: RenderNodeWrapper = ({ editor, path }) => {
 
 function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
     const { top } = useToolbarTop(editor, element);
+    const marker = readBlockMarker(element);
     return (
-        <div data-editor-block className="group/block relative flow-root">
+        <div data-editor-block className={`group/block relative flow-root ${marker ? 'pr-8' : ''}`}>
             <CommentMarker element={element} top={top} />
+            {marker && (
+                <div contentEditable={false} style={{ top }} className="absolute right-0">
+                    <BlockMarkerIcon marker={marker} />
+                </div>
+            )}
             <MemoizedChildren>{children}</MemoizedChildren>
         </div>
     );
 }
 
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
-    const { openComments, copyBlockLink, smoothBlock } = useContext(BlockCommentContext);
+    const { openComments, copyBlockLink, smoothBlock, selectMarkerBlock } = useContext(BlockCommentContext);
     const { nodeRef, handleRef, isDragging } = useDraggable({ element });
     const { dropLine } = useDropLine();
     const { top: toolbarTop, align: alignToolbar } = useToolbarTop(editor, element);
     const [menuOpen, setMenuOpen] = useState(false);
     const [clipboardError, setClipboardError] = useState('');
+    const [markerOpen, setMarkerOpen] = useState(false);
+    const marker = readBlockMarker(element);
 
     function currentPath() {
         return (
@@ -297,7 +324,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         // biome-ignore lint/a11y/noStaticElementInteractions: The wrapper handles pointer alignment and context-menu events; controls remain independently keyboard accessible.
         <div
             data-editor-block
-            className={`group/block relative flow-root ${isDragging ? 'opacity-50' : ''}`}
+            className={`group/block relative flow-root ${marker ? 'pr-8' : ''} ${isDragging ? 'opacity-50' : ''}`}
             onMouseEnter={alignToolbar}
             onFocus={alignToolbar}
             onContextMenu={(event) => {
@@ -313,6 +340,31 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             }}
         >
             <CommentMarker element={element} top={toolbarTop} />
+            {marker && (
+                <div contentEditable={false} style={{ top: toolbarTop }} className="absolute right-0">
+                    <BlockMarkerIcon marker={marker} />
+                </div>
+            )}
+            {markerOpen && (
+                <IconSelectorDialog
+                    open={markerOpen}
+                    onOpenChange={setMarkerOpen}
+                    title="Blockmarker"
+                    description="Wähle ein Emoji oder ein Lucide-Symbol."
+                    onSelectIcon={(type, icon) => {
+                        const path = currentPath();
+                        if (path) {
+                            editor.tf.setNodes(
+                                { blockMarker: { type, icon, ...(marker?.color ? { color: marker.color } : {}) } },
+                                { at: path },
+                            );
+                            const updated = editor.api.node<TElement>(path);
+                            if (updated) selectMarkerBlock(updated[0]);
+                        }
+                        setMarkerOpen(false);
+                    }}
+                />
+            )}
             <div
                 contentEditable={false}
                 style={{ top: toolbarTop }}
@@ -375,6 +427,15 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                             }}
                         >
                             <MessageSquare /> Annotation hinzufügen
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onClick={() => {
+                                const path = currentPath();
+                                if (path) editor.tf.select(path);
+                                window.setTimeout(() => setMarkerOpen(true), 0);
+                            }}
+                        >
+                            <Bookmark /> {marker ? 'Blockmarker ändern' : 'Blockmarker hinzufügen'}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             disabled={typeof element.id !== 'string'}

@@ -1,11 +1,10 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SettingsNavigation } from '@/components/workspace/SettingsNavigation';
-import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { destroy, update } from '@/routes/settings/openai';
 
 export default function OpenAiSettings({
@@ -22,20 +21,19 @@ export default function OpenAiSettings({
         form.put(update.url(), { preserveScroll: true, onSuccess: () => form.reset('api_key') });
     }
     return (
-        <WorkspaceShell workspaces={workspaces}>
+        <SettingsPageLayout workspaces={workspaces} current="openai" isAdmin={auth.user.is_admin}>
             <Head title="Einstellungen – OpenAI" />
             <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <h1 className="text-2xl font-semibold">Einstellungen</h1>
-                <SettingsNavigation current="openai" isAdmin={auth.user.is_admin} />
-                <Card>
-                    <CardHeader>
-                        <CardTitle>OpenAI</CardTitle>
-                        <CardDescription>
+                <h1 className="text-2xl font-semibold">OpenAI</h1>
+
+                <section className="grid gap-4">
+                    <div className="grid gap-1">
+                        <p className="text-sm text-muted-foreground">
                             Hinterlege deinen persönlichen API-Schlüssel für Audiotranskriptionen. Die Nutzung wird über
                             dein OpenAI-Konto abgerechnet.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
+                        </p>
+                    </div>
+                    <div className="space-y-4">
                         <p className="text-sm text-muted-foreground">
                             {configured
                                 ? 'Ein Schlüssel ist gespeichert. Du kannst ihn ersetzen oder entfernen.'
@@ -73,9 +71,9 @@ export default function OpenAiSettings({
                                 )}
                             </div>
                         </form>
-                    </CardContent>
-                </Card>
+                    </div>
+                </section>
             </main>
-        </WorkspaceShell>
+        </SettingsPageLayout>
     );
 }

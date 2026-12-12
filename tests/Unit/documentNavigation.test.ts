@@ -16,6 +16,8 @@ const background = {
 test('allows background sidebar refreshes without treating them as navigation', () => {
     assert.equal(isSafeDocumentRefresh(background, current), true);
     assert.equal(isSafeDocumentRefresh({ ...background, only: ['propertyInspector'] }, current), true);
+    assert.equal(isSafeDocumentRefresh({ ...background, only: ['auth'] }, current), true);
+    assert.equal(isSafeDocumentRefresh({ ...background, only: ['googleCalendarConnected'] }, current), true);
 });
 
 test('keeps unsaved changes protected on navigation and document refreshes', () => {

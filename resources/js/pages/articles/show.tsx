@@ -256,6 +256,7 @@ export default function ArticleShow({
                             onChartChange: setSelectedChart,
                             onPropertyBlockChange: setSelectedPropertyBlock,
                         }}
+                        onBlockChange={setBlock}
                         properties={
                             propertyInspector
                                 ? {
@@ -278,6 +279,7 @@ export default function ArticleShow({
                 }
                 inspectorOpenRequest={inspectorOpenRequest}
                 onOpenPresentation={() => presentationRef.current?.openPresentation()}
+                onExportPdf={() => presentationRef.current?.exportPdf()}
                 activeCollectionId={article.collection_id ?? undefined}
                 activeArticleId={article.id}
                 activeArticleTitle={article.title}

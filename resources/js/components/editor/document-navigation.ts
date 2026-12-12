@@ -4,6 +4,8 @@ const backgroundProperties = new Set([
     'sharedWorkspaces',
     'ownedWorkspaces',
     'articles',
+    'auth',
+    'googleCalendarConnected',
     'propertyInspector',
 ]);
 

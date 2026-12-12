@@ -41,6 +41,12 @@ return [
         'smart_fill_model' => env('OPENAI_SMART_FILL_MODEL', 'gpt-6.1-terra'),
     ],
 
+    'gotenberg' => [
+        'url' => env('GOTENBERG_URL', 'http://gotenberg:3000'),
+        'username' => env('GOTENBERG_API_USERNAME', 'theophilus'),
+        'password' => env('GOTENBERG_API_PASSWORD'),
+    ],
+
     'nominatim' => ['url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search')],
     'bible' => ['url' => env('BIBLE_API_URL', 'http://127.0.0.1:8080')],
     'google_calendar' => [

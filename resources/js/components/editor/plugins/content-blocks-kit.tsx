@@ -33,13 +33,14 @@ import {
     useSelected,
     withHOC,
 } from 'platejs/react';
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, Fragment, useContext, useRef, useState } from 'react';
 import { type BorderChoice, setCellBorders } from '@/components/editor/table-borders';
 import { tableHighlightsHeader } from '@/components/editor/table-style';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
@@ -178,29 +179,33 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         />
                         <DropdownMenuContent align="start" className="w-52">
                             {([1, 0] as const).map((size) => (
-                                <div key={size}>
+                                <Fragment key={size}>
                                     {size === 0 && <DropdownMenuSeparator />}
-                                    <DropdownMenuLabel>{size ? 'Linie setzen' : 'Linie entfernen'}</DropdownMenuLabel>
-                                    {(
-                                        [
-                                            { value: 'top', label: 'Oben' },
-                                            { value: 'bottom', label: 'Unten' },
-                                            { value: 'left', label: 'Links' },
-                                            { value: 'right', label: 'Rechts' },
-                                            { value: 'outer', label: 'Außen' },
-                                            { value: 'all', label: 'Alle Kanten' },
-                                        ] as { value: BorderChoice; label: string }[]
-                                    ).map(({ value, label }) => (
-                                        <DropdownMenuItem
-                                            key={value}
-                                            onClick={() =>
-                                                setCellBorders(props.editor, selectedCells.current, value, size)
-                                            }
-                                        >
-                                            {label}
-                                        </DropdownMenuItem>
-                                    ))}
-                                </div>
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuLabel>
+                                            {size ? 'Linie setzen' : 'Linie entfernen'}
+                                        </DropdownMenuLabel>
+                                        {(
+                                            [
+                                                { value: 'top', label: 'Oben' },
+                                                { value: 'bottom', label: 'Unten' },
+                                                { value: 'left', label: 'Links' },
+                                                { value: 'right', label: 'Rechts' },
+                                                { value: 'outer', label: 'Außen' },
+                                                { value: 'all', label: 'Alle Kanten' },
+                                            ] as { value: BorderChoice; label: string }[]
+                                        ).map(({ value, label }) => (
+                                            <DropdownMenuItem
+                                                key={value}
+                                                onClick={() =>
+                                                    setCellBorders(props.editor, selectedCells.current, value, size)
+                                                }
+                                            >
+                                                {label}
+                                            </DropdownMenuItem>
+                                        ))}
+                                    </DropdownMenuGroup>
+                                </Fragment>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>

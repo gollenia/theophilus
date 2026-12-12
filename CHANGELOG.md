@@ -2,6 +2,25 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.4](https://github.com/gollenia/theophilus/releases/tag/v1.1.4) – 2026-12-12
+
+### Hinzugefügt
+
+- Dokumente können direkt als PDF exportiert werden. Der interne Gotenberg-Dienst erzeugt die Datei ohne öffentlichen Netzwerkzugriff.
+- Änderungen an Dokumenten werden lokal zwischengespeichert; Hinweise informieren über Verbindungsprobleme und die Wiederherstellung lokaler Entwürfe.
+- Blöcke können mit einem Icon und optionaler Farbe markiert werden. Die Marker erscheinen auch im Vortragsmodus und in der Druckansicht.
+- SMTP-Versand mit Warteschlange, Testmail und einer wiederverwendbaren Mailvorlage ist in den Einstellungen verfügbar.
+
+### Geändert
+
+- Die Einstellungen befinden sich in einem großen Dialog mit seitlicher Navigation; die Benutzerverwaltung zeigt Benutzer in einer Tabelle.
+- Passkeys können ohne zusätzliche Bestätigung hinzugefügt und entfernt werden.
+- Die semantische Suche verarbeitet Textabschnitte in kleineren Batches und lädt das Modell bei gleichzeitigen Anfragen nur einmal pro Prozess.
+
+### Deployment
+
+- Für den PDF-Dienst muss `GOTENBERG_API_PASSWORD` in der Compose-Umgebung gesetzt werden. Die aktualisierte Compose-Konfiguration und die neuen Images müssen übernommen werden.
+
 ## [v1.1.3](https://github.com/gollenia/theophilus/releases/tag/v1.1.3) – 2026-12-11
 
 ### Hinzugefügt

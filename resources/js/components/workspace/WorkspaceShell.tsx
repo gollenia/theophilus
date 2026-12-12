@@ -36,6 +36,7 @@ interface WorkspaceShellProps {
     collectionNavigation?: { id: number; name: string } | null;
     inspectorOpenRequest?: number;
     onOpenPresentation?: () => void;
+    onExportPdf?: () => void;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }
@@ -50,6 +51,7 @@ export function WorkspaceShell({
     collectionNavigation,
     inspectorOpenRequest,
     onOpenPresentation,
+    onExportPdf,
     workspace,
     workspaces,
 }: WorkspaceShellProps) {
@@ -260,6 +262,7 @@ export function WorkspaceShell({
                         }
                         collectionNavigationOpen={collectionNavigationOpen}
                         onOpenPresentation={onOpenPresentation}
+                        onExportPdf={onExportPdf}
                     />
                     {shortcutError && (
                         <p role="alert" className="px-4 py-2 text-sm text-destructive">
