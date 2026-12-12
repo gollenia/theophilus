@@ -1,0 +1,113 @@
+<?php
+
+use App\Jobs\GenerateArticlePdf;
+use App\Models\Article;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\ArticlePublicId;
+use App\Services\PdfBlockRenderer;
+use App\Services\PdfDocumentRenderer;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+beforeEach(function () {
+    config(['cache.default' => 'array']);
+    Storage::fake('local');
+});
+
+function pdfArticle(): array
+{
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'owner']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'PDF Test', 'created_by' => $user->id, 'updated_by' => $user->id]);
+
+    return [$workspace, $user, $article];
+}
+
+test('queues a private PDF export and only its owner can retrieve it', function () {
+    Queue::fake();
+    [$workspace, $user, $article] = pdfArticle();
+    $other = User::factory()->create();
+    $workspace->members()->attach($other, ['role' => 'editor']);
+    $content = [['type' => 'p', 'children' => [['text' => 'Test']]]];
+    $this->postJson(route('articles.pdf', [$workspace, $article]), ['content' => $content, 'font_family' => 'serif'])->assertUnauthorized();
+    $response = $this->actingAs($user)->postJson(route('articles.pdf', [$workspace, $article]), ['content' => $content, 'font_family' => 'serif'])->assertAccepted();
+    $id = $response->json('id');
+    Queue::assertPushedOn('pdf', GenerateArticlePdf::class);
+    $url = route('articles.pdf.status', [$workspace, $article, $id]);
+    $this->actingAs($other)->getJson($url)->assertNotFound();
+    $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('status', 'pending');
+    $state = Cache::get('pdf-export:'.$id);
+    expect($state['content'])->toBe($content);
+});
+
+test('renders an actual PDF and removes the stored document content after the job', function () {
+    [$workspace, $user, $article] = pdfArticle();
+    $id = (string) Str::uuid();
+    Cache::put('pdf-export:'.$id, ['status' => 'pending', 'user_id' => $user->id, 'article_id' => $article->id, 'font_family' => 'serif', 'content' => [
+        ['type' => 'p', 'children' => [['text' => 'Hallo', 'bold' => true, 'markerColor' => 'yellow']]],
+        ['type' => 'bible_text', 'label' => 'Genesis 1,1', 'translation' => 'sch_esword', 'verses' => [['verse' => 1, 'text' => 'Am Anfang.']], 'children' => [['text' => '']]],
+        ['type' => 'music', 'chordpro' => '[C]Hallo [G]Welt', 'children' => [['text' => '']]],
+    ]], now()->addHour());
+    (new GenerateArticlePdf($id, $article->id, $user->id))->handle(app(PdfDocumentRenderer::class));
+    $state = Cache::get('pdf-export:'.$id);
+    expect($state['status'])->toBe('ready')->and($state)->not->toHaveKey('content');
+    expect(Storage::disk('local')->get('pdf-exports/'.$id.'.pdf'))->toStartWith('%PDF-');
+    $this->actingAs($user)->get(route('articles.pdf.status', [$workspace, $article, $id, 'download' => 1]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+});
+
+test('PDF rendering escapes text and excludes non printable media', function () {
+    [, $user, $article] = pdfArticle();
+    $html = app(PdfBlockRenderer::class)->render([
+        ['type' => 'p', 'children' => [['text' => '<script>']]],
+        ['type' => 'media_embed', 'url' => 'https://example.test', 'children' => [['text' => '']]],
+        ['type' => 'audio', 'children' => [['text' => '']]],
+    ], $article, $user);
+    expect($html)->toContain('&lt;script&gt;')->not->toContain('<script>')->not->toContain('example.test');
+});
+
+test('renders annotations and block markers together', function () {
+    [, $user, $article] = pdfArticle();
+    $article->comments()->forceCreate(['workspace_id' => $article->workspace_id, 'author_id' => $user->id, 'block_id' => 'block-1', 'body' => 'Hinweis', 'annotation_color' => 'blue']);
+    $html = app(PdfBlockRenderer::class)->document([
+        ['id' => 'block-1', 'type' => 'p', 'blockMarker' => ['type' => 'lucide', 'icon' => 'Bookmark', 'color' => 'red'], 'children' => [['text' => 'Text', 'markerColor' => 'yellow']]],
+    ], $article, $user);
+    expect($html)->toContain('Hinweis', '#1e40af', '#991b1b', '#fef08a', '<svg');
+});
+
+test('a failed export clears its document data and reports failure', function () {
+    [, $user, $article] = pdfArticle();
+    $id = (string) Str::uuid();
+    Cache::put('pdf-export:'.$id, ['status' => 'pending', 'user_id' => $user->id, 'article_id' => $article->id, 'font_family' => 'normal', 'content' => [['text' => 'secret']]], now()->addHour());
+    (new GenerateArticlePdf($id, $article->id, $user->id))->failed(new RuntimeException('failed'));
+    $state = Cache::get('pdf-export:'.$id);
+    expect($state['status'])->toBe('failed')->and($state)->not->toHaveKey('content');
+});
+
+test('renders only references to blocks the user can view', function () {
+    [$workspace, $user, $article] = pdfArticle();
+    $other = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Ziel', 'created_by' => $user->id, 'updated_by' => $user->id, 'public_uuid' => (string) Str::uuid()]);
+    $other->document()->create(['content' => [['id' => 'target', 'type' => 'p', 'children' => [['text' => 'Zieltext']]]]]);
+    $url = '/d/'.app(ArticlePublicId::class)->encode($other->public_uuid).'#b=target';
+    $nodes = [['type' => 'block_embed', 'url' => $url, 'children' => [['text' => '']]]];
+    expect(app(PdfBlockRenderer::class)->render($nodes, $article, $user))->toContain('Zieltext');
+    $stranger = User::factory()->create();
+    expect(app(PdfBlockRenderer::class)->render($nodes, $article, $stranger))->not->toContain('Zieltext')->toContain('nicht verfügbar');
+});
+
+test('a database queue worker produces the PDF requested by the user', function () {
+    [$workspace, $user, $article] = pdfArticle();
+    $response = $this->actingAs($user)->postJson(route('articles.pdf', [$workspace, $article]), [
+        'content' => [['type' => 'p', 'children' => [['text' => 'Testinhalt']]]],
+        'font_family' => 'serif',
+    ])->assertAccepted();
+    $id = $response->json('id');
+    $this->artisan('queue:work', ['connection' => 'database', '--queue' => 'pdf', '--once' => true, '--timeout' => 120])->assertExitCode(0);
+    $url = route('articles.pdf.status', [$workspace, $article, $id]);
+    $this->getJson($url)->assertOk()->assertJsonPath('status', 'ready');
+    $this->get($url.'?download=1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect(Storage::disk('local')->get('pdf-exports/'.$id.'.pdf'))->toStartWith('%PDF-');
+});

@@ -12,6 +12,22 @@
 }
 
 @font-face {
+    font-family: 'Literata';
+    src: url('../fonts/literata/Literata-Regular.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 200 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Literata';
+    src: url('../fonts/literata/Literata-Italic.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 200 900;
+    font-display: swap;
+}
+
+@font-face {
     font-family: 'Adwaita Sans';
     src: url('../fonts/adwaita/AdwaitaSans-Italic.woff2') format('woff2');
     font-style: italic;
@@ -37,7 +53,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-.document-font-serif { font-family: 'Lyon-Text', Georgia, ui-serif, serif; }
+.document-font-serif { font-family: 'Literata', Georgia, ui-serif, serif; }
 .document-font-mono { font-family: 'iawriter-mono', Nitti, Menlo, Courier, monospace; }
 
 .code-block .hljs-comment, .code-block .hljs-quote { color: #64748b; }
@@ -144,6 +160,26 @@
 @theme {
     --font-sans: 'Adwaita Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --text-xs: 0.7265625rem;
+    --text-sm: 0.80765625rem;
+    --text-base: 0.96875rem;
+    --text-base--line-height: 1.5;
+    --text-lg: 1.08984375rem;
+    --text-xl: 1.2109375rem;
+    --text-2xl: 1.453125rem;
+    --text-3xl: 1.81640625rem;
+    --text-4xl: 2.1796875rem;
+    --text-5xl: 2.90625rem;
+    --text-6xl: 3.6328125rem;
+    --text-7xl: 4.359375rem;
+    --text-8xl: 5.8125rem;
+    --text-9xl: 7.75rem;
+}
+
+@layer base {
+    body {
+        font-size: var(--text-base);
+    }
 }
 
 @theme inline {

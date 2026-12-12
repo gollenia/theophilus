@@ -1,0 +1,349 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Article;
+use App\Models\MediaAsset;
+use App\Models\User;
+use ChordPro\Formatter\MonospaceFormatter;
+use ChordPro\Parser;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+class PdfBlockRenderer
+{
+    private const COLORS = ['red' => '#fecaca', 'orange' => '#fed7aa', 'amber' => '#fde68a', 'yellow' => '#fef08a', 'lime' => '#d9f99d', 'green' => '#bbf7d0', 'emerald' => '#a7f3d0', 'teal' => '#99f6e4', 'cyan' => '#a5f3fc', 'sky' => '#bae6fd', 'blue' => '#bfdbfe', 'indigo' => '#c7d2fe', 'violet' => '#ddd6fe', 'purple' => '#e9d5ff', 'fuchsia' => '#f5d0fe', 'pink' => '#fbcfe8', 'rose' => '#fecdd3', 'neutral' => '#e5e5e5'];
+
+    private const CALLOUT_COLORS = ['red' => '#fee2e2', 'orange' => '#ffedd5', 'amber' => '#fef3c7', 'yellow' => '#fef9c3', 'lime' => '#ecfccb', 'green' => '#dcfce7', 'emerald' => '#d1fae5', 'teal' => '#ccfbf1', 'cyan' => '#cffafe', 'sky' => '#e0f2fe', 'blue' => '#dbeafe', 'indigo' => '#e0e7ff', 'violet' => '#ede9fe', 'purple' => '#f3e8ff', 'fuchsia' => '#fae8ff', 'pink' => '#fce7f3', 'rose' => '#ffe4e6', 'neutral' => '#f5f5f5'];
+
+    private const TEXT_COLORS = ['red' => '#991b1b', 'orange' => '#9a3412', 'amber' => '#92400e', 'yellow' => '#854d0e', 'lime' => '#3f6212', 'green' => '#166534', 'emerald' => '#065f46', 'teal' => '#115e59', 'cyan' => '#155e75', 'sky' => '#075985', 'blue' => '#1e40af', 'indigo' => '#3730a3', 'violet' => '#5b21b6', 'purple' => '#6b21a8', 'fuchsia' => '#86198f', 'pink' => '#9d174d', 'rose' => '#9f1239', 'neutral' => '#525252', 'gray' => '#525252'];
+
+    /** @var array<string, string>|null */
+    private ?array $icons = null;
+
+    /** @var array<string, list<array{body: string, color: string}>> */
+    private array $annotations = [];
+
+    /** @param array<array-key, mixed> $nodes */
+    public function document(array $nodes, Article $article, User $user): string
+    {
+        $this->annotations = [];
+        foreach ($article->comments()->whereNotNull('annotation_color')->orderBy('id')->get() as $annotation) {
+            if (is_string($annotation->block_id)) {
+                $this->annotations[$annotation->block_id][] = ['body' => $annotation->body, 'color' => (string) $annotation->annotation_color];
+            }
+        }
+
+        return $this->render($nodes, $article, $user);
+    }
+
+    /** @param array<array-key, mixed> $nodes */
+    public function render(array $nodes, Article $article, User $user): string
+    {
+        $html = '';
+        $numbered = [];
+        foreach ($nodes as $node) {
+            if (is_array($node)) {
+                $type = $node['listStyleType'] ?? null;
+                $indent = is_numeric($node['indent'] ?? null) ? (int) $node['indent'] : 1;
+                if (in_array($type, ['decimal', 'decimal-leading-zero'], true)) {
+                    $numbered[$indent] = is_numeric($node['listStart'] ?? null) ? (int) $node['listStart'] : (($numbered[$indent] ?? 0) + 1);
+                    $node['listStart'] = $numbered[$indent];
+                } elseif ($type === null) {
+                    $numbered = [];
+                }
+                $html .= $this->node($node, $article, $user);
+            }
+        }
+
+        return $html;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function node(array $node, Article $article, User $user): string
+    {
+        if (isset($node['text']) && is_string($node['text'])) {
+            return $this->leaf($node);
+        }
+        $type = is_string($node['type'] ?? null) ? $node['type'] : '';
+        $children = $this->render(is_array($node['children'] ?? null) ? $node['children'] : [], $article, $user);
+        if (in_array($type, ['audio', 'media_embed', 'video'], true)) {
+            return '';
+        }
+        $body = match ($type) {
+            'p' => $this->paragraph($node, $children),
+            'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => '<'.$type.'>'.$children.'</'.$type.'>',
+            'blockquote' => '<blockquote>'.$children.'</blockquote>',
+            'hr' => '<hr>',
+            'callout' => $this->callout($node, $children, is_array($node['blockMarker'] ?? null)),
+            'bible_text' => $this->bibleText($node),
+            'bible_reference' => $this->escape($node['label'] ?? ''),
+            'music' => $this->music($node),
+            'code_block' => '<pre class="code">'.$this->escape($this->plainText($node)).'</pre>',
+            'img' => $this->image($node, $article, $user),
+            'file' => '<p class="muted">Datei: '.$this->escape($node['name'] ?? $node['file_name'] ?? 'Dateianhang').'</p>',
+            'ul', 'ol' => '<'.$type.'>'.$children.'</'.$type.'>',
+            'li' => '<li>'.$children.'</li>',
+            'table' => '<table class="document-table">'.$children.'</table>',
+            'tr' => '<tr>'.$children.'</tr>',
+            'td', 'th' => '<'.$type.'>'.$children.'</'.$type.'>',
+            'a' => $this->link($node, $children),
+            'toggle' => '<p><strong>'.$children.'</strong></p>',
+            'block_embed' => $this->reference($node, $user),
+            'mermaid' => '<p class="muted">Mermaid-Quelltext</p><pre class="code">'.$this->escape($node['source'] ?? '').'</pre>',
+            'equation' => '<p class="muted">Formel</p><pre class="code">'.$this->escape($node['texExpression'] ?? '').'</pre>',
+            'chart' => $this->chart($node),
+            'excalidraw' => '<p class="muted">Zeichnung ist im PDF noch nicht verfügbar.</p>',
+            'property_block' => '<p class="muted">Property ist im PDF noch nicht verfügbar.</p>',
+            'child_pages' => '<p class="muted">Unterseiten sind im PDF noch nicht verfügbar.</p>',
+            default => $children,
+        };
+        $marker = $node['blockMarker'] ?? null;
+        $symbol = is_array($marker) && is_string($marker['icon'] ?? null) ? $this->symbol($marker['icon'], $marker['type'] ?? '', $marker['color'] ?? null) : '';
+        $notes = is_string($node['id'] ?? null) ? ($this->annotations[$node['id']] ?? []) : [];
+        if ($body !== '' && ($symbol !== '' || $notes !== [])) {
+            $margin = $symbol;
+            foreach ($notes as $note) {
+                $margin .= '<p class="annotation" style="color:'.(self::TEXT_COLORS[$note['color']] ?? '#525252').'">'.$this->escape($note['body']).'</p>';
+            }
+            $class = $notes === [] ? '' : ' marker-table-annotated';
+            $body = $type === 'callout'
+                ? '<table class="marker-table'.$class.'"><tr><td class="marker-content">'.$body.'</td><td class="marker-icon">'.$margin.'</td></tr></table>'
+                : '<div class="marker-wrap'.$class.'"><div class="marker-icon">'.$margin.'</div><div class="marker-content">'.$body.'</div></div>';
+        }
+
+        return $body;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function leaf(array $node): string
+    {
+        $text = nl2br($this->escape($node['text']));
+        foreach (['bold' => 'strong', 'italic' => 'em', 'underline' => 'u', 'strikethrough' => 's', 'subscript' => 'sub', 'superscript' => 'sup', 'code' => 'code'] as $mark => $tag) {
+            if (! empty($node[$mark])) {
+                $text = '<'.$tag.'>'.$text.'</'.$tag.'>';
+            }
+        }
+        $color = $node['markerColor'] ?? null;
+        if (is_string($color) && isset(self::COLORS[$color])) {
+            $text = '<span style="background-color:'.self::COLORS[$color].'">'.$text.'</span>';
+        }
+        $textColor = $node['color'] ?? null;
+        if (is_string($textColor) && preg_match('/^var\(--editor-text-([a-z]+)\)$/', $textColor, $match) && isset(self::TEXT_COLORS[$match[1]])) {
+            $text = '<span style="color:'.self::TEXT_COLORS[$match[1]].'">'.$text.'</span>';
+        }
+        $tagColor = $node['tagColor'] ?? null;
+        if (is_string($tagColor) && isset(self::CALLOUT_COLORS[$tagColor])) {
+            $text = '<span style="background-color:'.self::CALLOUT_COLORS[$tagColor].';color:'.self::TEXT_COLORS[$tagColor].'">'.$text.'</span>';
+        }
+
+        return $text;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function callout(array $node, string $children, bool $marked): string
+    {
+        $color = is_string($node['backgroundColor'] ?? null) ? $node['backgroundColor'] : 'neutral';
+        $icon = is_string($node['icon'] ?? null) ? $node['icon'] : '💡';
+        $symbol = $this->symbol($icon, $node['iconType'] ?? 'emoji');
+
+        $background = self::CALLOUT_COLORS[$color] ?? '#f5f5f5';
+
+        $table = '<table class="callout-inner"><tr><td class="callout-icon">'.$symbol.'</td><td>'.$children.'</td></tr></table>';
+        if ($marked) {
+            return '<table class="callout" style="background-color:'.$background.'"><tr><td>'.$table.'</td></tr></table>';
+        }
+
+        return '<div class="callout" style="background-color:'.$background.';border:0.1mm solid '.$background.'">'.$table.'</div>';
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function paragraph(array $node, string $children): string
+    {
+        $type = $node['listStyleType'] ?? null;
+        if (! is_string($type)) {
+            return '<p>'.$children.'</p>';
+        }
+        $indent = is_numeric($node['indent'] ?? null) ? max(1, min(5, (int) $node['indent'])) : 1;
+        $prefix = match ($type) {
+            'decimal', 'decimal-leading-zero' => $this->escape($node['listStart'] ?? 1).'.',
+            'todo' => ! empty($node['checked']) ? '☑' : '☐',
+            default => '•',
+        };
+
+        return '<p style="margin-left:'.($indent * 4).'mm">'.$prefix.' '.$children.'</p>';
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function bibleText(array $node): string
+    {
+        $translations = ['sch_esword' => 'Schlachter 1951', 'bsb_esword' => 'Berean Standard Bible', 'fra_esword' => 'Louis Segond 1910', 'sbl_esword' => 'SBL Greek New Testament', 'wlc_esword' => 'Westminster Leningrad Codex'];
+        $id = is_string($node['translation'] ?? null) ? $node['translation'] : '';
+        $html = '<div class="bible"><p><strong>'.$this->escape($node['label'] ?? '').'</strong> <span class="muted">('.$this->escape($translations[$id] ?? $id).')</span></p>';
+        foreach (is_array($node['verses'] ?? null) ? $node['verses'] : [] as $verse) {
+            if (! is_array($verse)) {
+                continue;
+            }
+            $style = match ($id) {
+                'wlc_esword' => 'font-family:sblhebrew;font-size:18pt;direction:rtl', 'sbl_esword' => 'font-family:sblgreek;font-size:14pt', default => ''
+            };
+            $html .= '<p style="'.$style.'"><sup>'.$this->escape($verse['verse'] ?? '').'</sup> '.$this->escape($verse['text'] ?? '').'</p>';
+        }
+
+        return $html.'</div>';
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function music(array $node): string
+    {
+        try {
+            $song = (new Parser)->parse(is_string($node['chordpro'] ?? null) ? $node['chordpro'] : '');
+
+            return '<pre class="song">'.$this->escape((new MonospaceFormatter)->format($song)).'</pre>';
+        } catch (Throwable) {
+            return '<p class="muted">Musikblock konnte nicht dargestellt werden.</p>';
+        }
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function chart(array $node): string
+    {
+        $data = $node['manualData'] ?? null;
+        if (($node['source'] ?? null) === 'collection' || ! is_array($data) || ! is_array($data['columns'] ?? null) || ! is_array($data['rows'] ?? null)) {
+            return '<p class="muted">Diagramm ist im PDF noch nicht verfügbar.</p>';
+        }
+        $columns = array_values(array_filter($data['columns'], fn ($column): bool => is_array($column) && is_string($column['id'] ?? null)));
+        $html = '<p class="muted">Diagrammdaten</p><table class="document-table"><tr><th>Bezeichnung</th>';
+        foreach ($columns as $column) {
+            $html .= '<th>'.$this->escape($column['label'] ?? '').'</th>';
+        }
+        $html .= '</tr>';
+        foreach ($data['rows'] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $html .= '<tr><td>'.$this->escape($row['name'] ?? '').'</td>';
+            foreach ($columns as $column) {
+                $html .= '<td>'.$this->escape($row[$column['id']] ?? '').'</td>';
+            }
+            $html .= '</tr>';
+        }
+
+        return $html.'</table>';
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function reference(array $node, User $user): string
+    {
+        $url = is_string($node['url'] ?? null) ? $node['url'] : '';
+        $parts = parse_url($url);
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (! is_array($parts) || (isset($parts['host']) && $parts['host'] !== $appHost)
+            || ! preg_match('~^/d/([A-Za-z0-9_-]{22})/?$~', $parts['path'] ?? '', $matches)
+            || ! str_starts_with($parts['fragment'] ?? '', 'b=')) {
+            return '<p class="muted">Eingebundener Block ist nicht verfügbar.</p>';
+        }
+        $uuid = ArticlePublicId::decode($matches[1]);
+        $target = $uuid ? Article::query()->where('public_uuid', $uuid)->first() : null;
+        if (! $target || Gate::forUser($user)->denies('view', $target)) {
+            return '<p class="muted">Eingebundener Block ist nicht verfügbar.</p>';
+        }
+        $blockId = rawurldecode(substr($parts['fragment'], 2));
+        $content = data_get($target->document()->first(), 'content', []);
+        foreach (is_array($content) ? $content : [] as $block) {
+            if (is_array($block) && ($block['id'] ?? null) === $blockId && ! in_array($block['type'] ?? null, ['block_embed', 'child_pages'], true)) {
+                return '<div class="reference">'.$this->node($block, $target, $user).'</div>';
+            }
+        }
+
+        return '<p class="muted">Eingebundener Block ist nicht verfügbar.</p>';
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function image(array $node, Article $article, User $user): string
+    {
+        $assetId = $node['asset_id'] ?? null;
+        if (! is_numeric($assetId)) {
+            return '<p class="muted">Bild nicht verfügbar.</p>';
+        }
+        $asset = MediaAsset::query()->where('workspace_id', $article->workspace_id)->whereKey((int) $assetId)->first();
+        $content = data_get($article->document()->first(), 'content', []);
+        $savedContent = is_array($content) ? $content : [];
+        if (! $asset || ! ($user->workspaces()->whereKey($article->workspace_id)->exists() || $asset->uploaded_by === $user->id || $this->hasAsset($savedContent, $asset->id))) {
+            return '<p class="muted">Bild nicht verfügbar.</p>';
+        }
+        if (! in_array($asset->mime_type, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true) || ! Storage::disk('local')->exists($asset->path)) {
+            return '<p class="muted">Bild nicht verfügbar.</p>';
+        }
+        $bytes = Storage::disk('local')->get($asset->path);
+        if (! is_string($bytes)) {
+            return '<p class="muted">Bild nicht verfügbar.</p>';
+        }
+
+        return '<p><img style="max-width:100%" src="data:'.$asset->mime_type.';base64,'.base64_encode($bytes).'" alt="'.$this->escape($node['alt'] ?? '').'"></p>';
+    }
+
+    /** @param array<array-key, mixed> $nodes */
+    private function hasAsset(array $nodes, int $id): bool
+    {
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? null) === 'img' && (int) ($node['asset_id'] ?? 0) === $id) {
+                return true;
+            }
+            if (is_array($node['children'] ?? null) && $this->hasAsset($node['children'], $id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function link(array $node, string $children): string
+    {
+        $url = is_string($node['url'] ?? null) ? $node['url'] : '';
+
+        return preg_match('~\Ahttps?://~i', $url) ? '<a href="'.$this->escape($url).'">'.$children.'</a>' : $children;
+    }
+
+    private function symbol(string $icon, mixed $type, mixed $color = null): string
+    {
+        if ($type === 'emoji') {
+            return '<span class="emoji">'.$this->escape($icon).'</span>';
+        }
+        if ($type !== 'lucide') {
+            return '';
+        }
+        $this->icons ??= json_decode((string) file_get_contents(resource_path('views/pdf/lucide-icons.json')), true) ?: [];
+
+        $svg = $this->icons[$icon] ?? '';
+        $hex = is_string($color) ? (self::TEXT_COLORS[$color] ?? '#525252') : '#525252';
+
+        return str_replace('#525252', $hex, $svg);
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function plainText(array $node): string
+    {
+        if (is_string($node['text'] ?? null)) {
+            return $node['text'];
+        }
+        $result = [];
+        foreach (is_array($node['children'] ?? null) ? $node['children'] : [] as $child) {
+            if (is_array($child)) {
+                $result[] = $this->plainText($child);
+            }
+        }
+
+        return implode(($node['type'] ?? null) === 'code_block' ? "\n" : '', $result);
+    }
+
+    private function escape(mixed $value): string
+    {
+        return htmlspecialchars(is_scalar($value) ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}

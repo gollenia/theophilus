@@ -3,7 +3,7 @@ import type { formatMusic } from '@/components/editor/music';
 
 export function MusicSongView({ song }: { song: ReturnType<typeof formatMusic> }) {
     return (
-        <div className="space-y-4 overflow-x-auto text-sm">
+        <div className="space-y-4 overflow-x-auto text-base">
             {song.title && <p className="font-semibold">{song.title}</p>}
             {song.subtitle && <p>{song.subtitle}</p>}
             {song.paragraphs.map((paragraph) => (

@@ -194,6 +194,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('articles/{article}/favorite', [ArticleFavoriteController::class, 'destroy'])->name('articles.favorites.destroy');
         Route::get('articles/{article}/print', [ArticleController::class, 'printView'])->name('articles.print');
         Route::post('articles/{article}/pdf', [ArticlePdfController::class, 'store'])->middleware('throttle:10,1')->name('articles.pdf');
+        Route::get('articles/{article}/pdf/{export}', [ArticlePdfController::class, 'show'])->name('articles.pdf.status');
         Route::patch('articles/{article}/layout', [ArticleController::class, 'updateLayout'])->name('articles.layout.update');
         Route::resource('articles', ArticleController::class)
             ->only(['store', 'show', 'update', 'destroy']);

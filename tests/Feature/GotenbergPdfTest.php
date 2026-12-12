@@ -7,6 +7,7 @@ use App\Services\GotenbergPdf;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     config(['services.gotenberg.url' => 'http://pdf-internal:3000', 'services.gotenberg.username' => 'test-user', 'services.gotenberg.password' => 'test-password']);
@@ -33,18 +34,13 @@ test('does not silently accept renderer failures or missing credentials', functi
     expect(fn () => app(GotenbergPdf::class)->render('<p>Hallo</p>'))->toThrow(RuntimeException::class);
 });
 
-test('only users who can view the article may export its pdf', function () {
+test('PDF export does not call the legacy renderer', function () {
+    Queue::fake();
     $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
     $owner = User::factory()->create();
-    $stranger = User::factory()->create();
     $workspace->members()->attach($owner, ['role' => 'owner']);
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Änderung', 'created_by' => $owner->id, 'updated_by' => $owner->id]);
-    Http::fake(['pdf-internal:3000/*' => Http::response('%PDF-1.7 example')]);
-    $route = route('articles.pdf', [$workspace, $article]);
-    $this->postJson($route, ['html' => '<p>Hallo</p>'])->assertUnauthorized();
-    $this->actingAs($stranger)->postJson($route, ['html' => '<p>Hallo</p>'])->assertForbidden();
+    Http::fake();
+    $this->actingAs($owner)->postJson(route('articles.pdf', [$workspace, $article]), ['content' => [['type' => 'p', 'children' => [['text' => 'Hallo']]]], 'font_family' => 'normal'])->assertAccepted();
     Http::assertNothingSent();
-    $this->actingAs($owner)->postJson($route, ['html' => '<p>Hallo</p>'])
-        ->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeader('Cache-Control', 'no-store, private');
-    Http::assertSentCount(1);
 });

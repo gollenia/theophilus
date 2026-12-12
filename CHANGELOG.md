@@ -2,6 +2,22 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.6](https://github.com/gollenia/theophilus/releases/tag/v1.1.6) – 2026-12-12
+
+### Geändert
+
+- Der PDF-Export verwendet mPDF statt Gotenberg und läuft in einer eigenen, ressourcenbegrenzten Warteschlange ohne externen Netzwerkzugriff. Bibeltexte, Musik, Blockmarker und Annotationen werden berücksichtigt.
+- Literata ist die Serifenschrift für Dokumente und wird auch beim PDF-Export verwendet.
+- Die Schriftgrößen der Oberfläche wurden angepasst; Liedtext und Akkorde im Musikblock verwenden die Grundschriftgröße.
+
+### Bekannte Einschränkungen
+
+- Mermaid-Diagramme und Formeln erscheinen im PDF als Quelltext, Diagramme teilweise als Datentabelle. Zeichnungen und einige weitere Spezialblöcke werden noch nicht vollständig dargestellt.
+
+### Deployment
+
+- Die aktualisierte Compose-Konfiguration richtet den neuen Dienst `pdf` ein und ersetzt `gotenberg`. Das Gotenberg-Passwort wird nicht mehr benötigt.
+
 ## [v1.1.5](https://github.com/gollenia/theophilus/releases/tag/v1.1.5) – 2026-12-12
 
 ### Geändert

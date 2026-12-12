@@ -1,56 +1,9 @@
 import type { Value } from 'platejs';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
-import { makePdfSnapshot } from '@/components/editor/pdf-export-snapshot';
-import { getPrintReadiness } from '@/components/editor/print-readiness';
-import { StaticImageContext } from '@/components/editor/static/image-base-kit';
-import { PdfExportContext, StaticContent } from '@/components/editor/static/presentation';
-import { settleChart } from '@/components/ui/charts/core/export/settle';
+import type { DocumentFont } from '@/components/article/documentFont';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { pdf } from '@/routes/articles';
-
-function waitForContent(root: HTMLElement, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        let fontsReady = false;
-        let finished = false;
-        function finish(error?: Error) {
-            if (finished) return;
-            finished = true;
-            observer.disconnect();
-            root.removeEventListener('load', check, true);
-            root.removeEventListener('error', check, true);
-            signal.removeEventListener('abort', abort);
-            if (error) reject(error);
-            else resolve();
-        }
-        function abort() {
-            finish(new Error('Die PDF-Aufbereitung wurde abgebrochen oder hat zu lange gedauert.'));
-        }
-        function check() {
-            const state = getPrintReadiness(root, fontsReady);
-            if (state === 'error') finish(new Error('Ein Inhalt konnte für den PDF-Export nicht geladen werden.'));
-            if (state === 'ready') finish();
-        }
-        const observer = new MutationObserver(check);
-        observer.observe(root, { childList: true, subtree: true, attributes: true });
-        root.addEventListener('load', check, true);
-        root.addEventListener('error', check, true);
-        signal.addEventListener('abort', abort, { once: true });
-        if (signal.aborted) {
-            abort();
-            return;
-        }
-        void document.fonts.ready.then(
-            () => {
-                fontsReady = true;
-                check();
-            },
-            () => finish(new Error('Die Schriften konnten nicht geladen werden.')),
-        );
-        check();
-    });
-}
 
 type Props = {
     value: Value;
@@ -60,39 +13,71 @@ type Props = {
     onFinish: () => void;
 };
 
+function wait(signal: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const timer = window.setTimeout(() => {
+            signal.removeEventListener('abort', abort);
+            resolve();
+        }, 1000);
+        function abort() {
+            window.clearTimeout(timer);
+            reject(new Error('Die PDF-Erstellung wurde abgebrochen oder hat zu lange gedauert.'));
+        }
+        if (signal.aborted) abort();
+        else signal.addEventListener('abort', abort, { once: true });
+    });
+}
+
 export function PdfExport({ value, fontFamily, article, workspace, onFinish }: Props) {
-    const root = useRef<HTMLElement>(null);
-    const initial = useRef({ article, workspace, onFinish });
+    const initial = useRef({ value, fontFamily, article, workspace, onFinish });
     useEffect(() => {
-        const target = root.current;
-        if (!target) return;
-        const { article: currentArticle, workspace: currentWorkspace, onFinish: done } = initial.current;
+        const {
+            value: content,
+            fontFamily: font,
+            article: currentArticle,
+            workspace: currentWorkspace,
+            onFinish: done,
+        } = initial.current;
         const controller = new AbortController();
         let active = true;
         let finished = false;
         const notice = toast.loading('PDF wird erstellt …');
-        const timeout = window.setTimeout(() => controller.abort(), 90000);
+        const timeout = window.setTimeout(() => controller.abort(), 180000);
         void (async () => {
             try {
-                await waitForContent(target, controller.signal);
-                await settleChart(target);
-                const html = await makePdfSnapshot(target, controller.signal);
-                const response = await fetch(
-                    pdf.url({ workspace: currentWorkspace.slug, article: currentArticle.id }),
-                    {
-                        method: 'POST',
-                        signal: controller.signal,
-                        headers: {
-                            Accept: 'application/pdf',
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN':
-                                document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
-                        },
-                        body: JSON.stringify({ html }),
+                const base = pdf.url({ workspace: currentWorkspace.slug, article: currentArticle.id });
+                const start = await fetch(base, {
+                    method: 'POST',
+                    signal: controller.signal,
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN':
+                            document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
                     },
-                );
+                    body: JSON.stringify({ content, font_family: font }),
+                });
+                if (!start.ok) throw new Error('Der PDF-Auftrag konnte nicht gestartet werden.');
+                const { id } = (await start.json()) as { id: string };
+                if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Ungültige Antwort vom PDF-Dienst.');
+                const statusUrl = `${base}/${id}`;
+                while (true) {
+                    await wait(controller.signal);
+                    const response = await fetch(statusUrl, {
+                        signal: controller.signal,
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) throw new Error('Der PDF-Auftrag ist nicht mehr verfügbar.');
+                    const status = ((await response.json()) as { status: string }).status;
+                    if (status === 'failed') throw new Error('Das PDF konnte nicht erstellt werden.');
+                    if (status === 'ready') break;
+                }
+                const response = await fetch(`${statusUrl}?download=1`, {
+                    signal: controller.signal,
+                    headers: { Accept: 'application/pdf' },
+                });
                 if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf'))
-                    throw new Error('Das PDF konnte nicht erstellt werden.');
+                    throw new Error('Das PDF konnte nicht heruntergeladen werden.');
                 const blob = await response.blob();
                 if (!active) return;
                 const url = URL.createObjectURL(blob);
@@ -125,19 +110,5 @@ export function PdfExport({ value, fontFamily, article, workspace, onFinish }: P
             if (!finished) toast.dismiss(notice);
         };
     }, []);
-    return (
-        <div aria-hidden="true" className="pointer-events-none fixed top-0 -left-[10000px] w-[768px] opacity-0">
-            <main
-                ref={root}
-                className={`print-document mx-auto max-w-3xl px-6 py-12 sm:px-10 ${documentFontClasses[fontFamily]}`}
-            >
-                <h1 className="mb-6 text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
-                <StaticImageContext.Provider value={{ workspace, article, original: true }}>
-                    <PdfExportContext.Provider value>
-                        <StaticContent value={value} />
-                    </PdfExportContext.Provider>
-                </StaticImageContext.Provider>
-            </main>
-        </div>
-    );
+    return null;
 }

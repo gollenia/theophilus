@@ -2,8 +2,19 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Symfony\Component\Console\Command\Command;
+
+Schedule::call(function (): void {
+    $disk = Storage::disk('local');
+    foreach ($disk->files('pdf-exports') as $path) {
+        if ($disk->lastModified($path) < now()->subHour()->timestamp) {
+            $disk->delete($path);
+        }
+    }
+})->hourly()->name('clean-expired-pdf-exports')->withoutOverlapping();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

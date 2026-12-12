@@ -40,9 +40,9 @@ Beim ersten Start `/setup` aufrufen und mit dem Einrichtungsschlüssel das erste
 
 ## Docker Compose
 
-Die Datei [compose.yaml](compose.yaml) beschreibt den Produktions-Stack mit Anwendung, eigener Landingpage, Queue, Scheduler, MariaDB, Bibel-API und semantischer Suche. Sie verwendet standardmäßig veröffentlichte Images; bei Bedarf lassen sich die Image-Adressen über `APP_IMAGE`, `LANDING_IMAGE`, `SEARCH_IMAGE` und `BIBLE_IMAGE` überschreiben.
+Die Datei [compose.yaml](compose.yaml) beschreibt den Produktions-Stack mit Anwendung, eigener Landingpage, Queues einschließlich PDF-Worker, Scheduler, MariaDB, Bibel-API und semantischer Suche. Sie verwendet standardmäßig veröffentlichte Images; bei Bedarf lassen sich die Image-Adressen über `APP_IMAGE`, `LANDING_IMAGE`, `SEARCH_IMAGE` und `BIBLE_IMAGE` überschreiben.
 
-Vor dem Start mindestens `APP_KEY`, `APP_URL`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `SEMANTIC_SEARCH_TOKEN`, `GOTENBERG_API_PASSWORD` und für die Ersteinrichtung `SETUP_TOKEN` in der Compose-Umgebung setzen. Für `GOTENBERG_API_PASSWORD` ein zufälliges Geheimnis verwenden. Den Anwendungsschlüssel einmalig als `base64:` gefolgt von `openssl rand -base64 32` erzeugen und dauerhaft beibehalten.
+Vor dem Start mindestens `APP_KEY`, `APP_URL`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `SEMANTIC_SEARCH_TOKEN` und für die Ersteinrichtung `SETUP_TOKEN` in der Compose-Umgebung setzen. Den Anwendungsschlüssel einmalig als `base64:` gefolgt von `openssl rand -base64 32` erzeugen und dauerhaft beibehalten.
 
 ```bash
 docker compose pull
