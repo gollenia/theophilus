@@ -4,6 +4,22 @@
 @import './editor-marker.css';
 
 @font-face {
+    font-family: 'Adwaita Sans';
+    src: url('../fonts/adwaita/AdwaitaSans-Regular.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Adwaita Sans';
+    src: url('../fonts/adwaita/AdwaitaSans-Italic.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
     font-family: 'SBL Hebrew';
     src: url('/fonts/SBL_Hbrw.ttf') format('truetype');
     font-style: normal;
@@ -126,7 +142,7 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Adwaita Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 

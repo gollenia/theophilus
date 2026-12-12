@@ -183,7 +183,7 @@ export function WorkspaceSidebar({
     }
     return (
         <aside
-            className={`sticky top-0 flex h-svh shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
+            className={`sticky top-0 flex h-svh shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 transition-[width] [--text-sm:0.8125rem] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
         >
             <div className="flex items-center justify-between gap-1">
                 <Button

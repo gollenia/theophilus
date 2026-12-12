@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.5](https://github.com/gollenia/theophilus/releases/tag/v1.1.5) – 2026-12-12
+
+### Geändert
+
+- Adwaita Sans ist die neue Normalschrift für Oberfläche und Dokumente; die Schriftdateien werden lokal ausgeliefert.
+- Die Schriftgröße der Navigation in der Seitenleiste ist etwas kleiner.
+
 ## [v1.1.4](https://github.com/gollenia/theophilus/releases/tag/v1.1.4) – 2026-12-12
 
 ### Hinzugefügt
