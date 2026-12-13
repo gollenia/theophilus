@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.10](https://github.com/gollenia/theophilus/releases/tag/v1.1.10) – 2026-12-13
+
+### Geändert
+
+- Die Collection-Kartenansicht verwendet MapLibre und bietet die fünf Kartenstile Street, Hiking, Winter, Summer und Cycling. Die bisherigen Kartenstile entfallen; bereits gespeicherte Auswahlen wechseln zu Street.
+- Kartenmarker werden rot dargestellt. Kartenfläche, Stilauswahl und Marker stehen als wiederverwendbare Komponenten zur Verfügung.
+
 ## [v1.1.9](https://github.com/gollenia/theophilus/releases/tag/v1.1.9) – 2026-12-13
 
 ### Hinzugefügt

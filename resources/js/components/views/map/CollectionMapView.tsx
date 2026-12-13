@@ -1,13 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import { DivIcon, LatLngBounds } from 'leaflet';
 import { MapPin, MapPinPlus } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import './mapLayers.css';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapCanvas } from '@/components/map/MapCanvas';
+import { MapStyleSelect } from '@/components/map/MapStyleSelect';
+import { type MapStyle, resolveMapStyle } from '@/components/map/mapStyles';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
 import { store as storeEntry } from '@/routes/collections/entries';
@@ -16,76 +14,8 @@ import { PropertyChoicePopover } from '../PropertyChoicePopover';
 import { jsonRequest } from '../table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '../table/types';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
-import { type MapLayer, resolveMapLayer } from './mapLayers';
-import { groupMapLocations, type MapLocation } from './mapLocations';
-
-const markerIcon = new DivIcon({
-    className: '',
-    html: '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="38" viewBox="0 0 30 38"><path fill="#2563eb" stroke="white" stroke-width="2" d="M15 1C7.5 1 2 6.6 2 14c0 9 13 22 13 22s13-13 13-22C28 6.6 22.5 1 15 1Z"/><circle cx="15" cy="14" r="4.5" fill="white"/></svg>',
-    iconSize: [30, 38],
-    iconAnchor: [15, 37],
-    popupAnchor: [0, -35],
-});
-
-function FitLocations({ locations, skipNextFit }: { locations: MapLocation[]; skipNextFit: React.RefObject<boolean> }) {
-    const map = useMap();
-    useEffect(() => {
-        if (skipNextFit.current) {
-            skipNextFit.current = false;
-            return;
-        }
-        if (locations.length === 1) map.setView([locations[0].latitude, locations[0].longitude], 12);
-        else if (locations.length > 1)
-            map.fitBounds(new LatLngBounds(locations.map(({ latitude, longitude }) => [latitude, longitude])), {
-                padding: [30, 30],
-                maxZoom: 12,
-            });
-        else map.setView([48.2, 16.37], 3);
-    }, [map, locations, skipNextFit]);
-    useEffect(() => {
-        const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
-        observer.observe(map.getContainer());
-        return () => observer.disconnect();
-    }, [map]);
-    return null;
-}
-
-function MapPlacement({
-    active,
-    onPlace,
-}: {
-    active: boolean;
-    onPlace: (position: { latitude: number; longitude: number }) => void;
-}) {
-    const map = useMapEvents({
-        click(event) {
-            if (!active) return;
-            const point = event.latlng.wrap();
-            onPlace({ latitude: point.lat, longitude: point.lng });
-        },
-    });
-    useEffect(() => {
-        if (active) map.closePopup();
-        map.getContainer().classList.toggle('leaflet-crosshair', active);
-        return () => map.getContainer().classList.remove('leaflet-crosshair');
-    }, [active, map]);
-    return null;
-}
-
-function FitMapHeight() {
-    const map = useMap();
-    useLayoutEffect(() => {
-        const container = map.getContainer();
-        function resize() {
-            const top = Math.max(0, container.getBoundingClientRect().top);
-            container.style.height = `${Math.max(288, window.innerHeight - top - 24)}px`;
-        }
-        resize();
-        window.addEventListener('resize', resize);
-        return () => window.removeEventListener('resize', resize);
-    }, [map]);
-    return null;
-}
+import { CollectionMapMarkers } from './CollectionMapMarkers';
+import { groupMapLocations } from './mapLocations';
 
 type Props = {
     toolbarTarget: HTMLElement | null;
@@ -155,15 +85,15 @@ export default function CollectionMapView({
         }
     }
     const layerStorageKey = `collection-map-layer:${workspace.slug}:${collection.id}`;
-    const [layer, setLayer] = useState<MapLayer>(() => {
+    const [layer, setLayer] = useState<MapStyle>(() => {
         try {
-            return resolveMapLayer(window.localStorage.getItem(layerStorageKey));
+            return resolveMapStyle(window.localStorage.getItem(layerStorageKey));
         } catch {
-            return 'standard';
+            return 'street';
         }
     });
     function changeLayer(value: string) {
-        const next = resolveMapLayer(value);
+        const next = resolveMapStyle(value);
         setLayer(next);
         try {
             window.localStorage.setItem(layerStorageKey, next);
@@ -220,22 +150,7 @@ export default function CollectionMapView({
                 <>
                     <div className="relative">
                         <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-                            <Select
-                                items={{ standard: 'Straßenkarte', simple: 'Schlicht', terrain: 'Terrain' }}
-                                value={layer}
-                                onValueChange={(value) => {
-                                    if (value !== null) changeLayer(value);
-                                }}
-                            >
-                                <SelectTrigger aria-label="Kartenstil" className="w-40 bg-background shadow-sm">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="standard">Straßenkarte</SelectItem>
-                                    <SelectItem value="simple">Schlicht</SelectItem>
-                                    <SelectItem value="terrain">Terrain</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <MapStyleSelect value={layer} onChange={changeLayer} />
                             {canEdit && (
                                 <Button
                                     type="button"
@@ -255,67 +170,23 @@ export default function CollectionMapView({
                                 </Button>
                             )}
                         </div>
-                        <MapContainer
-                            center={[48.2, 16.37]}
-                            zoom={3}
-                            scrollWheelZoom
-                            className="relative z-0 h-72 min-h-72 w-full rounded-lg border"
-                            aria-label={`Karte: ${property.name}`}
+                        <MapCanvas
+                            label={`Karte: ${property.name}`}
+                            style={layer}
+                            placing={placing}
+                            onPlace={(position) => void createAtPosition(position)}
+                            fillViewport
                         >
-                            {layer === 'terrain' ? (
-                                <TileLayer
-                                    key="terrain"
-                                    url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
-                                    maxNativeZoom={17}
-                                    maxZoom={19}
-                                    attribution='Kartendaten: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, SRTM | Kartendarstellung: &copy; <a href="https://opentopomap.org/about">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>)'
-                                />
-                            ) : (
-                                <TileLayer
-                                    key={layer}
-                                    className={layer === 'simple' ? 'leaflet-simple-tiles' : undefined}
-                                    url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                                    maxZoom={19}
-                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'
+                            {(map) => (
+                                <CollectionMapMarkers
+                                    map={map}
+                                    locations={grouped.locations}
+                                    workspace={workspace}
+                                    placing={placing}
+                                    skipNextFit={skipNextFit}
                                 />
                             )}
-                            <FitMapHeight />
-                            <FitLocations locations={grouped.locations} skipNextFit={skipNextFit} />
-                            {canEdit && (
-                                <MapPlacement
-                                    active={placing}
-                                    onPlace={(position) => void createAtPosition(position)}
-                                />
-                            )}
-                            {grouped.locations.map((location) => (
-                                <Marker
-                                    key={`${location.latitude},${location.longitude}`}
-                                    position={[location.latitude, location.longitude]}
-                                    icon={markerIcon}
-                                    title={
-                                        location.entries.length === 1
-                                            ? location.entries[0].entry.title || 'Unbenannt'
-                                            : `${location.entries.length} Einträge`
-                                    }
-                                >
-                                    <Popup>
-                                        <div className="space-y-2">
-                                            {location.entries.map(({ entry, label }) => (
-                                                <div key={entry.id}>
-                                                    <Link
-                                                        className="font-medium underline"
-                                                        href={showArticle.url({ workspace, article: entry })}
-                                                    >
-                                                        {entry.title || 'Unbenannt'}
-                                                    </Link>
-                                                    {label && <div className="text-xs">{label}</div>}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </Popup>
-                                </Marker>
-                            ))}
-                        </MapContainer>
+                        </MapCanvas>
                     </div>
                     {placing && (
                         <p className="text-sm text-muted-foreground" role="status">

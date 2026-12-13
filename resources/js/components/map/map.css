@@ -1,0 +1,7 @@
+.map-placing .maplibregl-canvas-container {
+    cursor: crosshair;
+}
+
+.map-placing .maplibregl-marker {
+    pointer-events: none;
+}
