@@ -6,7 +6,6 @@ import type { TElement, Value } from 'platejs';
 import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'platejs/react';
 import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
-import { type Annotation, AnnotationDialog } from '@/components/editor/annotations';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { AudioSourceDialog } from '@/components/editor/audio-source-dialog';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
@@ -50,6 +49,7 @@ import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
 import { Presentation } from '@/components/editor/static/presentation';
 import { ToggleFramesProvider } from '@/components/editor/toggle-frame';
 import { enclosingToggleIds, toggleContentIndent } from '@/components/editor/toggle-structure';
+import type { AnnotationsState } from '@/components/editor/use-annotations';
 import { useDocumentSave } from '@/components/editor/use-document-save';
 import { useImageUpload } from '@/components/editor/use-image-upload';
 import { useTextSmoothing } from '@/components/editor/use-text-smoothing';
@@ -58,15 +58,8 @@ import { MediaPicker } from '@/components/media/MediaPicker';
 import { Editor, EditorContainer } from '@/components/ui/editor';
 import { SlashActions } from '@/components/ui/slash-node';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSearch } from '@/components/workspace/WorkspaceSearch';
-import {
-    destroy as annotationsDestroy,
-    index as annotationsIndex,
-    store as annotationsStore,
-    update as annotationsUpdate,
-} from '@/routes/articles/annotations';
 import { show as showPublicArticle } from '@/routes/public-articles';
 
 type Document = { content: Value; content_version: number };
@@ -74,8 +67,11 @@ export type PresentationHandle = {
     openPresentation: () => void;
     exportPdf: () => void;
     navigateToHeading: (heading: OutlineHeading) => void;
+    applyTemplate: (value: Value, signal?: AbortSignal, expectedContent?: string) => Promise<void>;
+    contentSnapshot: () => string;
 };
 type Props = {
+    annotations: AnnotationsState;
     article: { id: number; title: string; public_id: string };
     workspace: WorkspaceSummary;
     document: Document | null;
@@ -99,6 +95,7 @@ type Props = {
 };
 
 export function PlateEditor({
+    annotations: annotationState,
     article,
     workspace,
     document: initialDocument,
@@ -171,9 +168,16 @@ export function PlateEditor({
         onOutlineChange(getDocumentOutline(editor.children));
         onStatisticsChange(getDocumentStatistics(editor.children));
     }, [editor, onOutlineChange, onStatisticsChange]);
+    const applyTemplateRef = useRef<(value: Value, signal?: AbortSignal, expectedContent?: string) => Promise<void>>(
+        async () => {
+            throw new Error('Der Editor ist noch nicht bereit.');
+        },
+    );
     useImperativeHandle(
         presentationRef,
         () => ({
+            applyTemplate: (value, signal, expectedContent) => applyTemplateRef.current(value, signal, expectedContent),
+            contentSnapshot: () => JSON.stringify(editor.children),
             openPresentation: () => setPresentationValue(structuredClone(editor.children)),
             exportPdf: () => setPdfValue((current) => current ?? pdfExportValue(structuredClone(editor.children))),
             navigateToHeading: (heading) => {
@@ -202,37 +206,31 @@ export function PlateEditor({
     const [audioInitial, setAudioInitial] = useState<TElement | null>(null);
     const [fileInitial, setFileInitial] = useState<TElement | null>(null);
     const [bibleOpen, setBibleOpen] = useState(false);
-    const [bibleMode, setBibleMode] = useState<'reference' | 'text'>('reference');
     const [bibleInitial, setBibleInitial] = useState<Reference | null>(null);
-    const [commentBlockId, setCommentBlockId] = useState<string | null>(null);
-    const [annotations, setAnnotations] = useState<Annotation[]>([]);
-    const [commentSummaryError, setCommentSummaryError] = useState(false);
-    const changedAnnotations = useRef(new Set<number>());
-    async function changeAnnotation(id: number | null, body: string, color: string) {
-        const route =
-            id === null
-                ? annotationsStore.url({ workspace, article })
-                : annotationsUpdate.url({ workspace, article, comment: id });
-        const response = await fetch(route, {
-            method: id === null ? 'POST' : 'PATCH',
-            headers: csrfHeaders(),
-            body: JSON.stringify({ block_id: commentBlockId, body, annotation_color: color }),
-        });
-        if (!response.ok) throw new Error();
-        const item: Annotation = await response.json();
-        changedAnnotations.current.add(item.id);
-        setAnnotations((current) =>
-            id === null ? [...current, item] : current.map((entry) => (entry.id === id ? item : entry)),
-        );
-    }
-    async function deleteAnnotation(id: number) {
-        const response = await fetch(annotationsDestroy.url({ workspace, article, comment: id }), {
-            method: 'DELETE',
-            headers: csrfHeaders(),
-        });
-        if (!response.ok) throw new Error();
-        changedAnnotations.current.add(id);
-        setAnnotations((current) => current.filter((entry) => entry.id !== id));
+    const {
+        annotations,
+        loadError: commentSummaryError,
+        create: createAnnotation,
+        updateFields,
+        startDraft,
+        remove: deleteAnnotation,
+        draftBlockId,
+        setDraftBlockId,
+        draftBody,
+        hasDraftText,
+        setDraftBody,
+    } = annotationState;
+    const [wideViewport, setWideViewport] = useState(
+        () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches,
+    );
+    useEffect(() => {
+        const media = window.matchMedia('(min-width: 1280px)');
+        const update = () => setWideViewport(media.matches);
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
+    async function changeAnnotation(id: number, body: string) {
+        await updateFields(id, { body });
     }
     const savedSelection = useRef(editor.selection);
     const { pending: pendingRecording, clearPending: clearRecording } = useAudioRecorder();
@@ -275,6 +273,20 @@ export function PlateEditor({
         updatePresentationValue,
         onSavedAt,
     );
+    applyTemplateRef.current = async (value, signal, expectedContent) => {
+        if (!canEdit || draftsLoading) throw new Error('Der Editor ist noch nicht bereit.');
+        const previous = JSON.stringify(editor.children);
+        if (expectedContent !== undefined && expectedContent !== previous)
+            throw new Error('Das Dokument wurde inzwischen geändert. Bitte versuche es erneut.');
+        if (!(await flushPending())) throw new Error('Das Dokument konnte noch nicht gespeichert werden.');
+        if (signal?.aborted) throw new DOMException('Abgebrochen', 'AbortError');
+        if (previous !== JSON.stringify(editor.children))
+            throw new Error('Das Dokument wurde inzwischen geändert. Bitte versuche es erneut.');
+        const content = structuredClone(value);
+        editor.tf.setValue(content);
+        updatePresentationValue(content);
+        scheduleSave(content);
+    };
     useEffect(() => {
         onSaveStateChange(saveState, serverRequestFailed);
     }, [onSaveStateChange, saveState, serverRequestFailed]);
@@ -320,28 +332,6 @@ export function PlateEditor({
         return () => window.removeEventListener('hashchange', scrollToBlock);
     }, [article.id]);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        fetch(annotationsIndex.url({ workspace: workspace.slug, article: article.id }), {
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-        })
-            .then((response) => {
-                if (!response.ok) throw new Error();
-                return response.json();
-            })
-            .then((data: Annotation[]) =>
-                setAnnotations((current) => [
-                    ...data.filter((item) => !changedAnnotations.current.has(item.id)),
-                    ...current.filter((item) => changedAnnotations.current.has(item.id)),
-                ]),
-            )
-            .catch(() => {
-                if (!controller.signal.aborted) setCommentSummaryError(true);
-            });
-        return () => controller.abort();
-    }, [workspace.slug, article.id]);
-
     return (
         <TooltipProvider>
             <DocumentNavigationContext.Provider value={flushPending}>
@@ -358,8 +348,11 @@ export function PlateEditor({
                             value={{
                                 edit: (element) => {
                                     setBibleInitial(element);
-                                    setBibleMode(element.type === 'bible_text' ? 'text' : 'reference');
                                     setBibleOpen(true);
+                                },
+                                select: (element) => {
+                                    const path = editor.api.findPath(element);
+                                    if (path) reportSelectedBlock({ editor, element, path, type: 'bible_reference' });
                                 },
                             }}
                         >
@@ -367,6 +360,20 @@ export function PlateEditor({
                                 <BlockCommentContext.Provider
                                     value={{
                                         annotations,
+                                        draftBlockId,
+                                        draftBody,
+                                        hasDraftText,
+                                        setDraftBody,
+                                        showInline: !fullWidth && wideViewport,
+                                        cancelDraft: () => {
+                                            setDraftBody('');
+                                            setDraftBlockId(null);
+                                        },
+                                        createAnnotation: async (blockId, body) => {
+                                            await createAnnotation(blockId, body);
+                                            setDraftBlockId((current) => (current === blockId ? null : current));
+                                            setDraftBody('');
+                                        },
                                         selectMarkerBlock: (element) => {
                                             const path = editor.api.findPath(element);
                                             if (path)
@@ -403,9 +410,9 @@ export function PlateEditor({
                                                 );
                                             }
                                         },
-                                        openComments: (blockId) => {
+                                        addAnnotation: (blockId) => {
                                             if (canEdit) scheduleSave(editor.children);
-                                            setCommentBlockId(blockId);
+                                            startDraft(blockId);
                                         },
                                     }}
                                 >
@@ -431,10 +438,9 @@ export function PlateEditor({
                                                 setAudioInitial(null);
                                                 setAudioOpen(true);
                                             },
-                                            openBible: (mode) => {
+                                            openBible: () => {
                                                 savedSelection.current = editor.selection;
                                                 setBibleInitial(null);
-                                                setBibleMode(mode);
                                                 setBibleOpen(true);
                                             },
                                         }}
@@ -471,7 +477,7 @@ export function PlateEditor({
                                                 });
                                                 const mermaidId = mermaid?.[0].id ?? null;
                                                 const editingInInspector = document.activeElement?.closest(
-                                                    '[aria-label="Inspector"], [data-slot="dialog-content"]',
+                                                    '[aria-label="Inspector"], [data-slot="dialog-content"], [data-annotation]',
                                                 );
                                                 const chart = editor.api.above<TElement>({ match: { type: 'chart' } });
                                                 const chartId = chart?.[0].id ?? null;
@@ -780,16 +786,6 @@ export function PlateEditor({
                                             }}
                                         />
                                     </SlashActions.Provider>
-                                    {commentBlockId && (
-                                        <AnnotationDialog
-                                            key={commentBlockId}
-                                            annotations={annotations.filter((item) => item.block_id === commentBlockId)}
-                                            canEdit={canEdit}
-                                            onClose={() => setCommentBlockId(null)}
-                                            onSave={changeAnnotation}
-                                            onDelete={deleteAnnotation}
-                                        />
-                                    )}
                                 </BlockCommentContext.Provider>
                             </EquationContext.Provider>
                             {bibleOpen && (
@@ -797,7 +793,6 @@ export function PlateEditor({
                                     editor={editor}
                                     selection={savedSelection.current}
                                     initial={bibleInitial}
-                                    mode={bibleMode}
                                     onClose={() => setBibleOpen(false)}
                                 />
                             )}

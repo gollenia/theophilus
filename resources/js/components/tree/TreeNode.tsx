@@ -40,12 +40,15 @@ import { show as showPublicArticle } from '@/routes/public-articles';
 import { store as storeTemplate } from '@/routes/templates';
 import type { TreeNodeRenderProps } from '../ui/tree/TreeView';
 import ArticleIcon from './ArticleIcon';
+import { TreeNodeCreateMenu } from './TreeNodeCreateMenu';
 import { TreeNodeDialogs } from './TreeNodeDialogs';
 
 interface ArticleTreeNodeProps extends TreeNodeRenderProps<ArticleTreeItem> {
     workspace: WorkspaceSummary;
+    displayTitle?: string;
     onCreateChild?: (article: ArticleTreeItem) => void;
     onCreateChildCollection?: (article: ArticleTreeItem) => void;
+    onImportChild?: (article: ArticleTreeItem) => void;
     isTemplate?: boolean;
     indentationOffset?: number;
     onMove?: (article: ArticleTreeItem) => void;
@@ -62,8 +65,10 @@ const TreeNode = ({
     toggle,
     select,
     workspace,
+    displayTitle,
     onCreateChild,
     onCreateChildCollection,
+    onImportChild,
     isTemplate = false,
     indentationOffset = 0,
     onMove,
@@ -78,6 +83,7 @@ const TreeNode = ({
     const [isIconDialogOpen, setIsIconDialogOpen] = useState(false);
     const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
     const isArticle = node.data.type === 'article';
+    const title = displayTitle ?? node.data.title;
     const resource = { ...node.data, id: node.data.resource_id };
     const articleIconUrl = isArticle ? showArticleIcon.url({ workspace, article: resource }) : undefined;
 
@@ -151,7 +157,17 @@ const TreeNode = ({
                             >
                                 <span ref={dragHandleRef} className="flex min-w-0 flex-1 items-center gap-1.5">
                                     {isArticle ? (
-                                        <ArticleIcon article={node.data} uploadUrl={articleIconUrl} />
+                                        <ArticleIcon
+                                            article={node.data}
+                                            uploadUrl={articleIconUrl}
+                                            className={
+                                                !title.trim() &&
+                                                node.data.icon_type !== 'emoji' &&
+                                                node.data.icon_type !== 'upload'
+                                                    ? 'size-4 shrink-0 text-neutral-400 dark:text-neutral-500'
+                                                    : undefined
+                                            }
+                                        />
                                     ) : (
                                         <CollectionIcon
                                             icon={node.data.icon}
@@ -159,10 +175,30 @@ const TreeNode = ({
                                             uploadUrl={showCollectionIcon.url({ workspace, collection: resource })}
                                         />
                                     )}
-                                    <span className="min-w-0 flex-1 truncate">{node.data.title}</span>
+                                    <span
+                                        className={cn(
+                                            'min-w-0 flex-1 truncate',
+                                            !title.trim() && 'text-neutral-400 dark:text-neutral-500',
+                                        )}
+                                    >
+                                        {title.trim() ? title : 'Ohne Titel'}
+                                    </span>
                                 </span>
                             </Link>
                         </div>
+                        {!isTemplate &&
+                            !isDragging &&
+                            (workspace.role === 'owner' || workspace.role === 'editor') &&
+                            onCreateChild &&
+                            onCreateChildCollection &&
+                            onImportChild && (
+                                <TreeNodeCreateMenu
+                                    article={node.data}
+                                    onCreateChild={onCreateChild}
+                                    onCreateChildCollection={onCreateChildCollection}
+                                    onImport={onImportChild}
+                                />
+                            )}
                     </div>
                 </ContextMenuTrigger>
                 <ContextMenuContent>

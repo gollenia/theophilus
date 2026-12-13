@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { InspectorSection } from '@/components/ui/inspector-section';
 
 function formatDate(value: string | null | undefined): string {
@@ -14,11 +15,13 @@ export function DocumentInformation({
     updatedAt,
     wordCount,
     readingMinutes,
+    children,
 }: {
     createdAt?: string | null;
     updatedAt?: string | null;
     wordCount: number;
     readingMinutes: number;
+    children?: ReactNode;
 }) {
     const rows = [
         ['Erstellt', formatDate(createdAt)],
@@ -36,6 +39,7 @@ export function DocumentInformation({
                     </div>
                 ))}
             </dl>
+            {children}
         </InspectorSection>
     );
 }

@@ -419,11 +419,27 @@ test('bible reference migration indexes existing documents', function () {
     $user = User::factory()->create();
     $workspace = $user->workspaces()->firstOrFail();
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorhandenes Dokument']);
-    $article->document()->create(['content' => [['id' => 'old-block', 'type' => 'bible_text', 'book' => 'johannes', 'chapter' => 3, 'start' => 16, 'end' => 16, 'label' => 'Johannes 3,16', 'translation' => 'sch_esword', 'children' => [['text' => '']]]]]);
+    $article->document()->create(['content' => [['id' => 'old-block', 'type' => 'bible_reference', 'book' => 'johannes', 'chapter' => 3, 'start' => 16, 'end' => 16, 'label' => 'Johannes 3,16', 'translation' => 'sch_esword', 'children' => [['text' => '']]]]]);
 
     $migration = require database_path('migrations/2026_12_10_155946_create_article_bible_references_table.php');
     $migration->down();
     $migration->up();
 
     $this->assertDatabaseHas('article_bible_references', ['article_id' => $article->id, 'block_id' => 'old-block', 'book' => 'johannes', 'verse_start' => 16]);
+});
+
+test('bible references remain searchable in every display mode', function () {
+    $user = User::factory()->create();
+    $workspace = $user->workspaces()->firstOrFail();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Bibelstellen']);
+    $children = [];
+    foreach (['none', 'popup', 'inline'] as $index => $display) {
+        $children[] = ['type' => 'bible_reference', 'display' => $display, 'book' => 'johannes', 'chapter' => 3, 'start' => $index + 1, 'end' => $index + 1, 'label' => 'Johannes 3,'.($index + 1), 'translation' => 'sch_esword', 'children' => [['text' => '']]];
+        $children[] = ['text' => ' '];
+    }
+    $article->document()->create(['content' => [['id' => 'paragraph', 'type' => 'p', 'children' => $children]]]);
+
+    foreach ([1, 2, 3] as $verse) {
+        $this->assertDatabaseHas('article_bible_references', ['article_id' => $article->id, 'block_id' => 'paragraph', 'book' => 'johannes', 'verse_start' => $verse, 'verse_end' => $verse]);
+    }
 });

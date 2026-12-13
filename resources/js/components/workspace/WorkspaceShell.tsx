@@ -3,19 +3,19 @@ import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useStat
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
+import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
 import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
-import { TemplateChoiceDialog } from '@/components/workspace/TemplateChoiceDialog';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import {
     CreateCollectionDialog,
-    CreateRootArticleDialog,
     CreateWorkspaceDialog,
     DeleteWorkspaceDialog,
     RenameWorkspaceDialog,
 } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
+import { store as storeArticle } from '@/routes/articles';
 import { store as storeCollectionEntry } from '@/routes/collections/entries';
 
 export type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
@@ -85,12 +85,14 @@ export function WorkspaceShell({
     }, [inspectorOpenRequest]);
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isCreateWorkspaceOpen, setIsCreateWorkspaceOpen] = useState(false);
-    const [isCreateArticleOpen, setIsCreateArticleOpen] = useState(false);
-    const [shortcutCollection, setShortcutCollection] = useState<number | null>(null);
     const [shortcutError, setShortcutError] = useState('');
     const creatingShortcutEntry = useRef(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
-    const [articleParent, setArticleParent] = useState<ArticleTreeItem>();
+    const [importParent, setImportParent] = useState<ArticleTreeItem>();
+    // biome-ignore lint/correctness/useExhaustiveDependencies: The selected parent belongs to the previous workspace.
+    useEffect(() => {
+        setImportParent(undefined);
+    }, [workspace?.id]);
     const [collectionParent, setCollectionParent] = useState<ArticleTreeItem>();
     const [isEditWorkspaceOpen, setIsEditWorkspaceOpen] = useState(false);
     const [isWorkspaceIconSelectorOpen, setIsWorkspaceIconSelectorOpen] = useState(false);
@@ -107,11 +109,29 @@ export function WorkspaceShell({
     const createShortcutCollectionEntry = useCallback(
         (templateId: number | null, collectionId: number | null) => {
             if (!workspace || collectionId === null || creatingShortcutEntry.current) return;
-            setShortcutCollection(null);
             creatingShortcutEntry.current = true;
             router.post(
                 storeCollectionEntry.url({ workspace, collection: collectionId }),
                 { open_after_create: true, template_id: templateId },
+                {
+                    onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
+                    onFinish: () => {
+                        creatingShortcutEntry.current = false;
+                    },
+                },
+            );
+        },
+        [workspace],
+    );
+
+    const createArticle = useCallback(
+        (parent?: ArticleTreeItem) => {
+            if (!workspace || creatingShortcutEntry.current) return;
+            creatingShortcutEntry.current = true;
+            setShortcutError('');
+            router.post(
+                storeArticle.url(workspace),
+                { parent_id: parent?.id ?? null },
                 {
                     onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
                     onFinish: () => {
@@ -151,7 +171,7 @@ export function WorkspaceShell({
             if (!workspace || (activeWorkspace?.role !== 'owner' && activeWorkspace?.role !== 'editor')) return;
             if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
                 return;
-            if (creatingShortcutEntry.current || isCreateArticleOpen || shortcutCollection !== null) return;
+            if (creatingShortcutEntry.current) return;
             const target = findSiblingCreationTarget(articles, activeArticleId, activeCollectionId);
             if (!target) return;
             event.preventDefault();
@@ -160,15 +180,10 @@ export function WorkspaceShell({
                 const defaultTemplate = findNavigationPath(articles, 'collection', target.id)?.at(
                     -1,
                 )?.default_template_id;
-                if (defaultTemplate) {
-                    createShortcutCollectionEntry(defaultTemplate, target.id);
-                    return;
-                }
-                setShortcutCollection(target.id);
+                createShortcutCollectionEntry(defaultTemplate ?? null, target.id);
                 return;
             }
-            setArticleParent(target.parent);
-            setIsCreateArticleOpen(true);
+            createArticle(target.parent);
         }
         window.addEventListener('keydown', createSibling);
         return () => window.removeEventListener('keydown', createSibling);
@@ -178,8 +193,7 @@ export function WorkspaceShell({
         activeArticleId,
         activeCollectionId,
         articles,
-        isCreateArticleOpen,
-        shortcutCollection,
+        createArticle,
         createShortcutCollectionEntry,
     ]);
 
@@ -206,26 +220,26 @@ export function WorkspaceShell({
             <div className="flex min-h-svh bg-background text-foreground">
                 <WorkspaceSidebar
                     activeArticleId={activeArticleId}
+                    activeArticleTitle={activeArticleTitle}
                     activeCollectionId={activeCollectionId}
                     activeWorkspace={activeWorkspace}
                     articles={articles}
                     isCollapsed={isCollapsed}
-                    onCreateArticle={() => {
-                        setArticleParent(undefined);
-                        setIsCreateArticleOpen(true);
-                    }}
+                    onCreateArticle={() => createArticle()}
                     onCreateCollection={() => {
                         setCollectionParent(undefined);
                         setIsCreateCollectionOpen(true);
                     }}
                     onCreateChild={(article) => {
-                        setArticleParent(article);
-                        setIsCreateArticleOpen(true);
+                        if (article.type === 'collection')
+                            createShortcutCollectionEntry(article.default_template_id ?? null, article.resource_id);
+                        else createArticle(article);
                     }}
                     onCreateChildCollection={(article) => {
                         setCollectionParent(article);
                         setIsCreateCollectionOpen(true);
                     }}
+                    onImportChild={setImportParent}
                     onCreateWorkspace={() => setIsCreateWorkspaceOpen(true)}
                     onDeleteWorkspace={(selectedWorkspace) =>
                         manageWorkspace(selectedWorkspace, setIsDeleteWorkspaceOpen)
@@ -303,24 +317,14 @@ export function WorkspaceShell({
                 )}
 
                 <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />
-                <TemplateChoiceDialog
-                    open={shortcutCollection !== null}
-                    onOpenChange={(open) => {
-                        if (!open) setShortcutCollection(null);
-                    }}
-                    onChoose={(templateId) => createShortcutCollectionEntry(templateId, shortcutCollection)}
-                />
-                <CreateRootArticleDialog
-                    onOpenChange={(open) => {
-                        setIsCreateArticleOpen(open);
-                        if (!open) {
-                            setArticleParent(undefined);
-                        }
-                    }}
-                    open={isCreateArticleOpen}
-                    parentArticle={articleParent}
-                    workspace={workspace}
-                />
+                {workspace && importParent && (
+                    <ImportDocumentDialog
+                        key={`${workspace.id}-${importParent.id}`}
+                        parent={importParent}
+                        workspace={workspace}
+                        onClose={() => setImportParent(undefined)}
+                    />
+                )}
                 <CreateCollectionDialog
                     onOpenChange={(open) => {
                         setIsCreateCollectionOpen(open);

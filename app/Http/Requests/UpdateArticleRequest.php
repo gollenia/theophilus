@@ -23,7 +23,7 @@ class UpdateArticleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'title' => ['sometimes', 'nullable', 'string', 'max:255'],
             'summary' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'content' => ['sometimes', 'array'],
             'content_version' => ['required_with:content', 'integer', 'min:1'],

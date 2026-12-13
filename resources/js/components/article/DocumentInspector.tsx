@@ -1,9 +1,11 @@
 import { FileText, Image, Settings2 } from 'lucide-react';
+import type { Value } from 'platejs';
 import { useId } from 'react';
 import { ArticleCoverInspector } from '@/components/article/ArticleCoverInspector';
 import { ArticleSummaryEditor } from '@/components/article/ArticleSummaryEditor';
 import { DocumentInformation } from '@/components/article/DocumentInformation';
 import { DocumentOutline } from '@/components/article/DocumentOutline';
+import { DocumentTemplatePicker } from '@/components/article/DocumentTemplatePicker';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import type { HeaderLayout } from '@/components/article/useArticleLayout';
 import type { OutlineHeading } from '@/components/editor/document-outline';
@@ -31,6 +33,8 @@ export function DocumentInspector({
     onNavigateHeading,
     statistics,
     updatedAt,
+    onApplyTemplate,
+    getTemplateSnapshot,
 }: {
     article: {
         id: number;
@@ -61,6 +65,8 @@ export function DocumentInspector({
     onNavigateHeading: (heading: OutlineHeading) => void;
     statistics: { wordCount: number; readingMinutes: number };
     updatedAt?: string | null;
+    onApplyTemplate: (value: Value, signal?: AbortSignal, snapshot?: string) => Promise<void>;
+    getTemplateSnapshot: () => string;
 }) {
     const fullWidthId = useId();
     return (
@@ -82,7 +88,16 @@ export function DocumentInspector({
                         canEdit={canEditCoverImage}
                     />
                 </InspectorSection>
-                <DocumentInformation createdAt={article.created_at} updatedAt={updatedAt} {...statistics} />
+                <DocumentInformation createdAt={article.created_at} updatedAt={updatedAt} {...statistics}>
+                    {canEditDocument && !article.is_template && (
+                        <DocumentTemplatePicker
+                            article={article}
+                            workspace={workspace}
+                            onApply={onApplyTemplate}
+                            getSnapshot={getTemplateSnapshot}
+                        />
+                    )}
+                </DocumentInformation>
                 <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
                 <InspectorSection title="Kurzfassung" icon={<FileText />}>
                     <ArticleSummaryEditor

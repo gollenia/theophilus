@@ -2,10 +2,8 @@ import { BookOpen, Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext, useEffect, useId, useState } from 'react';
-import { BibleText } from '@/components/editor/bible-text';
 import { bibleTextSizeClass, bibleTextStyle } from '@/components/editor/bible-text-style';
 import { useBibleTranslations } from '@/components/editor/bible-translations';
-import { insertInsideToggle } from '@/components/editor/toggle-structure';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -22,11 +20,14 @@ export type BibleReference = {
     end: number;
     label: string;
 };
-export type Reference = TElement & BibleReference;
+export type BibleDisplay = 'none' | 'popup' | 'inline';
+export type Reference = TElement &
+    BibleReference & { display?: BibleDisplay; verses?: BibleVerse[]; versePerLine?: boolean };
 type Schema = { id: string; name: string; order: number; verses: Record<string, number> };
 export type BibleVerse = { chapter: number; verse: number; text: string };
-export type BibleTextReference = Reference & { verses: BibleVerse[] };
-export const BibleContext = createContext<{ edit: (element: Reference) => void }>({ edit: () => {} });
+export const BibleContext = createContext<{ edit: (element: Reference) => void; select: (element: Reference) => void }>(
+    { edit: () => {}, select: () => {} },
+);
 
 async function request(query: Record<string, string | number>) {
     const response = await fetch(show.url({ query }), { headers: { Accept: 'application/json' } });
@@ -34,43 +35,110 @@ async function request(query: Record<string, string | number>) {
     return response.json();
 }
 
+export async function fetchBibleVerses(reference: BibleReference): Promise<BibleVerse[]> {
+    const data = await request({
+        kind: 'verses',
+        translation: reference.translation,
+        book: reference.book,
+        chapter: reference.chapter,
+        start: reference.start,
+        end: reference.end,
+    });
+    const verses: BibleVerse[] = data.verses ?? [];
+    if (!verses.length || verses[0].verse !== reference.start || verses.at(-1)?.verse !== reference.end) {
+        throw new Error('Der gewählte Versbereich ist in dieser Übersetzung nicht vollständig verfügbar.');
+    }
+    return verses;
+}
+
 function BibleElement(props: PlateElementProps<Reference>) {
     const { element } = props;
-    const { edit } = useContext(BibleContext);
+    const { edit, select } = useContext(BibleContext);
     const readOnly = useReadOnly();
     return (
         <PlateElement {...props} as="span">
             <span contentEditable={false}>
-                <BibleReferencePopover reference={element} onEdit={readOnly ? undefined : () => edit(element)} />
+                <BibleReferenceDisplay
+                    reference={element}
+                    onSelect={readOnly ? undefined : () => select(element)}
+                    onEdit={readOnly ? undefined : () => edit(element)}
+                />
             </span>
             {props.children}
         </PlateElement>
     );
 }
 
-function BibleTextElement(props: PlateElementProps<BibleTextReference>) {
-    const { edit } = useContext(BibleContext);
-    const readOnly = useReadOnly();
-    return (
-        <PlateElement {...props}>
-            <div contentEditable={false}>
-                <BibleText
-                    reference={props.element}
-                    verses={props.element.verses ?? []}
-                    onEdit={readOnly ? undefined : () => edit(props.element)}
-                />
-            </div>
-            {props.children}
-        </PlateElement>
+export function BibleReferenceDisplay({
+    reference,
+    onSelect,
+    onEdit,
+}: {
+    reference: Reference;
+    onSelect?: () => void;
+    onEdit?: () => void;
+}) {
+    const translations = useBibleTranslations();
+    const translation = translations.find((item) => item.translation === reference.translation);
+    const style = bibleTextStyle(translation);
+    if (!reference.display || reference.display === 'popup')
+        return <BibleReferencePopover reference={reference} onSelect={onSelect} onEdit={onEdit} />;
+    const isEmbedded = reference.display === 'inline';
+    const label = (
+        <>
+            <BookOpen aria-hidden="true" className="relative top-[0.125em] mr-1 inline size-[1em] text-foreground/50" />
+            <span className="text-primary">{reference.label}</span>
+        </>
+    );
+    const content = isEmbedded ? (
+        <>
+            <span
+                className={`block ${bibleTextSizeClass(translation) ?? ''}`}
+                dir={style.dir}
+                lang={style.lang}
+                style={{ fontFamily: style.fontFamily }}
+            >
+                {reference.verses?.map((verse, index) => (
+                    <span
+                        key={`${verse.chapter}-${verse.verse}`}
+                        className={reference.versePerLine ? 'block' : undefined}
+                    >
+                        {index > 0 && !reference.versePerLine ? ' ' : ''}
+                        <sup dir="ltr">{verse.verse}</sup> {verse.text}
+                    </span>
+                ))}
+            </span>
+            <span className="block text-right">{label}</span>
+        </>
+    ) : (
+        label
+    );
+    return onSelect ? (
+        <button
+            type="button"
+            className={isEmbedded ? 'block w-full cursor-pointer text-left' : 'inline cursor-pointer text-left'}
+            title="Bibelstelle im Inspektor öffnen"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+                event.stopPropagation();
+                onSelect();
+            }}
+        >
+            {content}
+        </button>
+    ) : (
+        <span className={isEmbedded ? 'block' : undefined}>{content}</span>
     );
 }
 
 export function BibleReferencePopover({
     reference: element,
     onEdit,
+    onSelect,
 }: {
     reference: BibleReference;
     onEdit?: () => void;
+    onSelect?: () => void;
 }) {
     const translations = useBibleTranslations();
     const translation = translations.find((item) => item.translation === element.translation);
@@ -110,14 +178,20 @@ export function BibleReferencePopover({
                 render={
                     <button
                         type="button"
-                        className="inline-flex items-baseline gap-1 rounded text-primary"
+                        className="inline-flex items-baseline gap-1 rounded"
                         aria-label={`Bibelstelle ${element.label} anzeigen`}
-                        onClick={(event) => event.stopPropagation()}
+                        onMouseDown={(event) => {
+                            if (onSelect) event.preventDefault();
+                        }}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            onSelect?.();
+                        }}
                         onKeyDown={(event) => event.stopPropagation()}
                         onDoubleClick={(event) => event.stopPropagation()}
                     >
                         <BookOpen aria-hidden="true" className="relative top-[0.125em] size-[1em] text-foreground/50" />
-                        {element.label}
+                        <span className="text-sky-600 dark:text-sky-400">{element.label}</span>
                     </button>
                 }
             />
@@ -179,10 +253,6 @@ export const BibleKit = [
         key: 'bible_reference',
         node: { isElement: true, isInline: true, isVoid: true },
     }).withComponent(BibleElement),
-    createPlatePlugin({
-        key: 'bible_text',
-        node: { isElement: true, isVoid: true },
-    }).withComponent(BibleTextElement),
 ];
 
 export function BibleDialog({
@@ -192,7 +262,6 @@ export function BibleDialog({
     onClose,
     onSelect,
     onClear,
-    mode = 'reference',
 }: {
     editor?: PlateEditor;
     selection?: PlateEditor['selection'];
@@ -200,7 +269,6 @@ export function BibleDialog({
     onClose: () => void;
     onSelect?: (reference: BibleReference) => void;
     onClear?: () => void;
-    mode?: 'reference' | 'text';
 }) {
     const uid = useId();
     const translations = useBibleTranslations();
@@ -265,19 +333,13 @@ export function BibleDialog({
                         ? editor.api.node<TElement>({ at: [], match: { id: initial.id } })?.[1]
                         : undefined);
                 if (!path) throw new Error();
-                editor.tf.setNodes(mode === 'text' ? { ...values, verses: data.verses } : values, { at: path });
+                editor.tf.setNodes(
+                    initial.display === 'inline' || initial.verses ? { ...values, verses: data.verses } : values,
+                    { at: path },
+                );
             } else if (editor) {
                 if (selection) editor.tf.select(selection);
-                if (mode === 'text') {
-                    insertInsideToggle(editor, () =>
-                        editor.tf.insertNodes(
-                            { type: 'bible_text', ...values, verses: data.verses, children: [{ text: '' }] },
-                            { select: true },
-                        ),
-                    );
-                } else {
-                    editor.tf.insertNodes({ type: 'bible_reference', ...values, children: [{ text: '' }] });
-                }
+                editor.tf.insertNodes({ type: 'bible_reference', ...values, children: [{ text: '' }] });
             }
             onClose();
         } catch (error) {
@@ -299,7 +361,7 @@ export function BibleDialog({
         >
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{mode === 'text' ? 'Bibeltext' : 'Bibelstelle'}</DialogTitle>
+                    <DialogTitle>Bibelstelle</DialogTitle>
                     <DialogDescription>Wähle die gewünschte Stelle aus.</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">

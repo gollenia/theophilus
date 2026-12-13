@@ -23,7 +23,7 @@ class StoreArticleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['nullable', 'string', 'max:255'],
             'parent_id' => ['nullable', 'integer', 'exists:navigation_nodes,id'],
             'template_id' => ['nullable', 'integer'],
         ];

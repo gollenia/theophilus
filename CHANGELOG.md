@@ -2,6 +2,29 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.9](https://github.com/gollenia/theophilus/releases/tag/v1.1.9) – 2026-12-13
+
+### Hinzugefügt
+
+- Dokumente und Datenbankeinträge lassen sich über ein Plus im Dokumentenbaum anlegen. Markdown- und Textdateien können dort importiert werden, auch als Datenbankeinträge.
+- Im Vortragsmodus stehen eine Uhr, eine Stoppuhr mit optionalem Countdown und ein Lesefortschrittsbalken zur Verfügung.
+- Vorlagen lassen sich in den Dokumentinformationen auf ein bestehendes Dokument anwenden.
+
+### Geändert
+
+- Neue Dokumente werden ohne Anlegedialog und zunächst ohne Titel geöffnet. Titellose Einträge erscheinen im Dokumentenbaum dezent.
+- Randnotizen können direkt am Block geschrieben werden; ihre Farben und Blockmarker stehen gemeinsam unter „Marginalien“ im Inspektor.
+- Bibelstellen fassen die bisherigen Bibelblöcke zusammen und bieten im Inspektor die Darstellungen ohne Einbindung, als Popup oder direkt im Fließtext. Eingebettete Verse können zeilenweise angezeigt werden und erscheinen entsprechend im PDF.
+
+### Behoben
+
+- Beim Einfügen bestimmter Blöcke über das Slash-Menü bleibt kein zusätzlicher leerer Absatz oberhalb zurück.
+
+### Hinweise
+
+- Der frühere Blocktyp „Bibeltext“ wurde entfernt. Bestehende Bibelstellen behalten ihre Popup-Darstellung.
+- Der Markdown-Import unterstützt noch keine eingebetteten Bilder oder HTML. Die nachträgliche Vorlagenwahl übernimmt den Dokumentinhalt; Icon, Beitragsbild und Layout bleiben erhalten.
+
 ## [v1.1.8](https://github.com/gollenia/theophilus/releases/tag/v1.1.8) – 2026-12-12
 
 ### Hinzugefügt

@@ -1,5 +1,4 @@
 import { BaseFontColorPlugin } from '@platejs/basic-styles';
-import { ChevronsLeftRight, Maximize, Minimize, Minus, Plus, X } from 'lucide-react';
 import { createSlatePlugin, type Value } from 'platejs';
 import { createStaticEditor, SlateElement, type SlateElementProps } from 'platejs/static';
 import { type CSSProperties, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -32,6 +31,7 @@ import { BaseListKit } from '@/components/editor/static/list-base-kit';
 import { BaseMermaidKit } from '@/components/editor/static/mermaid-base-kit';
 import { BaseMusicKit } from '@/components/editor/static/music-base-kit';
 import { BaseOtherKit } from '@/components/editor/static/other-base-kit';
+import { PresentationToolbar } from '@/components/editor/static/presentation-toolbar';
 import { BasePropertyBlockKit } from '@/components/editor/static/property-block-base-kit';
 import { BaseTableKit } from '@/components/editor/static/table-base-kit';
 import {
@@ -40,8 +40,7 @@ import {
     StaticToggleProvider,
 } from '@/components/editor/static/toggle-base-kit';
 import { useBlockReference } from '@/components/editor/use-block-reference';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 
 const NestedContext = createContext(false);
@@ -172,6 +171,8 @@ export function Presentation({
     const [fullscreen, setFullscreen] = useState(false);
     const [fullscreenPending, setFullscreenPending] = useState(false);
     const [fullscreenError, setFullscreenError] = useState('');
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLElement>(null);
     const ownsFullscreen = useRef(false);
     const mounted = useRef(false);
     useEffect(() => {
@@ -220,68 +221,23 @@ export function Presentation({
         >
             <DialogContent
                 showCloseButton={false}
+                ref={scrollRef}
                 className="fixed inset-0 top-0 left-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-background p-0 text-foreground sm:max-w-none"
             >
                 <DialogDescription className="sr-only">
                     Schreibgeschützte Dokumentansicht. Mit Escape schließen.
                 </DialogDescription>
-                <header className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b bg-background px-4 py-2">
-                    <fieldset aria-label="Textgröße" className="flex items-center gap-1">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="Text verkleinern"
-                            disabled={textScale <= 70}
-                            onClick={() => setTextScale((value) => Math.max(70, value - 10))}
-                        >
-                            <Minus />
-                        </Button>
-                        <span className="min-w-12 text-center text-xs tabular-nums" aria-live="polite">
-                            {textScale} %
-                        </span>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="Text vergrößern"
-                            disabled={textScale >= 200}
-                            onClick={() => setTextScale((value) => Math.min(200, value + 10))}
-                        >
-                            <Plus />
-                        </Button>
-                    </fieldset>
-                    <Button
-                        type="button"
-                        variant={fullWidth ? 'secondary' : 'ghost'}
-                        size="icon-sm"
-                        aria-label="Ganze Breite"
-                        aria-pressed={fullWidth}
-                        title="Ganze Breite"
-                        onClick={() => setFullWidth((value) => !value)}
-                    >
-                        <ChevronsLeftRight aria-hidden="true" />
-                    </Button>
-                    <Button
-                        type="button"
-                        variant={fullscreen ? 'secondary' : 'ghost'}
-                        size="icon-sm"
-                        aria-label={fullscreen ? 'Vollbild beenden' : 'Vollbild aktivieren'}
-                        title={fullscreen ? 'Vollbild beenden' : 'Vollbild aktivieren'}
-                        aria-pressed={fullscreen}
-                        disabled={fullscreenPending}
-                        onClick={() => void toggleFullscreen()}
-                    >
-                        {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-                    </Button>
-                    <DialogClose
-                        render={
-                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Vortragsmodus schließen" />
-                        }
-                    >
-                        <X aria-hidden="true" />
-                    </DialogClose>
-                </header>
+                <PresentationToolbar
+                    scrollRef={scrollRef}
+                    contentRef={contentRef}
+                    textScale={textScale}
+                    setTextScale={setTextScale}
+                    fullWidth={fullWidth}
+                    setFullWidth={setFullWidth}
+                    fullscreen={fullscreen}
+                    fullscreenPending={fullscreenPending}
+                    toggleFullscreen={() => void toggleFullscreen()}
+                />
                 {fullscreenError && (
                     <p role="alert" className="px-4 pt-2 text-sm text-destructive">
                         {fullscreenError}
@@ -299,6 +255,7 @@ export function Presentation({
                     .presentation-content .text-4xl { font-size: calc(2.25rem * var(--presentation-scale)); line-height: normal; }
                 `}</style>
                 <main
+                    ref={contentRef}
                     className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : annotations.length ? 'max-w-5xl' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
                     style={{ '--presentation-scale': textScale / 100 } as CSSProperties}
                 >

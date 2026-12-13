@@ -17,6 +17,9 @@ test('block markers validate and render in the static editor', async () => {
         const { BaseBlockMarker } = await server.ssrLoadModule(
             '/resources/js/components/editor/static/block-marker-base-kit.tsx',
         );
+        const { BaseAnnotations, StaticAnnotationsContext, StaticMarginsContext } = await server.ssrLoadModule(
+            '/resources/js/components/editor/static/annotation-base-kit.tsx',
+        );
         const { BaseParagraphPlugin } = await import('platejs');
         const { createStaticEditor, PlateStatic } = await import('platejs/static');
         assert.deepEqual(
@@ -44,7 +47,7 @@ test('block markers validate and render in the static editor', async () => {
             { type: 'emoji', icon: '📌' },
         );
         const editor = createStaticEditor({
-            plugins: [BaseBlockMarker, BaseParagraphPlugin],
+            plugins: [BaseAnnotations, BaseBlockMarker, BaseParagraphPlugin],
             value: [
                 {
                     id: 'one',
@@ -61,11 +64,24 @@ test('block markers validate and render in the static editor', async () => {
                 { id: 'three', type: 'p', children: [{ text: 'Ohne Marker' }] },
             ],
         });
-        const html = renderToStaticMarkup(createElement(PlateStatic, { editor }));
+        const html = renderToStaticMarkup(
+            createElement(
+                StaticMarginsContext.Provider,
+                { value: true },
+                createElement(
+                    StaticAnnotationsContext.Provider,
+                    {
+                        value: [{ id: 1, block_id: 'one', body: 'Eine Randnotiz', annotation_color: 'yellow' }],
+                    },
+                    createElement(PlateStatic, { editor }),
+                ),
+            ),
+        );
         for (const text of [
             'Erster Block',
             'Zweiter Block',
             'Ohne Marker',
+            'Eine Randnotiz',
             'Blockmarker: Bookmark',
             'Blockmarker: 📌',
             'text-blue-900',

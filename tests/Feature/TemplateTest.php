@@ -161,3 +161,36 @@ test('rejects a parent that is not a template in the current workspace', functio
     $this->post(route('templates.store', $workspace), ['parent_id' => $normal->id])->assertNotFound();
     expect($workspace->articles()->where('is_template', true)->count())->toBe(0);
 });
+
+test('loads an independent template copy without changing the existing document', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Templates', 'slug' => 'templates']);
+    $editor = User::factory()->create();
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Seite']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Vorher']]]]]);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorlage', 'is_template' => true]);
+    $template->document()->create(['content' => [['id' => 'template-block', 'type' => 'p', 'children' => [['text' => 'Vorlage']]]]]);
+    $url = route('articles.template-content', [$workspace, $article, $template]);
+    $response = $this->actingAs($editor)->getJson($url)->assertOk()->assertJsonPath('content.0.children.0.text', 'Vorlage');
+    expect($response->json('content.0.id'))->not->toBe('template-block')
+        ->and($article->fresh()->document->content[0]['children'][0]['text'])->toBe('Vorher');
+    $this->actingAs($viewer)->getJson($url)->assertForbidden();
+    $this->actingAs($editor)->getJson(route('articles.template-content', [$workspace, $article, $article]))->assertNotFound();
+    $other = Workspace::factory()->create(['name' => 'Other', 'slug' => 'other']);
+    $foreign = Article::factory()->create(['workspace_id' => $other->id, 'title' => 'Fremd', 'is_template' => true]);
+    $this->getJson(route('articles.template-content', [$workspace, $article, $foreign]))->assertNotFound();
+});
+
+test('creates and saves documents without a title', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'untitled']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $this->actingAs($user)->post(route('articles.store', $workspace), [])->assertRedirect()->assertSessionHasNoErrors();
+    $article = $workspace->articles()->sole();
+    expect($article->title)->toBe('')->and($article->navigationNode)->not->toBeNull();
+    $this->putJson(route('articles.update', [$workspace, $article]), ['title' => 'Titel'])->assertOk()->assertJsonPath('title', 'Titel');
+    $this->putJson(route('articles.update', [$workspace, $article]), ['title' => ''])->assertOk()->assertJsonPath('title', '');
+    expect($article->fresh()->title)->toBe('');
+});

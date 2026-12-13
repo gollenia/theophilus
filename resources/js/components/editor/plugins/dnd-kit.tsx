@@ -16,9 +16,10 @@ import {
 } from 'lucide-react';
 import { KEYS, type TElement } from 'platejs';
 import { MemoizedChildren, type PlateEditor, type PlateElementProps, type RenderNodeWrapper } from 'platejs/react';
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { AnnotationDraft } from '@/components/editor/annotation-draft';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
 import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
 import { insertBlockWithMenu } from '@/components/editor/insert-block-with-menu';
@@ -41,10 +42,18 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export type CommentSummary = { total: number; open: number };
 export const BlockCommentContext = createContext<{
-    openComments: (blockId: string) => void;
+    addAnnotation: (blockId: string) => void;
+    draftBlockId: string | null;
+    draftBody: string;
+    hasDraftText: () => boolean;
+    setDraftBody: (body: string) => void;
+    showInline: boolean;
+    cancelDraft: () => void;
+    createAnnotation: (blockId: string, body: string) => Promise<void>;
     annotations: Annotation[];
     fullWidth: boolean;
     canEdit: boolean;
@@ -54,7 +63,14 @@ export const BlockCommentContext = createContext<{
     smoothBlock: (element: TElement) => void;
     selectMarkerBlock: (element: TElement) => void;
 }>({
-    openComments: () => {},
+    addAnnotation: () => {},
+    draftBlockId: null,
+    draftBody: '',
+    hasDraftText: () => false,
+    setDraftBody: () => {},
+    showInline: false,
+    cancelDraft: () => {},
+    createAnnotation: async () => {},
     annotations: [],
     fullWidth: false,
     canEdit: false,
@@ -83,42 +99,86 @@ function useToolbarTop(editor: PlateEditor, element: TElement) {
 }
 
 function CommentMarker({ element, top }: { element: TElement; top: number }) {
-    const { openComments, annotations, fullWidth, canEdit, saveAnnotation, deleteAnnotation } =
-        useContext(BlockCommentContext);
+    const {
+        annotations,
+        showInline,
+        canEdit,
+        saveAnnotation,
+        deleteAnnotation,
+        draftBlockId,
+        draftBody,
+        hasDraftText,
+        setDraftBody,
+        cancelDraft,
+        createAnnotation,
+    } = useContext(BlockCommentContext);
+    const [open, setOpen] = useState(false);
     const id = typeof element.id === 'string' ? element.id : '';
     const items = annotations.filter((item) => item.block_id === id);
+    const hasDraft = canEdit && draftBlockId === id;
     const hasMarker = !!readBlockMarker(element);
-    if (!items.length) return null;
-    return (
-        <div contentEditable={false} className="relative z-10">
-            {!fullWidth && (
+    useEffect(() => {
+        if (hasDraft && !showInline) setOpen(true);
+    }, [hasDraft, showInline]);
+    if (!items.length && !hasDraft) return null;
+    const notes = (
+        <>
+            {items.map((item) => (
+                <InlineAnnotation
+                    key={item.id}
+                    item={item}
+                    canEdit={canEdit}
+                    onSave={saveAnnotation}
+                    onDelete={deleteAnnotation}
+                />
+            ))}
+            {hasDraft && (
+                <AnnotationDraft
+                    body={draftBody}
+                    onChange={setDraftBody}
+                    onCancel={cancelDraft}
+                    onSave={(body) => createAnnotation(id, body)}
+                />
+            )}
+        </>
+    );
+    if (showInline)
+        return (
+            <div contentEditable={false} className="relative z-10">
                 <div
-                    className="hidden space-y-1 xl:float-right xl:-mr-52 xl:block xl:w-48"
+                    className="float-right -mr-52 w-48 space-y-1"
                     style={hasMarker ? { paddingTop: top + 32 } : undefined}
                 >
-                    {items.map((item) => (
-                        <InlineAnnotation
-                            key={item.id}
-                            item={item}
-                            canEdit={canEdit}
-                            onSave={saveAnnotation}
-                            onDelete={deleteAnnotation}
-                        />
-                    ))}
+                    {notes}
                 </div>
-            )}
-            <button
-                type="button"
-                contentEditable={false}
-                aria-label={`${items.length} ${items.length === 1 ? 'Randnotiz' : 'Randnotizen'} anzeigen`}
-                title="Randnotizen anzeigen"
-                style={{ top }}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => openComments(id)}
-                className={`absolute right-full flex size-6 -translate-x-12 items-center justify-center border-l-2 bg-white text-stone-800 hover:opacity-80 ${annotationColor(items[0].annotation_color).border} ${!fullWidth ? 'xl:hidden' : ''}`}
+            </div>
+        );
+    return (
+        <div contentEditable={false} className="relative z-10">
+            <Popover
+                open={open}
+                onOpenChange={(next) => {
+                    if (!next && hasDraft && hasDraftText()) return;
+                    setOpen(next);
+                }}
             >
-                <MessageSquare className="size-4" />
-            </button>
+                <PopoverTrigger
+                    render={
+                        <button
+                            type="button"
+                            aria-label={`${items.length} Randnotizen anzeigen`}
+                            title="Randnotizen anzeigen"
+                            style={{ top }}
+                            className={`absolute right-full flex size-6 -translate-x-12 items-center justify-center border-l-2 bg-white text-stone-800 hover:opacity-80 ${annotationColor(items[0]?.annotation_color ?? 'yellow').border}`}
+                        />
+                    }
+                >
+                    <MessageSquare className="size-4" />
+                </PopoverTrigger>
+                <PopoverContent side="right" align="start" className="w-64 p-1">
+                    {notes}
+                </PopoverContent>
+            </Popover>
         </div>
     );
 }
@@ -161,7 +221,7 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
 
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
     const frames = useToggleFrames(editor, element);
-    const { openComments, copyBlockLink, smoothBlock, selectMarkerBlock } = useContext(BlockCommentContext);
+    const { addAnnotation, copyBlockLink, smoothBlock, selectMarkerBlock } = useContext(BlockCommentContext);
     const { nodeRef, handleRef, isDragging } = useDraggable({ element });
     const { dropLine } = useDropLine();
     const { top: toolbarTop, align: alignToolbar } = useToolbarTop(editor, element);
@@ -432,7 +492,10 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                         <DropdownMenuItem
                             disabled={typeof element.id !== 'string'}
                             onClick={() => {
-                                if (typeof element.id === 'string') openComments(element.id);
+                                if (typeof element.id === 'string') {
+                                    selectMarkerBlock(element);
+                                    addAnnotation(element.id);
+                                }
                             }}
                         >
                             <MessageSquare /> Randnotiz hinzufügen

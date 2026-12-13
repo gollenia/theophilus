@@ -50,8 +50,9 @@ import {
 import { KEYS, type TComboboxInputElement } from 'platejs';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { insertSlashBlock } from '@/components/editor/insert-slash-block';
 import { MERMAID_EXAMPLE } from '@/components/editor/plugins/mermaid-kit';
-import { insertInsideToggle, toggleContentIndent } from '@/components/editor/toggle-structure';
+import { toggleContentIndent } from '@/components/editor/toggle-structure';
 import {
     InlineCombobox,
     InlineComboboxContent,
@@ -105,7 +106,7 @@ export const SlashActions = createContext<{
     openImage: () => void;
     openFile: () => void;
     openAudio: () => void;
-    openBible: (mode: 'reference' | 'text') => void;
+    openBible: () => void;
 }>({
     openReference: () => {},
     openLink: () => {},
@@ -234,7 +235,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Trennlinie"
                             keywords={['linie', 'trennstrich', 'divider', 'horizontal']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: KEYS.hr, children: [{ text: '' }] },
                                         { select: true },
@@ -249,7 +250,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         <InlineComboboxItem
                             value="code-block"
                             label="Code"
-                            onClick={() => insertInsideToggle(editor, () => insertCodeBlock(editor))}
+                            onClick={() => insertSlashBlock(editor, () => insertCodeBlock(editor))}
                         >
                             <ItemIcon icon={Code2} />
                             Code
@@ -258,7 +259,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="columns-2"
                             label="2 Spalten"
                             keywords={['spalten', 'columns']}
-                            onClick={() => insertInsideToggle(editor, () => toggleColumnGroup(editor, { columns: 2 }))}
+                            onClick={() => insertSlashBlock(editor, () => toggleColumnGroup(editor, { columns: 2 }))}
                         >
                             <ItemIcon icon={Columns2} />2 Spalten
                         </InlineComboboxItem>
@@ -266,7 +267,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="columns-3"
                             label="3 Spalten"
                             keywords={['spalten', 'columns']}
-                            onClick={() => insertInsideToggle(editor, () => toggleColumnGroup(editor, { columns: 3 }))}
+                            onClick={() => insertSlashBlock(editor, () => toggleColumnGroup(editor, { columns: 3 }))}
                         >
                             <ItemIcon icon={Columns3} />3 Spalten
                         </InlineComboboxItem>
@@ -274,7 +275,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="toc"
                             label="Inhaltsverzeichnis"
                             keywords={['inhalt', 'übersicht', 'toc']}
-                            onClick={() => insertInsideToggle(editor, () => insertToc(editor, { select: true }))}
+                            onClick={() => insertSlashBlock(editor, () => insertToc(editor, { select: true }))}
                         >
                             <ItemIcon icon={ListTree} />
                             Inhaltsverzeichnis
@@ -283,7 +284,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="equation"
                             label="Formel"
                             keywords={['latex', 'mathematik', 'gleichung']}
-                            onClick={() => insertInsideToggle(editor, () => insertEquation(editor, { select: true }))}
+                            onClick={() => insertSlashBlock(editor, () => insertEquation(editor, { select: true }))}
                         >
                             <ItemIcon icon={Radical} />
                             Formel
@@ -293,7 +294,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Callout"
                             keywords={['hinweis', 'info']}
                             onClick={() =>
-                                insertInsideToggle(editor, () => insertCallout(editor, { icon: '💡', select: true }))
+                                insertSlashBlock(editor, () => insertCallout(editor, { icon: '💡', select: true }))
                             }
                         >
                             <ItemIcon icon={Lightbulb} />
@@ -303,7 +304,9 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="table"
                             label="Tabelle"
                             onClick={() =>
-                                insertInsideToggle(editor, () => editor.getTransforms(TablePlugin).insert.table({}))
+                                insertSlashBlock(editor, () =>
+                                    editor.getTransforms(TablePlugin).insert.table({}, { select: true }),
+                                )
                             }
                         >
                             <ItemIcon icon={Table} />
@@ -330,7 +333,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Blockreferenz"
                             keywords={['block', 'referenz', 'einbinden']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: 'block_embed', url: '', children: [{ text: '' }] },
                                         { select: true },
@@ -346,7 +349,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Unterseiten als Karten"
                             keywords={['unterseiten', 'karten', 'übersicht']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: 'child_pages', children: [{ text: '' }] },
                                         { select: true },
@@ -365,19 +368,10 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             value="bibelstelle"
                             label="Bibelstelle"
                             keywords={['bibel', 'bible', 'vers']}
-                            onClick={() => actions.openBible('reference')}
+                            onClick={actions.openBible}
                         >
                             <ItemIcon icon={BookOpen} />
                             Bibelstelle
-                        </InlineComboboxItem>
-                        <InlineComboboxItem
-                            value="bibeltext"
-                            label="Bibeltext"
-                            keywords={['bibel', 'bible', 'verse']}
-                            onClick={() => actions.openBible('text')}
-                        >
-                            <ItemIcon icon={BookOpen} />
-                            Bibeltext
                         </InlineComboboxItem>
                     </InlineComboboxGroup>
                     <InlineComboboxGroup>
@@ -409,7 +403,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="YouTube-Video"
                             keywords={['video', 'einbetten']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: KEYS.mediaEmbed, url: '', children: [{ text: '' }] },
                                         { select: true },
@@ -425,7 +419,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Musik"
                             keywords={['musik', 'lied', 'akkorde', 'chordpro']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: 'music', chordpro: '', children: [{ text: '' }] },
                                         { select: true },
@@ -441,7 +435,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Zeichnung"
                             keywords={['excalidraw', 'skizze', 'diagramm']}
                             onClick={() =>
-                                insertInsideToggle(editor, () => insertExcalidraw(editor, {}, { select: true }))
+                                insertSlashBlock(editor, () => insertExcalidraw(editor, {}, { select: true }))
                             }
                         >
                             <ItemIcon icon={PencilRuler} />
@@ -452,7 +446,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Mermaid"
                             keywords={['diagramm', 'flussdiagramm', 'flowchart']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: 'mermaid', source: MERMAID_EXAMPLE, children: [{ text: '' }] },
                                         { select: true },
@@ -468,7 +462,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Diagramm"
                             keywords={['chart', 'diagramm', 'daten', 'balken']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: 'chart', source: 'manual', children: [{ text: '' }] },
                                         { select: true },
@@ -484,7 +478,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             label="Property"
                             keywords={['eigenschaft', 'collection', 'wert']}
                             onClick={() =>
-                                insertInsideToggle(editor, () =>
+                                insertSlashBlock(editor, () =>
                                     editor.tf.insertNodes(
                                         { type: 'property_block', children: [{ text: '' }] },
                                         { select: true },

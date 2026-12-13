@@ -1,8 +1,6 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
 
 export type Annotation = { id: number; block_id: string; body: string; annotation_color: string };
 export const annotationColors: Record<string, { background: string; border: string }> = {
@@ -35,13 +33,11 @@ export function InlineAnnotation({
     canEdit,
     onSave,
     onDelete,
-    onEditColor,
 }: {
     item: Annotation;
     canEdit: boolean;
     onSave: (id: number, body: string, color: string) => Promise<void>;
     onDelete: (id: number) => Promise<void>;
-    onEditColor?: () => void;
 }) {
     const textRef = useRef<HTMLDivElement>(null);
     const [busy, setBusy] = useState(false);
@@ -77,6 +73,7 @@ export function InlineAnnotation({
         <div
             className={`group/annotation relative border-l-2 p-3 pr-9 text-xs text-black dark:text-white ${annotationColor(item.annotation_color).border}`}
             contentEditable={false}
+            data-annotation
         >
             {/* biome-ignore lint/a11y/useSemanticElements: A contenteditable textbox is required for direct inline editing. */}
             <div
@@ -108,19 +105,6 @@ export function InlineAnnotation({
             </div>
             {canEdit && (
                 <div className="absolute top-1 right-1 flex opacity-0 transition-opacity group-hover/annotation:opacity-100 group-focus-within/annotation:opacity-100">
-                    {onEditColor && (
-                        <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label="Farbe der Randnotiz ändern"
-                            title="Farbe der Randnotiz ändern"
-                            disabled={busy}
-                            onClick={onEditColor}
-                        >
-                            <Pencil aria-hidden="true" />
-                        </Button>
-                    )}
                     <Button
                         type="button"
                         size="icon-xs"
@@ -147,126 +131,5 @@ export function InlineAnnotation({
                 </p>
             )}
         </div>
-    );
-}
-
-export function AnnotationDialog({
-    annotations,
-    canEdit,
-    onClose,
-    onSave,
-    onDelete,
-}: {
-    annotations: Annotation[];
-    canEdit: boolean;
-    onClose: () => void;
-    onSave: (id: number | null, body: string, color: string) => Promise<void>;
-    onDelete: (id: number) => Promise<void>;
-}) {
-    const [editing, setEditing] = useState<number | null>(null);
-    const [body, setBody] = useState('');
-    const [color, setColor] = useState('yellow');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-    async function perform(action: () => Promise<void>) {
-        setBusy(true);
-        setError('');
-        try {
-            await action();
-        } catch {
-            setError('Die Randnotiz konnte nicht gespeichert werden.');
-        } finally {
-            setBusy(false);
-        }
-    }
-    return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
-        >
-            <DialogContent className="max-h-[85vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>Randnotizen</DialogTitle>
-                    <DialogDescription>Notizen zu diesem Block.</DialogDescription>
-                </DialogHeader>
-                {annotations.map((item) => (
-                    <InlineAnnotation
-                        key={item.id}
-                        item={item}
-                        canEdit={canEdit}
-                        onSave={onSave}
-                        onDelete={onDelete}
-                        onEditColor={() => {
-                            setEditing(item.id);
-                            setBody(item.body);
-                            setColor(item.annotation_color === 'gray' ? 'neutral' : item.annotation_color);
-                        }}
-                    />
-                ))}
-                {canEdit && (
-                    <form
-                        className="space-y-3"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            void perform(async () => {
-                                await onSave(editing, body.trim(), color);
-                                setBody('');
-                                setEditing(null);
-                            });
-                        }}
-                    >
-                        <label className="block text-sm" htmlFor="annotation-body">
-                            {editing ? 'Randnotiz bearbeiten' : 'Neue Randnotiz'}
-                        </label>
-                        <Textarea
-                            id="annotation-body"
-                            className="font-['AnnotationExcalifont',sans-serif]"
-                            value={body}
-                            maxLength={10000}
-                            onChange={(event) => setBody(event.target.value)}
-                        />
-                        <fieldset>
-                            <legend className="text-sm">Farbe</legend>
-                            <div className="mt-2 flex flex-wrap gap-2">
-                                {Object.entries(annotationColors).map(([name, value]) => (
-                                    <button
-                                        key={name}
-                                        type="button"
-                                        aria-label={name}
-                                        aria-pressed={color === name}
-                                        className={`size-7 rounded-full border border-stone-400 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 ${value.background}`}
-                                        onClick={() => setColor(name)}
-                                    />
-                                ))}
-                            </div>
-                        </fieldset>
-                        <div className="flex gap-2">
-                            <Button disabled={busy || !body.trim()} type="submit">
-                                Speichern
-                            </Button>
-                            {editing && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => {
-                                        setEditing(null);
-                                        setBody('');
-                                    }}
-                                >
-                                    Abbrechen
-                                </Button>
-                            )}
-                        </div>
-                    </form>
-                )}
-                {error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
-            </DialogContent>
-        </Dialog>
     );
 }

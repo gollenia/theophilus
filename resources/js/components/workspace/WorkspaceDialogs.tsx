@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { type FormEvent, lazy, Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,10 +12,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { PagePicker } from '@/components/workspace/PagePicker';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceColorPicker } from '@/components/workspace/WorkspaceColorPicker';
-import { store as articleStore } from '@/routes/articles';
 import { store as collectionStore } from '@/routes/collections';
 import { destroy as workspaceDestroy, store as workspaceStore, update as workspaceUpdate } from '@/routes/workspaces';
 
@@ -86,109 +84,6 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: CreateWorkspaceDia
                     <DialogFooter>
                         <Button disabled={form.processing} type="submit">
                             Workspace erstellen
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-interface CreateRootArticleDialogProps {
-    workspace?: WorkspaceSummary;
-    parentArticle?: { id: number; title: string };
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-}
-
-export function CreateRootArticleDialog({
-    parentArticle,
-    workspace,
-    open,
-    onOpenChange,
-}: CreateRootArticleDialogProps) {
-    const form = useForm({ title: '', parent_id: null as number | null, template_id: null as number | null });
-    const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
-
-    useEffect(() => {
-        if (!open) {
-            form.reset();
-            form.clearErrors();
-        }
-    }, [open, form.reset, form.clearErrors]);
-
-    useEffect(() => {
-        form.setData('parent_id', parentArticle?.id ?? null);
-    }, [parentArticle, form.setData]);
-
-    function submit(event: FormEvent<HTMLFormElement>): void {
-        event.preventDefault();
-
-        if (!workspace) {
-            return;
-        }
-
-        form.post(articleStore.url(workspace), {
-            onSuccess: () => {
-                form.setDefaults({ title: '', parent_id: null, template_id: null });
-                onOpenChange(false);
-            },
-        });
-    }
-
-    return (
-        <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{parentArticle ? 'Neue Unterseite' : 'Neue Seite'}</DialogTitle>
-                    <DialogDescription>
-                        {parentArticle
-                            ? `Die Seite wird unter „${parentArticle.title}“ angelegt.`
-                            : `Die Seite wird auf der obersten Ebene von „${workspace?.name}“ angelegt.`}
-                    </DialogDescription>
-                </DialogHeader>
-                <form className="grid gap-4" onSubmit={submit}>
-                    <div className="grid gap-2 text-sm font-medium">
-                        <Label htmlFor="article-template">Vorlage</Label>
-                        <PagePicker
-                            id="article-template"
-                            label="Vorlage"
-                            searchPlaceholder="Vorlagen suchen …"
-                            value={form.data.template_id === null ? 'none' : String(form.data.template_id)}
-                            options={[
-                                { value: 'none', label: 'Leeres Dokument' },
-                                ...templates.map((template) => ({
-                                    value: String(template.id),
-                                    label: template.title || 'Unbenannt',
-                                })),
-                            ]}
-                            onChange={(value) => {
-                                const id = value === 'none' ? null : Number(value);
-                                const selected = templates.find((item) => item.id === id);
-                                form.setData((current) => ({
-                                    ...current,
-                                    template_id: id,
-                                    title: current.title || selected?.title || '',
-                                }));
-                            }}
-                        />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label className="text-sm font-medium" htmlFor="article-title">
-                            Titel
-                        </Label>
-                        <Input
-                            autoFocus
-                            id="article-title"
-                            onChange={(event) => form.setData('title', event.target.value)}
-                            placeholder="Unbenannte Seite"
-                            value={form.data.title}
-                        />
-                        {form.errors.title && <p className="text-sm text-destructive">{form.errors.title}</p>}
-                    </div>
-                    <DialogFooter>
-                        <Button disabled={form.processing || !workspace} type="submit">
-                            Seite erstellen
                         </Button>
                     </DialogFooter>
                 </form>

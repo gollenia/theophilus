@@ -49,7 +49,7 @@ test('renders an actual PDF and removes the stored document content after the jo
     $id = (string) Str::uuid();
     Cache::put('pdf-export:'.$id, ['status' => 'pending', 'user_id' => $user->id, 'article_id' => $article->id, 'font_family' => 'serif', 'content' => [
         ['type' => 'p', 'children' => [['text' => 'Hallo', 'bold' => true, 'markerColor' => 'yellow']]],
-        ['type' => 'bible_text', 'label' => 'Genesis 1,1', 'translation' => 'sch_esword', 'verses' => [['verse' => 1, 'text' => 'Am Anfang.']], 'children' => [['text' => '']]],
+        ['type' => 'bible_reference', 'display' => 'inline', 'label' => 'Genesis 1,1', 'translation' => 'sch_esword', 'verses' => [['verse' => 1, 'text' => 'Am Anfang.']], 'children' => [['text' => '']]],
         ['type' => 'music', 'chordpro' => '[C]Hallo [G]Welt', 'children' => [['text' => '']]],
     ]], now()->addHour());
     (new GenerateArticlePdf($id, $article->id, $user->id))->handle(app(PdfDocumentRenderer::class));
@@ -126,4 +126,41 @@ test('PDF export respects the block reference display design', function () {
     expect($seamless)->toContain('Verweisinhalt')->not->toContain('class="reference"');
     $accordion = $renderer->render([[...$node, 'referenceDesign' => 'accordion']], $article, $user);
     expect($accordion)->toContain('Quelldokument', 'Verweisinhalt', 'class="reference"');
+});
+
+test('renders bible references inline only when the text is embedded', function () {
+    [, $user, $article] = pdfArticle();
+    $verse = ['verse' => 16, 'text' => 'Denn <Gott> liebte die Welt.'];
+    $renderer = app(PdfBlockRenderer::class);
+    foreach (['none', 'popup', null] as $display) {
+        $html = $renderer->render([['type' => 'p', 'children' => [['type' => 'bible_reference', 'display' => $display, 'label' => 'Johannes 3,16', 'verses' => [$verse], 'children' => [['text' => '']]]]]], $article, $user);
+        expect($html)->toContain('Johannes 3,16')->not->toContain('liebte die Welt');
+    }
+    $html = $renderer->render([['type' => 'p', 'children' => [
+        ['text' => 'Vorher '],
+        ['type' => 'bible_reference', 'display' => 'inline', 'label' => 'Johannes 3,16', 'verses' => [$verse], 'children' => [['text' => '']]],
+        ['text' => ' Nachher'],
+    ]]], $article, $user);
+    expect($html)->toContain('Vorher', 'Johannes 3,16', '&lt;Gott&gt;', 'Nachher')->not->toContain('<Gott>');
+});
+
+test('prints embedded bible verses before a right aligned reference with optional line breaks', function () {
+    [, $user, $article] = pdfArticle();
+    $renderer = app(PdfBlockRenderer::class);
+    $reference = ['type' => 'bible_reference', 'display' => 'inline', 'label' => 'Johannes 3,16–17', 'verses' => [
+        ['verse' => 16, 'text' => 'Erster Vers'],
+        ['verse' => 17, 'text' => 'Zweiter Vers'],
+    ], 'children' => [['text' => '']]];
+
+    foreach ([false, true] as $onePerLine) {
+        $reference['versePerLine'] = $onePerLine;
+        $html = $renderer->render([['type' => 'p', 'children' => [$reference]]], $article, $user);
+        expect(strpos($html, 'Erster Vers'))->toBeLessThan(strpos($html, 'Johannes 3,16–17'))
+            ->and($html)->toContain('text-align:right');
+        if ($onePerLine) {
+            expect($html)->toContain('Erster Vers<br><sup>17</sup>');
+        } else {
+            expect($html)->toContain('Erster Vers <sup>17</sup>')->not->toContain('<br>');
+        }
+    }
 });

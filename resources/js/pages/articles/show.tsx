@@ -14,6 +14,7 @@ import { getDocumentOutline, type OutlineHeading } from '@/components/editor/doc
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
+import { useAnnotations } from '@/components/editor/use-annotations';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 
@@ -75,6 +76,7 @@ export default function ArticleShow({
     propertyInspector,
 }: ArticleShowProps) {
     useDocumentFavicon(article, showArticleIcon.url({ workspace, article }));
+    const annotations = useAnnotations(workspace, article);
     const [presentationTitle, setPresentationTitle] = useState(article.title);
     const layout = useArticleLayout(workspace, article, document);
     const { fullWidth, headerLayout, fontFamily } = layout;
@@ -252,6 +254,14 @@ export default function ArticleShow({
                                     ? outline.headings
                                     : getDocumentOutline(document?.content ?? []),
                             onNavigateHeading: (heading) => presentationRef.current?.navigateToHeading(heading),
+                            getTemplateSnapshot: () => {
+                                if (!presentationRef.current) throw new Error('Der Editor ist noch nicht bereit.');
+                                return presentationRef.current.contentSnapshot();
+                            },
+                            onApplyTemplate: async (value, signal, snapshot) => {
+                                if (!presentationRef.current) throw new Error('Der Editor ist noch nicht bereit.');
+                                await presentationRef.current.applyTemplate(value, signal, snapshot);
+                            },
                             ...layout,
                         }}
                         block={{
@@ -277,6 +287,7 @@ export default function ArticleShow({
                             onPropertyBlockChange: setSelectedPropertyBlock,
                         }}
                         onBlockChange={setBlock}
+                        annotations={annotations}
                         properties={
                             propertyInspector
                                 ? {
@@ -302,7 +313,7 @@ export default function ArticleShow({
                 onExportPdf={() => presentationRef.current?.exportPdf()}
                 activeCollectionId={article.collection_id ?? undefined}
                 activeArticleId={article.id}
-                activeArticleTitle={article.title}
+                activeArticleTitle={presentationTitle}
                 articles={articles}
                 workspace={workspace}
                 workspaces={workspaces}
@@ -357,6 +368,7 @@ export default function ArticleShow({
                     )}
                     <PlateEditor
                         key={article.id}
+                        annotations={annotations}
                         article={{ ...article, title: presentationTitle }}
                         workspace={workspace}
                         document={document}
@@ -372,9 +384,10 @@ export default function ArticleShow({
                             setBlock(next);
                             if (next?.type !== 'img') setSelectedImage(null);
                             if (
-                                next?.type === 'block_embed' &&
-                                next.element.url &&
-                                (next.element.id !== block?.element.id || !block?.element.url)
+                                (next?.type === 'block_embed' &&
+                                    next.element.url &&
+                                    (next.element.id !== block?.element.id || !block?.element.url)) ||
+                                next?.type === 'bible_reference'
                             ) {
                                 setInspectorTab('block');
                                 setInspectorOpenRequest((value) => value + 1);

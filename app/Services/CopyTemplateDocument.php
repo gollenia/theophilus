@@ -40,7 +40,7 @@ class CopyTemplateDocument
      * @param  array<array-key, mixed>  $nodes
      * @return array<array-key, mixed>
      */
-    private function freshIds(array $nodes): array
+    public function freshIds(array $nodes): array
     {
         foreach ($nodes as &$node) {
             if (! is_array($node)) {

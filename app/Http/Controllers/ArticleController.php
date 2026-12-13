@@ -167,6 +167,9 @@ class ArticleController extends Controller
 
             return response()->json(['content_version' => $document->content_version, 'updated_at' => $document->updated_at?->toJSON()]);
         }
+        if (array_key_exists('title', $data)) {
+            $data['title'] ??= '';
+        }
         $article->fill($data);
         $article->updated_by = $request->user()->id;
         $article->save();

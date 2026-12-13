@@ -6,6 +6,7 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\ArticleCoverImageController;
 use App\Http\Controllers\ArticleFavoriteController;
 use App\Http\Controllers\ArticleIconController;
+use App\Http\Controllers\ArticleImportController;
 use App\Http\Controllers\ArticlePdfController;
 use App\Http\Controllers\ArticlePublicShareController;
 use App\Http\Controllers\ArticleSearchController;
@@ -214,6 +215,8 @@ Route::middleware('auth')->group(function () {
         Route::post('articles/{article}/pdf', [ArticlePdfController::class, 'store'])->middleware('throttle:10,1')->name('articles.pdf');
         Route::get('articles/{article}/pdf/{export}', [ArticlePdfController::class, 'show'])->name('articles.pdf.status');
         Route::patch('articles/{article}/layout', [ArticleController::class, 'updateLayout'])->name('articles.layout.update');
+        Route::post('articles/import', [ArticleImportController::class, 'store'])->name('articles.import');
+        Route::get('articles/{article}/template-content/{template}', [TemplateController::class, 'content'])->withoutScopedBindings()->name('articles.template-content');
         Route::resource('articles', ArticleController::class)
             ->only(['store', 'show', 'update', 'destroy']);
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Workspace;
 use App\Services\CopyTemplateDocument;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,20 @@ class TemplateController extends Controller
             'articles' => $workspace->navigationTree(),
             'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id']),
         ]);
+    }
+
+    public function content(Request $request, Workspace $workspace, Article $article, Article $template, CopyTemplateDocument $copier): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('update', $article);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+        abort_unless($template->workspace_id === $workspace->id && $template->is_template, 404);
+
+        $document = $template->document()->first();
+
+        $content = $document === null ? [] : ($document->content ?? []);
+
+        return response()->json(['content' => $copier->freshIds($content)]);
     }
 
     public function store(Request $request, Workspace $workspace, CopyTemplateDocument $copier): RedirectResponse

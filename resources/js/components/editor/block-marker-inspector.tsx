@@ -1,4 +1,4 @@
-import { Bookmark, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useState } from 'react';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
@@ -6,7 +6,6 @@ import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-mark
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
-import { InspectorSection } from '@/components/ui/inspector-section';
 
 export function BlockMarkerInspector({
     block,
@@ -33,7 +32,7 @@ export function BlockMarkerInspector({
         if (updated) onChange({ ...block, path, element: updated[0] });
     }
     return (
-        <InspectorSection title="Blockmarker" icon={<Bookmark />}>
+        <>
             <div className="flex items-center gap-2 pt-2">
                 <Button type="button" variant="outline" disabled={!canEdit} onClick={() => setOpen(true)}>
                     {marker && <BlockMarkerIcon marker={marker} />}
@@ -75,6 +74,6 @@ export function BlockMarkerInspector({
                     }}
                 />
             )}
-        </InspectorSection>
+        </>
     );
 }

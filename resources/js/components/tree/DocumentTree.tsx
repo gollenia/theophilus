@@ -27,18 +27,22 @@ interface DocumentTreeProps {
     workspace: WorkspaceSummary;
     articles: ArticleTreeItem[];
     activeArticleId?: number;
+    activeArticleTitle?: string;
     activeCollectionId?: number;
     onCreateChild: (article: ArticleTreeItem) => void;
     onCreateChildCollection: (article: ArticleTreeItem) => void;
+    onImportChild: (article: ArticleTreeItem) => void;
 }
 
 export function DocumentTree({
     workspace,
     articles,
     activeArticleId,
+    activeArticleTitle,
     activeCollectionId,
     onCreateChild,
     onCreateChildCollection,
+    onImportChild,
 }: DocumentTreeProps) {
     const treeNodes = useMemo(() => toArticleTreeNodes(articles), [articles]);
     const storageKey = `document-tree-expanded:${workspace.id}`;
@@ -167,8 +171,14 @@ export function DocumentTree({
                 renderNode={(props) => (
                     <TreeNode
                         {...props}
+                        displayTitle={
+                            props.node.data.type === 'article' && props.node.data.resource_id === activeArticleId
+                                ? activeArticleTitle
+                                : undefined
+                        }
                         onCreateChild={onCreateChild}
                         onCreateChildCollection={onCreateChildCollection}
+                        onImportChild={onImportChild}
                         onMove={
                             canEdit
                                 ? (item) => {

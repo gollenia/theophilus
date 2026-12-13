@@ -100,13 +100,12 @@ class PdfBlockRenderer
             return '';
         }
         $body = match ($type) {
-            'p' => $this->paragraph($node, $children),
+            'p' => $this->paragraphWithBibleReferences($node, $children, $article, $user),
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => '<'.$type.'>'.$children.'</'.$type.'>',
             'blockquote' => '<blockquote>'.$children.'</blockquote>',
             'hr' => '<hr>',
             'callout' => $this->callout($node, $children, is_array($node['blockMarker'] ?? null)),
-            'bible_text' => $this->bibleText($node),
-            'bible_reference' => $this->escape($node['label'] ?? ''),
+            'bible_reference' => $this->bibleReference($node),
             'music' => $this->music($node),
             'code_block' => '<pre class="code">'.$this->escape($this->plainText($node)).'</pre>',
             'img' => $this->image($node, $article, $user),
@@ -205,22 +204,64 @@ class PdfBlockRenderer
     }
 
     /** @param array<array-key, mixed> $node */
-    private function bibleText(array $node): string
+    private function paragraphWithBibleReferences(array $node, string $children, Article $article, User $user): string
     {
-        $translations = ['sch_esword' => 'Schlachter 1951', 'bsb_esword' => 'Berean Standard Bible', 'fra_esword' => 'Louis Segond 1910', 'sbl_esword' => 'SBL Greek New Testament', 'wlc_esword' => 'Westminster Leningrad Codex'];
+        $nodes = is_array($node['children'] ?? null) ? $node['children'] : [];
+        $hasEmbeddedBible = collect($nodes)->contains(fn (mixed $child): bool => is_array($child)
+            && ($child['type'] ?? null) === 'bible_reference'
+            && ($child['display'] ?? null) === 'inline');
+        if (! $hasEmbeddedBible) {
+            return $this->paragraph($node, $children);
+        }
+
+        $html = '';
+        $segment = '';
+        foreach ($nodes as $child) {
+            if (! is_array($child)) {
+                continue;
+            }
+            if (($child['type'] ?? null) === 'bible_reference' && ($child['display'] ?? null) === 'inline') {
+                if ($segment !== '') {
+                    $html .= $this->paragraph($node, $segment);
+                    $segment = '';
+                }
+                $html .= $this->render([$child], $article, $user);
+            } else {
+                $segment .= $this->render([$child], $article, $user);
+            }
+        }
+        if ($segment !== '') {
+            $html .= $this->paragraph($node, $segment);
+        }
+
+        return $html;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function bibleReference(array $node): string
+    {
+        $label = $this->escape($node['label'] ?? '');
+        if (($node['display'] ?? 'popup') !== 'inline') {
+            return $label;
+        }
+
         $id = is_string($node['translation'] ?? null) ? $node['translation'] : '';
-        $html = '<div class="bible"><p><strong>'.$this->escape($node['label'] ?? '').'</strong> <span class="muted">('.$this->escape($translations[$id] ?? $id).')</span></p>';
+        $style = match ($id) {
+            'wlc_esword' => 'font-family:sblhebrew;font-size:18pt;direction:rtl',
+            'sbl_esword' => 'font-family:sblgreek;font-size:14pt',
+            default => '',
+        };
+        $verses = [];
         foreach (is_array($node['verses'] ?? null) ? $node['verses'] : [] as $verse) {
             if (! is_array($verse)) {
                 continue;
             }
-            $style = match ($id) {
-                'wlc_esword' => 'font-family:sblhebrew;font-size:18pt;direction:rtl', 'sbl_esword' => 'font-family:sblgreek;font-size:14pt', default => ''
-            };
-            $html .= '<p style="'.$style.'"><sup>'.$this->escape($verse['verse'] ?? '').'</sup> '.$this->escape($verse['text'] ?? '').'</p>';
+            $verses[] = '<sup>'.$this->escape($verse['verse'] ?? '').'</sup> '.$this->escape($verse['text'] ?? '');
         }
+        $separator = ($node['versePerLine'] ?? false) === true ? '<br>' : ' ';
 
-        return $html.'</div>';
+        return '<div style="'.$style.'">'.implode($separator, $verses).'</div><p style="text-align:right">'.$label.'</p>';
+
     }
 
     /** @param array<array-key, mixed> $node */

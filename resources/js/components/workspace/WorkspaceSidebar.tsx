@@ -35,6 +35,7 @@ import { WorkspaceSearch } from './WorkspaceSearch';
 
 interface WorkspaceSidebarProps {
     activeArticleId?: number;
+    activeArticleTitle?: string;
     activeCollectionId?: number;
     activeWorkspace?: WorkspaceSummary;
     articles: ArticleTreeItem[];
@@ -43,6 +44,7 @@ interface WorkspaceSidebarProps {
     onCreateCollection: () => void;
     onCreateChild: (article: ArticleTreeItem) => void;
     onCreateChildCollection: (article: ArticleTreeItem) => void;
+    onImportChild: (article: ArticleTreeItem) => void;
     onCreateWorkspace: () => void;
     onDeleteWorkspace: (workspace: WorkspaceSummary) => void;
     onEditWorkspace: (workspace: WorkspaceSummary) => void;
@@ -54,6 +56,7 @@ interface WorkspaceSidebarProps {
 
 export function WorkspaceSidebar({
     activeArticleId,
+    activeArticleTitle,
     activeCollectionId,
     activeWorkspace,
     articles,
@@ -62,6 +65,7 @@ export function WorkspaceSidebar({
     onCreateCollection,
     onCreateChild,
     onCreateChildCollection,
+    onImportChild,
     onCreateWorkspace,
     onDeleteWorkspace,
     onEditWorkspace,
@@ -251,10 +255,12 @@ export function WorkspaceSidebar({
                                 <DocumentTree
                                     key={workspace.id}
                                     activeArticleId={activeArticleId}
+                                    activeArticleTitle={activeArticleTitle}
                                     activeCollectionId={activeCollectionId}
                                     articles={articles}
                                     onCreateChild={onCreateChild}
                                     onCreateChildCollection={onCreateChildCollection}
+                                    onImportChild={onImportChild}
                                     workspace={workspace}
                                 />
                             </nav>

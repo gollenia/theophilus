@@ -1,12 +1,15 @@
 import type { ComponentProps } from 'react';
 import { DocumentInspector } from '@/components/article/DocumentInspector';
+import { BibleInspector } from '@/components/editor/bible-inspector';
 import { BlockInspector } from '@/components/editor/block-inspector';
-import { BlockMarkerInspector } from '@/components/editor/block-marker-inspector';
 import { BlockReferenceInspector } from '@/components/editor/block-reference-inspector';
+import { MarginaliaInspector } from '@/components/editor/marginalia-inspector';
+import type { AnnotationsState } from '@/components/editor/use-annotations';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
 
 type Props = {
+    annotations: AnnotationsState;
     tab: string;
     onTabChange: (tab: string) => void;
     document: ComponentProps<typeof DocumentInspector>;
@@ -15,7 +18,7 @@ type Props = {
     properties: ComponentProps<typeof PropertyInspector>['data'] | null;
 };
 
-export function ArticleInspector({ tab, onTabChange, document, block, onBlockChange, properties }: Props) {
+export function ArticleInspector({ annotations, tab, onTabChange, document, block, onBlockChange, properties }: Props) {
     return (
         <Tabs
             key={document.article.id}
@@ -34,10 +37,22 @@ export function ArticleInspector({ tab, onTabChange, document, block, onBlockCha
             </TabsContent>
             <TabsContent value="block">
                 <div className="space-y-4">
-                    {block.block && (
-                        <BlockMarkerInspector block={block.block} canEdit={block.canEdit} onChange={onBlockChange} />
+                    {block.block && block.block.type !== 'bible_reference' && (
+                        <MarginaliaInspector
+                            block={block.block}
+                            canEdit={block.canEdit}
+                            onChange={onBlockChange}
+                            annotations={annotations}
+                        />
                     )}
-                    {block.block?.type === 'block_embed' ? (
+                    {block.block?.type === 'bible_reference' ? (
+                        <BibleInspector
+                            key={String(block.block.element.id ?? block.block.path)}
+                            block={block.block}
+                            canEdit={block.canEdit}
+                            onChange={onBlockChange}
+                        />
+                    ) : block.block?.type === 'block_embed' ? (
                         <BlockReferenceInspector
                             key={String(block.block.element.id ?? block.block.path)}
                             block={block.block}

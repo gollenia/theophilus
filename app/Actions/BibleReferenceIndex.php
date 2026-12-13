@@ -18,7 +18,7 @@ class BibleReferenceIndex
                 return;
             }
             $blockId = is_string($node['id'] ?? null) ? $node['id'] : $blockId;
-            if (in_array($node['type'] ?? null, ['bible_reference', 'bible_text'], true)
+            if (($node['type'] ?? null) === 'bible_reference'
                 && is_string($node['book'] ?? null) && is_numeric($node['chapter'] ?? null)
                 && is_numeric($node['start'] ?? null) && is_numeric($node['end'] ?? null)) {
                 $rows[] = ['article_id' => $articleId, 'block_id' => $blockId, 'book' => $node['book'], 'chapter' => (int) $node['chapter'], 'verse_start' => (int) $node['start'], 'verse_end' => (int) $node['end'], 'label' => $node['label'] ?? '', 'translation' => $node['translation'] ?? null];
