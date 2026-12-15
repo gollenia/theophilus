@@ -67,6 +67,12 @@ export function InteractiveDataTable({
     );
 }
 export function InteractiveRepeat({ props }: BaseComponentProps<{ label: string; items: (string | number)[] }>) {
+    if (!Array.isArray(props.items))
+        return (
+            <p role="status" className="text-sm text-muted-foreground">
+                {props.label}: –
+            </p>
+        );
     return (
         <div className="space-y-2">
             <p className="text-sm font-medium">{props.label}</p>

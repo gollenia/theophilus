@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { colorStyle } from '@/lib/color-palette';
 
 type StringInputProps = { label: string; value: string };
 function StringInput({ props, bindings, type }: BaseComponentProps<StringInputProps> & { type: 'text' | 'date' }) {
@@ -77,8 +79,7 @@ export function InteractiveDynamicText({
 }
 export function InteractiveProgress({
     props,
-}: BaseComponentProps<{ label: string; value: number | null; max: number }>) {
-    const id = useId();
+}: BaseComponentProps<{ label: string; value: number | null; max: number; color?: string; showValue?: boolean }>) {
     if (typeof props.value !== 'number' || !Number.isFinite(props.value))
         return (
             <p role="status" className="text-sm text-muted-foreground">
@@ -86,10 +87,21 @@ export function InteractiveProgress({
             </p>
         );
     const value = Math.min(props.max, Math.max(0, props.value));
+    const percent = new Intl.NumberFormat('de-AT', { style: 'percent', maximumFractionDigits: 0 }).format(
+        value / props.max,
+    );
     return (
         <div className="space-y-2">
-            <Label htmlFor={id}>{props.label}</Label>
-            <progress id={id} value={value} max={props.max} className="h-2 w-full accent-primary" />
+            <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="font-medium">{props.label}</span>
+                {props.showValue !== false && <span className="tabular-nums text-muted-foreground">{percent}</span>}
+            </div>
+            <Progress
+                aria-label={props.label}
+                value={value}
+                max={props.max}
+                indicatorClassName={props.color && props.color !== 'default' ? colorStyle(props.color).dot : undefined}
+            />
         </div>
     );
 }

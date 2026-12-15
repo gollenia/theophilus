@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { colorPalette } from '../../lib/color-palette.ts';
 import { interactiveColorNames } from './interactive-colors.ts';
 import { interactiveExpression, interactivePath } from './interactive-expressions.ts';
 import { validInteractiveSpec } from './interactive-validation.ts';
@@ -170,6 +171,17 @@ const element = z.discriminatedUnion('type', [
     }),
     z.strictObject({
         type: z.literal('Progress'),
+        props: z.strictObject({
+            label: text,
+            value: numericValue,
+            max: z.number().positive().max(1000000),
+            color: z.enum(Object.keys(colorPalette)).optional(),
+            showValue: z.boolean().optional(),
+        }),
+        visible: visibility.optional(),
+    }),
+    z.strictObject({
+        type: z.literal('Gauge'),
         props: z.strictObject({ label: text, value: numericValue, max: z.number().positive().max(1000000) }),
         visible: visibility.optional(),
     }),
@@ -222,7 +234,7 @@ const element = z.discriminatedUnion('type', [
     }),
     z.strictObject({
         type: z.literal('Repeat'),
-        props: z.strictObject({ label: text, items: z.strictObject({ $state: path }) }),
+        props: z.strictObject({ label: text, items: interactiveExpression }),
     }),
 ]);
 const scalar = z.union([number, z.string().max(200), z.boolean()]);

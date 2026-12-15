@@ -2,6 +2,22 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.1](https://github.com/gollenia/theophilus/releases/tag/v1.2.1) – 2026-12-15
+
+### Hinzugefügt
+
+- Markierter Text kann über die Linkauswahl mit internen Dokumenten und gefundenen Textstellen verknüpft werden.
+- Interaktive Inhalte unterstützen das bestehende Gauge-Diagramm, einen gestalteten Fortschrittsbalken sowie dynamische Listen mit `map`, `filter`, `reduce`, `range`, seedbasiertem `random` und den Konstanten `pi` und `e`.
+- MCP kann Formelblöcke aus LaTeX erstellen. Für Chemie stehen mhchem-Ausdrücke wie `\ce{H2O}` zur Verfügung.
+
+### Behoben
+
+- Beim Trennen einer Google-Kalenderverbindung entsteht keine Weiterleitungsschleife mehr.
+
+### Hinweise
+
+- Berechnete Listen unterstützen Zahlen oder Texte und sind auf 100 Elemente begrenzt; `reduce` liefert eine Zahl. Die Ausdrücke führen keinen beliebigen JavaScript-Code aus.
+
 ## [v1.2.0](https://github.com/gollenia/theophilus/releases/tag/v1.2.0) – 2026-12-15
 
 ### Hinzugefügt

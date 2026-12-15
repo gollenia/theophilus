@@ -18,6 +18,7 @@ import { DocumentNavigationContext } from '@/components/editor/document-navigati
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
+import { insertInternalLink } from '@/components/editor/insert-internal-link';
 import { PdfExport } from '@/components/editor/PdfExport';
 import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { AudioBlockContext, AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
@@ -47,6 +48,7 @@ import { SlashKit } from '@/components/editor/plugins/slash-kit';
 import { TocKit } from '@/components/editor/plugins/toc-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
+import { SlashActions } from '@/components/editor/slash-actions-context';
 import { Presentation } from '@/components/editor/static/presentation';
 import { ToggleFramesProvider } from '@/components/editor/toggle-frame';
 import { enclosingToggleIds, toggleContentIndent } from '@/components/editor/toggle-structure';
@@ -57,7 +59,6 @@ import { useTextSmoothing } from '@/components/editor/use-text-smoothing';
 import { FilePicker } from '@/components/files/FilePicker';
 import { MediaPicker } from '@/components/media/MediaPicker';
 import { Editor, EditorContainer } from '@/components/ui/editor';
-import { SlashActions } from '@/components/ui/slash-node';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSearch } from '@/components/workspace/WorkspaceSearch';
@@ -156,6 +157,7 @@ export function PlateEditor({
     });
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [referenceOpenInModal, setReferenceOpenInModal] = useState(false);
+    const [referenceForSelection, setReferenceForSelection] = useState(false);
     const [presentationValue, setPresentationValue] = useState<Value | null>(null);
     const [pdfValue, setPdfValue] = useState<Value | null>(null);
     const updatePresentationValue = useCallback(
@@ -420,8 +422,10 @@ export function PlateEditor({
                                 >
                                     <SlashActions.Provider
                                         value={{
-                                            openReference: () => {
+                                            canSearchPages: true,
+                                            openReference: (linkSelection = false) => {
                                                 savedSelection.current = editor.selection;
+                                                setReferenceForSelection(linkSelection);
                                                 setReferenceOpenInModal(false);
                                                 setReferenceOpen(true);
                                             },
@@ -775,15 +779,25 @@ export function PlateEditor({
                                             open={referenceOpen}
                                             onOpenChange={setReferenceOpen}
                                             openInModal={referenceOpenInModal}
-                                            onOpenInModalChange={setReferenceOpenInModal}
+                                            onOpenInModalChange={
+                                                referenceForSelection ? undefined : setReferenceOpenInModal
+                                            }
                                             onSelect={(result) => {
                                                 if (savedSelection.current) editor.tf.select(savedSelection.current);
-                                                editor.tf.insertNodes({
-                                                    type: 'a',
-                                                    url: showPublicArticle.url(result.public_id),
-                                                    openInModal: referenceOpenInModal,
-                                                    children: [{ text: result.title }],
-                                                });
+                                                const url = showPublicArticle.url(result.public_id);
+                                                if (referenceForSelection) {
+                                                    const fragment = result.block_id
+                                                        ? `#b=${encodeURIComponent(result.block_id)}`
+                                                        : '';
+                                                    insertInternalLink(editor, `${url}${fragment}`, result.title);
+                                                } else {
+                                                    editor.tf.insertNodes({
+                                                        type: 'a',
+                                                        url,
+                                                        openInModal: referenceOpenInModal,
+                                                        children: [{ text: result.title }],
+                                                    });
+                                                }
                                                 editor.tf.focus();
                                             }}
                                         />

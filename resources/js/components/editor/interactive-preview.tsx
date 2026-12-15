@@ -22,7 +22,7 @@ import {
     InteractiveTextInput,
 } from '@/components/editor/interactive-extra-components';
 import { InteractiveMultiQuiz, InteractiveTextQuiz } from '@/components/editor/interactive-learning';
-import { InteractiveFunctionGraph, InteractiveScatter } from '@/components/editor/interactive-plots';
+import { InteractiveFunctionGraph, InteractiveGauge, InteractiveScatter } from '@/components/editor/interactive-plots';
 import { parseInteractiveSpec } from '@/components/editor/interactive-schema';
 import { InteractiveSvg, type InteractiveSvgShape } from '@/components/editor/interactive-svg';
 import { Separator } from '@/components/ui/separator';
@@ -133,8 +133,18 @@ const catalog = defineCatalog(schema, {
             description: 'Text mit dynamischem Wert.',
         },
         Progress: {
+            props: z.object({
+                label: z.string(),
+                value: z.number().nullable(),
+                max: z.number(),
+                color: z.string().optional(),
+                showValue: z.boolean().optional(),
+            }),
+            description: 'Fortschrittsbalken mit optionaler Tailwind-Farbe und Prozentanzeige.',
+        },
+        Gauge: {
             props: z.object({ label: z.string(), value: z.number().nullable(), max: z.number() }),
-            description: 'Ein Fortschrittsbalken.',
+            description: 'Gauge-Diagramm mit dynamischem Wert und Maximalwert.',
         },
         Chart: {
             props: z.object({
@@ -213,6 +223,7 @@ const { registry } = defineRegistry(catalog, {
         Result: InteractiveResult,
         DynamicText: InteractiveDynamicText,
         Progress: InteractiveProgress,
+        Gauge: InteractiveGauge,
         Chart: InteractiveChart,
         Scatter: InteractiveScatter,
         FunctionGraph: InteractiveFunctionGraph,

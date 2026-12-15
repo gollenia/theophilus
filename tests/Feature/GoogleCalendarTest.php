@@ -80,9 +80,21 @@ test('calendar events are fetched for the requested range and disconnect only re
     $other = GoogleCalendarConnection::factory()->create();
     Http::fake(['*calendar/v3/calendars/*/events*' => Http::response(['items' => [['id' => 'event-1', 'summary' => 'Termin']]]), 'oauth2.googleapis.com/revoke' => Http::response()]);
     $this->actingAs($this->user)->getJson(route('google-calendar.events', ['calendar_id' => 'one', 'start' => '2026-07-01T00:00:00Z', 'end' => '2026-08-01T00:00:00Z']))->assertOk()->assertJsonPath('events.0.id', 'event-1');
-    $this->delete(route('settings.google-calendar.disconnect'))->assertRedirect(route('settings.google-calendar.index'));
+    $this->delete(route('settings.google-calendar.disconnect'))->assertStatus(303)->assertRedirect(route('settings.google-calendar.index'));
     $this->assertModelMissing($connection);
     $this->assertModelExists($other);
+});
+
+test('disconnecting from the settings dialog returns no content without a redirect', function () {
+    $connection = GoogleCalendarConnection::factory()->create(['user_id' => $this->user->id]);
+    $other = GoogleCalendarConnection::factory()->create();
+    Http::fake(['oauth2.googleapis.com/revoke' => Http::response()]);
+
+    $this->actingAs($this->user)->deleteJson(route('settings.google-calendar.disconnect'))->assertNoContent();
+
+    $this->assertModelMissing($connection);
+    $this->assertModelExists($other);
+    Http::assertSentCount(1);
 });
 
 test('a failed event request is not retried and does not expose upstream details', function () {

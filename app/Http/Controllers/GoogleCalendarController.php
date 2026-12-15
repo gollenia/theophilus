@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -73,7 +74,7 @@ class GoogleCalendarController extends Controller
         return redirect()->route('settings.google-calendar.index');
     }
 
-    public function disconnect(Request $request): RedirectResponse
+    public function disconnect(Request $request): RedirectResponse|HttpResponse
     {
         $connection = GoogleCalendarConnection::query()->where('user_id', $request->user()->id)->first();
         if ($connection) {
@@ -85,7 +86,11 @@ class GoogleCalendarController extends Controller
             $connection->delete();
         }
 
-        return redirect()->route('settings.google-calendar.index');
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('settings.google-calendar.index', status: 303);
     }
 
     public function index(Request $request): Response

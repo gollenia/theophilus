@@ -152,3 +152,66 @@ test('data table and new inputs render with local bindings', async () => {
     assert.match(html, /Tabelle/);
     assert.doesNotMatch(html, /kann nicht angezeigt werden/);
 });
+
+test('progress displays the current computed percentage with a bounded accessible value', async () => {
+    const { InteractivePreview } = await vite.ssrLoadModule('/resources/js/components/editor/interactive-preview.tsx');
+    const spec = {
+        root: 'progress',
+        state: { done: 3 },
+        elements: {
+            progress: {
+                type: 'Progress',
+                props: { label: 'Fortschritt', value: { $state: '/done' }, max: 4, color: 'blue' },
+            },
+        },
+    };
+    const render = () => renderToStaticMarkup(React.createElement(InteractivePreview, { spec, schemaVersion: 1 }));
+    let html = render();
+    assert.match(html, /75\s*%/);
+    assert.match(html, /role="progressbar"/);
+    assert.match(html, /aria-valuenow="3"/);
+    assert.match(html, /aria-valuemax="4"/);
+    assert.match(html, /width:75%/);
+    assert.match(html, /bg-blue-500/);
+    spec.state.done = 8;
+    html = render();
+    assert.match(html, /aria-valuenow="4"/);
+    assert.match(html, /width:100%/);
+    spec.elements.progress.props.showValue = false;
+    html = render();
+    assert.doesNotMatch(html, />100\s*%<\/span>/);
+    assert.match(html, /role="progressbar"/);
+    spec.elements.progress.props.color = 'invalid';
+    assert.match(render(), /kann nicht angezeigt werden/);
+});
+
+test('gauge uses a bound value and reports invalid calculations', async () => {
+    const { InteractivePreview } = await vite.ssrLoadModule('/resources/js/components/editor/interactive-preview.tsx');
+    const spec = {
+        root: 'gauge',
+        state: { amount: 25 },
+        elements: {
+            gauge: { type: 'Gauge', props: { label: 'Auslastung', value: { $state: '/amount' }, max: 100 } },
+        },
+    };
+    const render = () => renderToStaticMarkup(React.createElement(InteractivePreview, { spec, schemaVersion: 1 }));
+    assert.match(render(), /Auslastung: 25 von 100/);
+    spec.state.amount = 70;
+    assert.match(render(), /Auslastung: 70 von 100/);
+    spec.elements.gauge.props.value = { $computed: 'divide', args: { value: 1, factor: 0 } };
+    assert.match(render(), /Auslastung: –/);
+    spec.elements.gauge.props.value = { $state: '/missing' };
+    assert.match(render(), /kann nicht angezeigt werden/);
+});
+
+test('computed arrays render as dynamic lists', async () => {
+    const { InteractivePreview } = await vite.ssrLoadModule('/resources/js/components/editor/interactive-preview.tsx');
+    const expression = { $computed: 'map', args: { value: { $computed: 'range', args: { value: 1, factor: { $state: '/end' } } }, expression: JSON.stringify({ $computed: 'multiply', args: { value: { $state: '/item' }, factor: 2 } }) } };
+    const spec = { root: 'list', state: { end: 4 }, elements: { list: { type: 'Repeat', props: { label: 'Ergebnisse', items: expression } } } };
+    const render = () => renderToStaticMarkup(React.createElement(InteractivePreview, { spec, schemaVersion: 1 }));
+    assert.match(render(), /<li>2<\/li><li>4<\/li><li>6<\/li>/);
+    spec.state.end = 3;
+    assert.match(render(), /<li>2<\/li><li>4<\/li>/);
+    spec.state.end = 102;
+    assert.match(render(), /Ergebnisse: –/);
+});

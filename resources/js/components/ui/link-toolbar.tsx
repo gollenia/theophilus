@@ -13,12 +13,12 @@ import {
     useFloatingLinkInsertState,
 } from '@platejs/link/react';
 import { cva } from 'class-variance-authority';
-import { ExternalLink, Link, Text, Unlink } from 'lucide-react';
+import { ExternalLink, FileSearch, Link, Text, Unlink } from 'lucide-react';
 import type { TLinkElement } from 'platejs';
 import { KEYS } from 'platejs';
 import { useEditorRef, useEditorSelection, usePluginOption } from 'platejs/react';
 import * as React from 'react';
-
+import { SlashActions } from '@/components/editor/slash-actions-context';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 
@@ -32,6 +32,7 @@ const inputVariants = cva(
 
 export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarState }) {
     const editor = useEditorRef();
+    const actions = React.useContext(SlashActions);
     const [error, setError] = React.useState(false);
     const mode = usePluginOption(LinkPlugin, 'mode');
     // biome-ignore lint/correctness/useExhaustiveDependencies: Clear the error when the link toolbar changes mode.
@@ -95,6 +96,19 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
 
                 <FloatingLinkUrlInput className={inputVariants()} placeholder="URL eingeben" data-plate-focus />
             </div>
+            {actions.canSearchPages && (
+                <button
+                    type="button"
+                    className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                        actions.openReference(true);
+                        editor.getApi(LinkPlugin).floatingLink.hide();
+                    }}
+                >
+                    <FileSearch aria-hidden="true" /> Seite suchen
+                </button>
+            )}
             <Separator className="my-1" />
             <div className="flex items-center">
                 <div className="flex items-center pr-1 pl-2 text-muted-foreground">

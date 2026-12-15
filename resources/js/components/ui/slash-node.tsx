@@ -50,7 +50,7 @@ import {
 } from 'lucide-react';
 import { KEYS, type TComboboxInputElement } from 'platejs';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import { insertSlashBlock } from '@/components/editor/insert-slash-block';
 import {
     interactiveChartExample,
@@ -61,6 +61,7 @@ import {
     interactiveSvgExample,
 } from '@/components/editor/interactive-example';
 import { MERMAID_EXAMPLE } from '@/components/editor/plugins/mermaid-kit';
+import { SlashActions } from '@/components/editor/slash-actions-context';
 import { toggleContentIndent } from '@/components/editor/toggle-structure';
 import {
     InlineCombobox,
@@ -108,22 +109,6 @@ function MarkdownHint({ children, description }: { children: string; description
 function ItemIcon({ icon: Icon }: { icon: LucideIcon }) {
     return <Icon aria-hidden="true" className="mr-2 size-4 shrink-0 text-muted-foreground" />;
 }
-
-export const SlashActions = createContext<{
-    openReference: () => void;
-    openLink: () => void;
-    openImage: () => void;
-    openFile: () => void;
-    openAudio: () => void;
-    openBible: () => void;
-}>({
-    openReference: () => {},
-    openLink: () => {},
-    openImage: () => {},
-    openFile: () => {},
-    openAudio: () => {},
-    openBible: () => {},
-});
 
 export function SlashInputElement(props: PlateElementProps<TComboboxInputElement>) {
     const { editor, element } = props;
@@ -369,7 +354,7 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                             <ItemIcon icon={LayoutGrid} />
                             Unterseiten als Karten
                         </InlineComboboxItem>
-                        <InlineComboboxItem value="verweis" label="Verweis" onClick={actions.openReference}>
+                        <InlineComboboxItem value="verweis" label="Verweis" onClick={() => actions.openReference()}>
                             <ItemIcon icon={FileText} />
                             Verweis
                         </InlineComboboxItem>

@@ -1161,6 +1161,120 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 1000000
+                  },
+                  "color": {
+                    "type": "string",
+                    "enum": [
+                      "default",
+                      "red",
+                      "orange",
+                      "amber",
+                      "yellow",
+                      "lime",
+                      "green",
+                      "emerald",
+                      "teal",
+                      "cyan",
+                      "sky",
+                      "blue",
+                      "indigo",
+                      "violet",
+                      "purple",
+                      "fuchsia",
+                      "pink",
+                      "rose"
+                    ]
+                  },
+                  "showValue": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value",
+                  "max"
+                ],
+                "additionalProperties": false
+              },
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      },
+                      "eq": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "$state",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$value": {
+                        "$ref": "#/definitions/__schema0"
+                      },
+                      "eq": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "$value",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Gauge"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "$ref": "#/definitions/__schema0"
+                  },
+                  "max": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
                   }
                 },
                 "required": [
@@ -2214,17 +2328,7 @@
                     "maxLength": 200
                   },
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "$state": {
-                        "type": "string",
-                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
-                      }
-                    },
-                    "required": [
-                      "$state"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/definitions/__schema0"
                   }
                 },
                 "required": [
@@ -2284,6 +2388,121 @@
             "$computed": {
               "type": "string",
               "enum": [
+                "pi",
+                "e"
+              ]
+            },
+            "args": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                },
+                {
+                  "type": "array",
+                  "items": [],
+                  "additionalItems": false,
+                  "maxItems": 0
+                }
+              ]
+            }
+          },
+          "required": [
+            "$computed",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$computed": {
+              "type": "string",
+              "enum": [
+                "map",
+                "filter"
+              ]
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/definitions/__schema0"
+                },
+                "expression": {
+                  "type": "string",
+                  "maxLength": 8000
+                },
+                "context": {
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/__schema0"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "expression"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "$computed",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$computed": {
+              "type": "string",
+              "const": "reduce"
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/definitions/__schema0"
+                },
+                "expression": {
+                  "type": "string",
+                  "maxLength": 8000
+                },
+                "context": {
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/__schema0"
+                    }
+                  ]
+                },
+                "initial": {
+                  "$ref": "#/definitions/__schema0"
+                }
+              },
+              "required": [
+                "value",
+                "expression",
+                "initial"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "$computed",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$computed": {
+              "type": "string",
+              "enum": [
                 "sqrt",
                 "log",
                 "log10",
@@ -2294,7 +2513,8 @@
                 "abs",
                 "not",
                 "sum",
-                "average"
+                "average",
+                "random"
               ]
             },
             "args": {
@@ -2339,7 +2559,8 @@
                 "greater",
                 "greaterEqual",
                 "and",
-                "or"
+                "or",
+                "range"
               ]
             },
             "args": {

@@ -2,6 +2,7 @@ import { resolvePropValue } from '@json-render/core';
 import { type BaseComponentProps, useStateStore } from '@json-render/react';
 import { defaultChartSettings } from '@/components/dashboard/chartData';
 import { DashboardChart } from '@/components/dashboard/DashboardChart';
+import { DashboardGaugeChart } from '@/components/dashboard/DashboardGaugeChart';
 import { interactiveExpression, interactiveFunctions } from '@/components/editor/interactive-expressions';
 
 type Point = { id: string; x: number | null; y: number | null };
@@ -87,6 +88,27 @@ export function InteractiveFunctionGraph({
             <div className="flex h-64 min-w-0 flex-col">
                 <DashboardChart data={data as { name: string; series0: number }[]} settings={settings} />
             </div>
+        </figure>
+    );
+}
+
+export function InteractiveGauge({ props }: BaseComponentProps<{ label: string; value: number | null; max: number }>) {
+    if (typeof props.value !== 'number' || !Number.isFinite(props.value)) {
+        return (
+            <p role="status" className="text-sm text-muted-foreground">
+                {props.label}: –
+            </p>
+        );
+    }
+    const settings = {
+        ...defaultChartSettings,
+        chart_type: 'gauge' as const,
+        gauge_max: props.max,
+        series: [{ ...defaultChartSettings.series[0], label: props.label }],
+    };
+    return (
+        <figure aria-label={`${props.label}: ${props.value} von ${props.max}`} className="flex h-64 min-w-0 flex-col">
+            <DashboardGaugeChart settings={settings} value={props.value} />
         </figure>
     );
 }

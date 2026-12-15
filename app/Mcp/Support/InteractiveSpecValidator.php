@@ -131,7 +131,7 @@ class InteractiveSpecValidator
                 $current = $get($props->value->{'$bindState'});
 
                 return is_string($current) && ($current === '' || in_array($current, $options, true)) && ($node->type !== 'Quiz' || in_array($props->correct, $options, true));
-            case 'Result': case 'Progress': return $numeric($props->value);
+            case 'Result': case 'Progress': case 'Gauge': return $numeric($props->value);
             case 'DynamicText': return in_array($this->expressions->type($props->value, $state), ['number', 'string', 'boolean'], true);
             case 'Chart': return array_all($props->points, fn ($point) => $numeric($point->value));
             case 'Scatter':
@@ -188,9 +188,7 @@ class InteractiveSpecValidator
 
                 return (! ($props->editable ?? false) || isset($props->rows->{'$bindState'})) && is_array($rows) && array_all($rows, fn ($row) => $row instanceof stdClass) && count(array_unique($keys)) === count($keys);
             case 'Repeat':
-                $items = $get($props->items->{'$state'});
-
-                return is_array($items) && array_all($items, fn ($value) => is_string($value) || is_int($value) || is_float($value));
+                return in_array($this->expressions->type($props->items, $state), ['numberArray', 'stringArray'], true);
             default: return true;
         }
     }

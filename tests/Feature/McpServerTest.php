@@ -649,3 +649,80 @@ test('MCP rejects invalid icons and protects manually changed document icons', f
     $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertSessionHasErrors('proposal');
     expect($article->fresh()->icon)->toBe('Heart')->and(InboxItem::query()->whereKey($proposal->id)->exists())->toBeTrue();
 });
+
+test('MCP accepts configured progress elements with a data binding', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = ['root' => 'progress', 'state' => ['done' => 3], 'elements' => [
+        'progress' => ['type' => 'Progress', 'props' => ['label' => 'Fortschritt', 'value' => ['$state' => '/done'], 'max' => 4, 'color' => 'blue', 'showValue' => false]],
+    ]];
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Fortschritt', 'format' => 'interactive', 'text' => json_encode($spec),
+    ])->assertOk();
+
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    expect($proposal->payload['content'][0]['spec']['elements']['progress']['props']['color'])->toBe('blue');
+});
+
+test('MCP accepts a gauge with a calculated value and rejects an invalid binding', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = ['root' => 'gauge', 'state' => ['amount' => 25], 'elements' => [
+        'gauge' => ['type' => 'Gauge', 'props' => ['label' => 'Auslastung', 'value' => ['$computed' => 'multiply', 'args' => ['value' => ['$state' => '/amount'], 'factor' => 2]], 'max' => 100]],
+    ]];
+    $request = ['workspace_id' => $workspace->id, 'title' => 'Gauge', 'format' => 'interactive'];
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$request, 'text' => json_encode($spec)])->assertOk();
+    $spec['elements']['gauge']['props']['value']['args']['value']['$state'] = '/missing';
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$request, 'text' => json_encode($spec)])->assertHasErrors();
+
+    expect(InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->count())->toBe(1);
+});
+
+test('MCP validates chained bounded collection expressions and constants', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $state = fn (string $name): array => ['$state' => '/'.$name];
+    $binary = fn (string $operation, mixed $value, mixed $factor): array => ['$computed' => $operation, 'args' => ['value' => $value, 'factor' => $factor]];
+    $range = $binary('range', 0, $state('length'));
+    $map = ['$computed' => 'map', 'args' => ['value' => $range, 'context' => $state('multiplier'), 'expression' => json_encode($binary('multiply', $state('item'), $state('context')))]];
+    $filter = ['$computed' => 'filter', 'args' => ['value' => $map, 'expression' => json_encode($binary('greater', $state('item'), 3))]];
+    $reduce = ['$computed' => 'reduce', 'args' => ['value' => $filter, 'initial' => 0, 'expression' => json_encode($binary('add', $state('acc'), $state('item')))]];
+    $spec = ['root' => 'root', 'state' => ['length' => 5, 'multiplier' => 2], 'elements' => [
+        'root' => ['type' => 'Stack', 'props' => (object) [], 'children' => ['list', 'total', 'constant']],
+        'list' => ['type' => 'Repeat', 'props' => ['label' => 'Liste', 'items' => $filter]],
+        'total' => ['type' => 'Result', 'props' => ['label' => 'Summe', 'value' => $reduce]],
+        'constant' => ['type' => 'Result', 'props' => ['label' => 'Pi', 'value' => ['$computed' => 'pi', 'args' => (object) []]]],
+    ]];
+    $request = ['workspace_id' => $workspace->id, 'title' => 'Berechnungen', 'format' => 'interactive'];
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$request, 'text' => json_encode($spec)])->assertOk();
+    $spec['elements']['list']['props']['items']['args']['expression'] = json_encode($state('missing'));
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$request, 'text' => json_encode($spec)])->assertHasErrors();
+
+    expect(InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->count())->toBe(1);
+});
+
+test('MCP creates math and chemistry as editable LaTeX blocks', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $reaction = '\\ce{2H2 + O2 -> 2H2O}';
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Formeln', 'format' => 'latex', 'text' => $reaction,
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    expect($proposal->payload['content'][0])->toMatchArray(['type' => 'equation', 'texExpression' => $reaction, 'children' => [['text' => '']]]);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'Formeln')->sole();
+
+    $markdown = "```math\nE=mc^2\n```\n\n```chemistry\n{$reaction}\n```\n\n```text\nplain code\n```";
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'format' => 'markdown', 'text' => $markdown,
+    ])->assertOk();
+    $edit = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    expect($edit->payload['content'][1])->toMatchArray(['type' => 'equation', 'texExpression' => 'E=mc^2'])
+        ->and($edit->payload['content'][2])->toMatchArray(['type' => 'equation', 'texExpression' => $reaction])
+        ->and($edit->payload['content'][3])->toMatchArray(['type' => 'code_block', 'lang' => 'text']);
+    $this->actingAs($user)->post(route('inbox.approve', $edit))->assertRedirect();
+    expect($article->document->fresh()->content[2]['texExpression'])->toBe($reaction);
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Leer', 'format' => 'latex', 'text' => ' ',
+    ])->assertHasErrors();
+});

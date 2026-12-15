@@ -39,7 +39,7 @@ class EditDocument extends Tool
             'operation' => ['required', 'in:append,replace,replace_interactive,set_icon'],
             'text' => ['present_unless:operation,set_icon', 'string', 'max:50000'],
             'icon' => ['required_if:operation,set_icon', 'string', Rule::in($icons->names())],
-            'format' => ['sometimes', 'in:plain,markdown,interactive'],
+            'format' => ['sometimes', 'in:plain,markdown,interactive,latex'],
             'find' => ['required_if:operation,replace', 'string', 'min:1', 'max:5000'],
             'block_id' => ['required_if:operation,replace_interactive', 'string', 'min:1', 'max:255'],
         ]);
@@ -70,11 +70,13 @@ class EditDocument extends Tool
                     return Response::error('Text to append must not be empty.');
                 }
                 try {
-                    $newBlocks = ($data['format'] ?? 'plain') === 'interactive'
+                    $newBlocks = ($data['format'] ?? 'plain') === 'latex'
+                        ? [$markdown->equation($data['text'])]
+                        : (($data['format'] ?? 'plain') === 'interactive'
                         ? [$interactive->block($data['text'])]
                         : (($data['format'] ?? 'plain') === 'markdown'
                         ? $markdown->convert($data['text'])
-                        : array_map(fn (string $line): array => ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]], preg_split('/\R/u', $data['text']) ?: [$data['text']]));
+                        : array_map(fn (string $line): array => ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]], preg_split('/\R/u', $data['text']) ?: [$data['text']])));
                 } catch (InvalidArgumentException $exception) {
                     return Response::error($exception->getMessage());
                 }
@@ -92,7 +94,7 @@ class EditDocument extends Tool
                 }
             } elseif ($data['operation'] === 'replace') {
                 if (($data['format'] ?? 'plain') !== 'plain') {
-                    return Response::error('Markdown and interactive formats are supported only when appending.');
+                    return Response::error('Markdown, interactive and LaTeX formats are supported only when appending.');
                 }
                 $count = $this->countMatches($blocks, $data['find']);
                 if ($count !== 1) {
@@ -188,7 +190,7 @@ class EditDocument extends Tool
             'operation' => $schema->string()->enum(['append', 'replace', 'replace_interactive', 'set_icon'])->required(),
             'text' => $schema->string()->max(50000)->description('Text to append, replacement text or JSON spec. Required except for set_icon.'),
             'icon' => $schema->string()->max(255)->description('Optional Lucide icon name in PascalCase, for example BookOpen, Church or FileText. Required for set_icon.'),
-            'format' => $schema->string()->enum(['plain', 'markdown', 'interactive'])->default('plain')->description('Use markdown to convert appended Markdown into document blocks. Use interactive for a json-render spec, or an interactive fenced block inside Markdown. Call get_interactive_catalog first. Mermaid diagrams use mermaid fences.'),
+            'format' => $schema->string()->enum(['plain', 'markdown', 'interactive', 'latex'])->default('plain')->description('Use markdown to convert appended Markdown into document blocks. Use interactive for a json-render spec, or an interactive fenced block inside Markdown. Call get_interactive_catalog first. Use latex for a formula block or a latex, tex, math or chemistry fenced block in Markdown. Chemistry supports KaTeX mhchem commands, e.g. \\ce{H2O} and \\pu{25 kJ/mol}. Mermaid diagrams use mermaid fences.'),
             'find' => $schema->string()->min(1)->max(5000)->description('Exact existing text to replace, required for replace.'),
             'block_id' => $schema->string()->min(1)->max(255)->description('Existing interactive block ID, required for replace_interactive. Supply the complete new spec as text.'),
         ];

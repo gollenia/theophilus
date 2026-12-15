@@ -57,7 +57,7 @@ export function validInteractiveSpec(spec: Spec): boolean {
         if (node.type === 'Result') return numeric(node.props.value);
         if (node.type === 'DynamicText')
             return ['number', 'string', 'boolean'].includes(expressionType(node.props.value, spec.state) ?? '');
-        if (node.type === 'Progress') return numeric(node.props.value);
+        if (node.type === 'Progress' || node.type === 'Gauge') return numeric(node.props.value);
         if (node.type === 'Chart') return node.props.points.every((point) => numeric(point.value));
         if (node.type === 'Scatter')
             return (
@@ -102,10 +102,7 @@ export function validInteractiveSpec(spec: Spec): boolean {
             );
         }
         if (node.type === 'Repeat') {
-            const items = getState(node.props.items.$state);
-            return (
-                Array.isArray(items) && items.every((value) => typeof value === 'string' || typeof value === 'number')
-            );
+            return ['numberArray', 'stringArray'].includes(expressionType(node.props.items, spec.state) ?? '');
         }
         return true;
     }
