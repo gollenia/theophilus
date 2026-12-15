@@ -52,6 +52,7 @@ interface ArticleTreeNodeProps extends TreeNodeRenderProps<ArticleTreeItem> {
     isTemplate?: boolean;
     indentationOffset?: number;
     onMove?: (article: ArticleTreeItem) => void;
+    onCopyPath?: (article: ArticleTreeItem) => void;
 }
 
 const TreeNode = ({
@@ -72,6 +73,7 @@ const TreeNode = ({
     isTemplate = false,
     indentationOffset = 0,
     onMove,
+    onCopyPath,
     dragHandleRef,
 }: ArticleTreeNodeProps) => {
     const { url: currentUrl, component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
@@ -244,6 +246,12 @@ const TreeNode = ({
                         <ExternalLink aria-hidden="true" className="size-4" />
                         In neuem Tab öffnen
                     </ContextMenuItem>
+                    {isArticle && onCopyPath && (
+                        <ContextMenuItem onClick={() => onCopyPath(node.data)}>
+                            <Copy aria-hidden="true" className="size-4" />
+                            Pfad kopieren
+                        </ContextMenuItem>
+                    )}
                     {isArticle && (
                         <ContextMenuItem
                             render={

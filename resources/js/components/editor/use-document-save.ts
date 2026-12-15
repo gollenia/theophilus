@@ -9,6 +9,7 @@ import { useDocumentDrafts } from '@/components/editor/use-document-drafts';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { realtime } from '@/lib/realtime';
+import { registerUpdateGuard } from '@/lib/update-guards';
 import { show as showArticle, update as updateArticle } from '@/routes/articles';
 
 export function useDocumentSave(
@@ -35,6 +36,10 @@ export function useDocumentSave(
     const local = useDocumentDrafts(canEdit, workspace.id, article.id);
     const retrySaveRef = useRef<() => void>(() => {});
     retrySaveRef.current = retrySave;
+
+    const flushPendingRef = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
+    flushPendingRef.current = flushPending;
+    useEffect(() => registerUpdateGuard(() => flushPendingRef.current()), []);
 
     useEffect(() => {
         if (!realtime) return;

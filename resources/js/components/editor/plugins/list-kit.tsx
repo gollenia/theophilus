@@ -5,6 +5,7 @@ import { ListPlugin } from '@platejs/list/react';
 import { KEYS } from 'platejs';
 
 import { IndentKit } from '@/components/editor/plugins/indent-kit';
+import { ListEnterPlugin } from '@/components/editor/plugins/list-enter-plugin';
 import { BlockList } from '@/components/ui/block-list';
 
 export const ListKit = [
@@ -41,4 +42,5 @@ export const ListKit = [
             belowNodes: BlockList,
         },
     }),
+    ListEnterPlugin,
 ];

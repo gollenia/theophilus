@@ -26,3 +26,27 @@ export function toArticleTreePositions(
         ...toArticleTreePositions(item.children ?? [], Number(item.id)),
     ]);
 }
+
+export function documentTreePath(
+    items: TreeNodeNested<ArticleTreeItem>[],
+    workspaceName: string,
+    nodeId: string,
+    activeArticleId?: number,
+    activeArticleTitle?: string,
+): string | null {
+    function find(nodes: TreeNodeNested<ArticleTreeItem>[]): string[] | null {
+        for (const node of nodes) {
+            const title =
+                node.data.type === 'article' && node.data.resource_id === activeArticleId
+                    ? (activeArticleTitle ?? node.data.title)
+                    : node.data.title;
+            const label = title.trim() ? title : 'Ohne Titel';
+            if (node.id === nodeId) return [label];
+            const child = find(node.children ?? []);
+            if (child) return [label, ...child];
+        }
+        return null;
+    }
+    const path = find(items);
+    return path ? [workspaceName, ...path].join('/') : null;
+}

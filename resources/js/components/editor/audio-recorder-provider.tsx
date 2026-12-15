@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Mic, Pause, Play, Square, X } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { registerUpdateGuard } from '@/lib/update-guards';
 import { store } from '@/routes/files';
 import { show } from '@/routes/public-articles';
 
@@ -40,6 +41,9 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
     const cancelled = useRef(false);
     const generation = useRef(0);
     const elapsed = useRef(0);
+    const updateBlocked = useRef(false);
+    updateBlocked.current = status !== 'idle';
+    useEffect(() => registerUpdateGuard(() => !updateBlocked.current), []);
     useEffect(() => {
         if (status !== 'recording') return;
         const startedAt = Date.now();

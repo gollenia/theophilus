@@ -9,13 +9,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { toast } from '@/components/ui/sonner';
 import type { TreeNodeNested } from '@/components/ui/tree/lib/treeTypes';
 import { flattenTree, getDescendantIds, moveTreeNode } from '@/components/ui/tree/lib/treeUtils';
 import { TreeView } from '@/components/ui/tree/TreeView';
 import { findNavigationPath } from '@/components/workspace/navigationPath';
 import { PagePicker } from '@/components/workspace/PagePicker';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
-import { toArticleTreeNodes, toArticleTreePositions } from '@/lib/articleTree';
+import { documentTreePath, toArticleTreeNodes, toArticleTreePositions } from '@/lib/articleTree';
 import { update as articleTreeUpdate } from '@/routes/articles/tree';
 import TreeNode from './TreeNode';
 import { expandNavigationPath, readExpandedTree } from './treeExpansion';
@@ -83,6 +84,25 @@ export function DocumentTree({
         : new Set<string>();
     const destinations = flatItems.filter((item) => item.data.type === 'article' && !excludedIds.has(item.id));
     const nodesById = new Map(flatItems.map((item) => [item.id, item]));
+    async function copyPath(item: ArticleTreeItem) {
+        const path = documentTreePath(
+            itemsRef.current,
+            workspace.name,
+            String(item.id),
+            activeArticleId,
+            activeArticleTitle,
+        );
+        if (!path) {
+            toast.error('Der Dokumentpfad konnte nicht ermittelt werden.');
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(path);
+            toast.success('Pfad kopiert');
+        } catch {
+            toast.error('Der Pfad konnte nicht kopiert werden.');
+        }
+    }
     const destinationOptions = movingItem
         ? [
               { id: 'root', label: 'Oberste Ebene' },
@@ -179,6 +199,7 @@ export function DocumentTree({
                         onCreateChild={onCreateChild}
                         onCreateChildCollection={onCreateChildCollection}
                         onImportChild={onImportChild}
+                        onCopyPath={(item) => void copyPath(item)}
                         onMove={
                             canEdit
                                 ? (item) => {

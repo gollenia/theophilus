@@ -2,6 +2,21 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.11](https://github.com/gollenia/theophilus/releases/tag/v1.1.11) – 2026-12-15
+
+### Hinzugefügt
+
+- Ein Service Worker hält JavaScript und CSS des aktuellen Releases lokal vor. Aktualisierungen werden angeboten und berücksichtigen ungespeicherte Dokumentänderungen sowie laufende Audioaufnahmen.
+- Der Dokumentenpfad kann über das Kontextmenü im Dokumentenbaum kopiert werden.
+
+### Behoben
+
+- Enter legt in Listen und Aufgaben einen neuen Eintrag an; leere Einträge können weiterhin mit Enter beendet werden.
+
+### Hinweise
+
+- Der Service Worker speichert zunächst Anwendungsdateien. Dokumente und Collections sind dadurch noch nicht vollständig offline verfügbar.
+
 ## [v1.1.10](https://github.com/gollenia/theophilus/releases/tag/v1.1.10) – 2026-12-13
 
 ### Geändert
