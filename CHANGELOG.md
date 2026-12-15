@@ -2,6 +2,16 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.1.12](https://github.com/gollenia/theophilus/releases/tag/v1.1.12) – 2026-12-15
+
+### Hinzugefügt
+
+- Neue Posteingangsnachrichten aktualisieren die Anzeige über WebSocket und spielen einen Benachrichtigungston ab. Die bestehende regelmäßige Abfrage dient als Rückfall bei Verbindungsproblemen.
+
+### Behoben
+
+- Mermaid-Diagramme in Markdown werden bei MCP-Dokumentvorschlägen als bearbeitbare Mermaid-Blöcke statt als Codeblöcke übernommen.
+
 ## [v1.1.11](https://github.com/gollenia/theophilus/releases/tag/v1.1.11) – 2026-12-15
 
 ### Hinzugefügt

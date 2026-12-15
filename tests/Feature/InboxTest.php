@@ -1,9 +1,11 @@
 <?php
 
+use App\Events\InboxItemCreated;
 use App\Models\Article;
 use App\Models\InboxItem;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
     $this->owner = User::factory()->create();
@@ -25,6 +27,29 @@ test('document and workspace shares produce personal inbox items without duplica
     $this->delete(route('inbox.destroy', $articleItem))->assertRedirect();
     expect($this->article->shares()->count())->toBe(1);
     $this->get(route('articles.show', [$this->workspace, $this->article]))->assertOk();
+});
+
+test('new inbox items broadcast only their id on the recipient private channel', function () {
+    Event::fake([InboxItemCreated::class]);
+
+    $item = InboxItem::factory()->create(['recipient_id' => $this->recipient->id, 'workspace_id' => $this->workspace->id]);
+
+    Event::assertDispatched(InboxItemCreated::class, fn (InboxItemCreated $event) => $event->itemId === $item->id
+        && $event->broadcastOn()[0]->name === 'private-App.Models.User.'.$this->recipient->id
+        && get_object_vars($event) === ['itemId' => $item->id]
+    );
+});
+
+test('the latest unread inbox id belongs to the current user', function () {
+    $item = InboxItem::factory()->create(['recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id]);
+    InboxItem::factory()->create(['recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id, 'read_at' => now()]);
+    InboxItem::factory()->create(['recipient_id' => $this->recipient->id, 'workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->owner)->get(route('inbox.index'))
+        ->assertInertia(fn ($page) => $page->where('inboxLatestUnreadId', $item->id));
+
+    $item->update(['read_at' => now()]);
+    $this->get(route('inbox.index'))->assertInertia(fn ($page) => $page->where('inboxLatestUnreadId', 0));
 });
 
 test('a proposal is private and can be rejected without changing the document', function () {

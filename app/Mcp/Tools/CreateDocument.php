@@ -80,7 +80,7 @@ class CreateDocument extends Tool
             'workspace_id' => $schema->integer()->min(1)->required()->description('Workspace ID from list_workspaces.'),
             'title' => $schema->string()->min(1)->max(255)->required()->description('Title of the new document.'),
             'text' => $schema->string()->max(50000)->description('Optional text or Markdown, depending on format.'),
-            'format' => $schema->string()->enum(['plain', 'markdown'])->default('plain')->description('Use markdown to convert Markdown into document blocks.'),
+            'format' => $schema->string()->enum(['plain', 'markdown'])->default('plain')->description('Use markdown to convert Markdown into document blocks. Mermaid diagrams use fenced code blocks with the mermaid language.'),
             'parent_document_id' => $schema->integer()->min(1)->description('Optional parent document ID in the same workspace.'),
         ];
     }

@@ -7,6 +7,7 @@ import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialo
 import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
+import { useInboxSound } from '@/components/workspace/useInboxSound';
 import {
     CreateCollectionDialog,
     CreateWorkspaceDialog,
@@ -58,11 +59,20 @@ export function WorkspaceShell({
     workspaces,
 }: WorkspaceShellProps) {
     const page = usePage();
+    useInboxSound();
     usePoll(30000, () => ({
         only:
             page.component === 'inbox/index'
-                ? ['inboxUnreadCount', 'items', 'selected', 'sharedArticles', 'sharedWorkspaces', 'ownedWorkspaces']
-                : ['inboxUnreadCount', 'sharedArticles', 'sharedWorkspaces', 'ownedWorkspaces'],
+                ? [
+                      'inboxUnreadCount',
+                      'inboxLatestUnreadId',
+                      'items',
+                      'selected',
+                      'sharedArticles',
+                      'sharedWorkspaces',
+                      'ownedWorkspaces',
+                  ]
+                : ['inboxUnreadCount', 'inboxLatestUnreadId', 'sharedArticles', 'sharedWorkspaces', 'ownedWorkspaces'],
     }));
     const [inspectorOpen, setInspectorOpen] = useState(false);
     const [collectionNavigationOpen, setCollectionNavigationOpen] = useState(() => {

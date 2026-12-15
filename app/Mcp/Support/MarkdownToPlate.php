@@ -52,6 +52,14 @@ class MarkdownToPlate
                 $blocks[] = ['id' => (string) Str::uuid(), 'type' => $node instanceof Heading ? 'h'.$node->getLevel() : 'p', 'children' => $this->inline($node)];
             } elseif ($node instanceof ListBlock) {
                 array_push($blocks, ...$this->blocksForList($node, $indent + 1));
+            } elseif ($node instanceof FencedCode && strtolower($node->getInfoWords()[0] ?? '') === 'mermaid') {
+                $source = $node->getLiteral();
+                $blocks[] = [
+                    'id' => (string) Str::uuid(),
+                    'type' => 'mermaid',
+                    'source' => str_ends_with($source, "\n") ? substr($source, 0, -1) : $source,
+                    'children' => [['text' => '']],
+                ];
             } elseif ($node instanceof FencedCode || $node instanceof IndentedCode) {
                 $lines = explode("\n", rtrim($node->getLiteral(), "\n"));
                 $block = ['id' => (string) Str::uuid(), 'type' => 'code_block', 'children' => array_map(fn (string $line): array => ['type' => 'code_line', 'children' => [['text' => $line]]], $lines)];

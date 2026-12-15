@@ -141,7 +141,7 @@ class EditDocument extends Tool
             'content_version' => $schema->integer()->min(1)->required()->description('Version from read_document.'),
             'operation' => $schema->string()->enum(['append', 'replace'])->required(),
             'text' => $schema->string()->max(50000)->required()->description('Text to append or replacement text.'),
-            'format' => $schema->string()->enum(['plain', 'markdown'])->default('plain')->description('Use markdown to convert appended Markdown into document blocks.'),
+            'format' => $schema->string()->enum(['plain', 'markdown'])->default('plain')->description('Use markdown to convert appended Markdown into document blocks. Mermaid diagrams use fenced code blocks with the mermaid language.'),
             'find' => $schema->string()->min(1)->max(5000)->description('Exact existing text to replace, required for replace.'),
         ];
     }

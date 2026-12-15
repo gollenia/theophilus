@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'inboxUnreadCount' => fn () => $request->user() ? InboxItem::query()->where('recipient_id', $request->user()->id)->whereNull('read_at')->count() : 0,
+            'inboxLatestUnreadId' => fn () => $request->user() ? (int) InboxItem::query()->where('recipient_id', $request->user()->id)->whereNull('read_at')->max('id') : 0,
             'googleCalendarConnected' => fn () => $request->user() ? GoogleCalendarConnection::query()->where('user_id', $request->user()->id)->exists() : false,
             'ownedWorkspaces' => fn () => $request->user()?->workspaces()->wherePivot('role', 'owner')->orderBy('name')->get(['workspaces.id', 'name', 'slug']) ?? [],
             'sharedWorkspaces' => fn () => $request->user()?->workspaces()->wherePivotIn('role', ['viewer', 'editor'])

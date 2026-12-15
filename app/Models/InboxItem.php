@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\InboxItemCreated;
 use Database\Factories\InboxItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,11 @@ class InboxItem extends Model
 {
     /** @use HasFactory<InboxItemFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::created(fn (InboxItem $item) => InboxItemCreated::dispatch((int) $item->recipient_id, (int) $item->id));
+    }
 
     protected function casts(): array
     {

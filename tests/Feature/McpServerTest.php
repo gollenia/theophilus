@@ -194,6 +194,35 @@ test('MCP converts markdown to editable document blocks when creating and append
     expect($article->document()->first()->content[6]['type'])->toBe('h2');
 });
 
+test('MCP turns Mermaid markdown into editable diagram blocks when creating and appending', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $diagram = "flowchart LR\n    A[Start] --> B[Ziel]";
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Diagramm', 'format' => 'markdown',
+        'text' => "```mermaid\n{$diagram}\n```",
+    ])->assertOk();
+
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    expect($proposal->payload['content'][0])->toMatchArray([
+        'type' => 'mermaid', 'source' => $diagram, 'children' => [['text' => '']],
+    ]);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'Diagramm')->sole();
+
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'format' => 'markdown',
+        'text' => "```Mermaid\n{$diagram}\n```\n\n```php\necho 1;\n```",
+    ])->assertOk();
+
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    expect($proposal->payload['content'][1])->toMatchArray([
+        'type' => 'mermaid', 'source' => $diagram, 'children' => [['text' => '']],
+    ])->and($proposal->payload['content'][2])->toMatchArray(['type' => 'code_block', 'lang' => 'php']);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    expect($article->document()->first()->content[1]['source'])->toBe($diagram);
+});
+
 test('MCP rejects unsupported or unsafe markdown without changing documents', function () {
     [, $workspace, $oauthUser] = mcpUser();
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorhanden']);
