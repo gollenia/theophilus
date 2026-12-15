@@ -41,6 +41,7 @@ import {
     PencilRuler,
     Pilcrow,
     Radical,
+    SlidersHorizontal,
     Subscript,
     Superscript,
     Table,
@@ -51,6 +52,14 @@ import { KEYS, type TComboboxInputElement } from 'platejs';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
 import { createContext, useContext } from 'react';
 import { insertSlashBlock } from '@/components/editor/insert-slash-block';
+import {
+    interactiveChartExample,
+    interactiveExample,
+    interactiveFunctionExample,
+    interactiveInputsExample,
+    interactiveQuizExample,
+    interactiveSvgExample,
+} from '@/components/editor/interactive-example';
 import { MERMAID_EXAMPLE } from '@/components/editor/plugins/mermaid-kit';
 import { toggleContentIndent } from '@/components/editor/toggle-structure';
 import {
@@ -440,6 +449,132 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                         >
                             <ItemIcon icon={PencilRuler} />
                             Zeichnung
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="interactive"
+                            label="Interaktiver Rechner"
+                            keywords={['slider', 'rechner', 'interaktiv']}
+                            onClick={() =>
+                                insertSlashBlock(editor, () =>
+                                    editor.tf.insertNodes(
+                                        {
+                                            type: 'interactive',
+                                            schemaVersion: 1,
+                                            spec: structuredClone(interactiveExample),
+                                            children: [{ text: '' }],
+                                        },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={SlidersHorizontal} />
+                            Interaktiver Rechner
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="interactive-quiz"
+                            label="Interaktive Lernaufgabe"
+                            keywords={['quiz', 'frage', 'antwort']}
+                            onClick={() =>
+                                insertSlashBlock(editor, () =>
+                                    editor.tf.insertNodes(
+                                        {
+                                            type: 'interactive',
+                                            schemaVersion: 1,
+                                            spec: structuredClone(interactiveQuizExample),
+                                            children: [{ text: '' }],
+                                        },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={ListChecks} />
+                            Interaktive Lernaufgabe
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="interactive-inputs"
+                            label="Interaktive Eingaben"
+                            keywords={['zahl', 'schalter', 'auswahl']}
+                            onClick={() =>
+                                insertSlashBlock(editor, () =>
+                                    editor.tf.insertNodes(
+                                        {
+                                            type: 'interactive',
+                                            schemaVersion: 1,
+                                            spec: structuredClone(interactiveInputsExample),
+                                            children: [{ text: '' }],
+                                        },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={SlidersHorizontal} />
+                            Interaktive Eingaben
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="interactive-svg"
+                            label="Interaktive Grafik"
+                            keywords={['svg', 'grafik', 'zeiger']}
+                            onClick={() =>
+                                insertSlashBlock(editor, () =>
+                                    editor.tf.insertNodes(
+                                        {
+                                            type: 'interactive',
+                                            schemaVersion: 1,
+                                            spec: structuredClone(interactiveSvgExample),
+                                            children: [{ text: '' }],
+                                        },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={SlidersHorizontal} />
+                            Interaktive Grafik
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="interactive-function"
+                            label="Interaktiver Funktionsgraph"
+                            keywords={['funktion', 'graph', 'mathematik']}
+                            onClick={() =>
+                                insertSlashBlock(editor, () =>
+                                    editor.tf.insertNodes(
+                                        {
+                                            type: 'interactive',
+                                            schemaVersion: 1,
+                                            spec: structuredClone(interactiveFunctionExample),
+                                            children: [{ text: '' }],
+                                        },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={ChartNoAxesColumn} />
+                            Interaktiver Funktionsgraph
+                        </InlineComboboxItem>
+                        <InlineComboboxItem
+                            value="interactive-chart"
+                            label="Interaktives Diagramm"
+                            keywords={['chart', 'diagramm', 'slider']}
+                            onClick={() =>
+                                insertSlashBlock(editor, () =>
+                                    editor.tf.insertNodes(
+                                        {
+                                            type: 'interactive',
+                                            schemaVersion: 1,
+                                            spec: structuredClone(interactiveChartExample),
+                                            children: [{ text: '' }],
+                                        },
+                                        { select: true },
+                                    ),
+                                )
+                            }
+                        >
+                            <ItemIcon icon={ChartNoAxesColumn} />
+                            Interaktives Diagramm
                         </InlineComboboxItem>
                         <InlineComboboxItem
                             value="mermaid"

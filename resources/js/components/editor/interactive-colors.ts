@@ -1,0 +1,16 @@
+export const interactiveColorNames = [
+    'none',
+    'current',
+    'neutral',
+    'red',
+    'orange',
+    'amber',
+    'yellow',
+    'green',
+    'teal',
+    'sky',
+    'blue',
+    'indigo',
+    'violet',
+    'pink',
+] as const;

@@ -4,6 +4,7 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\CreateDocument;
 use App\Mcp\Tools\EditDocument;
+use App\Mcp\Tools\GetInteractiveCatalog;
 use App\Mcp\Tools\ListCollections;
 use App\Mcp\Tools\ListDocuments;
 use App\Mcp\Tools\ListWorkspaces;
@@ -21,6 +22,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 class TheophilusServer extends Server
 {
     protected array $tools = [
+        GetInteractiveCatalog::class,
         ListWorkspaces::class,
         ListCollections::class,
         ReadCollection::class,

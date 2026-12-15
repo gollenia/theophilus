@@ -1,19 +1,36 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, FileDown, Moon, PanelLeft, PanelRight, Presentation, Sun } from 'lucide-react';
+import {
+    ChevronRight,
+    Ellipsis,
+    FileDown,
+    Moon,
+    PanelLeft,
+    PanelRight,
+    Presentation,
+    Printer,
+    Sun,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { colorStyle } from '@/lib/color-palette';
 import { isDarkMode, setDarkMode, subscribeToThemeChanges } from '@/lib/theme';
-import { show as showArticle } from '@/routes/articles';
+import { print as printArticle, show as showArticle } from '@/routes/articles';
 import { show as showCollection } from '@/routes/collections';
 import { show as workspaceShow } from '@/routes/workspaces';
 
 interface WorkspaceTopbarProps {
     articleTitle?: string;
+    activeArticleId?: number;
     navigationPath: ArticleTreeItem[];
     isCollectionPage: boolean;
     onToggleInspector?: () => void;
@@ -30,6 +47,7 @@ type PageProps = { workspace?: WorkspaceSummary };
 
 export function WorkspaceTopbar({
     articleTitle,
+    activeArticleId,
     workspace,
     navigationPath,
     isCollectionPage,
@@ -43,6 +61,7 @@ export function WorkspaceTopbar({
 }: WorkspaceTopbarProps) {
     const {
         component,
+        url,
         props: { workspace: currentWorkspace },
     } = usePage<PageProps>();
     const darkMode = useSyncExternalStore(subscribeToThemeChanges, isDarkMode, () => false);
@@ -143,30 +162,48 @@ export function WorkspaceTopbar({
                     />
                     <Moon aria-hidden="true" className="size-4" />
                 </div>
-                {onOpenPresentation && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Vortragsmodus öffnen"
-                        aria-keyshortcuts="Control+Alt+V Meta+Alt+V"
-                        title="Vortragsmodus (Strg+Alt+V)"
-                        onClick={onOpenPresentation}
-                    >
-                        <Presentation aria-hidden="true" />
-                    </Button>
-                )}
-                {onExportPdf && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Als PDF exportieren"
-                        title="Als PDF exportieren"
-                        onClick={onExportPdf}
-                    >
-                        <FileDown aria-hidden="true" />
-                    </Button>
+                {(onOpenPresentation || onExportPdf || (workspace && activeArticleId)) && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label="Weitere Dokumentaktionen"
+                                    title="Weitere Dokumentaktionen"
+                                />
+                            }
+                        >
+                            <Ellipsis aria-hidden="true" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-1rem)]">
+                            {onOpenPresentation && (
+                                <DropdownMenuItem onClick={onOpenPresentation}>
+                                    <Presentation aria-hidden="true" /> Vortragsmodus
+                                </DropdownMenuItem>
+                            )}
+                            {onExportPdf && (
+                                <DropdownMenuItem onClick={onExportPdf}>
+                                    <FileDown aria-hidden="true" /> Als PDF exportieren
+                                </DropdownMenuItem>
+                            )}
+                            {workspace && activeArticleId && (
+                                <DropdownMenuItem
+                                    render={
+                                        <Link
+                                            href={printArticle.url(
+                                                { workspace, article: activeArticleId },
+                                                { query: { return_to: url } },
+                                            )}
+                                        />
+                                    }
+                                >
+                                    <Printer aria-hidden="true" /> Drucken
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 )}
                 {onToggleInspector && (
                     <Button

@@ -2,6 +2,22 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.0](https://github.com/gollenia/theophilus/releases/tag/v1.2.0) – 2026-12-15
+
+### Hinzugefügt
+
+- Interaktive Dokumentblöcke auf Basis von json-render bieten unter anderem Eingaben, Berechnungen, Diagramme, Lernaufgaben und datenabhängige SVG-Grafiken. Die Inhalte werden im Dokument gespeichert und funktionieren ohne KI-Verbindung.
+- MCP-Assistenten können den unterstützten Katalog abrufen und interaktive Blöcke in Dokumenten vorschlagen oder bestehende Blöcke ändern. Die Vorschläge werden geprüft und erst nach Freigabe im Posteingang übernommen.
+- Über MCP können Lucide-Dokumenticons vorgeschlagen werden. Das Icon ist vor der Freigabe im Posteingang sichtbar; zwischenzeitliche Icon-Änderungen werden vor dem Überschreiben geschützt.
+
+### Geändert
+
+- Vortragsmodus, PDF-Export und Drucken befinden sich im Drei-Punkte-Menü der Dokument-Topbar.
+
+### Hinweise
+
+- Eingaben in interaktiven Blöcken sind lokaler Zustand und werden nicht als Dokumentdaten gespeichert.
+
 ## [v1.1.12](https://github.com/gollenia/theophilus/releases/tag/v1.1.12) – 2026-12-15
 
 ### Hinzugefügt

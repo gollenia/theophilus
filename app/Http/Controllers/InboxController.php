@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,6 +63,7 @@ class InboxController extends Controller
             $payload = InboxItem::query()->whereKey($selected->id)->where('recipient_id', $user->id)->firstOrFail(['payload'])->payload;
             $itemData['content'] = $payload['content'] ?? [];
             $itemData['before'] = $payload['before'] ?? null;
+            $itemData['proposed_icon'] = $payload['icon'] ?? null;
         }
 
         return Inertia::render('inbox/index', [
@@ -114,7 +116,7 @@ class InboxController extends Controller
                 if ($parentId !== null && ! NavigationNode::query()->where('workspace_id', $workspace->id)->where('navigable_type', Article::class)->whereKey($parentId)->whereHasMorph('navigable', [Article::class])->exists()) {
                     throw ValidationException::withMessages(['proposal' => 'Die übergeordnete Seite ist nicht mehr verfügbar.']);
                 }
-                $article = new Article(['title' => $payload['title']]);
+                $article = new Article(['title' => $payload['title'], ...isset($payload['icon']) ? ['icon' => $payload['icon'], 'icon_type' => 'lucide'] : []]);
                 $article->forceFill(['created_by' => $user->id, 'updated_by' => $user->id]);
                 $workspace->articles()->save($article);
                 $article->document()->create(['content' => $payload['content'], 'content_version' => 1]);
@@ -132,6 +134,16 @@ class InboxController extends Controller
                 $version = $document === null ? 1 : $document->content_version;
                 if ($version !== ($payload['base_version'] ?? null)) {
                     throw ValidationException::withMessages(['proposal' => 'Das Dokument wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
+                }
+                if (isset($payload['icon']) && ($payload['before_icon'] ?? null) !== $article->only(['icon', 'icon_type', 'icon_path'])) {
+                    throw ValidationException::withMessages(['proposal' => 'Das Dokument-Icon wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
+                }
+                if (isset($payload['icon'])) {
+                    $oldIconPath = $article->icon_path;
+                    $article->forceFill(['icon' => $payload['icon'], 'icon_type' => 'lucide', 'icon_path' => null]);
+                    if ($oldIconPath) {
+                        DB::afterCommit(fn () => Storage::disk('local')->delete($oldIconPath));
+                    }
                 }
                 if ($document === null) {
                     $document = $article->document()->create(['content' => $payload['content'], 'content_version' => 2]);

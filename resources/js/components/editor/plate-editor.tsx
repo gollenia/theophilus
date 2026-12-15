@@ -37,6 +37,7 @@ import { ExitBreakKit } from '@/components/editor/plugins/exit-break-kit';
 import { FileBlockContext, FileBlockKit } from '@/components/editor/plugins/file-block-kit';
 import { FootnoteKit } from '@/components/editor/plugins/footnote-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
+import { InteractiveKit } from '@/components/editor/plugins/interactive-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
 import { MermaidContext, MermaidKit } from '@/components/editor/plugins/mermaid-kit';
@@ -139,6 +140,7 @@ export function PlateEditor({
             ...YoutubeKit,
             ...MusicKit,
             ...MermaidKit,
+            ...InteractiveKit,
             ...FileBlockKit,
             ...AudioBlockKit,
             ...ChartBlockKit,

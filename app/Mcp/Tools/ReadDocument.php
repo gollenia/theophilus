@@ -92,6 +92,7 @@ class ReadDocument extends Tool
 
         return Response::json([
             'id' => $article->id, 'title' => $article->title, 'workspace_id' => $article->workspace_id,
+            'icon' => $article->icon, 'icon_type' => $article->icon_type,
             'content_version' => $document === null ? 1 : $document->getAttribute('content_version'),
             'blocks' => $blocks, 'annotations' => $annotations,
             'collections' => $collections, 'properties' => $properties, 'relations' => $relations,

@@ -52,6 +52,28 @@ test('the latest unread inbox id belongs to the current user', function () {
     $this->get(route('inbox.index'))->assertInertia(fn ($page) => $page->where('inboxLatestUnreadId', 0));
 });
 
+test('an interactive block survives inbox preview and approval', function () {
+    $spec = [
+        'root' => 'root', 'state' => ['value' => 5],
+        'elements' => [
+            'root' => ['type' => 'Stack', 'props' => (object) [], 'children' => ['slider', 'result']],
+            'slider' => ['type' => 'Slider', 'props' => ['label' => 'Anzahl', 'min' => 0, 'max' => 10, 'step' => 1, 'value' => ['$bindState' => '/value']]],
+            'result' => ['type' => 'Result', 'props' => ['label' => 'Das Doppelte', 'value' => ['$computed' => 'multiply', 'args' => ['value' => ['$state' => '/value'], 'factor' => 2]]]],
+        ],
+    ];
+    $block = ['id' => 'interactive-test', 'type' => 'interactive', 'schemaVersion' => 1, 'spec' => $spec, 'children' => [['text' => '']]];
+    $proposal = InboxItem::factory()->create([
+        'recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id,
+        'article_id' => $this->article->id, 'type' => 'mcp_edit',
+        'payload' => ['title' => 'Privat', 'base_version' => 1, 'before' => [], 'content' => [$block]],
+    ]);
+
+    $this->actingAs($this->owner)->get(route('inbox.index', ['item' => $proposal->id]))
+        ->assertInertia(fn ($page) => $page->where('selected.content.0.spec.elements.slider.props.label', 'Anzahl'));
+    $this->post(route('inbox.approve', $proposal))->assertRedirect();
+    expect($this->article->document->fresh()->content[0]['spec']['elements']['result']['props']['value']['$computed'])->toBe('multiply');
+});
+
 test('a proposal is private and can be rejected without changing the document', function () {
     $proposal = InboxItem::factory()->create(['recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id, 'article_id' => $this->article->id, 'type' => 'mcp_edit', 'payload' => ['title' => 'Privat', 'base_version' => 1, 'before' => [], 'content' => [['type' => 'p', 'children' => [['text' => 'Vorschlag']]]]]]);
     $this->actingAs($this->recipient)->get(route('inbox.index', ['item' => $proposal->id]))->assertNotFound();

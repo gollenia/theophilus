@@ -3,6 +3,7 @@ import { Bot, Check, Inbox, Trash2, UserRound } from 'lucide-react';
 import type { Value } from 'platejs';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
+import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { show as showArticle } from '@/routes/articles';
@@ -23,6 +24,7 @@ export interface InboxItem {
     article_id: number | null;
     content?: Value;
     before?: Value | null;
+    proposed_icon?: string | null;
 }
 
 const kinds: Record<InboxType, { label: string }> = {
@@ -147,6 +149,12 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                                         ? 'Dieses Dokument wird erst nach deiner Freigabe angelegt.'
                                         : 'Diese Änderung wird erst nach deiner Freigabe übernommen.'}
                                 </p>
+                                {selected.proposed_icon && (
+                                    <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                                        <ArticleIcon article={{ icon: selected.proposed_icon, icon_type: 'lucide' }} />
+                                        Vorgeschlagenes Dokument-Icon: {selected.proposed_icon}
+                                    </p>
+                                )}
                                 {selected.before && (
                                     <section className="mt-6">
                                         <h3 className="mb-2 text-sm font-medium">Bisheriger Inhalt</h3>

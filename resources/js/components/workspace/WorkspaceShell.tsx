@@ -275,6 +275,7 @@ export function WorkspaceShell({
 
                 <div className="min-w-0 flex-1">
                     <WorkspaceTopbar
+                        activeArticleId={activeArticleId}
                         navigationPath={navigationPath ?? []}
                         isCollectionPage={!!activeCollectionId && !activeArticleId}
                         articleTitle={activeArticleTitle}

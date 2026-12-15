@@ -1,9 +1,11 @@
 <?php
 
 use App\Mcp\Servers\TheophilusServer;
+use App\Mcp\Support\InteractiveSpecValidator;
 use App\Mcp\Support\ResourceAccessToken;
 use App\Mcp\Tools\CreateDocument;
 use App\Mcp\Tools\EditDocument;
+use App\Mcp\Tools\GetInteractiveCatalog;
 use App\Mcp\Tools\ListCollections;
 use App\Mcp\Tools\ListDocuments;
 use App\Mcp\Tools\ListWorkspaces;
@@ -425,7 +427,7 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
 
     $tools = $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list',
-    ])->assertOk()->assertJsonCount(8, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
+    ])->assertOk()->assertJsonCount(9, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
     $readTool = collect($tools->json('result.tools'))->firstWhere('name', 'read_document');
     $listTool = collect($tools->json('result.tools'))->firstWhere('name', 'list_documents');
     $writeTool = collect($tools->json('result.tools'))->firstWhere('name', 'edit_document');
@@ -535,4 +537,115 @@ test('a valid OAuth token without the MCP audience cannot access the MCP server'
     $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list',
     ])->assertUnauthorized();
+});
+
+test('MCP catalog and interactive proposals use the supported json render spec', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = [
+        'root' => 'main', 'state' => ['amount' => 5],
+        'elements' => [
+            'main' => ['type' => 'Stack', 'props' => (object) [], 'children' => ['slider', 'result']],
+            'slider' => ['type' => 'Slider', 'props' => ['label' => 'Wert', 'min' => 0, 'max' => 10, 'step' => 1, 'value' => ['$bindState' => '/amount']]],
+            'result' => ['type' => 'Result', 'props' => ['label' => 'Doppelt', 'value' => ['$computed' => 'multiply', 'args' => ['value' => ['$state' => '/amount'], 'factor' => 2]]]],
+        ],
+    ];
+    TheophilusServer::actingAs($oauthUser)->tool(GetInteractiveCatalog::class)->assertOk()->assertSee('Slider')->assertSee('multiply');
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, ['workspace_id' => $workspace->id, 'title' => 'Rechner', 'format' => 'interactive', 'text' => json_encode($spec)])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    expect($proposal->payload['content'][0]['type'])->toBe('interactive')->and($proposal->payload['content'][0]['schemaVersion'])->toBe(1);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'Rechner')->sole();
+    expect($article->document->content[0]['spec']['elements']['result']['props']['value']['$computed'])->toBe('multiply');
+    $text = "# Beispiel\n\n```interactive\n".json_encode($spec)."\n```\n";
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, ['document_id' => $article->id, 'content_version' => $article->document->content_version, 'operation' => 'append', 'format' => 'markdown', 'text' => $text])->assertOk();
+    $edit = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    expect($edit->payload['content'][2]['type'])->toBe('interactive');
+    $this->actingAs($user)->post(route('inbox.approve', $edit))->assertRedirect();
+    expect($article->document->fresh()->content[2]['type'])->toBe('interactive');
+});
+
+test('MCP rejects unsafe or inconsistent interactive specs without creating a proposal', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = ['root' => 'slider', 'state' => ['value' => 1], 'elements' => ['slider' => ['type' => 'Slider', 'props' => ['label' => 'Wert', 'min' => 0, 'max' => 10, 'step' => 1, 'value' => ['$bindState' => '/value']]]]];
+    $badBinding = $spec;
+    $badBinding['state']['value'] = 'wrong';
+    $badCode = $spec;
+    $badCode['elements']['slider']['props']['onClick'] = 'alert(1)';
+    $badGraph = $spec;
+    $badGraph['root'] = 'missing';
+    $badName = $spec;
+    $badName['state'] = ['constructor' => 1];
+    foreach ([$badBinding, $badCode, $badGraph, $badName] as $invalid) {
+        TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, ['workspace_id' => $workspace->id, 'title' => 'Ungültig', 'format' => 'interactive', 'text' => json_encode($invalid)])->assertHasErrors();
+    }
+    expect(InboxItem::query()->where('recipient_id', $user->id)->count())->toBe(0);
+});
+
+test('interactive spec validation supports chained calculations, graphs and declarative svg', function () {
+    $validator = app(InteractiveSpecValidator::class);
+    $expression = ['$computed' => 'pow', 'args' => ['value' => ['$state' => '/x'], 'factor' => 2]];
+    $spec = ['root' => 'main', 'state' => ['size' => 20, 'color' => 'blue'], 'elements' => [
+        'main' => ['type' => 'Stack', 'props' => (object) [], 'children' => ['graph', 'drawing']],
+        'graph' => ['type' => 'FunctionGraph', 'props' => ['label' => 'Quadrat', 'min' => -5, 'max' => 5, 'expression' => json_encode($expression)]],
+        'drawing' => ['type' => 'Svg', 'props' => ['label' => 'Form', 'width' => 100, 'height' => 100, 'shapes' => [['id' => 'one', 'type' => 'circle', 'cx' => 50, 'cy' => 50, 'r' => ['$state' => '/size'], 'fill' => ['$state' => '/color']]]]],
+    ]];
+    expect($validator->block(json_encode($spec))['type'])->toBe('interactive');
+    $spec['elements']['drawing']['props']['shapes'][0]['fill'] = 'url(https://example.com)';
+    expect(fn () => $validator->block(json_encode($spec)))->toThrow(InvalidArgumentException::class);
+    $spec['elements']['drawing']['props']['shapes'][0]['fill'] = 'blue';
+    $spec['elements']['graph']['props']['expression'] = json_encode(['$computed' => 'pow', 'args' => ['value' => ['$state' => '/missing'], 'factor' => 2]]);
+    expect(fn () => $validator->block(json_encode($spec)))->toThrow(InvalidArgumentException::class);
+});
+
+test('MCP can update only the targeted interactive block with a current version', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = ['root' => 'text', 'state' => (object) [], 'elements' => ['text' => ['type' => 'Text', 'props' => ['text' => 'Vorher']]]];
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Interaktiv']);
+    $article->document()->create(['content' => [['id' => 'block1', 'type' => 'interactive', 'schemaVersion' => 1, 'spec' => $spec, 'children' => [['text' => '']]]]]);
+    $spec['elements']['text']['props']['text'] = 'Nachher';
+    $request = ['document_id' => $article->id, 'content_version' => $article->document->content_version, 'operation' => 'replace_interactive', 'block_id' => 'block1', 'text' => json_encode($spec)];
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [...$request, 'block_id' => 'missing'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [...$request, 'content_version' => 999])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, $request)->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    expect($proposal->payload['content'][0]['id'])->toBe('block1')->and($proposal->payload['content'][0]['spec']['elements']['text']['props']['text'])->toBe('Nachher');
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    expect($article->document->fresh()->content[0]['spec']['elements']['text']['props']['text'])->toBe('Nachher');
+});
+
+test('MCP proposes lucide document icons and applies them only after approval', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Mit Icon', 'icon' => 'BookOpen',
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    expect($workspace->articles()->where('title', 'Mit Icon')->exists())->toBeFalse();
+    $this->actingAs($user)->get(route('inbox.index', ['item' => $proposal->id]))->assertOk()->assertInertia(fn ($page) => $page->where('selected.proposed_icon', 'BookOpen'));
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'Mit Icon')->sole();
+    expect($article->icon)->toBe('BookOpen')->and($article->icon_type)->toBe('lucide');
+    TheophilusServer::actingAs($oauthUser)->tool(ReadDocument::class, ['document_id' => $article->id])->assertOk()->assertSee('BookOpen');
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => $article->document->content_version, 'operation' => 'set_icon', 'icon' => 'Church',
+    ])->assertOk();
+    expect($article->fresh()->icon)->toBe('BookOpen');
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    expect($article->fresh()->icon)->toBe('Church')->and($article->fresh()->icon_type)->toBe('lucide');
+});
+
+test('MCP rejects invalid icons and protects manually changed document icons', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    [, $foreign] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument', 'icon' => 'Book', 'icon_type' => 'lucide']);
+    $article->document()->create(['content' => []]);
+    $request = ['document_id' => $article->id, 'content_version' => $article->document->content_version, 'operation' => 'set_icon'];
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, $request)->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [...$request, 'icon' => 'NonexistentIcon'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, ['workspace_id' => $foreign->id, 'title' => 'Fremd', 'icon' => 'BookOpen'])->assertHasErrors();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [...$request, 'icon' => 'Church'])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
+    $article->update(['icon' => 'Heart']);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertSessionHasErrors('proposal');
+    expect($article->fresh()->icon)->toBe('Heart')->and(InboxItem::query()->whereKey($proposal->id)->exists())->toBeTrue();
 });

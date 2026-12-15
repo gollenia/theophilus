@@ -26,6 +26,7 @@ import { BaseExcalidrawKit } from '@/components/editor/static/excalidraw-base-ki
 import { BaseFileBlockKit } from '@/components/editor/static/file-block-base-kit';
 import { BaseFootnoteKit } from '@/components/editor/static/footnote-base-kit';
 import { BaseImageKit, StaticImageContext } from '@/components/editor/static/image-base-kit';
+import { BaseInteractiveKit } from '@/components/editor/static/interactive-base-kit';
 import { BaseLinkKit } from '@/components/editor/static/link-base-kit';
 import { BaseListKit } from '@/components/editor/static/list-base-kit';
 import { BaseMermaidKit } from '@/components/editor/static/mermaid-base-kit';
@@ -124,6 +125,7 @@ export function StaticContent({ value }: { value: Value }) {
                     ...BasePropertyBlockKit,
                     ...BaseMusicKit,
                     ...BaseMermaidKit,
+                    ...BaseInteractiveKit,
                     ...BaseImageKit,
                     ...BaseTableKit,
                     ...BaseExcalidrawKit,

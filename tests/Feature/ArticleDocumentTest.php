@@ -56,6 +56,18 @@ test('print view requires document access and contains the saved document', func
     $this->get(route('articles.print', [$other, $article]))->assertNotFound();
 });
 
+test('preserves an interactive block when an editor saves a document', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Interaktiv', 'slug' => 'interaktiv']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Test']);
+    $article->document()->create(['content' => [], 'content_version' => 1]);
+    $content = [['id' => 'interactive', 'type' => 'interactive', 'schemaVersion' => 1, 'spec' => ['root' => 'root', 'state' => ['value' => 5], 'elements' => ['root' => ['type' => 'Stack', 'props' => [], 'children' => ['slider', 'result']]]], 'children' => [['text' => '']]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
+    expect($article->document->fresh()->content)->toBe($content);
+});
+
 test('preserves music block source when an editor saves a document', function () {
     $editor = User::factory()->create();
     $workspace = Workspace::factory()->create(['name' => 'Musik', 'slug' => 'musik']);

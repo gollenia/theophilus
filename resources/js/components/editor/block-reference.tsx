@@ -25,6 +25,7 @@ import { EquationKit } from '@/components/editor/plugins/equation-kit';
 import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
 import { FileBlockKit } from '@/components/editor/plugins/file-block-kit';
 import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
+import { InteractiveKit } from '@/components/editor/plugins/interactive-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
 import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
@@ -66,6 +67,7 @@ function BlockContent({
             ...BasicNodesKit,
             ...MusicKit,
             ...MermaidKit,
+            ...InteractiveKit,
             ...FileBlockKit,
             ...AudioBlockKit,
             ...ChartBlockKit,

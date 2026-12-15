@@ -32,6 +32,8 @@ use League\CommonMark\Parser\MarkdownParser;
 
 class MarkdownToPlate
 {
+    public function __construct(private InteractiveSpecValidator $interactive) {}
+
     /** @return list<array<string, mixed>> */
     public function convert(string $markdown): array
     {
@@ -52,6 +54,8 @@ class MarkdownToPlate
                 $blocks[] = ['id' => (string) Str::uuid(), 'type' => $node instanceof Heading ? 'h'.$node->getLevel() : 'p', 'children' => $this->inline($node)];
             } elseif ($node instanceof ListBlock) {
                 array_push($blocks, ...$this->blocksForList($node, $indent + 1));
+            } elseif ($node instanceof FencedCode && strtolower($node->getInfoWords()[0] ?? '') === 'interactive') {
+                $blocks[] = $this->interactive->block(rtrim($node->getLiteral(), "\n"));
             } elseif ($node instanceof FencedCode && strtolower($node->getInfoWords()[0] ?? '') === 'mermaid') {
                 $source = $node->getLiteral();
                 $blocks[] = [

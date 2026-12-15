@@ -1,0 +1,2405 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "root": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+    },
+    "state": {
+      "anyOf": [
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              },
+              {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                  },
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "array",
+          "items": [],
+          "additionalItems": false,
+          "maxItems": 0
+        }
+      ]
+    },
+    "elements": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Stack"
+              },
+              "props": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "array",
+                    "items": [],
+                    "additionalItems": false,
+                    "maxItems": 0
+                  }
+                ]
+              },
+              "children": {
+                "minItems": 1,
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "props",
+              "children"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Columns"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "columns"
+                ],
+                "additionalProperties": false
+              },
+              "children": {
+                "minItems": 1,
+                "maxItems": 16,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "props",
+              "children"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Grid"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "columns": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "columns"
+                ],
+                "additionalProperties": false
+              },
+              "children": {
+                "minItems": 1,
+                "maxItems": 16,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "props",
+              "children"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Info"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              },
+              "children": {
+                "minItems": 1,
+                "maxItems": 16,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "props",
+              "children"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Divider"
+              },
+              "props": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "array",
+                    "items": [],
+                    "additionalItems": false,
+                    "maxItems": 0
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Heading"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Text"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      },
+                      "eq": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "$state",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$value": {
+                        "$ref": "#/definitions/__schema0"
+                      },
+                      "eq": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "$value",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Slider"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "min": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "step": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 10000
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "label",
+                  "min",
+                  "max",
+                  "step",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "NumberInput"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "min": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "step": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 10000
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "label",
+                  "min",
+                  "max",
+                  "step",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Switch"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "checked": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "label",
+                  "checked"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "TextInput",
+                  "DateInput"
+                ]
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Checkbox"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "checked": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "label",
+                  "checked"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Button"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "target",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Select"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "options": {
+                    "minItems": 2,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "value",
+                  "options"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Quiz"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "options": {
+                    "minItems": 2,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "correct": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "question",
+                  "value",
+                  "options",
+                  "correct"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "TextQuiz",
+                  "Cloze"
+                ]
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "suffix": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "correct": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "question",
+                  "value",
+                  "correct"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "MultiQuiz"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "$bindState": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$bindState"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "options": {
+                    "minItems": 2,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "correct": {
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  }
+                },
+                "required": [
+                  "question",
+                  "value",
+                  "options",
+                  "correct"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Result"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "$ref": "#/definitions/__schema0"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      },
+                      "eq": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "$state",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$value": {
+                        "$ref": "#/definitions/__schema0"
+                      },
+                      "eq": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "$value",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "DynamicText"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "$ref": "#/definitions/__schema0"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "decimals": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      },
+                      "eq": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "$state",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$value": {
+                        "$ref": "#/definitions/__schema0"
+                      },
+                      "eq": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "$value",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Progress"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "value": {
+                    "$ref": "#/definitions/__schema0"
+                  },
+                  "max": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "required": [
+                  "label",
+                  "value",
+                  "max"
+                ],
+                "additionalProperties": false
+              },
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      },
+                      "eq": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "$state",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$value": {
+                        "$ref": "#/definitions/__schema0"
+                      },
+                      "eq": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "$value",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Chart"
+              },
+              "visible": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      },
+                      "eq": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 10000
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "$state",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "$value": {
+                        "$ref": "#/definitions/__schema0"
+                      },
+                      "eq": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "$value",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "chartType": {
+                    "type": "string",
+                    "enum": [
+                      "bar",
+                      "line",
+                      "pie"
+                    ]
+                  },
+                  "points": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "value": {
+                          "$ref": "#/definitions/__schema0"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "chartType",
+                  "points"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Svg"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 2000
+                  },
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 2000
+                  },
+                  "shapes": {
+                    "maxItems": 80,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                            },
+                            "fill": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "stroke": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "strokeWidth": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "const": "circle"
+                            },
+                            "cx": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "cy": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "r": {
+                              "$ref": "#/definitions/__schema0"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "cx",
+                            "cy",
+                            "r"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                            },
+                            "fill": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "stroke": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "strokeWidth": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "const": "ellipse"
+                            },
+                            "cx": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "cy": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "rx": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "ry": {
+                              "$ref": "#/definitions/__schema0"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "cx",
+                            "cy",
+                            "rx",
+                            "ry"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                            },
+                            "fill": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "stroke": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "strokeWidth": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "polyline",
+                                "polygon"
+                              ]
+                            },
+                            "points": {
+                              "minItems": 2,
+                              "maxItems": 80,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "$ref": "#/definitions/__schema0"
+                                  },
+                                  "y": {
+                                    "$ref": "#/definitions/__schema0"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "originX": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "originY": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "points"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                            },
+                            "fill": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "stroke": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "strokeWidth": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "const": "rect"
+                            },
+                            "x": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "y": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "width": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "height": {
+                              "$ref": "#/definitions/__schema0"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "x",
+                            "y",
+                            "width",
+                            "height"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                            },
+                            "fill": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "stroke": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "strokeWidth": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "const": "line"
+                            },
+                            "x1": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "y1": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "x2": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "y2": {
+                              "$ref": "#/definitions/__schema0"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "x1",
+                            "y1",
+                            "x2",
+                            "y2"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                            },
+                            "fill": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "stroke": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "current",
+                                    "neutral",
+                                    "red",
+                                    "orange",
+                                    "amber",
+                                    "yellow",
+                                    "green",
+                                    "teal",
+                                    "sky",
+                                    "blue",
+                                    "indigo",
+                                    "violet",
+                                    "pink"
+                                  ]
+                                },
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "strokeWidth": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "rotation": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            },
+                            "type": {
+                              "type": "string",
+                              "const": "text"
+                            },
+                            "x": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "y": {
+                              "$ref": "#/definitions/__schema0"
+                            },
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "fontSize": {
+                              "allOf": [
+                                {
+                                  "$ref": "#/definitions/__schema0"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "x",
+                            "y",
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "width",
+                  "height",
+                  "shapes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Scatter"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "points": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                        },
+                        "x": {
+                          "$ref": "#/definitions/__schema0"
+                        },
+                        "y": {
+                          "$ref": "#/definitions/__schema0"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "points"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "FunctionGraph"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "min": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  "expression": {
+                    "type": "string",
+                    "maxLength": 8000
+                  }
+                },
+                "required": [
+                  "label",
+                  "min",
+                  "max",
+                  "expression"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "DataTable"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "rows": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "$state": {
+                            "type": "string",
+                            "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                          }
+                        },
+                        "required": [
+                          "$state"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "$bindState": {
+                            "type": "string",
+                            "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                          }
+                        },
+                        "required": [
+                          "$bindState"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "editable": {
+                    "type": "boolean"
+                  },
+                  "columns": {
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "rows",
+                  "columns"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Repeat"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "$state": {
+                        "type": "string",
+                        "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+                      }
+                    },
+                    "required": [
+                      "$state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "label",
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "props"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "root",
+    "state",
+    "elements"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        {
+          "type": "string",
+          "maxLength": 200
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$state": {
+              "type": "string",
+              "pattern": "^\\/[A-Za-z][A-Za-z0-9_]{0,39}$"
+            }
+          },
+          "required": [
+            "$state"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$computed": {
+              "type": "string",
+              "enum": [
+                "sqrt",
+                "log",
+                "log10",
+                "exp",
+                "sin",
+                "cos",
+                "tan",
+                "abs",
+                "not",
+                "sum",
+                "average"
+              ]
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/definitions/__schema0"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "$computed",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$computed": {
+              "type": "string",
+              "enum": [
+                "add",
+                "subtract",
+                "multiply",
+                "divide",
+                "percent",
+                "pow",
+                "min",
+                "max",
+                "mod",
+                "round",
+                "equal",
+                "notEqual",
+                "less",
+                "lessEqual",
+                "greater",
+                "greaterEqual",
+                "and",
+                "or"
+              ]
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/definitions/__schema0"
+                },
+                "factor": {
+                  "$ref": "#/definitions/__schema0"
+                }
+              },
+              "required": [
+                "value",
+                "factor"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "$computed",
+            "args"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$computed": {
+              "type": "string",
+              "const": "if"
+            },
+            "args": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "$ref": "#/definitions/__schema0"
+                },
+                "whenTrue": {
+                  "$ref": "#/definitions/__schema0"
+                },
+                "whenFalse": {
+                  "$ref": "#/definitions/__schema0"
+                }
+              },
+              "required": [
+                "value",
+                "whenTrue",
+                "whenFalse"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "$computed",
+            "args"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}
