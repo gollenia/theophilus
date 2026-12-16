@@ -30,9 +30,9 @@ export function CollectionTableWidget({
             {editing ? (
                 <div className="space-y-2">
                     <div className="space-y-1 text-sm">
-                        <span>Collection</span>
+                        <span>Sammlung</span>
                         <WidgetSelect
-                            label="Collection auswählen"
+                            label="Sammlung auswählen"
                             value={String(widget.collection_id ?? '')}
                             options={dashboardCollections.map((collection) => ({
                                 value: String(collection.id),
@@ -127,16 +127,16 @@ export function CollectionTableWidget({
                         .filter((property): property is CollectionProperty => Boolean(property))}
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Collection nicht verfügbar.</p>
+                <p className="text-sm text-muted-foreground">Sammlung nicht verfügbar.</p>
             )}
         </>
     );
 }
 
 export const collectionTableWidgetHeader = {
-    defaultTitle: 'Collection-Tabelle',
+    defaultTitle: 'Sammlungstabelle',
     selectableIcon: true,
     editableTitle: false,
     divider: false,
-    getTitle: (name?: string) => name ?? 'Collection nicht verfügbar',
+    getTitle: (name?: string) => name ?? 'Sammlung nicht verfügbar',
 };

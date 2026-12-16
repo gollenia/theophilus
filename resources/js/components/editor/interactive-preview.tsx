@@ -21,6 +21,7 @@ import {
     InteractiveResult,
     InteractiveTextInput,
 } from '@/components/editor/interactive-extra-components';
+import { InteractiveFlowArrow, InteractiveFlowStep } from '@/components/editor/interactive-flow';
 import { InteractiveMultiQuiz, InteractiveTextQuiz } from '@/components/editor/interactive-learning';
 import { InteractiveFunctionGraph, InteractiveGauge, InteractiveScatter } from '@/components/editor/interactive-plots';
 import { parseInteractiveSpec } from '@/components/editor/interactive-schema';
@@ -50,6 +51,19 @@ const catalog = defineCatalog(schema, {
         },
         Info: { props: z.object({ title: z.string() }), slots: ['default'], description: 'Ein Informationsbereich.' },
         Divider: { props: z.object({}), description: 'Eine Trennlinie.' },
+        FlowStep: {
+            props: z.object({
+                title: z.string(),
+                description: z.string().optional(),
+                tone: z.enum(['outline', 'neutral', 'sky', 'violet', 'emerald', 'amber']).optional(),
+                align: z.enum(['left', 'center']).optional(),
+            }),
+            description: 'Ein beschrifteter Schritt für Abläufe.',
+        },
+        FlowArrow: {
+            props: z.object({ direction: z.enum(['down', 'right']).optional() }),
+            description: 'Ein Verbindungspfeil zwischen Schritten.',
+        },
         Heading: { props: z.object({ text: z.string() }), description: 'Eine Überschrift.' },
         Text: { props: z.object({ text: z.string() }), description: 'Ein Text.' },
         Slider: { props: inputProps, description: 'Wählt eine Zahl mit einem Schieberegler.' },
@@ -204,6 +218,8 @@ const { registry } = defineRegistry(catalog, {
             </div>
         ),
         Divider: () => <Separator className="bg-neutral-300 dark:bg-neutral-700" />,
+        FlowStep: InteractiveFlowStep,
+        FlowArrow: InteractiveFlowArrow,
         Heading: ({ props }) => <h3 className="text-base font-semibold">{props.text}</h3>,
         Text: ({ props }) => <p className="text-sm">{props.text}</p>,
         Slider: InteractiveSlider,

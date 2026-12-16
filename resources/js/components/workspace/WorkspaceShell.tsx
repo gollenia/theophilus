@@ -7,7 +7,11 @@ import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
 import { inboxPageRefreshProps, inboxSidebarRefreshProps } from '@/components/workspace/inboxRefreshProps';
-import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
+import {
+    findChildCreationTarget,
+    findNavigationPath,
+    findSiblingCreationTarget,
+} from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { useInboxSound } from '@/components/workspace/useInboxSound';
@@ -93,6 +97,7 @@ export function WorkspaceShell({
     const [isCollapsed, setIsCollapsed] = useState(false);
     const isMobile = useMobileSidebar();
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    const [moveArticleRequest, setMoveArticleRequest] = useState<number | null>(null);
     const previousUrl = useRef(page.url);
     useEffect(() => {
         if (previousUrl.current !== page.url) setMobileSidebarOpen(false);
@@ -173,12 +178,47 @@ export function WorkspaceShell({
     }, [inspector]);
 
     useEffect(() => {
+        function moveArticle(event: KeyboardEvent) {
+            if (!isWorkspaceShortcut(event, 'm') || !activeArticleId || !workspace) return;
+            if (activeWorkspace?.role !== 'owner' && activeWorkspace?.role !== 'editor') return;
+            if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+                return;
+            if (!findNavigationPath(articles, 'article', activeArticleId)) return;
+            event.preventDefault();
+            setIsCollapsed(false);
+            if (isMobile) setMobileSidebarOpen(true);
+            setMoveArticleRequest(activeArticleId);
+        }
+        window.addEventListener('keydown', moveArticle);
+        return () => window.removeEventListener('keydown', moveArticle);
+    }, [activeArticleId, activeWorkspace?.role, articles, isMobile, workspace]);
+
+    useEffect(() => {
+        function createCollection(event: KeyboardEvent) {
+            if (!isWorkspaceShortcut(event, 'c')) return;
+            if (!workspace || (activeWorkspace?.role !== 'owner' && activeWorkspace?.role !== 'editor')) return;
+            if (
+                !activeArticleId ||
+                (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+            )
+                return;
+            const parent = findNavigationPath(articles, 'article', activeArticleId)?.at(-1);
+            if (!parent) return;
+            event.preventDefault();
+            setMobileSidebarOpen(false);
+            setCollectionParent(parent);
+            setIsCreateCollectionOpen(true);
+        }
+        window.addEventListener('keydown', createCollection);
+        return () => window.removeEventListener('keydown', createCollection);
+    }, [workspace, activeWorkspace?.role, activeArticleId, articles]);
+
+    useEffect(() => {
         function createSibling(event: KeyboardEvent) {
             if (
                 event.defaultPrevented ||
                 event.repeat ||
                 event.isComposing ||
-                event.shiftKey ||
                 !event.altKey ||
                 !(event.ctrlKey || event.metaKey) ||
                 event.getModifierState('AltGraph') ||
@@ -189,7 +229,9 @@ export function WorkspaceShell({
             if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
                 return;
             if (creatingShortcutEntry.current) return;
-            const target = findSiblingCreationTarget(articles, activeArticleId, activeCollectionId);
+            const target = event.shiftKey
+                ? findSiblingCreationTarget(articles, activeArticleId, activeCollectionId)
+                : findChildCreationTarget(articles, activeArticleId, activeCollectionId);
             if (!target) return;
             event.preventDefault();
             setShortcutError('');
@@ -235,6 +277,8 @@ export function WorkspaceShell({
 
     const sidebar = (
         <WorkspaceSidebar
+            moveArticleRequest={moveArticleRequest}
+            onMoveArticleRequestHandled={() => setMoveArticleRequest(null)}
             activeArticleId={activeArticleId}
             activeArticleTitle={activeArticleTitle}
             activeCollectionId={activeCollectionId}

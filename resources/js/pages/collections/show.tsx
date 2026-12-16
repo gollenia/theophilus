@@ -231,14 +231,14 @@ function CollectionShowContent({
             {disconnected && <p role="status">Die Echtzeitverbindung ist unterbrochen.</p>}
             {hasRemoteChanges && (
                 <p role="status">
-                    Diese Collection wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen
-                    gespeichert hast.
+                    Diese Sammlung wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen gespeichert
+                    hast.
                 </p>
             )}
             <WorkspaceShell
                 inspector={
                     <section>
-                        <h3 className="text-sm font-semibold">Collection</h3>
+                        <h3 className="text-sm font-semibold">Sammlung</h3>
                         <p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>
                         {collection.description && <p className="mt-2 text-sm">{collection.description}</p>}
                         {canEditViews && (
@@ -279,7 +279,7 @@ function CollectionShowContent({
             >
                 <section className="w-full px-10 py-12">
                     <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
-                    <p className="text-sm text-muted-foreground">Collection</p>
+                    <p className="text-sm text-muted-foreground">Sammlung</p>
                     <h1 className="mt-1 text-3xl font-semibold tracking-tight">{collection.name}</h1>
                     {collection.description && <p className="mt-3 text-muted-foreground">{collection.description}</p>}
                     <div className="mt-8 space-y-4">

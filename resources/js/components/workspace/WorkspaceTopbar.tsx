@@ -104,10 +104,10 @@ export function WorkspaceTopbar({
                         variant="ghost"
                         size="icon-sm"
                         onClick={onToggleCollectionNavigation}
-                        aria-label="Collection-Navigation umschalten"
+                        aria-label="Sammlungsnavigation umschalten"
                         aria-controls="collection-navigation"
                         aria-expanded={collectionNavigationOpen}
-                        title="Collection-Navigation"
+                        title="Sammlungsnavigation"
                     >
                         <PanelLeft aria-hidden="true" />
                     </Button>

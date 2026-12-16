@@ -45,7 +45,7 @@ export function WorkspaceCreateMenu({
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={!hasWorkspace} onClick={onCreateCollection}>
                     <Database />
-                    Neue Collection
+                    Neue Sammlung
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

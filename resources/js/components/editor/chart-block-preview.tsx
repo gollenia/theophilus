@@ -18,11 +18,11 @@ export function ChartBlockPreview({
 }) {
     const collection = useChartCollection(workspace, source === 'collection' ? collectionId : null);
     if (source === 'collection' && !collectionId)
-        return <p className="text-sm text-muted-foreground">Wähle im Inspektor eine Collection aus.</p>;
+        return <p className="text-sm text-muted-foreground">Wähle im Inspektor eine Sammlung aus.</p>;
     if (source === 'collection' && (!workspace || collection.error))
         return (
             <p role="alert" className="text-sm text-destructive">
-                Die Collection ist nicht verfügbar oder du hast keinen Zugriff.
+                Die Sammlung ist nicht verfügbar oder du hast keinen Zugriff.
             </p>
         );
     if (source === 'collection' && !collection.data)

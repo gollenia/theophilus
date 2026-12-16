@@ -60,6 +60,25 @@ test('favoriting refreshes the shared favorites prop through an inertia partial 
         ->assertOk()->assertJsonPath('props.favorites.0.id', $article->id);
 });
 
+test('public article links include and refresh favorites for the article workspace', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Angepinnt']);
+    $url = route('public-articles.show', $article->public_id);
+    $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
+
+    $this->actingAs($user)->from($url)->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $version ?? '',
+        'X-Inertia-Partial-Component' => 'articles/show',
+        'X-Inertia-Partial-Data' => 'favorites',
+    ])->followingRedirects()->post(route('articles.favorites.store', [$workspace, $article]))
+        ->assertOk()->assertJsonPath('props.favorites.0.id', $article->id);
+    $this->from($url)->followingRedirects()->delete(route('articles.favorites.destroy', [$workspace, $article]))
+        ->assertOk()->assertJsonPath('props.favorites', []);
+});
+
 test('revoked article shares and deleted articles disappear from favorites', function () {
     $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
     $owner = User::factory()->create();

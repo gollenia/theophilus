@@ -1,17 +1,6 @@
 'use client';
 
 import {
-    BoldRules,
-    CodeRules,
-    HighlightRules,
-    ItalicRules,
-    MarkComboRules,
-    StrikethroughRules,
-    SubscriptRules,
-    SuperscriptRules,
-    UnderlineRules,
-} from '@platejs/basic-nodes';
-import {
     BoldPlugin,
     CodePlugin,
     HighlightPlugin,
@@ -27,45 +16,39 @@ import { TextTagPlugin } from '@/components/editor/text-tag';
 import { CodeLeaf } from '@/components/ui/code-node';
 import { HighlightLeaf } from '@/components/ui/highlight-node';
 import { KbdLeaf } from '@/components/ui/kbd-node';
+import { basicMarkInputRules } from './basicMarkInputRules';
 
 export const BasicMarksKit = [
     TextMarkerPlugin,
     TextTagPlugin,
     BoldPlugin.configure({
-        inputRules: [
-            BoldRules.markdown({ variant: '*' }),
-            BoldRules.markdown({ variant: '_' }),
-            MarkComboRules.markdown({ variant: 'boldItalic' }),
-            MarkComboRules.markdown({ variant: 'boldUnderline' }),
-            MarkComboRules.markdown({ variant: 'boldItalicUnderline' }),
-            MarkComboRules.markdown({ variant: 'italicUnderline' }),
-        ],
+        inputRules: basicMarkInputRules.bold,
     }),
     ItalicPlugin.configure({
-        inputRules: [ItalicRules.markdown({ variant: '*' }), ItalicRules.markdown({ variant: '_' })],
+        inputRules: basicMarkInputRules.italic,
     }),
     UnderlinePlugin.configure({
-        inputRules: [UnderlineRules.markdown()],
+        inputRules: basicMarkInputRules.underline,
     }),
     CodePlugin.configure({
-        inputRules: [CodeRules.markdown()],
+        inputRules: basicMarkInputRules.code,
         node: { component: CodeLeaf },
         shortcuts: { toggle: { keys: 'mod+e' } },
     }),
     StrikethroughPlugin.configure({
-        inputRules: [StrikethroughRules.markdown()],
+        inputRules: basicMarkInputRules.strikethrough,
         shortcuts: { toggle: { keys: 'mod+shift+x' } },
     }),
     SubscriptPlugin.configure({
-        inputRules: [SubscriptRules.markdown()],
+        inputRules: basicMarkInputRules.subscript,
         shortcuts: { toggle: { keys: 'mod+comma' } },
     }),
     SuperscriptPlugin.configure({
-        inputRules: [SuperscriptRules.markdown()],
+        inputRules: basicMarkInputRules.superscript,
         shortcuts: { toggle: { keys: 'mod+period' } },
     }),
     HighlightPlugin.configure({
-        inputRules: [HighlightRules.markdown({ variant: '==' }), HighlightRules.markdown({ variant: '≡' })],
+        inputRules: basicMarkInputRules.highlight,
         node: { component: HighlightLeaf },
         shortcuts: { toggle: { keys: 'mod+shift+h' } },
     }),

@@ -26,6 +26,8 @@ class PublicArticleController extends Controller
     {
         $article = $this->article($publicId);
 
+        request()->attributes->set('article_workspace', $article->workspace);
+
         return $controller->show($article->workspace, $article, $inspector, $normalizeText);
     }
 

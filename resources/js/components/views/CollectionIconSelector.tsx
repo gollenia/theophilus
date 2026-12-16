@@ -41,7 +41,7 @@ export function CollectionIconSelector({ workspace, collection, canEdit }: Props
         <IconSelectorDialog
             open={open}
             onOpenChange={setOpen}
-            title="Collection-Icon"
+            title="Sammlungs-Icon"
             description="Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch."
             error={error}
             onSelectIcon={(iconType, value) => save({ icon_type: iconType, icon: value })}
@@ -49,7 +49,7 @@ export function CollectionIconSelector({ workspace, collection, canEdit }: Props
             trigger={
                 <Button
                     type="button"
-                    aria-label="Collection-Icon bearbeiten"
+                    aria-label="Sammlungs-Icon bearbeiten"
                     className="size-16 rounded-xl"
                     size="icon"
                     variant="ghost"

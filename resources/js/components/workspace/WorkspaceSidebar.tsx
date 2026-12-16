@@ -27,13 +27,17 @@ import { FavoriteList } from './FavoriteList';
 import { FileSidebar } from './FileSidebar';
 import { SharedArticleList } from './SharedArticleList';
 import { SidebarAccount } from './SidebarAccount';
+import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { SidebarSection } from './SidebarSection';
+import { clampSidebarWidth, defaultSidebarWidth, readSidebarWidth, writeSidebarWidth } from './sidebarWidth';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
 import { WorkspaceCreateMenu } from './WorkspaceCreateMenu';
 import { WorkspaceList } from './WorkspaceList';
 import { WorkspaceSearch } from './WorkspaceSearch';
 
 interface WorkspaceSidebarProps {
+    moveArticleRequest: number | null;
+    onMoveArticleRequestHandled: () => void;
     activeArticleId?: number;
     activeArticleTitle?: string;
     activeCollectionId?: number;
@@ -56,6 +60,8 @@ interface WorkspaceSidebarProps {
 }
 
 export function WorkspaceSidebar({
+    moveArticleRequest,
+    onMoveArticleRequestHandled,
     activeArticleId,
     activeArticleTitle,
     activeCollectionId,
@@ -77,6 +83,22 @@ export function WorkspaceSidebar({
     workspaces,
 }: WorkspaceSidebarProps) {
     const page = usePage();
+    const [sidebarWidth, setSidebarWidth] = useState(() => {
+        try {
+            return readSidebarWidth(window.localStorage);
+        } catch {
+            return defaultSidebarWidth;
+        }
+    });
+    function changeSidebarWidth(width: number) {
+        const nextWidth = clampSidebarWidth(width);
+        setSidebarWidth(nextWidth);
+        try {
+            writeSidebarWidth(window.localStorage, nextWidth);
+        } catch {
+            // The current width still applies when browser storage is unavailable.
+        }
+    }
     const unreadCount = typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0;
     const activeMedia = page.component === 'media/index';
     const [mediaExpanded, setMediaExpanded] = useState(true);
@@ -189,8 +211,12 @@ export function WorkspaceSidebar({
     }
     return (
         <aside
-            className={`sticky top-0 flex h-svh max-w-full shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
+            className={`sticky top-0 flex h-svh max-w-full shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : isMobile ? 'w-72' : ''}`}
+            style={!isCollapsed && !isMobile ? { width: sidebarWidth } : undefined}
         >
+            {!isCollapsed && !isMobile && (
+                <SidebarResizeHandle width={sidebarWidth} onWidthChange={changeSidebarWidth} />
+            )}
             <div className="flex items-center justify-between gap-1">
                 <Button
                     aria-label={
@@ -267,6 +293,9 @@ export function WorkspaceSidebar({
                         <SidebarSection title="Dokumente" sectionKey="documents">
                             <nav aria-label="Dokumente" className="mt-2">
                                 <DocumentTree
+                                    moveArticleRequest={moveArticleRequest}
+                                    onMoveArticleRequestHandled={onMoveArticleRequestHandled}
+                                    onCreateArticle={onCreateArticle}
                                     key={workspace.id}
                                     activeArticleId={activeArticleId}
                                     activeArticleTitle={activeArticleTitle}

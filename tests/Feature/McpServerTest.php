@@ -777,6 +777,30 @@ test('MCP catalog and interactive proposals use the supported json render spec',
     expect($article->document->fresh()->content[2]['type'])->toBe('interactive');
 });
 
+test('MCP accepts flow diagrams and rejects unsupported styling', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = [
+        'root' => 'flow', 'state' => (object) [],
+        'elements' => [
+            'flow' => ['type' => 'Stack', 'props' => (object) [], 'children' => ['input', 'arrow', 'indexes']],
+            'input' => ['type' => 'FlowStep', 'props' => ['title' => 'Alle Artikel', 'tone' => 'outline']],
+            'arrow' => ['type' => 'FlowArrow', 'props' => ['direction' => 'down']],
+            'indexes' => ['type' => 'Columns', 'props' => ['columns' => 2], 'children' => ['fulltext', 'vector']],
+            'fulltext' => ['type' => 'FlowStep', 'props' => ['title' => 'Volltextindex', 'description' => 'Stichwortsuche', 'tone' => 'neutral', 'align' => 'left']],
+            'vector' => ['type' => 'FlowStep', 'props' => ['title' => 'Vektorindex', 'tone' => 'sky']],
+        ],
+    ];
+    TheophilusServer::actingAs($oauthUser)->tool(GetInteractiveCatalog::class)->assertOk()->assertSee('FlowStep')->assertSee('FlowArrow');
+    $request = ['workspace_id' => $workspace->id, 'title' => 'Ablauf', 'format' => 'interactive'];
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$request, 'text' => json_encode($spec)])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    expect($proposal->payload['content'][0]['spec']['elements']['fulltext']['props']['title'])->toBe('Volltextindex');
+
+    $spec['elements']['vector']['props']['tone'] = 'url(https://example.com)';
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$request, 'text' => json_encode($spec)])->assertHasErrors();
+    expect(InboxItem::query()->where('recipient_id', $user->id)->count())->toBe(1);
+});
+
 test('MCP rejects unsafe or inconsistent interactive specs without creating a proposal', function () {
     [$user, $workspace, $oauthUser] = mcpUser();
     $spec = ['root' => 'slider', 'state' => ['value' => 1], 'elements' => ['slider' => ['type' => 'Slider', 'props' => ['label' => 'Wert', 'min' => 0, 'max' => 10, 'step' => 1, 'value' => ['$bindState' => '/value']]]]];

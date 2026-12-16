@@ -73,6 +73,7 @@
             "npm run types:check",
             "npm run test:landing",
             "npm run test:pwa",
+            "npm run test:interactive",
             "@test"
         ],
         "types:check": [

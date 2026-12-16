@@ -15,7 +15,7 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
         return editing ? (
             <p className="text-sm text-muted-foreground">
                 {!data
-                    ? 'Properties sind nur in Collection-Einträgen verfügbar.'
+                    ? 'Properties sind nur in Sammlungseinträgen verfügbar.'
                     : element.propertyId
                       ? 'Property nicht gefunden.'
                       : 'Property im Inspektor auswählen.'}

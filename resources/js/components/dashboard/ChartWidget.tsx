@@ -40,7 +40,7 @@ export function ChartWidget({
                     )}
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Collection nicht verfügbar.</p>
+                <p className="text-sm text-muted-foreground">Sammlung nicht verfügbar.</p>
             )}
         </>
     );

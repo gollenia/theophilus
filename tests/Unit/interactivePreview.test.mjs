@@ -34,6 +34,29 @@ test('the actual renderer displays the saved example and rejects malformed conte
     );
 });
 
+test('flow steps and connectors render in the interactive block', async () => {
+    const { InteractivePreview } = await vite.ssrLoadModule('/resources/js/components/editor/interactive-preview.tsx');
+    const spec = {
+        root: 'flow', state: {}, elements: {
+            flow: { type: 'Stack', props: {}, children: ['input', 'arrow', 'indexes', 'right'] },
+            input: { type: 'FlowStep', props: { title: 'Alle Artikel' } },
+            arrow: { type: 'FlowArrow', props: { direction: 'down' } },
+            indexes: { type: 'Columns', props: { columns: 2 }, children: ['fulltext', 'vector'] },
+            fulltext: { type: 'FlowStep', props: { title: 'Volltextindex', description: 'Stichwortsuche', tone: 'neutral', align: 'left' } },
+            vector: { type: 'FlowStep', props: { title: 'Vektorindex', tone: 'sky' } },
+            right: { type: 'FlowArrow', props: { direction: 'right' } },
+        },
+    };
+    const html = renderToStaticMarkup(React.createElement(InteractivePreview, { spec, schemaVersion: 1 }));
+    assert.match(html, /Alle Artikel/);
+    assert.match(html, /Volltextindex/);
+    assert.match(html, /Stichwortsuche/);
+    assert.match(html, /Vektorindex/);
+    assert.match(html, /Weiter nach unten/);
+    assert.match(html, /Weiter nach rechts/);
+    assert.match(html, /bg-sky-50/);
+});
+
 test('the static Plate plugin displays a persisted interactive block', async () => {
     const { BaseInteractiveKit } = await vite.ssrLoadModule(
         '/resources/js/components/editor/static/interactive-base-kit.tsx',

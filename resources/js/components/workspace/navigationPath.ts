@@ -27,6 +27,18 @@ export function findSiblingCreationTarget(
     const parent = path.at(-2);
     return parent && parent.type !== 'article' ? null : { type: 'article', parent };
 }
+
+export function findChildCreationTarget(
+    nodes: ArticleTreeItem[],
+    articleId?: number,
+    collectionId?: number,
+): { type: 'article'; parent?: ArticleTreeItem } | { type: 'collection'; id: number } | null {
+    if (articleId) {
+        const parent = findNavigationPath(nodes, 'article', articleId)?.at(-1);
+        return parent ? { type: 'article', parent } : null;
+    }
+    return findSiblingCreationTarget(nodes, undefined, collectionId);
+}
 export function articleNavigationProps(
     component: string,
     currentWorkspaceId?: number,

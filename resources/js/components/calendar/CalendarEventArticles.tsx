@@ -141,7 +141,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                 onQueryChange={setQuery}
                 disabled={loading || pending}
                 maxLength={100}
-                label="Dokumente und Collection-Einträge suchen"
+                label="Dokumente und Sammlungseinträge suchen"
                 placeholder="Dokumente und Einträge suchen …"
                 message={
                     query.trim().length < 2

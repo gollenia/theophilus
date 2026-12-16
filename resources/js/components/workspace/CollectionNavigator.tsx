@@ -92,7 +92,7 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
         <>
             <button
                 type="button"
-                aria-label="Collection-Navigation schließen"
+                aria-label="Sammlungsnavigation schließen"
                 className="fixed inset-0 z-30 bg-black/30 lg:hidden"
                 onClick={onClose}
             />
@@ -113,7 +113,7 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
                         variant="ghost"
                         size="icon-sm"
                         onClick={onClose}
-                        aria-label="Collection-Navigation schließen"
+                        aria-label="Sammlungsnavigation schließen"
                     >
                         <PanelLeftClose />
                     </Button>
@@ -133,12 +133,12 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
                                 setQuery('');
                             }
                         }}
-                        aria-label="Collection-Einträge suchen"
+                        aria-label="Sammlungseinträge suchen"
                         placeholder="Einträge suchen …"
                         className="pl-8"
                     />
                 </div>
-                <nav aria-label="Collection-Einträge" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+                <nav aria-label="Sammlungseinträge" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
                     {visibleEntries.map((entry) => (
                         <Link
                             key={entry.id}

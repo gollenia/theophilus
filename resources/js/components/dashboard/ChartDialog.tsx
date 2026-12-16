@@ -98,7 +98,7 @@ export function ChartDialog({
                     <div className="grid gap-6 md:grid-cols-2">
                         <div className="space-y-4">
                             <div className="space-y-1">
-                                <span className="text-xs font-medium">Collection</span>
+                                <span className="text-xs font-medium">Sammlung</span>
                                 <Select
                                     value={String(collectionId)}
                                     items={Object.fromEntries(collections.map((item) => [String(item.id), item.name]))}
@@ -110,7 +110,7 @@ export function ChartDialog({
                                         }
                                     }}
                                 >
-                                    <SelectTrigger className="w-full" aria-label="Collection">
+                                    <SelectTrigger className="w-full" aria-label="Sammlung">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -147,7 +147,7 @@ export function ChartDialog({
                                         </Button>
                                     </div>
                                 ) : !table ? (
-                                    <p className="text-sm text-muted-foreground">Collection-Daten werden geladen …</p>
+                                    <p className="text-sm text-muted-foreground">Sammlungsdaten werden geladen …</p>
                                 ) : invalidFilters ? (
                                     <p className="text-sm text-muted-foreground">
                                         Bitte zuerst die Filter vervollständigen.

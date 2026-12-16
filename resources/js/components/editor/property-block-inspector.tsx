@@ -35,7 +35,7 @@ export function PropertyBlockInspector({
         <section className="space-y-4">
             <h3 className="text-sm font-semibold">Property</h3>
             {!data ? (
-                <p className="text-sm text-muted-foreground">Properties sind nur in Collection-Einträgen verfügbar.</p>
+                <p className="text-sm text-muted-foreground">Properties sind nur in Sammlungseinträgen verfügbar.</p>
             ) : (
                 <Field className="gap-2">
                     <FieldLabel htmlFor={propertyId}>Property</FieldLabel>

@@ -69,7 +69,22 @@ export function EditPropertyDialog({
                 <DialogHeader>
                     <DialogTitle>Eigenschaft bearbeiten</DialogTitle>
                 </DialogHeader>
-                <div className="grid gap-2">
+                <form
+                    id="edit-property-form"
+                    className="grid gap-2"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!name.trim() || (hasOptions && options.some((option) => !option.label.trim()))) return;
+                        onSave(
+                            property,
+                            name,
+                            hasOptions ? options : undefined,
+                            property.type === 'formula' ? expression : undefined,
+                            property.type === 'number' ? decimalPlaces : undefined,
+                            property.type === 'number' || property.type === 'formula' ? unit.trim() || null : undefined,
+                        );
+                    }}
+                >
                     <Label htmlFor="property-name">Name</Label>
                     <Input id="property-name" value={name} onChange={(event) => setName(event.target.value)} />
                     <p className="text-sm text-muted-foreground">Typ: {property.type}</p>
@@ -205,7 +220,7 @@ export function EditPropertyDialog({
                             {error}
                         </p>
                     )}
-                </div>
+                </form>
                 <DialogFooter>
                     {property.id !== 0 && (
                         <Button type="button" variant="destructive" onClick={() => onDelete(property)}>
@@ -213,19 +228,9 @@ export function EditPropertyDialog({
                         </Button>
                     )}
                     <Button
+                        type="submit"
+                        form="edit-property-form"
                         disabled={!name.trim() || (hasOptions && options.some((option) => !option.label.trim()))}
-                        onClick={() =>
-                            onSave(
-                                property,
-                                name,
-                                hasOptions ? options : undefined,
-                                property.type === 'formula' ? expression : undefined,
-                                property.type === 'number' ? decimalPlaces : undefined,
-                                property.type === 'number' || property.type === 'formula'
-                                    ? unit.trim() || null
-                                    : undefined,
-                            )
-                        }
                     >
                         Speichern
                     </Button>

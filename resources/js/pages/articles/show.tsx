@@ -17,9 +17,12 @@ import { PropertyBlockDataContext } from '@/components/editor/property-block';
 import { useAnnotations } from '@/components/editor/use-annotations';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
+import { TreeNodeDialogs } from '@/components/tree/TreeNodeDialogs';
+import { toast } from '@/components/ui/sonner';
 
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
+import { useFavorite } from '@/components/workspace/useFavorite';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { print as printArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
@@ -78,7 +81,15 @@ export default function ArticleShow({
 }: ArticleShowProps) {
     useDocumentFavicon(article, showArticleIcon.url({ workspace, article }));
     const annotations = useAnnotations(workspace, article);
+    const { toggleFavorite } = useFavorite(workspace, article, () =>
+        toast.error('Angepinntes konnte nicht aktualisiert werden.'),
+    );
     const [presentationTitle, setPresentationTitle] = useState(article.title);
+    const [renaming, setRenaming] = useState(false);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: Close the dialog when navigating to another article.
+    useEffect(() => {
+        setRenaming(false);
+    }, [article.id]);
     const layout = useArticleLayout(workspace, article, document);
     const { fullWidth, headerLayout, fontFamily } = layout;
     const [selectedImage, setSelectedImage] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
@@ -168,6 +179,28 @@ export default function ArticleShow({
         });
     }, [article.public_id]);
     useEffect(() => {
+        function togglePin(event: KeyboardEvent) {
+            if (!isWorkspaceShortcut(event, 'f')) return;
+            if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+                return;
+            event.preventDefault();
+            toggleFavorite();
+        }
+        window.addEventListener('keydown', togglePin);
+        return () => window.removeEventListener('keydown', togglePin);
+    }, [toggleFavorite]);
+    useEffect(() => {
+        function renameArticle(event: KeyboardEvent) {
+            if (!canEditDocument || !isWorkspaceShortcut(event, 'u')) return;
+            if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+                return;
+            event.preventDefault();
+            setRenaming(true);
+        }
+        window.addEventListener('keydown', renameArticle);
+        return () => window.removeEventListener('keydown', renameArticle);
+    }, [canEditDocument]);
+    useEffect(() => {
         function openPresentation(event: KeyboardEvent) {
             if (!isWorkspaceShortcut(event, 'v')) return;
             if (event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
@@ -198,8 +231,8 @@ export default function ArticleShow({
                 ),
             );
         }
-        window.addEventListener('keydown', openPrintPreview);
-        return () => window.removeEventListener('keydown', openPrintPreview);
+        window.addEventListener('keydown', openPrintPreview, true);
+        return () => window.removeEventListener('keydown', openPrintPreview, true);
     }, [workspace.slug, article.id]);
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the presentation title when the article or saved layout changes.
     useEffect(() => {
@@ -225,6 +258,15 @@ export default function ArticleShow({
             }
         >
             <Head title={article.title} />
+            <TreeNodeDialogs
+                node={{ id: article.id, resource_id: article.id, type: 'article', title: article.title, children: [] }}
+                isTemplate={article.is_template}
+                workspace={workspace}
+                renaming={renaming}
+                deleting={false}
+                onRenameOpenChange={setRenaming}
+                onDeleteOpenChange={() => {}}
+            />
 
             <WorkspaceShell
                 mcpCreated={article.mcp_created === true}

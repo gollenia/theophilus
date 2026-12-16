@@ -1,4 +1,5 @@
-import { GripVertical, type LucideIcon } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { GripVertical, type LucideIcon, SquareArrowUpRightExit } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Widget } from './dashboardTypes';
 import { WidgetHeader } from './WidgetHeader';
@@ -19,6 +20,7 @@ export function WorkspaceWidgetHeader({
     editing,
     options,
     title,
+    collectionUrl,
     change,
     onRemove,
     onSelectIcon,
@@ -27,6 +29,7 @@ export function WorkspaceWidgetHeader({
     editing: boolean;
     options: WidgetHeaderOptions;
     title?: string;
+    collectionUrl?: string;
     change: (id: string, updates: Partial<Widget>) => void;
     onRemove: () => void;
     onSelectIcon: () => void;
@@ -89,6 +92,16 @@ export function WorkspaceWidgetHeader({
                 <button type="button" className="text-xs text-destructive" onClick={onRemove}>
                     Entfernen
                 </button>
+            )}
+            {!editing && collectionUrl && (
+                <Link
+                    href={collectionUrl}
+                    aria-label="Sammlung öffnen"
+                    title="Sammlung öffnen"
+                    className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                    <SquareArrowUpRightExit className="size-4" />
+                </Link>
             )}
         </WidgetHeader>
     );

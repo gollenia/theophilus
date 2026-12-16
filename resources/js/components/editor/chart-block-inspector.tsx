@@ -77,7 +77,7 @@ export function ChartBlockInspector({
             <div className="space-y-1">
                 <span className="text-xs font-medium">Datenquelle</span>
                 <Select
-                    items={{ manual: 'Eigene Daten', collection: 'Collection' }}
+                    items={{ manual: 'Eigene Daten', collection: 'Sammlung' }}
                     value={source}
                     disabled={!canEdit}
                     onValueChange={(value) => {
@@ -89,7 +89,7 @@ export function ChartBlockInspector({
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="manual">Eigene Daten</SelectItem>
-                        <SelectItem value="collection">Collection</SelectItem>
+                        <SelectItem value="collection">Sammlung</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -193,7 +193,7 @@ export function ChartBlockInspector({
             ) : (
                 <>
                     <div className="space-y-1">
-                        <span className="text-xs font-medium">Collection</span>
+                        <span className="text-xs font-medium">Sammlung</span>
                         <Select
                             items={Object.fromEntries(collections.map((item) => [String(item.id), item.name]))}
                             value={collectionId === null ? null : String(collectionId)}
@@ -206,8 +206,8 @@ export function ChartBlockInspector({
                                     });
                             }}
                         >
-                            <SelectTrigger aria-label="Collection" className="w-full">
-                                <SelectValue placeholder="Collection auswählen" />
+                            <SelectTrigger aria-label="Sammlung" className="w-full">
+                                <SelectValue placeholder="Sammlung auswählen" />
                             </SelectTrigger>
                             <SelectContent>
                                 {collections.map((item) => (
@@ -220,7 +220,7 @@ export function ChartBlockInspector({
                     </div>
                     {(loadError || collection.error) && (
                         <p role="alert" className="text-sm text-destructive">
-                            Collection-Daten konnten nicht geladen werden.
+                            Sammlungsdaten konnten nicht geladen werden.
                         </p>
                     )}
                     {collection.data && (

@@ -37,7 +37,7 @@ export function DeletePropertyDialog({
                 <DialogHeader>
                     <DialogTitle>Property löschen?</DialogTitle>
                     <DialogDescription>
-                        „{property?.name}“ und alle zugehörigen Werte in dieser Collection werden dauerhaft gelöscht.
+                        „{property?.name}“ und alle zugehörigen Werte in dieser Sammlung werden dauerhaft gelöscht.
                     </DialogDescription>
                 </DialogHeader>
                 {formulas === null ? (

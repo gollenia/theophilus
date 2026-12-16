@@ -2,6 +2,26 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.6](https://github.com/gollenia/theophilus/releases/tag/v1.2.6) – 2026-12-16
+
+### Hinzugefügt
+
+- Die Breite der Desktop-Seitenleiste lässt sich per Maus und Tastatur verändern und wird im Browser gespeichert.
+- Dokumente und Editorblöcke lassen sich über neue Tastenkombinationen anlegen, umbenennen, anpinnen, verschieben und bearbeiten. Die zugehörigen Kontextmenüs zeigen die Kürzel für die jeweilige Plattform an.
+- Interaktive Inhalte unterstützen Ablaufdiagramme mit Schritten und Verbindungspfeilen; der MCP-Katalog und die Validierung berücksichtigen die neuen Elemente.
+- Das Sammlungstabellen-Widget bietet einen direkten Link zur Sammlung.
+
+### Geändert
+
+- Collections und Datenbanken heißen in der Oberfläche „Sammlungen“; Favoriten erscheinen als „Angepinnt“.
+- Das Seitenbaum-Menü unterscheidet zwischen neuer Seite und neuer Unterseite. Property-Formulare lassen sich mit Enter bestätigen und mit Escape schließen.
+- Die Landingpage zeigt bei deaktiviertem Preisangebot keine Jahresabrechnung und einen Preis von null Euro.
+
+### Behoben
+
+- Markdown-Formatierung verändert keine Zeichenfolgen wie `__init__.py` innerhalb von Inline-Code.
+- Angepinnte Dokumente werden auch bei Dokumenten mit Kurzadresse korrekt aktualisiert. Die Druck-Tastenkombination wird vor Editor-Feldern abgefangen.
+
 ## [v1.2.5](https://github.com/gollenia/theophilus/releases/tag/v1.2.5) – 2026-12-16
 
 ### Hinzugefügt

@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { show as showCollection } from '@/routes/collections';
 import { update as updateDashboard } from '@/routes/workspaces/dashboard';
 
 export default function WorkspaceShow({
@@ -131,17 +132,17 @@ export default function WorkspaceShow({
                                             { type: 'newest', label: 'Neueste Seiten', icon: FilePlus2 },
                                             {
                                                 type: 'collection_table',
-                                                label: 'Collection-Tabelle',
+                                                label: 'Sammlungstabelle',
                                                 icon: Table2,
                                                 disabled: dashboardCollections.length === 0,
-                                                reason: 'Keine Collections vorhanden',
+                                                reason: 'Keine Sammlungen vorhanden',
                                             },
                                             {
                                                 type: 'chart',
                                                 label: 'Diagramm',
                                                 icon: ChartColumn,
                                                 disabled: dashboardCollections.length === 0,
-                                                reason: 'Keine Collections vorhanden',
+                                                reason: 'Keine Sammlungen vorhanden',
                                             },
                                         ]}
                                         onAdd={add}
@@ -200,6 +201,15 @@ export default function WorkspaceShow({
                                     <WorkspaceWidgetHeader
                                         widget={widget}
                                         editing={editing}
+                                        collectionUrl={
+                                            widget.type === 'collection_table' &&
+                                            dashboardCollections.some(
+                                                (collection) => collection.id === widget.collection_id,
+                                            ) &&
+                                            widget.collection_id
+                                                ? showCollection.url({ workspace, collection: widget.collection_id })
+                                                : undefined
+                                        }
                                         options={workspaceWidgetHeaders[widget.type]}
                                         title={workspaceWidgetHeaders[widget.type].getTitle?.(
                                             dashboardCollections.find(

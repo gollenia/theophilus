@@ -124,11 +124,11 @@ export function CreateCollectionDialog({ parentArticle, workspace, open, onOpenC
         <Dialog onOpenChange={onOpenChange} open={open}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Neue Collection</DialogTitle>
+                    <DialogTitle>Neue Sammlung</DialogTitle>
                     <DialogDescription>
                         {parentArticle
-                            ? `Die Collection wird unter „${parentArticle.title}“ angelegt.`
-                            : 'Collections organisieren Einträge mit gemeinsamen Properties und Views.'}
+                            ? `Die Sammlung wird unter „${parentArticle.title}“ angelegt.`
+                            : 'Sammlungen organisieren Einträge mit gemeinsamen Properties und Views.'}
                     </DialogDescription>
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
@@ -147,7 +147,7 @@ export function CreateCollectionDialog({ parentArticle, workspace, open, onOpenC
                     </div>
                     <DialogFooter>
                         <Button disabled={form.processing || !workspace} type="submit">
-                            Collection erstellen
+                            Sammlung erstellen
                         </Button>
                     </DialogFooter>
                 </form>

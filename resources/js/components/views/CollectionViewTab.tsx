@@ -157,7 +157,7 @@ export function CollectionViewTab({
                         <DialogDescription>
                             {dialog === 'rename'
                                 ? 'Gib einen neuen Namen für die Ansicht ein.'
-                                : `„${name}“ wird aus dieser Collection entfernt. Einträge und Properties bleiben erhalten. Du kannst die Ansicht später wieder hinzufügen.`}
+                                : `„${name}“ wird aus dieser Sammlung entfernt. Einträge und Properties bleiben erhalten. Du kannst die Ansicht später wieder hinzufügen.`}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submit} className="grid gap-4">

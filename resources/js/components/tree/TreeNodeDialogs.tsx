@@ -64,7 +64,7 @@ export function TreeNodeDialogs({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
-                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Collection'} umbenennen
+                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Sammlung'} umbenennen
                         </DialogTitle>
                         <DialogDescription>Gib einen neuen Namen ein.</DialogDescription>
                     </DialogHeader>
@@ -95,13 +95,13 @@ export function TreeNodeDialogs({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
-                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Collection'} löschen?
+                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Sammlung'} löschen?
                         </DialogTitle>
                         <DialogDescription>
                             {isTemplate
                                 ? `„${node.title}“ wird gelöscht. Untervorlagen bleiben auf oberster Ebene erhalten.`
                                 : node.type === 'article'
-                                  ? `„${node.title}“ wird gelöscht. Unterseiten und Collections bleiben auf oberster Ebene erhalten.`
+                                  ? `„${node.title}“ wird gelöscht. Unterseiten und Sammlungen bleiben auf oberster Ebene erhalten.`
                                   : `„${node.title}“ und alle Properties, Werte und Ansichten werden endgültig gelöscht. Enthaltene Einträge werden gelöscht.`}
                         </DialogDescription>
                     </DialogHeader>

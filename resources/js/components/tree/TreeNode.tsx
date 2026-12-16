@@ -8,6 +8,7 @@ import {
     ExternalLink,
     FilePlus2,
     FileStack,
+    Folder,
     FolderInput,
     Pencil,
     PencilLine,
@@ -20,6 +21,7 @@ import { useState } from 'react';
 import { ShareArticleDialog } from '@/components/article/ShareArticleDialog';
 import { requestDocumentSmoothing } from '@/components/editor/text-smoothing-navigation';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
+import { DocumentShortcut } from '@/components/tree/DocumentShortcut';
 import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
 import {
     ContextMenu,
@@ -47,6 +49,7 @@ interface ArticleTreeNodeProps extends TreeNodeRenderProps<ArticleTreeItem> {
     workspace: WorkspaceSummary;
     displayTitle?: string;
     onCreateChild?: (article: ArticleTreeItem) => void;
+    onCreateSibling?: (article: ArticleTreeItem) => void;
     onCreateChildCollection?: (article: ArticleTreeItem) => void;
     onImportChild?: (article: ArticleTreeItem) => void;
     isTemplate?: boolean;
@@ -68,6 +71,7 @@ const TreeNode = ({
     workspace,
     displayTitle,
     onCreateChild,
+    onCreateSibling,
     onCreateChildCollection,
     onImportChild,
     isTemplate = false,
@@ -76,7 +80,14 @@ const TreeNode = ({
     onCopyPath,
     dragHandleRef,
 }: ArticleTreeNodeProps) => {
-    const { url: currentUrl, component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
+    const {
+        url: currentUrl,
+        component,
+        props: pageProps,
+    } = usePage<{
+        workspace?: WorkspaceSummary;
+        article?: { id: number };
+    }>();
     const [duplicateError, setDuplicateError] = useState('');
     const [favoriteError, setFavoriteError] = useState(false);
     const [duplicating, setDuplicating] = useState(false);
@@ -162,6 +173,7 @@ const TreeNode = ({
                                         <ArticleIcon
                                             article={node.data}
                                             uploadUrl={articleIconUrl}
+                                            fallbackIcon={hasChildren ? Folder : undefined}
                                             className={
                                                 !title.trim() &&
                                                 node.data.icon_type !== 'emoji' &&
@@ -217,7 +229,15 @@ const TreeNode = ({
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateChild && (
                         <ContextMenuItem onClick={() => onCreateChild(node.data)}>
                             <FilePlus2 aria-hidden="true" className="size-4" />
-                            {isTemplate ? 'Neue Untervorlage' : 'Neue Seite'}
+                            {isTemplate ? 'Neue Untervorlage' : 'Neue Unterseite'}
+                            {!isTemplate && <DocumentShortcut keys="Alt+N" />}
+                        </ContextMenuItem>
+                    )}
+                    {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateSibling && (
+                        <ContextMenuItem onClick={() => onCreateSibling(node.data)}>
+                            <FilePlus2 aria-hidden="true" className="size-4" />
+                            Neue Seite
+                            <DocumentShortcut keys="⇧+Alt+N" />
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') &&
@@ -225,7 +245,8 @@ const TreeNode = ({
                         onCreateChildCollection && (
                             <ContextMenuItem onClick={() => onCreateChildCollection(node.data)}>
                                 <Database aria-hidden="true" className="size-4" />
-                                Neue Datenbank
+                                Neue Sammlung
+                                <DocumentShortcut keys="Alt+C" />
                             </ContextMenuItem>
                         )}
                     <ContextMenuItem
@@ -265,6 +286,7 @@ const TreeNode = ({
                         >
                             <Printer aria-hidden="true" className="size-4" />
                             Drucken
+                            <DocumentShortcut keys="P" />
                         </ContextMenuItem>
                     )}
                     {isArticle && (workspace.role === 'owner' || workspace.role === 'editor') && (
@@ -310,13 +332,14 @@ const TreeNode = ({
                     {onMove && (
                         <ContextMenuItem onClick={() => onMove(node.data)}>
                             <FolderInput aria-hidden="true" className="size-4" />
-                            Verschieben …
+                            Verschieben …{isArticle && <DocumentShortcut keys="Alt+M" />}
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && (
                         <ContextMenuItem onClick={() => setIsRenameDialogOpen(true)}>
                             <Pencil aria-hidden="true" className="size-4" />
                             Umbenennen
+                            {isArticle && <DocumentShortcut keys="Alt+U" />}
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && (
@@ -336,7 +359,7 @@ const TreeNode = ({
             <Dialog open={favoriteError} onOpenChange={setFavoriteError}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Favoriten konnten nicht aktualisiert werden</DialogTitle>
+                        <DialogTitle>Angepinntes konnte nicht aktualisiert werden</DialogTitle>
                         <DialogDescription>Bitte versuche es erneut.</DialogDescription>
                     </DialogHeader>
                 </DialogContent>

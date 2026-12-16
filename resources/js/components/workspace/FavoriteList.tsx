@@ -26,8 +26,8 @@ export function FavoriteList({
     if (favorites.length === 0) return null;
 
     return (
-        <SidebarSection title="Favoriten" sectionKey="favorites">
-            <nav aria-label="Favoriten" className="mt-2 grid gap-0.5">
+        <SidebarSection title="Angepinnt" sectionKey="favorites">
+            <nav aria-label="Angepinnt" className="mt-2 grid gap-0.5">
                 {favorites.map((article) => (
                     <ContextMenu key={article.id}>
                         <ContextMenuTrigger>
@@ -87,7 +87,7 @@ export function FavoriteList({
             <Dialog open={favoriteError} onOpenChange={setFavoriteError}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Favoriten konnten nicht aktualisiert werden</DialogTitle>
+                        <DialogTitle>Angepinntes konnte nicht aktualisiert werden</DialogTitle>
                         <DialogDescription>Bitte versuche es erneut.</DialogDescription>
                     </DialogHeader>
                 </DialogContent>

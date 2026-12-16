@@ -607,7 +607,7 @@ export function CollectionTableView({
                 onSort={sortColumn}
                 onSortDirection={sortColumnDirection}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
-                onFavoriteError={() => setError('Die Favoriten konnten nicht aktualisiert werden.')}
+                onFavoriteError={() => setError('Angepinntes konnte nicht aktualisiert werden.')}
                 onIconEntry={setIconEntry}
                 onCopyEntry={(entry) => void copyEntryLink(entry)}
                 onDuplicateEntry={duplicateCollectionEntry}

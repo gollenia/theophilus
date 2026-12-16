@@ -46,7 +46,7 @@ export function TreeNodeCreateMenu({
                 </DropdownMenuItem>
                 {article.type === 'article' && (
                     <DropdownMenuItem onClick={() => window.setTimeout(() => onCreateChildCollection(article), 0)}>
-                        <Database /> Neue Datenbank
+                        <Database /> Neue Sammlung
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => window.setTimeout(() => onImport(article), 0)}>

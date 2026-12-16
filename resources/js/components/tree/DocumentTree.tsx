@@ -25,23 +25,29 @@ const SHARED_DND_GROUP = 'cross-tree';
 const INDENT_WIDTH = 20;
 
 interface DocumentTreeProps {
+    moveArticleRequest: number | null;
+    onMoveArticleRequestHandled: () => void;
     workspace: WorkspaceSummary;
     articles: ArticleTreeItem[];
     activeArticleId?: number;
     activeArticleTitle?: string;
     activeCollectionId?: number;
     onCreateChild: (article: ArticleTreeItem) => void;
+    onCreateArticle: () => void;
     onCreateChildCollection: (article: ArticleTreeItem) => void;
     onImportChild: (article: ArticleTreeItem) => void;
 }
 
 export function DocumentTree({
+    moveArticleRequest,
+    onMoveArticleRequestHandled,
     workspace,
     articles,
     activeArticleId,
     activeArticleTitle,
     activeCollectionId,
     onCreateChild,
+    onCreateArticle,
     onCreateChildCollection,
     onImportChild,
 }: DocumentTreeProps) {
@@ -78,6 +84,17 @@ export function DocumentTree({
     itemsRef.current = items;
 
     const flatItems = flattenTree(items);
+    useEffect(() => {
+        if (moveArticleRequest === null) return;
+        const selected = flattenTree(itemsRef.current).find(
+            (item) => item.data.type === 'article' && item.data.resource_id === moveArticleRequest,
+        );
+        if (selected) {
+            setMoveParentId(selected.parentId ?? 'root');
+            setMovingItem(selected.data);
+        }
+        onMoveArticleRequestHandled();
+    }, [moveArticleRequest, onMoveArticleRequestHandled]);
     const movingNode = movingItem ? flatItems.find((item) => item.id === String(movingItem.id)) : undefined;
     const excludedIds = movingNode
         ? new Set([movingNode.id, ...getDescendantIds(flatItems, movingNode.id)])
@@ -197,6 +214,16 @@ export function DocumentTree({
                                 : undefined
                         }
                         onCreateChild={onCreateChild}
+                        onCreateSibling={(article) => {
+                            const selected = flatItems.find((item) => item.id === String(article.id));
+                            if (!selected) return;
+                            if (selected.parentId === null) {
+                                onCreateArticle();
+                                return;
+                            }
+                            const parent = nodesById.get(selected.parentId);
+                            if (parent) onCreateChild(parent.data);
+                        }}
                         onCreateChildCollection={onCreateChildCollection}
                         onImportChild={onImportChild}
                         onCopyPath={(item) => void copyPath(item)}

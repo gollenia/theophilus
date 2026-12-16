@@ -154,13 +154,19 @@ export function LandingSections({ enabled, countdown, onOffer, appUrl }: Props) 
                         <p className="mt-4 text-[#81758d]">
                             Ein Tarif für jede Phase deiner finanziellen Abhängigkeit.
                         </p>
-                        <label
-                            htmlFor="yearly-billing"
-                            className="mt-7 inline-flex cursor-pointer items-center gap-3 text-sm font-medium text-[#51445f]"
-                        >
-                            <Switch id="yearly-billing" checked={yearlyBilling} onCheckedChange={setYearlyBilling} />
-                            Jährliche Abrechnung
-                        </label>
+                        {enabled && (
+                            <label
+                                htmlFor="yearly-billing"
+                                className="mt-7 inline-flex cursor-pointer items-center gap-3 text-sm font-medium text-[#51445f]"
+                            >
+                                <Switch
+                                    id="yearly-billing"
+                                    checked={yearlyBilling}
+                                    onCheckedChange={setYearlyBilling}
+                                />
+                                Jährliche Abrechnung
+                            </label>
+                        )}
                     </div>
                     <div className="mt-14 grid items-stretch gap-4 md:grid-cols-3">
                         {plans.map((plan) => (
@@ -176,14 +182,14 @@ export function LandingSections({ enabled, countdown, onOffer, appUrl }: Props) 
                                 <h3 className="text-lg font-semibold text-[#292038]">{plan.name}</h3>
                                 <p className="mt-1 text-sm text-[#91859f]">{plan.description}</p>
                                 <div className="mt-7">
-                                    {yearlyBilling && (
+                                    {enabled && yearlyBilling && (
                                         <p className="text-sm text-[#9b91a6] line-through">€{plan.price} / Monat</p>
                                     )}
                                     <p className="font-serif text-5xl font-semibold tracking-tight text-[#241c33]">
-                                        €{yearlyBilling ? plan.yearlyMonthlyPrice : plan.price}
+                                        €{enabled ? (yearlyBilling ? plan.yearlyMonthlyPrice : plan.price) : '0'}
                                         <span className="font-sans text-sm font-normal text-[#9b91a6]"> / Monat</span>
                                     </p>
-                                    {yearlyBilling && (
+                                    {enabled && yearlyBilling && (
                                         <p className="mt-1 text-xs text-[#9b91a6]">
                                             €{plan.yearlyMonthlyPrice * 13} jährlich abgerechnet
                                         </p>

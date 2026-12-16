@@ -30,6 +30,7 @@ class GetInteractiveCatalog extends Tool
                 'For map and filter use args {value, expression, context?}; reduce also requires numeric initial. expression is a JSON-encoded expression using /item and /index, /acc (reduce only), and optional /context. Pass context as an expression, for example {"$state":"/threshold"}. Expressions must return a number or string for map, boolean for filter, and number for reduce. Nested iteration inside the expression is not allowed.',
                 'range uses integer value as inclusive start and factor as exclusive end, with at most 100 results. random takes an integer seed as value and returns the same number from 0 to less than 1 for the same seed. pi and e use empty args {}.',
                 'Repeat items accepts a state reference or an array expression. Arrays and iteration are limited to 100 items.',
+                'For simple flow diagrams combine FlowStep boxes and FlowArrow connectors with Stack, Columns, Text and Divider. FlowStep supports title, optional description, tone and alignment; FlowArrow supports down or right.',
                 'FunctionGraph expression is a JSON-encoded expression string; /x is the graph coordinate. SVG supports only the declarative shapes, colors and numeric expressions in the schema.',
                 'The spec is limited to 32000 bytes, 32 elements, 20 state keys, eight levels of elements and expressions, and 3000 JSON values. Options and IDs must be unique. Arbitrary SVG, JavaScript and unsafe property names are rejected.',
             ],
@@ -39,6 +40,17 @@ class GetInteractiveCatalog extends Tool
                 'conditional' => ['if'],
                 'collections' => ['map', 'filter', 'reduce'],
                 'constants' => ['pi', 'e'],
+            ],
+            'flow_example' => [
+                'root' => 'flow', 'state' => (object) [],
+                'elements' => [
+                    'flow' => ['type' => 'Stack', 'props' => (object) [], 'children' => ['input', 'arrow', 'indexes']],
+                    'input' => ['type' => 'FlowStep', 'props' => ['title' => 'Alle Artikel', 'tone' => 'outline']],
+                    'arrow' => ['type' => 'FlowArrow', 'props' => ['direction' => 'down']],
+                    'indexes' => ['type' => 'Columns', 'props' => ['columns' => 2], 'children' => ['fulltext', 'vector']],
+                    'fulltext' => ['type' => 'FlowStep', 'props' => ['title' => 'Volltextindex', 'description' => 'Ermöglicht Stichwortsuche', 'tone' => 'neutral', 'align' => 'left']],
+                    'vector' => ['type' => 'FlowStep', 'props' => ['title' => 'Vektorindex', 'description' => 'Ermöglicht semantische Suche', 'tone' => 'neutral', 'align' => 'left']],
+                ],
             ],
             'collection_example' => [
                 'root' => 'list',

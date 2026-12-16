@@ -73,7 +73,7 @@ class HandleInertiaRequests extends Middleware
                     ])->values();
             },
             'favorites' => function () use ($request) {
-                $workspace = $request->route('workspace');
+                $workspace = $request->route('workspace') ?? $request->attributes->get('article_workspace');
                 $user = $request->user();
                 if (! $workspace instanceof Workspace || ! $user) {
                     return [];

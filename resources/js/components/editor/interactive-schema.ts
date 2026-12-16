@@ -95,6 +95,19 @@ const element = z.discriminatedUnion('type', [
         children: z.array(name).min(1).max(16),
     }),
     z.strictObject({ type: z.literal('Divider'), props: containerProps }),
+    z.strictObject({
+        type: z.literal('FlowStep'),
+        props: z.strictObject({
+            title: text,
+            description: text.optional(),
+            tone: z.enum(['outline', 'neutral', 'sky', 'violet', 'emerald', 'amber']).optional(),
+            align: z.enum(['left', 'center']).optional(),
+        }),
+    }),
+    z.strictObject({
+        type: z.literal('FlowArrow'),
+        props: z.strictObject({ direction: z.enum(['down', 'right']).optional() }),
+    }),
     z.strictObject({ type: z.literal('Heading'), props: z.strictObject({ text }) }),
     z.strictObject({ type: z.literal('Text'), props: z.strictObject({ text }), visible: visibility.optional() }),
     z.strictObject({

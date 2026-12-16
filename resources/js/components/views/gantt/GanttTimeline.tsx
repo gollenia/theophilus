@@ -59,7 +59,7 @@ export function GanttTimeline({
                     data={visibleTasks}
                     timeRange={range}
                     formatDate={historical ? formatYear : undefined}
-                    ariaLabel="Gantt-Diagramm der Collection"
+                    ariaLabel="Gantt-Diagramm der Sammlung"
                     animate={false}
                 >
                     <GanttTasks showProgress={false} />

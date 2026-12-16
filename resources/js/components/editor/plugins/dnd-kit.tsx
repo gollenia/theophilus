@@ -1,5 +1,4 @@
 import { DndPlugin, useDraggable, useDropLine } from '@platejs/dnd';
-import { TogglePlugin } from '@platejs/toggle/react';
 import {
     ArrowDown,
     ArrowUp,
@@ -22,27 +21,25 @@ import { HTML5Backend } from 'react-dnd-html5-backend';
 import { AnnotationDraft } from '@/components/editor/annotation-draft';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
 import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
-import { insertBlockWithMenu } from '@/components/editor/insert-block-with-menu';
+import { performBlockAction } from '@/components/editor/blockActions';
+import { BlockShortcutKit } from '@/components/editor/plugins/block-shortcut-kit';
 import { plainParagraphText } from '@/components/editor/text-smoothing';
 import { ToggleFrameBorders, toggleFrameClass, useToggleFrames } from '@/components/editor/toggle-frame';
-import {
-    adjacentBlockGroup,
-    blockGroupEnd,
-    moveBlockGroup,
-    toggleContentIndent,
-} from '@/components/editor/toggle-structure';
+import { adjacentBlockGroup, blockGroupEnd, toggleContentIndent } from '@/components/editor/toggle-structure';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
+    DropdownMenuShortcut,
     DropdownMenuSub,
     DropdownMenuSubContent,
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useShortcutModifier } from '@/components/workspace/useShortcutModifier';
 
 export type CommentSummary = { total: number; open: number };
 export const BlockCommentContext = createContext<{
@@ -220,6 +217,7 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
 }
 
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
+    const modifier = useShortcutModifier();
     const frames = useToggleFrames(editor, element);
     const { addAnnotation, copyBlockLink, smoothBlock, selectMarkerBlock } = useContext(BlockCommentContext);
     const { nodeRef, handleRef, isDragging } = useDraggable({ element });
@@ -239,24 +237,9 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         );
     }
 
-    function cloneBlock(node: TElement): TElement {
-        const copy = structuredClone(node);
-        const clearIds = (value: TElement) => {
-            delete value.id;
-            for (const child of value.children)
-                if ('children' in child && Array.isArray(child.children)) clearIds(child as TElement);
-        };
-        clearIds(copy);
-        return copy;
-    }
-
-    function duplicateBlock() {
+    function runBlockAction(action: Parameters<typeof performBlockAction>[2]) {
         const path = currentPath();
-        if (!path) return;
-        const end = blockGroupEnd(editor.children, path[0]);
-        const copies = editor.children.slice(path[0], end).map((node) => cloneBlock(node as TElement));
-        editor.tf.insertNodes(copies, { at: [end], select: true });
-        editor.tf.focus();
+        if (path) performBlockAction(editor, path[0], action);
     }
 
     async function copyBlock(cut = false) {
@@ -298,19 +281,6 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         } catch {
             setClipboardError('Kopieren nicht möglich. Bitte die Zwischenablage im Browser freigeben.');
         }
-    }
-
-    function moveBlock(offset: -1 | 1) {
-        const path = currentPath();
-        if (!path) return;
-        if (usesToggleMove(path[0], offset)) {
-            if (!moveBlockGroup(editor, path[0], offset)) return;
-        } else {
-            const target = path[0] + offset;
-            if (target < 0 || target >= editor.children.length) return;
-            editor.tf.moveNodes({ at: path, to: [target] });
-        }
-        editor.tf.focus();
     }
 
     function usesToggleMove(index: number, direction: -1 | 1): boolean {
@@ -368,21 +338,6 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             }
         });
         editor.tf.focus();
-    }
-
-    function insertBlock() {
-        const currentPath = editor.api.findPath(element);
-        if (!currentPath) return;
-        const nextPath = [currentPath[0] + 1];
-        const insideToggle = toggleContentIndent(editor.children, currentPath[0]) !== undefined;
-        const indent =
-            element.type === KEYS.toggle || insideToggle
-                ? Number(element.indent ?? 0) + (element.type === KEYS.toggle ? 1 : element.listStyleType ? -1 : 0)
-                : 0;
-        if (element.type === KEYS.toggle && typeof element.id === 'string') {
-            editor.getApi(TogglePlugin).toggle.toggleIds([element.id], true);
-        }
-        insertBlockWithMenu(editor, nextPath, indent);
     }
 
     return (
@@ -444,7 +399,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                     aria-label="Block hinzufügen"
                     className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={insertBlock}
+                    onClick={() => runBlockAction('insert-below')}
                 >
                     <Plus className="size-4" />
                 </button>
@@ -525,8 +480,17 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                         >
                             <Link2 /> Blocklink kopieren
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={duplicateBlock}>
+                        <DropdownMenuItem onClick={() => runBlockAction('duplicate')}>
                             <Copy /> Duplizieren
+                            <DropdownMenuShortcut>{modifier}+Alt+⇧+D</DropdownMenuShortcut>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => runBlockAction('insert-above')}>
+                            <Plus /> Block darüber einfügen
+                            <DropdownMenuShortcut>{modifier}+Alt+⇧+↑</DropdownMenuShortcut>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => runBlockAction('insert-below')}>
+                            <Plus /> Block darunter einfügen
+                            <DropdownMenuShortcut>{modifier}+Alt+⇧+↓</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void copyBlock()}>
                             <Clipboard /> Kopieren
@@ -535,35 +499,18 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                             <Scissors /> Ausschneiden
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem disabled={cannotMove(-1)} onClick={() => moveBlock(-1)}>
+                        <DropdownMenuItem disabled={cannotMove(-1)} onClick={() => runBlockAction('move-up')}>
                             <ArrowUp /> Nach oben verschieben
+                            <DropdownMenuShortcut>{modifier}+Alt+↑</DropdownMenuShortcut>
                         </DropdownMenuItem>
-                        <DropdownMenuItem disabled={cannotMove(1)} onClick={() => moveBlock(1)}>
+                        <DropdownMenuItem disabled={cannotMove(1)} onClick={() => runBlockAction('move-down')}>
                             <ArrowDown /> Nach unten verschieben
+                            <DropdownMenuShortcut>{modifier}+Alt+↓</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => {
-                                const path = currentPath();
-                                if (path) {
-                                    const start = path[0];
-                                    const end = blockGroupEnd(editor.children, start);
-                                    editor.tf.withoutNormalizing(() => {
-                                        if (element.type === KEYS.toggle) {
-                                            for (let index = start + 1; index < end; index++) {
-                                                const indent = Number(editor.children[index].indent ?? 0) - 1;
-                                                if (indent > 0) editor.tf.setNodes({ indent }, { at: [index] });
-                                                else editor.tf.unsetNodes('indent', { at: [index] });
-                                            }
-                                        }
-                                        editor.tf.removeNodes({ at: path });
-                                    });
-                                }
-                                editor.tf.focus();
-                            }}
-                        >
+                        <DropdownMenuItem variant="destructive" onClick={() => runBlockAction('delete')}>
                             <Trash2 /> Block löschen
+                            <DropdownMenuShortcut>{modifier}+Alt+⌫</DropdownMenuShortcut>
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -586,6 +533,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
 }
 
 export const DndKit = [
+    BlockShortcutKit,
     DndPlugin.configure({
         options: { enableScroller: true },
         render: {
