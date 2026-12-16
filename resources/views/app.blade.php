@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#7046e8">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
         <meta name="reverb-host" content="{{ config('reverb.client.host') }}">
@@ -12,9 +13,9 @@
             document.documentElement.classList.toggle('dark', window.matchMedia('(prefers-color-scheme: dark)').matches);
         </script>
 
-        <link rel="icon" href="/favicon.ico?v=4" sizes="any">
-        <link rel="icon" href="/favicon.svg?v=6" type="image/svg+xml">
-        <link rel="icon" href="/favicon-hell.svg?v=2" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+        <link id="application-favicon" rel="icon" href="/favicon.svg?v=6" type="image/svg+xml">
+        <link rel="manifest" href="/manifest.json">
+        <script src="/favicon-theme.js?v=1"></script>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 
         @fonts

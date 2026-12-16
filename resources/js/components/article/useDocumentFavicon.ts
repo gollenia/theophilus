@@ -19,6 +19,7 @@ export function useDocumentFavicon(
         const favicon = documentFavicon({ icon, icon_type, updated_at }, uploadUrl, fallback);
 
         for (const { link } of originals) {
+            link.dataset.documentFavicon = 'true';
             link.href = favicon;
             link.removeAttribute('type');
             link.removeAttribute('sizes');
@@ -26,11 +27,13 @@ export function useDocumentFavicon(
 
         return () => {
             for (const { link, href, type, sizes } of originals) {
+                delete link.dataset.documentFavicon;
                 for (const [name, value] of Object.entries({ href, type, sizes })) {
                     if (value === null) link.removeAttribute(name);
                     else link.setAttribute(name, value);
                 }
             }
+            document.dispatchEvent(new Event('theophilus:refresh-favicon'));
         };
     }, [icon, icon_type, updated_at, uploadUrl, fallback]);
 }

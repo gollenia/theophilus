@@ -2,6 +2,20 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.5](https://github.com/gollenia/theophilus/releases/tag/v1.2.5) – 2026-12-16
+
+### Hinzugefügt
+
+- Theophilus kann auf unterstützten Geräten als PWA installiert werden. Das App-Icon zeigt das weiße Symbol auf violettem Grund; Android erhält eine maskierbare Variante für den Homescreen.
+
+### Behoben
+
+- Das Theophilus-Favicon wird anhand der vom Browser gemeldeten Systemeinstellung ausdrücklich ausgewählt. Dokument- und Collection-Icons behalten Vorrang.
+
+### Hinweise
+
+- Die PWA nutzt den bestehenden Service Worker; Dokumentinhalte sind dadurch nicht automatisch offline verfügbar.
+
 ## [v1.2.4](https://github.com/gollenia/theophilus/releases/tag/v1.2.4) – 2026-12-16
 
 ### Behoben
