@@ -9,7 +9,7 @@ const testimonials = [
         verified: true,
     },
     {
-        quote: 'Endlich eine Software, die mitdenkt. Mittlerweile muss ich nur noch bezahlen.',
+        quote: 'Endlich eine Software, die für mich denkt. Mittlerweile brauche ich einfach nur noch bezahlen.',
         initials: 'AP',
         name: 'Andreas P.',
         role: 'Independent Knowledge Worker',
@@ -23,14 +23,14 @@ const testimonials = [
         verified: true,
     },
     {
-        quote: 'Besonders begeistert mich die kontinuierliche Weiterentwicklung. Keine meiner Arbeitsroutinen ist älter als drei Wochen.',
+        quote: 'Der regelmäßige Umbau der Benutzeroberfläche hält mich auch im Alter noch geistig fit.',
         initials: 'DF',
         name: 'Daniel F.',
-        role: 'Chief Innovation Officer',
+        role: 'Pensionierter Softwareentwickler',
         verified: true,
     },
     {
-        quote: 'Meine Predigtreihe über die bedingungslose Gnade Gottes konnte ich dank des Premium-Abonnements endlich fertigstellen.',
+        quote: 'Meine Predigtreihe über die kostenlose Gnade Gottes konnte ich dank des Premium-Abonnements endlich fertigstellen.',
         initials: 'JL',
         name: 'Johannes L.',
         role: 'Pastor & Theologe',

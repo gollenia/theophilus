@@ -25,9 +25,9 @@ export function RecentWorkspaceArticles({ articles }: { articles: RecentWorkspac
             {articles.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">Du hast noch keine Dokumente geöffnet.</p>
             ) : (
-                <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {articles.map((article) => (
-                        <li key={article.id}>
+                        <li key={article.id} className="min-w-0">
                             <Link
                                 href={showPublicArticle(article.public_id)}
                                 className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

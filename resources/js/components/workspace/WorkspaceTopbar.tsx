@@ -85,7 +85,7 @@ export function WorkspaceTopbar({
 
     return (
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
+            <div className="flex min-w-0 items-center gap-1">
                 <Button
                     type="button"
                     variant="ghost"
@@ -112,63 +112,76 @@ export function WorkspaceTopbar({
                         <PanelLeft aria-hidden="true" />
                     </Button>
                 )}
-                {workspace?.role && (
-                    <Link
-                        className="flex shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                        href={workspaceShow(workspace)}
-                    >
-                        {workspace.color && (
-                            <span
-                                aria-hidden="true"
-                                className={`size-2 shrink-0 rounded-full ${colorStyle(workspace.color).dot}`}
-                            />
-                        )}
-                        {workspace.name}
-                    </Link>
-                )}
-                {workspace && !workspace.role && <span className="text-muted-foreground">{workspace.name}</span>}
-                {workspace &&
-                    navigationPath.map((node, index) => {
-                        const current =
-                            index === navigationPath.length - 1 && (node.type === 'article' || isCollectionPage);
-                        return (
-                            <span key={`${node.type}-${node.resource_id}`} className="flex min-w-0 items-center gap-1">
-                                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                                {current ? (
-                                    <span aria-current="page" className="truncate font-medium">
-                                        {articleTitle || node.title || 'Unbenannt'}
-                                    </span>
-                                ) : (
-                                    <Link
-                                        className="truncate text-muted-foreground hover:text-foreground"
-                                        only={
-                                            node.type === 'article'
-                                                ? articleNavigationProps(component, currentWorkspace?.id, workspace.id)
-                                                : undefined
-                                        }
-                                        href={
-                                            node.type === 'article'
-                                                ? showArticle({ workspace, article: node.resource_id })
-                                                : showCollection({ workspace, collection: node.resource_id })
-                                        }
-                                    >
-                                        {node.title || 'Unbenannt'}
-                                    </Link>
-                                )}
-                            </span>
-                        );
-                    })}
-                {articleTitle !== undefined &&
-                    (navigationPath.length === 0 ||
-                        (!isCollectionPage && navigationPath[navigationPath.length - 1]?.type === 'collection')) && (
-                        <>
-                            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                            <span aria-current="page" className="min-w-0 truncate font-medium">
-                                {articleTitle || 'Unbenannt'}
-                            </span>
-                        </>
+                <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1 text-sm md:flex">
+                    {workspace?.role && (
+                        <Link
+                            className="flex shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
+                            href={workspaceShow(workspace)}
+                        >
+                            {workspace.color && (
+                                <span
+                                    aria-hidden="true"
+                                    className={`size-2 shrink-0 rounded-full ${colorStyle(workspace.color).dot}`}
+                                />
+                            )}
+                            {workspace.name}
+                        </Link>
                     )}
-            </nav>
+                    {workspace && !workspace.role && <span className="text-muted-foreground">{workspace.name}</span>}
+                    {workspace &&
+                        navigationPath.map((node, index) => {
+                            const current =
+                                index === navigationPath.length - 1 && (node.type === 'article' || isCollectionPage);
+                            return (
+                                <span
+                                    key={`${node.type}-${node.resource_id}`}
+                                    className="flex min-w-0 items-center gap-1"
+                                >
+                                    <ChevronRight
+                                        aria-hidden="true"
+                                        className="size-3.5 shrink-0 text-muted-foreground"
+                                    />
+                                    {current ? (
+                                        <span aria-current="page" className="truncate font-medium">
+                                            {articleTitle || node.title || 'Unbenannt'}
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            className="truncate text-muted-foreground hover:text-foreground"
+                                            only={
+                                                node.type === 'article'
+                                                    ? articleNavigationProps(
+                                                          component,
+                                                          currentWorkspace?.id,
+                                                          workspace.id,
+                                                      )
+                                                    : undefined
+                                            }
+                                            href={
+                                                node.type === 'article'
+                                                    ? showArticle({ workspace, article: node.resource_id })
+                                                    : showCollection({ workspace, collection: node.resource_id })
+                                            }
+                                        >
+                                            {node.title || 'Unbenannt'}
+                                        </Link>
+                                    )}
+                                </span>
+                            );
+                        })}
+                    {articleTitle !== undefined &&
+                        (navigationPath.length === 0 ||
+                            (!isCollectionPage &&
+                                navigationPath[navigationPath.length - 1]?.type === 'collection')) && (
+                            <>
+                                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                                <span aria-current="page" className="min-w-0 truncate font-medium">
+                                    {articleTitle || 'Unbenannt'}
+                                </span>
+                            </>
+                        )}
+                </nav>
+            </div>
             <div className="flex shrink-0 items-center gap-1">
                 {documentSaveIndicator}
                 <div className="flex items-center gap-2 px-2 text-muted-foreground">

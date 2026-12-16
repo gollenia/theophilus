@@ -2,6 +2,15 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.3](https://github.com/gollenia/theophilus/releases/tag/v1.2.3) – 2026-12-16
+
+### Geändert
+
+- Auf Smartphones werden die Breadcrumbs in der Topbar ausgeblendet. Lange Dokumenttitel in der Workspace-Übersicht bleiben innerhalb der verfügbaren Breite.
+- Für den dunklen Browsermodus wird eine separate helle Favicon-Grafik verwendet; Dokument- und Collection-Icons bleiben erhalten.
+- Die Landingpage zeigt das neue Logo und ergänzt die satirische Preistabelle um eine Jahresabrechnung, einen fiktiven KI-Chat und eine Zufriedenheitsumfrage. Texte und Kundenstimmen wurden überarbeitet.
+- Die CI installiert die im pnpm-Lockfile festgelegten Abhängigkeiten.
+
 ## [v1.2.2](https://github.com/gollenia/theophilus/releases/tag/v1.2.2) – 2026-12-16
 
 ### Hinzugefügt

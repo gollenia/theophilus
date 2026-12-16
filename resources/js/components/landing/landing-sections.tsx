@@ -1,19 +1,18 @@
 import {
     ArrowRight,
-    Bell,
     Check,
     CreditCard,
     Database,
-    Globe,
-    HeartHandshake,
-    Leaf,
     PackageMinus,
     RefreshCw,
     ShieldCheck,
     Sparkles,
+    TreeDeciduous,
     Users,
 } from 'lucide-react';
+import { useState } from 'react';
 import { TestimonialsSection } from '@/components/landing/testimonials-section';
+import { Switch } from '@/components/ui/switch';
 
 type Props = { enabled: boolean; countdown: string; onOffer: (title: string) => void; appUrl: string };
 const features = [
@@ -52,26 +51,28 @@ const plans = [
     {
         name: 'Free',
         price: '0',
+        yearlyMonthlyPrice: 5,
         description: 'Für den ersten Absatz.',
         features: [
-            '3 Absätze pro Monat',
-            'Serverbetrieb mit Braunkohle',
-            '1 Workspace',
-            'Unbegrenzte Upgrade-Hinweise',
-            'Lesen (mit Werbung)',
+            { text: '3 Absätze pro Monat', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Serverbetrieb mit Braunkohle', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: '1 Workspace', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Unbegrenzte Upgrade-Hinweise', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Lesen (mit Werbung)', icon: Check, iconColor: 'text-[#7046e8]' },
         ],
         action: 'Get started',
     },
     {
         name: 'Pro',
         price: '39',
+        yearlyMonthlyPrice: 49,
         description: 'Für ernsthafte Produktivität.',
         features: [
-            '10 Absätze pro Monat',
-            'Serverbetrieb mit Atomstrom',
-            'Dunkelmodus',
-            'Leerzeichen inklusive',
-            'Satzzeichen inklusive',
+            { text: '10 Absätze pro Monat', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Serverbetrieb mit Atomstrom', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Dunkelmodus', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Leerzeichen inklusive', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Satzzeichen inklusive', icon: Check, iconColor: 'text-[#7046e8]' },
         ],
         action: 'Unlock productivity',
         featured: true,
@@ -79,27 +80,36 @@ const plans = [
     {
         name: 'Ultra Enterprise',
         price: '199',
+        yearlyMonthlyPrice: 249,
         description: 'Für maximale Synergie.',
         features: [
-            'Unbegrenzte Absätze*',
-            'Serverbetrieb mit Sonnenenergie',
-            'Priorisierter Wartebildschirm',
-            'Export nach Anfrage',
-            'Persönlicher Account Manager',
+            { text: 'Unbegrenzte Absätze*', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Serverbetrieb mit grünem Strom', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Priorisierter Wartebildschirm', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Export nach Anfrage', icon: Check, iconColor: 'text-[#7046e8]' },
+            { text: 'Pflanze einen Baum', icon: TreeDeciduous, iconColor: 'text-[#33c04c]' },
         ],
         action: 'Contact sales',
     },
 ];
 const faqs = [
-    ['Kann ich jederzeit kündigen?', 'Ja. Du kannst jederzeit darüber nachdenken.'],
-    ['Wem gehören meine Daten?', 'Eine hervorragende Frage für unser nächstes Webinar.'],
+    [
+        'Kann ich jederzeit kündigen?',
+        '<p>Eine Kündigung bedarf eines postialischen SchreibensSelbstverständlich kannst du dein Abonnement jederzeit unter Einhaltung der Kündigungsfrist von 18 Monaten zum Ende des laufenden Vertragsjahres kündigen. Kündigungen sind ausschließlich schriftlich per Post mit eigenhändiger Unterschrift einzureichen. Eine Kündigung per E-Mail ist aus Sicherheitsgründen nicht möglich.</p><p>Bei verspäteten, unvollständigen oder anderweitig ungültigen Kündigungen verlängert sich dein Abonnement komfortabel um ein weiteres Jahr.</p><p>Für die Bearbeitung deiner Kündigung erheben wir eine einmalige Kündigungsgebühr von 79,90 €. Diese wird zu deiner Sicherheit automatisch eingezogen, unabhängig davon, ob die Kündigung erfolgreich war.</p><p>So stellen wir sicher, dass dir auch während des Kündigungsvorgangs sämtliche Vorteile deines Abonnements erhalten bleiben.</p>',
+    ],
+    [
+        'Wem gehören meine Daten?',
+        '<p>Deine Daten gehören selbstverständlich dir. Dieser Grundsatz ist ein zentraler Bestandteil unserer Unternehmensphilosophie. Datenschutz hat für uns höchste Priorität. Deshalb orientieren wir uns nach Möglichkeit an europäischen Datenschutzstandards.</p><p>Um dir ein möglichst personalisiertes Nutzererlebnis zu ermöglichen, stellen wir deine Daten ausschließlich ausgewählten Partnern zur Verfügung. Die Auswahl unserer Partner erfolgt nach strengen wirtschaftlichen Kriterien.</p><p>Wir verpflichten unsere Partner vertraglich dazu, deine Daten ausschließlich für die Wirtschaftliche Potenzialentfaltung entlang der gesamten Kundenbeziehung zu verwenden und nur an sorgfältig ausgewählte Dritte weiterzugeben.</p><p>Du behältst jederzeit die volle Kontrolle darüber, welche Daten du uns zusätzlich zur Verfügung stellst.</p><p>Selbstverständlich respektieren wir auch deinen Wunsch nach Löschung deiner personenbezogenen Daten. Bereits verwertete Daten sind von diesem Vorgang aus technischen Gründen ausgenommen.</p><p>Denn deine Privatsphäre ist uns wichtig. Und wertvoll.</p>',
+    ],
     [
         'Ist Theophilus wirklich kostenlos?',
-        'Die echte App hinter dieser Satire hat keine dieser erfundenen Bezahlschranken.',
+        '<p>Uns ist wichtig, dass alle Menschen unabhängig von ihrem Einkommen Zugang zu effektiven Produktivitätswerkzeugen haben. Mit unserem Free-Tarif stehen dir uneingeschränkte Möglichkeiten* zur Verfügung.</p><p>Wir sind überzeugt, dass finanzielle Hürden niemanden davon abhalten sollten, seine Produktivität zu entfalten. Deshalb verzichten wir im Free-Tarif vollständig auf eine klassische Abonnementgebühr und erheben lediglich einen monatlichen Bereitstellungsbeitrag von 5 €. Mit deinem monatlichen Bereitstellungsbeitrag hilfst du uns, Theophilus auch in Zukunft kostenlos anzubieten.</p><p>Sollten deine Ansprüche wachsen, wächst Theophilus selbstverständlich mit dir. Unser intelligentes Upgrade-System erkennt deinen individuellen Bedarf und unterstützt dich proaktiv bei der Wahl eines höherwertigen Tarifs.</p><p>Die Entscheidung für ein Upgrade bleibt dabei jederzeit freiwillig, solange du dein bestehendes Nutzungskontingent nicht überschreitest.</p>',
     ],
     ['Kann ich Enshittification abschalten?', 'Ja, tatsächlich. Der Schalter oben deaktiviert die Belästigungen.'],
 ];
 export function LandingSections({ enabled, countdown, onOffer, appUrl }: Props) {
+    const [yearlyBilling, setYearlyBilling] = useState(false);
+
     return (
         <>
             <section id="features" className="scroll-mt-24 bg-white py-24 sm:py-32">
@@ -144,6 +154,13 @@ export function LandingSections({ enabled, countdown, onOffer, appUrl }: Props) 
                         <p className="mt-4 text-[#81758d]">
                             Ein Tarif für jede Phase deiner finanziellen Abhängigkeit.
                         </p>
+                        <label
+                            htmlFor="yearly-billing"
+                            className="mt-7 inline-flex cursor-pointer items-center gap-3 text-sm font-medium text-[#51445f]"
+                        >
+                            <Switch id="yearly-billing" checked={yearlyBilling} onCheckedChange={setYearlyBilling} />
+                            Jährliche Abrechnung
+                        </label>
                     </div>
                     <div className="mt-14 grid items-stretch gap-4 md:grid-cols-3">
                         {plans.map((plan) => (
@@ -158,16 +175,29 @@ export function LandingSections({ enabled, countdown, onOffer, appUrl }: Props) 
                                 )}
                                 <h3 className="text-lg font-semibold text-[#292038]">{plan.name}</h3>
                                 <p className="mt-1 text-sm text-[#91859f]">{plan.description}</p>
-                                <p className="mt-7 font-serif text-5xl font-semibold tracking-tight text-[#241c33]">
-                                    €{plan.price}
-                                    <span className="font-sans text-sm font-normal text-[#9b91a6]"> / Monat</span>
-                                </p>
+                                <div className="mt-7">
+                                    {yearlyBilling && (
+                                        <p className="text-sm text-[#9b91a6] line-through">€{plan.price} / Monat</p>
+                                    )}
+                                    <p className="font-serif text-5xl font-semibold tracking-tight text-[#241c33]">
+                                        €{yearlyBilling ? plan.yearlyMonthlyPrice : plan.price}
+                                        <span className="font-sans text-sm font-normal text-[#9b91a6]"> / Monat</span>
+                                    </p>
+                                    {yearlyBilling && (
+                                        <p className="mt-1 text-xs text-[#9b91a6]">
+                                            €{plan.yearlyMonthlyPrice * 13} jährlich abgerechnet
+                                        </p>
+                                    )}
+                                </div>
                                 <div className="my-7 h-px bg-[#eeeaf4]" />
                                 <ul className="flex-1 space-y-4">
-                                    {plan.features.map((feature) => (
-                                        <li key={feature} className="flex items-start gap-2.5 text-sm text-[#6e657d]">
-                                            <Check className="mt-0.5 size-4 shrink-0 text-[#7046e8]" />
-                                            {feature}
+                                    {plan.features.map(({ text, icon: Icon, iconColor }) => (
+                                        <li key={text} className="flex items-start gap-2.5 text-sm text-[#6e657d]">
+                                            <Icon
+                                                aria-hidden="true"
+                                                className={`mt-0.5 size-4 shrink-0 ${iconColor}`}
+                                            />
+                                            {text}
                                         </li>
                                     ))}
                                 </ul>
@@ -214,7 +244,14 @@ export function LandingSections({ enabled, countdown, onOffer, appUrl }: Props) 
                                     {question}
                                     <span className="text-xl font-light text-[#a79bb5] group-open:rotate-45">+</span>
                                 </summary>
-                                <p className="pt-4 text-sm leading-6 text-[#81758d]">{answer}</p>
+                                <div className="space-y-3 pt-4 text-sm leading-6 text-[#81758d]">
+                                    {answer
+                                        .split(/<\/?p>/)
+                                        .filter(Boolean)
+                                        .map((paragraph) => (
+                                            <p key={paragraph}>{paragraph}</p>
+                                        ))}
+                                </div>
                             </details>
                         ))}
                     </div>

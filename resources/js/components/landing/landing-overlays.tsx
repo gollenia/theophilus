@@ -1,6 +1,8 @@
 import { Clock3, MessageCircle, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ChatFeedbackDialog } from '@/components/landing/chat-feedback-dialog';
 import { CookieSettingsDialog, useCookieSettings } from '@/components/landing/cookie-settings-dialog';
+import { LandingChat } from '@/components/landing/landing-chat';
 import { type NagSelection, selectNagScreen } from '@/components/landing/nag-selection';
 import { Button } from '@/components/ui/button';
 import {
@@ -153,6 +155,7 @@ export function LandingOverlays({
 }: Props) {
     const [nag, setNag] = useState<NagSelection | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [chatFeedbackOpen, setChatFeedbackOpen] = useState(false);
     const cookieSettings = useCookieSettings();
     const previousNag = useRef<NagSelection | null>(null);
     const cookieCloseTimeout = useRef<number | null>(null);
@@ -167,7 +170,7 @@ export function LandingOverlays({
     );
 
     useEffect(() => {
-        if (!enabled || offer || nag || settingsOpen) return;
+        if (!enabled || offer || nag || settingsOpen || chatFeedbackOpen) return;
 
         const timer = window.setTimeout(() => {
             const next = selectNagScreen(NAG_SCREENS.length, previousNag.current);
@@ -176,12 +179,13 @@ export function LandingOverlays({
         }, 30_000);
 
         return () => window.clearTimeout(timer);
-    }, [enabled, offer, nag, settingsOpen]);
+    }, [enabled, offer, nag, settingsOpen, chatFeedbackOpen]);
 
     useEffect(() => {
         if (!enabled) {
             setNag(null);
             setSettingsOpen(false);
+            setChatFeedbackOpen(false);
             previousNag.current = null;
         }
     }, [enabled]);
@@ -257,29 +261,26 @@ export function LandingOverlays({
                     <button
                         type="button"
                         aria-expanded={chatOpen}
-                        onClick={onChatToggle}
+                        onClick={() => {
+                            if (chatOpen) setChatFeedbackOpen(true);
+                            onChatToggle();
+                        }}
                         className="flex items-center gap-2 rounded-full bg-[#2b2040] px-4 py-3 text-xs font-semibold text-white shadow-xl hover:bg-[#403052]"
                     >
                         <MessageCircle className="size-4" /> Ask Theophilus AI{' '}
                         <Sparkles className="size-3 text-violet-300" />
                     </button>
-                    {chatOpen && (
-                        <div className="absolute right-0 bottom-14 w-64 rounded-xl border border-[#eae5f1] bg-white p-5 text-[#292038] shadow-xl">
-                            <p className="font-semibold">Hallo, ich bin hilfreich!</p>
-                            <p className="mt-2 text-sm leading-6 text-[#81758d]">
-                                Ich habe deine Frage analysiert. Die Lösung ist ein Upgrade.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => onOffer('AI Ultra')}
-                                className="mt-4 rounded-md bg-[#7046e8] px-4 py-2 text-xs font-semibold text-white"
-                            >
-                                Upgrade
-                            </button>
-                        </div>
-                    )}
+                    <LandingChat open={chatOpen} />
                 </div>
             )}
+            <ChatFeedbackDialog
+                open={enabled && chatFeedbackOpen}
+                onOpenChange={setChatFeedbackOpen}
+                onUpgrade={() => {
+                    setChatFeedbackOpen(false);
+                    onOffer('AI Ultra');
+                }}
+            />
             {enabled && nag?.kind === 'countdown' && !offer && !settingsOpen && (
                 <aside
                     aria-label="Fiktives Sonderangebot"

@@ -13,7 +13,8 @@
         </script>
 
         <link rel="icon" href="/favicon.ico?v=4" sizes="any">
-        <link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+        <link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml">
+        <link rel="icon" href="/favicon-hell.svg?v=1" type="image/svg+xml" media="(prefers-color-scheme: dark)">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 
         @fonts
