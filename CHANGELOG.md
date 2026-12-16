@@ -2,6 +2,12 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.4](https://github.com/gollenia/theophilus/releases/tag/v1.2.4) – 2026-12-16
+
+### Behoben
+
+- Das Theophilus-Favicon verwendet für helle und dunkle Browseransichten SVG-Pfade statt Schriftzeichen und ist damit nicht mehr von der verfügbaren Schriftart abhängig. Aktualisierte URLs umgehen ältere Cache-Einträge.
+
 ## [v1.2.3](https://github.com/gollenia/theophilus/releases/tag/v1.2.3) – 2026-12-16
 
 ### Geändert
