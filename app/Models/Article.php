@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  * @property int|null $collection_id
  * @property int|null $created_by
  * @property int|null $updated_by
+ * @property bool $mcp_created
  * @property string|null $visited_at
  * @property string|null $public_uuid
  * @property-read string|null $public_id
@@ -42,7 +43,7 @@ class Article extends Model
 
     protected function casts(): array
     {
-        return ['cover_media_id' => 'integer', 'cover_focus_x' => 'integer', 'cover_focus_y' => 'integer'];
+        return ['cover_media_id' => 'integer', 'cover_focus_x' => 'integer', 'cover_focus_y' => 'integer', 'mcp_created' => 'boolean'];
     }
 
     /** @return HasMany<Comment, $this> */

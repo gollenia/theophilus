@@ -54,6 +54,30 @@ test('a shared parent only exposes child pages separately shared with the recipi
 
     $this->actingAs($guest)->get(route('articles.show', [$workspace, $parent]))->assertOk()->assertInertia(fn ($page) => $page
         ->has('childArticles', 1)->where('childArticles.0.id', $visible->id));
+
+    $this->getJson(route('articles.child-pages.index', [$workspace, $parent]))->assertOk()
+        ->assertJsonCount(1, 'children')->assertJsonPath('children.0.id', $visible->id);
+    $this->getJson(route('articles.child-pages.index', [$workspace, $hidden]))->assertForbidden();
+});
+
+test('child page requests use the selected parent and enforce workspace access', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $other = Workspace::factory()->create(['name' => 'Andere', 'slug' => 'andere']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $parent = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Ausgangsseite']);
+    $first = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Erste']);
+    $second = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zweite']);
+    $foreign = Article::factory()->create(['workspace_id' => $other->id, 'title' => 'Fremd']);
+    $root = NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $parent->id]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $second->id, 'parent_id' => $root->id, 'position' => 2]);
+    NavigationNode::query()->forceCreate(['workspace_id' => $workspace->id, 'navigable_type' => Article::class, 'navigable_id' => $first->id, 'parent_id' => $root->id, 'position' => 1]);
+
+    $this->getJson(route('articles.child-pages.index', [$workspace, $parent]))->assertUnauthorized();
+    $this->actingAs($user)->getJson(route('articles.child-pages.index', [$workspace, $parent]))->assertOk()
+        ->assertJsonCount(2, 'children')->assertJsonPath('children.0.id', $first->id)->assertJsonPath('children.1.id', $second->id);
+    $this->getJson(route('articles.child-pages.index', [$workspace, $foreign]))->assertNotFound();
+    $this->getJson(route('articles.child-pages.index', [$other, $foreign]))->assertForbidden();
 });
 
 test('editors can save and clear a summary while viewers cannot', function () {
@@ -79,7 +103,7 @@ test('stores a child page block as document content', function () {
     $workspace->members()->attach($editor, ['role' => 'editor']);
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Seite']);
     $article->document()->create(['content' => [], 'content_version' => 1]);
-    $content = [['id' => 'cards', 'type' => 'child_pages', 'children' => [['text' => '']]]];
+    $content = [['id' => 'cards', 'type' => 'child_pages', 'sourceArticleId' => 123, 'children' => [['text' => '']]]];
 
     $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
     expect($article->document->fresh()->content)->toBe($content);

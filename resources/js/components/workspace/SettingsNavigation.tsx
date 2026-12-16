@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { Bot, CalendarDays, KeyRound, Mail, UserRound, UsersRound } from 'lucide-react';
+import { Bot, CalendarDays, Info, KeyRound, Mail, UserRound, UsersRound } from 'lucide-react';
 import { type SettingsPage, settingsNavigationItems } from '@/components/workspace/settingsNavigationItems';
 import { index as administrationUsers } from '@/routes/administration/users';
 import { edit as profileEdit } from '@/routes/profile';
+import { about as settingsAbout } from '@/routes/settings';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 import { index as mcpSettings } from '@/routes/settings/mcp';
 import { index as openAiSettings } from '@/routes/settings/openai';
@@ -15,8 +16,17 @@ const links: Record<SettingsPage, () => { url: string; method: 'get' }> = {
     mcp: mcpSettings,
     users: administrationUsers,
     smtp: smtpSettings,
+    about: settingsAbout,
 };
-const icons = { profile: UserRound, calendar: CalendarDays, openai: KeyRound, mcp: Bot, users: UsersRound, smtp: Mail };
+const icons = {
+    profile: UserRound,
+    calendar: CalendarDays,
+    openai: KeyRound,
+    mcp: Bot,
+    users: UsersRound,
+    smtp: Mail,
+    about: Info,
+};
 
 export type { SettingsPage };
 export function settingsNavigationUrl(page: SettingsPage): string {
@@ -36,7 +46,7 @@ export function SettingsNavigation({
         <nav aria-label="Einstellungen" className="space-y-5">
             {settingsNavigationItems(isAdmin).map((section) => (
                 <div key={section.label} className="space-y-1">
-                    <p className="px-2 text-xs font-medium text-muted-foreground">{section.label}</p>
+                    {section.label && <p className="px-2 text-xs font-medium text-muted-foreground">{section.label}</p>}
                     {section.items.map((item) => {
                         const Icon = icons[item.id];
                         return (

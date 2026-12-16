@@ -129,3 +129,33 @@ test('activates a waiting worker only on an explicit update request', async () =
     await completion;
     assert.equal(activated, true);
 });
+
+test('clicking an inbox notification focuses an existing tab and opens the inbox', async () => {
+    const instance = worker();
+    const calls = [];
+    instance.self.clients.matchAll = async () => [{
+        url: 'https://app.example/d/123',
+        focus: async () => calls.push('focus'),
+        postMessage: (message) => calls.push(message.type),
+    }];
+    let completion;
+    instance.listeners.get('notificationclick')({
+        notification: { data: { type: 'theophilus-inbox' }, close: () => calls.push('close') },
+        waitUntil: (promise) => { completion = promise; },
+    });
+    await completion;
+    assert.deepEqual(calls, ['close', 'focus', 'OPEN_INBOX_FROM_NOTIFICATION']);
+});
+
+test('clicking an inbox notification opens a tab if none is available', async () => {
+    const instance = worker();
+    let opened;
+    instance.self.clients.openWindow = async (url) => { opened = url; };
+    let completion;
+    instance.listeners.get('notificationclick')({
+        notification: { data: { type: 'theophilus-inbox' }, close() {} },
+        waitUntil: (promise) => { completion = promise; },
+    });
+    await completion;
+    assert.equal(opened, '/inbox');
+});

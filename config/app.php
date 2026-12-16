@@ -16,6 +16,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'version' => env('THEOPHILUS_VERSION'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

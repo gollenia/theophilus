@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * @property array{title?: string, content?: array<mixed>, before?: array<mixed>, parent_node_id?: int|null, base_version?: int, icon?: string, before_icon?: array{icon: string|null, icon_type: string|null, icon_path: string|null}}|null $payload
+ * @property array{title?: string, content?: array<mixed>, before?: array<mixed>, parent_node_id?: int|null, base_version?: int, native_blocks?: bool, icon?: string, before_icon?: array{icon: string|null, icon_type: string|null, icon_path: string|null}}|null $payload
  * @property Carbon|null $read_at
  */
 #[Fillable(['recipient_id', 'actor_id', 'workspace_id', 'article_id', 'type', 'title', 'payload', 'read_at'])]

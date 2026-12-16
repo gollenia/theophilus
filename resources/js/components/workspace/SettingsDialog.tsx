@@ -15,6 +15,7 @@ const pages = {
     mcp: () => import('@/pages/profile/mcp'),
     users: () => import('@/pages/profile/users'),
     smtp: () => import('@/pages/profile/smtp'),
+    about: () => import('@/pages/profile/about'),
 };
 
 type LoadedPage = { component: ComponentType<Record<string, unknown>>; props: Record<string, unknown> };

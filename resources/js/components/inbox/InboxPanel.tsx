@@ -1,8 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bot, Check, Inbox, Trash2, UserRound } from 'lucide-react';
 import type { Value } from 'platejs';
+import { useState } from 'react';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
+import { InboxNotificationPermission } from '@/components/inbox/InboxNotificationPermission';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -40,7 +42,18 @@ function previewValue(value: Value | null | undefined): Value {
 
 export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: InboxItem | null }) {
     const { errors } = usePage<{ errors: { proposal?: string } }>().props;
+    const [approving, setApproving] = useState(false);
     const isProposal = selected?.type === 'mcp_create' || selected?.type === 'mcp_edit';
+    function approveItem(item: InboxItem, openAfter: boolean) {
+        router.post(
+            approve.url({ inboxItem: item.id }),
+            { open_after: openAfter },
+            {
+                onStart: () => setApproving(true),
+                onFinish: () => setApproving(false),
+            },
+        );
+    }
     function removeItem(item: InboxItem) {
         if ((item.type === 'mcp_create' || item.type === 'mcp_edit') && !window.confirm('Diesen Vorschlag ablehnen?'))
             return;
@@ -52,6 +65,7 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                 aria-label="Posteingang"
                 className="border-b border-neutral-300 md:border-r md:border-b-0 dark:border-neutral-700"
             >
+                <InboxNotificationPermission />
                 {items.length ? (
                     items.map((item) => {
                         const { label } = kinds[item.type];
@@ -193,10 +207,17 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                                         Du hast keinen Schreibzugriff mehr.
                                     </p>
                                 )}
-                                <div className="mt-5">
+                                <div className="mt-5 flex flex-wrap gap-2">
                                     <Button
-                                        disabled={!selected.can_approve}
-                                        onClick={() => router.post(approve.url({ inboxItem: selected.id }))}
+                                        variant="outline"
+                                        disabled={!selected.can_approve || approving}
+                                        onClick={() => approveItem(selected, false)}
+                                    >
+                                        <Check /> Freigeben
+                                    </Button>
+                                    <Button
+                                        disabled={!selected.can_approve || approving}
+                                        onClick={() => approveItem(selected, true)}
                                     >
                                         <Check /> Freigeben und öffnen
                                     </Button>

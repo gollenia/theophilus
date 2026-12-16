@@ -1,7 +1,7 @@
 import { BaseCalloutPlugin } from '@platejs/callout';
 import { BaseCodeBlockPlugin, BaseCodeLinePlugin, BaseCodeSyntaxPlugin } from '@platejs/code-block';
 import { BaseColumnItemPlugin, BaseColumnPlugin } from '@platejs/layout';
-import { BaseEquationPlugin } from '@platejs/math';
+import { BaseEquationPlugin, BaseInlineEquationPlugin } from '@platejs/math';
 import { BaseMediaEmbedPlugin } from '@platejs/media';
 import { BaseTocPlugin } from '@platejs/toc';
 import katex from 'katex';
@@ -89,6 +89,19 @@ function Equation(props: SlateElementProps) {
         </SlateElement>
     );
 }
+function InlineEquation(props: SlateElementProps) {
+    const ref = useRef<HTMLSpanElement>(null);
+    const expression = String(props.element.texExpression ?? '');
+    useEffect(() => {
+        if (ref.current) katex.render(expression, ref.current, { throwOnError: false, trust: false });
+    }, [expression]);
+    return (
+        <SlateElement {...props} as="span">
+            <span ref={ref} contentEditable={false} />
+            {props.children}
+        </SlateElement>
+    );
+}
 function Youtube(props: SlateElementProps) {
     const id = youtubeVideoId(props.element.url);
     return (
@@ -146,6 +159,7 @@ export const BaseOtherKit = [
     BaseCodeLinePlugin.withComponent(CodeLine),
     BaseCodeSyntaxPlugin.withComponent(CodeSyntax),
     BaseEquationPlugin.withComponent(Equation),
+    BaseInlineEquationPlugin.withComponent(InlineEquation),
     BaseMediaEmbedPlugin.withComponent(Youtube),
     BaseTocPlugin.withComponent(TableOfContents),
 ];

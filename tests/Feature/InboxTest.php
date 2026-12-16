@@ -112,3 +112,41 @@ test('a new document proposal cannot be approved after its parent is deleted', f
     expect($this->workspace->articles()->where('title', 'Neu')->exists())->toBeFalse();
     $this->assertModelExists($proposal);
 });
+
+test('a new document can be approved while remaining in the inbox', function () {
+    $proposal = InboxItem::factory()->create([
+        'recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id,
+        'type' => 'mcp_create', 'payload' => ['title' => 'Neues Dokument', 'content' => [['type' => 'p', 'children' => [['text' => 'Inhalt']]]]],
+    ]);
+
+    $this->actingAs($this->owner)->post(route('inbox.approve', $proposal), ['open_after' => false])
+        ->assertRedirect(route('inbox.index'));
+
+    $article = $this->workspace->articles()->where('title', 'Neues Dokument')->sole();
+    expect($article->document->content[0]['children'][0]['text'])->toBe('Inhalt');
+    expect($article->navigationNode)->not->toBeNull();
+    $this->assertModelMissing($proposal);
+});
+
+test('an edited document can be approved while remaining in the inbox', function () {
+    $proposal = InboxItem::factory()->create([
+        'recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id, 'article_id' => $this->article->id,
+        'type' => 'mcp_edit', 'payload' => ['title' => 'Privat', 'base_version' => 1, 'content' => [['type' => 'p', 'children' => [['text' => 'Aktualisiert']]]]],
+    ]);
+
+    $this->actingAs($this->owner)->post(route('inbox.approve', $proposal), ['open_after' => false])
+        ->assertRedirect(route('inbox.index'));
+
+    expect($this->article->document->fresh()->content[0]['children'][0]['text'])->toBe('Aktualisiert');
+    $this->assertModelMissing($proposal);
+});
+
+test('the existing approval action opens the document by default', function () {
+    $proposal = InboxItem::factory()->create([
+        'recipient_id' => $this->owner->id, 'workspace_id' => $this->workspace->id, 'article_id' => $this->article->id,
+        'type' => 'mcp_edit', 'payload' => ['title' => 'Privat', 'base_version' => 1, 'content' => []],
+    ]);
+
+    $this->actingAs($this->owner)->post(route('inbox.approve', $proposal))
+        ->assertRedirect(route('articles.show', [$this->workspace, $this->article]));
+});

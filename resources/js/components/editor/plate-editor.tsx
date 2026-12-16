@@ -10,7 +10,7 @@ import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { AudioSourceDialog } from '@/components/editor/audio-source-dialog';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
-import { ChildPagesKit } from '@/components/editor/child-pages';
+import { ChildPagesContext, ChildPagesKit } from '@/components/editor/child-pages';
 import { DocumentConnectionNotice } from '@/components/editor/DocumentConnectionNotice';
 import { DocumentDraftRecovery } from '@/components/editor/DocumentDraftRecovery';
 import { DocumentSaveFeedback } from '@/components/editor/DocumentSaveFeedback';
@@ -19,6 +19,7 @@ import { getDocumentOutline, type OutlineHeading } from '@/components/editor/doc
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
 import { insertInternalLink } from '@/components/editor/insert-internal-link';
+import { insertParagraphAfterTitle } from '@/components/editor/insert-paragraph-after-title';
 import { PdfExport } from '@/components/editor/PdfExport';
 import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { AudioBlockContext, AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
@@ -66,6 +67,7 @@ import { show as showPublicArticle } from '@/routes/public-articles';
 
 type Document = { content: Value; content_version: number };
 export type PresentationHandle = {
+    insertParagraphAfterTitle: () => void;
     openPresentation: () => void;
     exportPdf: () => void;
     navigateToHeading: (heading: OutlineHeading) => void;
@@ -90,6 +92,7 @@ type Props = {
     onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
     onSelectPropertyBlock: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: SelectedBlock | null) => void;
+    onSelectChildPages: (block: SelectedBlock) => void;
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
     onSavedAt: (updatedAt: string | null) => void;
@@ -106,6 +109,7 @@ export function PlateEditor({
     fontFamily,
     presentationRef,
     onBlockChange,
+    onSelectChildPages,
     onOutlineChange,
     onStatisticsChange,
     onSavedAt,
@@ -177,9 +181,11 @@ export function PlateEditor({
             throw new Error('Der Editor ist noch nicht bereit.');
         },
     );
+    const insertParagraphAfterTitleRef = useRef<() => void>(() => {});
     useImperativeHandle(
         presentationRef,
         () => ({
+            insertParagraphAfterTitle: () => insertParagraphAfterTitleRef.current(),
             applyTemplate: (value, signal, expectedContent) => applyTemplateRef.current(value, signal, expectedContent),
             contentSnapshot: () => JSON.stringify(editor.children),
             openPresentation: () => setPresentationValue(structuredClone(editor.children)),
@@ -277,6 +283,11 @@ export function PlateEditor({
         updatePresentationValue,
         onSavedAt,
     );
+    insertParagraphAfterTitleRef.current = () => {
+        if (!canEdit || draftsLoading) return;
+        insertParagraphAfterTitle(editor);
+        requestAnimationFrame(() => editor.tf.focus());
+    };
     applyTemplateRef.current = async (value, signal, expectedContent) => {
         if (!canEdit || draftsLoading) throw new Error('Der Editor ist noch nicht bereit.');
         const previous = JSON.stringify(editor.children);
@@ -485,7 +496,9 @@ export function PlateEditor({
                                                 const editingInInspector = document.activeElement?.closest(
                                                     '[aria-label="Inspector"], [data-slot="dialog-content"], [data-annotation]',
                                                 );
-                                                const chart = editor.api.above<TElement>({ match: { type: 'chart' } });
+                                                const chart = editor.api.above<TElement>({
+                                                    match: { type: 'chart' },
+                                                });
                                                 const chartId = chart?.[0].id ?? null;
                                                 const propertyBlock = editor.api.above<TElement>({
                                                     match: { type: 'property_block' },
@@ -530,7 +543,9 @@ export function PlateEditor({
                                                     selectedColumnsId.current = columnsId;
                                                     onSelectColumns(editor, columns?.[0] ?? null);
                                                 }
-                                                const table = editor.api.above<TElement>({ match: { type: 'table' } });
+                                                const table = editor.api.above<TElement>({
+                                                    match: { type: 'table' },
+                                                });
                                                 const tableId = table?.[0].id ?? null;
                                                 if (tableId !== selectedTableId.current) {
                                                     selectedTableId.current = tableId;
@@ -593,10 +608,24 @@ export function PlateEditor({
                                                                 <ToggleFramesProvider>
                                                                     <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
                                                                         {canEdit && <FloatingTextToolbar />}
-                                                                        <Editor
-                                                                            variant="none"
-                                                                            className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
-                                                                        />
+                                                                        <ChildPagesContext.Provider
+                                                                            value={(element) => {
+                                                                                const path =
+                                                                                    editor.api.findPath(element);
+                                                                                if (path)
+                                                                                    onSelectChildPages({
+                                                                                        editor,
+                                                                                        element,
+                                                                                        path,
+                                                                                        type: 'child_pages',
+                                                                                    });
+                                                                            }}
+                                                                        >
+                                                                            <Editor
+                                                                                variant="none"
+                                                                                className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
+                                                                            />
+                                                                        </ChildPagesContext.Provider>
                                                                     </EditorContainer>
                                                                 </ToggleFramesProvider>
                                                             </AudioBlockContext.Provider>

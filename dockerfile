@@ -26,6 +26,8 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm run build
 
 FROM application AS production
+ARG THEOPHILUS_VERSION=
+ENV THEOPHILUS_VERSION=${THEOPHILUS_VERSION}
 COPY --from=frontend --chown=www-data:www-data /var/www/html/public/build /var/www/html/public/build
 USER www-data
 ENV APP_ENV=production APP_DEBUG=false PHP_OPCACHE_ENABLE=1 PHP_MEMORY_LIMIT=512M SSL_MODE=off

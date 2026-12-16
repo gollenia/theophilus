@@ -2,6 +2,29 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.2.2](https://github.com/gollenia/theophilus/releases/tag/v1.2.2) – 2026-12-16
+
+### Hinzugefügt
+
+- MCP kann vollständige Arrays nativer Plate-Blöcke für neue Dokumente und Änderungen vorschlagen. Anhängen und vollständiges Ersetzen bleiben an Berechtigungen, Versionsprüfung und Freigabe im Posteingang gebunden.
+- Markdown-Codeblöcke, Mermaid-Diagramme sowie Block- und Inline-Formeln werden bei fehlender Formatangabe erkannt und in bearbeitbare Blöcke umgewandelt. Expliziter Klartext bleibt erhalten.
+- Zitatblöcke bieten eine optionale, direkt bearbeitbare Autorenangabe. Sie erscheint auch in der Lese- und Druckansicht sowie im PDF.
+- Der Unterseitenblock kann im Inspektor eine andere Seite desselben Workspaces als Ausgangspunkt verwenden und berücksichtigt dabei die Zugriffsrechte.
+- Neue Posteingangsnachrichten können bei inaktivem Tab eine Browser-Benachrichtigung und einen Hinweis im Tab anzeigen. Vorschläge lassen sich auch freigeben, ohne sie sofort zu öffnen.
+- Die Einstellungen enthalten einen Bereich „Über“ mit Informationen und Versionsnummer. Neu über MCP erstellte Dokumente erhalten einen Herkunftshinweis.
+
+### Geändert
+
+- Auf mobilen Geräten öffnet sich die Seitenleiste als überlagernder Drawer und verschwindet geschlossen vollständig.
+- Enter im Artikeltitel setzt den Cursor in einen neuen Absatz am Anfang des Dokuments. Suchfelder im PagePicker werden beim Schließen zurückgesetzt.
+- Das neue Favicon passt sich der hellen oder dunklen Farbvorgabe des Browsers an. Das Cloud-Symbol erscheint bei Verbindungsproblemen; andere Speicherfehler behalten einen eigenen Hinweis.
+- Hintergrundaktualisierungen des Posteingangs lösen keine unnötige Warnung zu ungespeicherten Dokumentänderungen mehr aus.
+
+### Hinweise
+
+- Eine Datenbankmigration ergänzt die Herkunftskennzeichnung. Früher über MCP erstellte Dokumente können nicht zuverlässig nachträglich erkannt werden.
+- Der ICO-Fallback des Favicons bleibt schwarz; der Farbwechsel erfordert SVG-Favicon-Unterstützung.
+
 ## [v1.2.1](https://github.com/gollenia/theophilus/releases/tag/v1.2.1) – 2026-12-15
 
 ### Hinzugefügt

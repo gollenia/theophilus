@@ -1,12 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
-import { createSlatePlugin } from 'platejs';
-import { createPlatePlugin, PlateElement, type PlateElementProps } from 'platejs/react';
+import { Settings2 } from 'lucide-react';
+import { createSlatePlugin, type TElement } from 'platejs';
+import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
+import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import ArticleIcon from '@/components/tree/ArticleIcon';
+import { Button } from '@/components/ui/button';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticle } from '@/routes/articles';
+import { index as listChildPages } from '@/routes/articles/child-pages';
 import { show as showCover } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
 
@@ -22,9 +27,55 @@ interface ChildArticle {
     updated_at: string | null;
 }
 
-function ChildPageCards() {
-    const { component, props } = usePage<{ workspace: WorkspaceSummary; childArticles?: ChildArticle[] }>();
-    const children = props.childArticles ?? [];
+export const ChildPagesContext = createContext<(element: TElement) => void>(() => {});
+
+function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
+    const { component, props } = usePage<{
+        workspace?: WorkspaceSummary;
+        article?: { id: number };
+        childArticles?: ChildArticle[];
+    }>();
+    const workspace = props.workspace;
+    const workspaceSlug = workspace?.slug;
+    const source =
+        typeof sourceArticleId === 'number' && Number.isSafeInteger(sourceArticleId) && sourceArticleId > 0
+            ? sourceArticleId
+            : null;
+    const useCurrentPage = source === null || source === props.article?.id;
+    const [result, setResult] = useState<{ key: string; children: ChildArticle[] | null } | null>(null);
+    const key = workspace && source !== null ? `${workspace.id}:${source}` : '';
+
+    useEffect(() => {
+        if (useCurrentPage || !workspaceSlug || source === null) return;
+        const controller = new AbortController();
+        void fetch(listChildPages.url({ workspace: workspaceSlug, article: source }), {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        })
+            .then((response) => {
+                if (!response.ok) throw new Error('Die Unterseiten konnten nicht geladen werden.');
+                return response.json() as Promise<{ children: ChildArticle[] }>;
+            })
+            .then((data) => {
+                if (!controller.signal.aborted) setResult({ key, children: data.children });
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setResult({ key, children: null });
+            });
+        return () => controller.abort();
+    }, [key, source, useCurrentPage, workspaceSlug]);
+
+    if (!workspace || (!useCurrentPage && result?.key === key && result.children === null)) {
+        return <p className="text-sm text-muted-foreground">Die gewählte Seite ist nicht verfügbar.</p>;
+    }
+    if (!useCurrentPage && result?.key !== key) {
+        return (
+            <p data-print-loading className="text-sm text-muted-foreground">
+                Unterseiten werden geladen …
+            </p>
+        );
+    }
+    const children = useCurrentPage ? (props.childArticles ?? []) : (result?.children ?? []);
 
     if (children.length === 0) {
         return (
@@ -39,8 +90,8 @@ function ChildPageCards() {
             {children.map((child) => (
                 <Link
                     key={child.id}
-                    href={showArticle({ workspace: props.workspace, article: child.id })}
-                    only={articleNavigationProps(component, props.workspace.id, props.workspace.id)}
+                    href={showArticle({ workspace, article: child.id })}
+                    only={articleNavigationProps(component, workspace.id, workspace.id)}
                     className="overflow-hidden rounded-lg border border-neutral-300 bg-card dark:border-border text-card-foreground transition-colors hover:bg-accent/50"
                 >
                     {child.has_cover && (
@@ -50,7 +101,7 @@ function ChildPageCards() {
                             focusX={child.cover_focus_x}
                             focusY={child.cover_focus_y}
                             src={showCover.url(
-                                { workspace: props.workspace, article: child.id },
+                                { workspace, article: child.id },
                                 { query: { size: 'card', v: child.updated_at ?? '' } },
                             )}
                         />
@@ -60,7 +111,7 @@ function ChildPageCards() {
                             <ArticleIcon
                                 article={child}
                                 uploadUrl={showIcon.url(
-                                    { workspace: props.workspace, article: child.id },
+                                    { workspace, article: child.id },
                                     { query: { v: child.updated_at ?? '' } },
                                 )}
                                 className="size-5 shrink-0 object-contain text-muted-foreground"
@@ -78,10 +129,39 @@ function ChildPageCards() {
 }
 
 function ChildPagesElement(props: PlateElementProps) {
+    const readOnly = useReadOnly();
+    const selectBlock = useContext(ChildPagesContext);
+    const cards = <ChildPageCards sourceArticleId={props.element.sourceArticleId} />;
     return (
         <PlateElement {...props} className="my-3">
             <div contentEditable={false}>
-                <ChildPageCards />
+                {readOnly ? (
+                    cards
+                ) : (
+                    <BlockEditToolbar
+                        actionLabel="Unterseiten-Aktionen"
+                        actions={
+                            <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                className="size-7"
+                                aria-label="Ausgangsseite im Inspektor auswählen"
+                                title="Ausgangsseite auswählen"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => {
+                                    const path = props.editor.api.findPath(props.element);
+                                    if (path) props.editor.tf.select(path);
+                                    selectBlock(props.element);
+                                }}
+                            >
+                                <Settings2 />
+                            </Button>
+                        }
+                    >
+                        {cards}
+                    </BlockEditToolbar>
+                )}
             </div>
             {props.children}
         </PlateElement>
@@ -91,7 +171,7 @@ function ChildPagesElement(props: PlateElementProps) {
 function StaticChildPagesElement(props: SlateElementProps) {
     return (
         <SlateElement {...props} className="my-3">
-            <ChildPageCards />
+            <ChildPageCards sourceArticleId={props.element.sourceArticleId} />
             {props.children}
         </SlateElement>
     );

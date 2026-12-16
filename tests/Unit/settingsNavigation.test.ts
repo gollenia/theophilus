@@ -6,7 +6,7 @@ test('administrators can reach personal integrations and user administration fro
     const sections = settingsNavigationItems(true);
     assert.deepEqual(
         sections.flatMap((section) => section.items.map((item) => item.id)),
-        ['profile', 'calendar', 'openai', 'mcp', 'users', 'smtp'],
+        ['profile', 'calendar', 'openai', 'mcp', 'users', 'smtp', 'about'],
     );
     assert.equal(sections.find((section) => section.label === 'System')?.items[0].id, 'users');
 });
@@ -19,4 +19,5 @@ test('non-administrators see integrations without the user administration link',
     assert.ok(ids.includes('mcp'));
     assert.ok(!ids.includes('users'));
     assert.ok(!ids.includes('smtp'));
+    assert.equal(ids.at(-1), 'about');
 });

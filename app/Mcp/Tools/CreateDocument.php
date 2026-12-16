@@ -6,6 +6,7 @@ use App\Mcp\Support\Access;
 use App\Mcp\Support\InteractiveSpecValidator;
 use App\Mcp\Support\LucideIcons;
 use App\Mcp\Support\MarkdownToPlate;
+use App\Mcp\Support\NativePlateBlocks;
 use App\Models\InboxItem;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -29,13 +30,14 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class CreateDocument extends Tool
 {
-    public function handle(Request $request, Access $access, MarkdownToPlate $markdown, InteractiveSpecValidator $interactive, LucideIcons $icons): Response
+    public function handle(Request $request, Access $access, MarkdownToPlate $markdown, InteractiveSpecValidator $interactive, LucideIcons $icons, NativePlateBlocks $native): Response
     {
         $data = $request->validate([
             'workspace_id' => ['required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:255'],
             'icon' => ['sometimes', 'required', 'string', Rule::in($icons->names())],
             'text' => ['sometimes', 'nullable', 'string', 'max:50000'],
+            'blocks' => ['sometimes', 'array', 'list', 'max:1000'],
             'format' => ['sometimes', 'in:plain,markdown,interactive,latex'],
             'parent_document_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
@@ -44,7 +46,7 @@ class CreateDocument extends Tool
             return Response::error('Workspace not found or access denied.');
         }
 
-        return DB::transaction(function () use ($data, $user, $access, $markdown, $interactive): Response {
+        return DB::transaction(function () use ($data, $user, $access, $markdown, $interactive, $native): Response {
             $workspace = Workspace::query()->whereKey($data['workspace_id'])->lockForUpdate()->first();
             if (! $workspace || ! $access->canWriteWorkspace($user, $workspace)) {
                 return Response::error('Workspace not found or access denied.');
@@ -60,13 +62,20 @@ class CreateDocument extends Tool
             }
             $text = $data['text'] ?? '';
             try {
-                $blocks = ($data['format'] ?? 'plain') === 'latex'
+                if (array_key_exists('blocks', $data) && (array_key_exists('text', $data) || isset($data['format']))) {
+                    return Response::error('Supply either blocks or text and format, not both.');
+                }
+                $format = $data['format'] ?? ($markdown->hasExplicitStructure($text) ? 'markdown' : 'plain');
+                $blocks = array_key_exists('blocks', $data) ? $native->normalize($data['blocks']) : ($format === 'latex'
                     ? [$markdown->equation($text)]
-                    : (($data['format'] ?? 'plain') === 'interactive'
+                    : ($format === 'interactive'
                     ? [$interactive->block($text)]
-                    : (($data['format'] ?? 'plain') === 'markdown'
+                    : ($format === 'markdown'
                     ? $markdown->convert($text)
-                    : ($text === '' ? [] : array_map(fn (string $line): array => ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]], preg_split('/\R/u', $text) ?: [$text]))));
+                    : ($text === '' ? [] : array_map(fn (string $line): array => ['id' => (string) Str::uuid(), 'type' => 'p', 'children' => [['text' => $line]]], preg_split('/\R/u', $text) ?: [$text])))));
+                if (array_key_exists('blocks', $data)) {
+                    $native->validateReferences($blocks, [], $workspace, $user);
+                }
             } catch (InvalidArgumentException $exception) {
                 return Response::error($exception->getMessage());
             }
@@ -75,10 +84,13 @@ class CreateDocument extends Tool
                 'workspace_id' => $workspace->id,
                 'type' => 'mcp_create',
                 'title' => $data['title'],
-                'payload' => ['title' => $data['title'], 'content' => $blocks, 'parent_node_id' => $parentId, ...isset($data['icon']) ? ['icon' => $data['icon']] : []],
+                'payload' => ['title' => $data['title'], 'content' => $blocks, 'parent_node_id' => $parentId, ...array_key_exists('blocks', $data) ? ['native_blocks' => true] : [], ...isset($data['icon']) ? ['icon' => $data['icon']] : []],
             ]);
 
-            return Response::json(['proposal_id' => $proposal->id, 'status' => 'pending_approval', 'title' => $data['title'], 'workspace_id' => $workspace->id]);
+            $warnings = array_key_exists('blocks', $data) && $markdown->hasMarkdownInTextNodes($data['blocks'])
+                ? ['Some paragraph text appears to contain Markdown fences or math. Structured blocks are preserved literally; use native code_block, mermaid, equation or inline_equation nodes, or use text with format markdown.'] : [];
+
+            return Response::json(['proposal_id' => $proposal->id, 'status' => 'pending_approval', 'title' => $data['title'], 'workspace_id' => $workspace->id, ...$warnings === [] ? [] : ['warnings' => $warnings]]);
         });
     }
 
@@ -89,7 +101,8 @@ class CreateDocument extends Tool
             'title' => $schema->string()->min(1)->max(255)->required()->description('Title of the new document.'),
             'icon' => $schema->string()->max(255)->description('Optional Lucide icon name in PascalCase, for example BookOpen, Church or FileText. Must be an icon available in lucide-react.'),
             'text' => $schema->string()->max(50000)->description('Optional text or Markdown, depending on format.'),
-            'format' => $schema->string()->enum(['plain', 'markdown', 'interactive', 'latex'])->default('plain')->description('Use markdown to convert Markdown into document blocks. Use interactive for a json-render spec, or an interactive fenced block inside Markdown. Call get_interactive_catalog first. Use latex for a formula block or a latex, tex, math or chemistry fenced block in Markdown. Chemistry supports KaTeX mhchem commands, e.g. \\ce{H2O} and \\pu{25 kJ/mol}. Mermaid diagrams use mermaid fences.'),
+            'blocks' => $schema->array()->max(1000)->items($schema->object())->description('Native Plate block objects, instead of text and format. Each needs type and non-empty children; root IDs are generated if omitted. Example: [{"type":"h1","children":[{"text":"Title"}]},{"type":"mermaid","source":"graph LR; A-->B","children":[{"text":""}]}]. Supports nested nodes and native block properties. Interactive specs use the same validation as format interactive; call get_interactive_catalog.'),
+            'format' => $schema->string()->enum(['plain', 'markdown', 'interactive', 'latex'])->description('For Markdown with code, mermaid, latex or chemistry fences, $$ display formulas or $ inline formulas, use markdown. Explicit plain preserves text literally. If omitted, complete fences and formulas are detected automatically. Use interactive for a json-render spec; call get_interactive_catalog. Use latex for one formula; chemistry supports \\ce{H2O}.'),
             'parent_document_id' => $schema->integer()->min(1)->description('Optional parent document ID in the same workspace.'),
         ];
     }

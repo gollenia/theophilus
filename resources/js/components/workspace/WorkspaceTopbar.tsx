@@ -3,11 +3,13 @@ import {
     ChevronRight,
     Ellipsis,
     FileDown,
+    Menu,
     Moon,
     PanelLeft,
     PanelRight,
     Presentation,
     Printer,
+    Sparkles,
     Sun,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
@@ -40,6 +42,9 @@ interface WorkspaceTopbarProps {
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
     documentSaveIndicator?: ReactNode;
+    mcpCreated?: boolean;
+    onOpenMobileSidebar: () => void;
+    mobileSidebarOpen: boolean;
     workspace?: WorkspaceSummary;
 }
 
@@ -58,6 +63,9 @@ export function WorkspaceTopbar({
     onOpenPresentation,
     onExportPdf,
     documentSaveIndicator,
+    mcpCreated,
+    onOpenMobileSidebar,
+    mobileSidebarOpen,
 }: WorkspaceTopbarProps) {
     const {
         component,
@@ -78,6 +86,18 @@ export function WorkspaceTopbar({
     return (
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="shrink-0 md:hidden"
+                    onClick={onOpenMobileSidebar}
+                    aria-label="Seitenleiste öffnen"
+                    aria-expanded={mobileSidebarOpen}
+                    aria-controls="mobile-workspace-sidebar"
+                >
+                    <Menu aria-hidden="true" />
+                </Button>
                 {onToggleCollectionNavigation && (
                     <Button
                         type="button"
@@ -162,6 +182,16 @@ export function WorkspaceTopbar({
                     />
                     <Moon aria-hidden="true" className="size-4" />
                 </div>
+                {mcpCreated && (
+                    <span
+                        role="img"
+                        aria-label="Ursprünglich über MCP erstellt"
+                        title="Ursprünglich über MCP erstellt"
+                        className="flex size-9 items-center justify-center text-muted-foreground"
+                    >
+                        <Sparkles aria-hidden="true" className="size-4" />
+                    </span>
+                )}
                 {(onOpenPresentation || onExportPdf || (workspace && activeArticleId)) && (
                     <DropdownMenu>
                         <DropdownMenuTrigger

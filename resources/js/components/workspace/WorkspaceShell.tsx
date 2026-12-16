@@ -1,13 +1,18 @@
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
+import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
+import { inboxPageRefreshProps, inboxSidebarRefreshProps } from '@/components/workspace/inboxRefreshProps';
 import { findNavigationPath, findSiblingCreationTarget } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { useInboxSound } from '@/components/workspace/useInboxSound';
+import { useInboxTitle } from '@/components/workspace/useInboxTitle';
+import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import {
     CreateCollectionDialog,
     CreateWorkspaceDialog,
@@ -39,6 +44,7 @@ interface WorkspaceShellProps {
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
     documentSaveIndicator?: ReactNode;
+    mcpCreated?: boolean;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }
@@ -55,24 +61,15 @@ export function WorkspaceShell({
     onOpenPresentation,
     onExportPdf,
     documentSaveIndicator,
+    mcpCreated,
     workspace,
     workspaces,
 }: WorkspaceShellProps) {
     const page = usePage();
     useInboxSound();
+    useInboxTitle(typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0);
     usePoll(30000, () => ({
-        only:
-            page.component === 'inbox/index'
-                ? [
-                      'inboxUnreadCount',
-                      'inboxLatestUnreadId',
-                      'items',
-                      'selected',
-                      'sharedArticles',
-                      'sharedWorkspaces',
-                      'ownedWorkspaces',
-                  ]
-                : ['inboxUnreadCount', 'inboxLatestUnreadId', 'sharedArticles', 'sharedWorkspaces', 'ownedWorkspaces'],
+        only: page.component === 'inbox/index' ? inboxPageRefreshProps : inboxSidebarRefreshProps,
     }));
     const [inspectorOpen, setInspectorOpen] = useState(false);
     const [collectionNavigationOpen, setCollectionNavigationOpen] = useState(() => {
@@ -94,6 +91,16 @@ export function WorkspaceShell({
         if (inspectorOpenRequest) setInspectorOpen(true);
     }, [inspectorOpenRequest]);
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const isMobile = useMobileSidebar();
+    const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    const previousUrl = useRef(page.url);
+    useEffect(() => {
+        if (previousUrl.current !== page.url) setMobileSidebarOpen(false);
+        previousUrl.current = page.url;
+    }, [page.url]);
+    useEffect(() => {
+        if (!isMobile) setMobileSidebarOpen(false);
+    }, [isMobile]);
     const [isCreateWorkspaceOpen, setIsCreateWorkspaceOpen] = useState(false);
     const [shortcutError, setShortcutError] = useState('');
     const creatingShortcutEntry = useRef(false);
@@ -221,47 +228,78 @@ export function WorkspaceShell({
     }
 
     function manageWorkspace(selectedWorkspace: WorkspaceSummary, setOpen: (open: boolean) => void): void {
+        setMobileSidebarOpen(false);
         setWorkspaceToManage(selectedWorkspace);
         openWorkspaceDialog(setOpen);
     }
 
+    const sidebar = (
+        <WorkspaceSidebar
+            activeArticleId={activeArticleId}
+            activeArticleTitle={activeArticleTitle}
+            activeCollectionId={activeCollectionId}
+            activeWorkspace={activeWorkspace}
+            articles={articles}
+            isCollapsed={isMobile ? false : isCollapsed}
+            isMobile={isMobile}
+            onCreateArticle={() => createArticle()}
+            onCreateCollection={() => {
+                setMobileSidebarOpen(false);
+                setCollectionParent(undefined);
+                setIsCreateCollectionOpen(true);
+            }}
+            onCreateChild={(article) => {
+                if (article.type === 'collection')
+                    createShortcutCollectionEntry(article.default_template_id ?? null, article.resource_id);
+                else createArticle(article);
+            }}
+            onCreateChildCollection={(article) => {
+                setMobileSidebarOpen(false);
+                setCollectionParent(article);
+                setIsCreateCollectionOpen(true);
+            }}
+            onImportChild={(article) => {
+                setMobileSidebarOpen(false);
+                setImportParent(article);
+            }}
+            onCreateWorkspace={() => {
+                setMobileSidebarOpen(false);
+                setIsCreateWorkspaceOpen(true);
+            }}
+            onDeleteWorkspace={(selectedWorkspace) => manageWorkspace(selectedWorkspace, setIsDeleteWorkspaceOpen)}
+            onEditWorkspace={(selectedWorkspace) => manageWorkspace(selectedWorkspace, setIsEditWorkspaceOpen)}
+            onEditWorkspaceIcon={(selectedWorkspace) =>
+                manageWorkspace(selectedWorkspace, setIsWorkspaceIconSelectorOpen)
+            }
+            onToggleCollapsed={() => {
+                if (isMobile) setMobileSidebarOpen(false);
+                else setIsCollapsed((collapsed) => !collapsed);
+            }}
+            workspace={workspace}
+            workspaces={workspaces}
+        />
+    );
+
     return (
         <GoogleCalendarProvider>
             <div className="flex min-h-svh bg-background text-foreground">
-                <WorkspaceSidebar
-                    activeArticleId={activeArticleId}
-                    activeArticleTitle={activeArticleTitle}
-                    activeCollectionId={activeCollectionId}
-                    activeWorkspace={activeWorkspace}
-                    articles={articles}
-                    isCollapsed={isCollapsed}
-                    onCreateArticle={() => createArticle()}
-                    onCreateCollection={() => {
-                        setCollectionParent(undefined);
-                        setIsCreateCollectionOpen(true);
-                    }}
-                    onCreateChild={(article) => {
-                        if (article.type === 'collection')
-                            createShortcutCollectionEntry(article.default_template_id ?? null, article.resource_id);
-                        else createArticle(article);
-                    }}
-                    onCreateChildCollection={(article) => {
-                        setCollectionParent(article);
-                        setIsCreateCollectionOpen(true);
-                    }}
-                    onImportChild={setImportParent}
-                    onCreateWorkspace={() => setIsCreateWorkspaceOpen(true)}
-                    onDeleteWorkspace={(selectedWorkspace) =>
-                        manageWorkspace(selectedWorkspace, setIsDeleteWorkspaceOpen)
-                    }
-                    onEditWorkspace={(selectedWorkspace) => manageWorkspace(selectedWorkspace, setIsEditWorkspaceOpen)}
-                    onEditWorkspaceIcon={(selectedWorkspace) =>
-                        manageWorkspace(selectedWorkspace, setIsWorkspaceIconSelectorOpen)
-                    }
-                    onToggleCollapsed={() => setIsCollapsed((collapsed) => !collapsed)}
-                    workspace={workspace}
-                    workspaces={workspaces}
-                />
+                {isMobile ? (
+                    <Dialog open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+                        <DialogPortal>
+                            <DialogOverlay />
+                            <DialogPrimitive.Popup
+                                id="mobile-workspace-sidebar"
+                                className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
+                            >
+                                <DialogTitle className="sr-only">Seitenleiste</DialogTitle>
+                                {sidebar}
+                                <DialogClose className="sr-only">Seitenleiste schließen</DialogClose>
+                            </DialogPrimitive.Popup>
+                        </DialogPortal>
+                    </Dialog>
+                ) : (
+                    sidebar
+                )}
 
                 {workspace && collectionNavigation && activeArticleId && (
                     <CollectionNavigator
@@ -291,6 +329,9 @@ export function WorkspaceShell({
                         onOpenPresentation={onOpenPresentation}
                         onExportPdf={onExportPdf}
                         documentSaveIndicator={documentSaveIndicator}
+                        mcpCreated={mcpCreated}
+                        onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+                        mobileSidebarOpen={mobileSidebarOpen}
                     />
                     {shortcutError && (
                         <p role="alert" className="px-4 py-2 text-sm text-destructive">

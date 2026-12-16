@@ -35,6 +35,23 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+self.addEventListener('notificationclick', (event) => {
+    if (event.notification.data?.type !== 'theophilus-inbox') return;
+    event.notification.close();
+    event.waitUntil(
+        (async () => {
+            const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+            const client = clients.find((windowClient) => new URL(windowClient.url).origin === self.location.origin);
+            if (client) {
+                await client.focus();
+                client.postMessage({ type: 'OPEN_INBOX_FROM_NOTIFICATION' });
+            } else {
+                await self.clients.openWindow('/inbox');
+            }
+        })(),
+    );
+});
+
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);

@@ -12,6 +12,7 @@ interface ArticleTitleEditorProps {
     workspace: WorkspaceSummary;
     className?: string;
     onTitleChange?: (title: string) => void;
+    onEnter?: () => void;
     canEdit?: boolean;
 }
 
@@ -20,6 +21,7 @@ export function ArticleTitleEditor({
     workspace,
     className = '',
     onTitleChange,
+    onEnter,
     canEdit = true,
 }: ArticleTitleEditorProps) {
     const [savedTitle, setSavedTitle] = useState(article.title);
@@ -54,9 +56,10 @@ export function ArticleTitleEditor({
     }
 
     function handleKeyDown(event: KeyboardEvent<HTMLSpanElement>): void {
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
             event.preventDefault();
             event.currentTarget.blur();
+            onEnter?.();
         }
     }
 

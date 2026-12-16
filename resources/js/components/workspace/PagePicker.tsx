@@ -33,8 +33,14 @@ function ReplacePagePicker({
     id,
 }: ReplaceProps) {
     const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
+
+    function changeOpen(nextOpen: boolean) {
+        setOpen(nextOpen);
+        if (!nextOpen) setQuery('');
+    }
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={changeOpen}>
             <PopoverTrigger
                 render={
                     <Button
@@ -56,13 +62,16 @@ function ReplacePagePicker({
             />
             <PopoverContent align="start" className="w-(--anchor-width) min-w-56 gap-0 p-0">
                 <PageSearch
+                    key={open ? 'open' : 'closed'}
                     options={options}
                     value={value}
+                    query={query}
+                    onQueryChange={setQuery}
                     label={searchPlaceholder}
                     placeholder={searchPlaceholder}
                     onSelect={(next) => {
                         onChange(next);
-                        setOpen(false);
+                        changeOpen(false);
                     }}
                 />
             </PopoverContent>

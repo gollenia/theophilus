@@ -1,9 +1,10 @@
 import { MathRules } from '@platejs/math';
-import { EquationPlugin, useEquationElement } from '@platejs/math/react';
+import { EquationPlugin, InlineEquationPlugin, useEquationElement } from '@platejs/math/react';
+import katex from 'katex';
 import 'katex/contrib/mhchem';
 import type { TElement, TEquationElement } from 'platejs';
 import { type PlateEditor, PlateElement, type PlateElementProps } from 'platejs/react';
-import { createContext, useContext, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 
 export const EquationContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 
@@ -45,9 +46,39 @@ function EquationElement(props: PlateElementProps<TEquationElement>) {
     );
 }
 
+function InlineEquationElement(props: PlateElementProps<TEquationElement>) {
+    const selectEquation = useContext(EquationContext);
+    const expression = String(props.element.texExpression ?? '');
+    const katexRef = useRef<HTMLSpanElement>(null);
+    useEffect(() => {
+        if (katexRef.current) katex.render(expression, katexRef.current, { throwOnError: false, trust: false });
+    }, [expression]);
+
+    return (
+        <PlateElement {...props} as="span">
+            <span contentEditable={false} className="relative inline-block rounded-sm hover:bg-muted/50">
+                <button
+                    type="button"
+                    aria-label="Formel im Inspektor bearbeiten"
+                    className="absolute inset-0 w-full cursor-pointer"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                        const path = props.editor.api.findPath(props.element);
+                        if (path) props.editor.tf.select(path);
+                        selectEquation(props.editor, props.element);
+                    }}
+                />
+                <span ref={katexRef} className="pointer-events-none" />
+            </span>
+            {props.children}
+        </PlateElement>
+    );
+}
+
 export const EquationKit = [
     EquationPlugin.configure({
         inputRules: [MathRules.markdown({ on: 'break', variant: '$$' })],
         node: { component: EquationElement },
     }),
+    InlineEquationPlugin.withComponent(InlineEquationElement),
 ];

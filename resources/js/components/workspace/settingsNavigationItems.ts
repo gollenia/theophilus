@@ -1,4 +1,4 @@
-export type SettingsPage = 'profile' | 'users' | 'mcp' | 'calendar' | 'openai' | 'smtp';
+export type SettingsPage = 'profile' | 'users' | 'mcp' | 'calendar' | 'openai' | 'smtp' | 'about';
 
 export function settingsNavigationItems(
     isAdmin: boolean,
@@ -24,5 +24,6 @@ export function settingsNavigationItems(
                   },
               ]
             : []),
+        { label: '', items: [{ id: 'about', label: 'Über' }] },
     ];
 }

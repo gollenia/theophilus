@@ -69,6 +69,26 @@ test('PDF rendering escapes text and excludes non printable media', function () 
     expect($html)->toContain('&lt;script&gt;')->not->toContain('<script>')->not->toContain('example.test');
 });
 
+test('PDF rendering preserves and escapes inline formula source', function () {
+    [, $user, $article] = pdfArticle();
+    $html = app(PdfBlockRenderer::class)->render([
+        ['type' => 'p', 'children' => [['text' => 'Formel: '], ['type' => 'inline_equation', 'texExpression' => 'x<y', 'children' => [['text' => '']]]]],
+    ], $article, $user);
+    expect($html)->toContain('Formel: x&lt;y')->not->toContain('x<y');
+});
+
+test('PDF rendering includes an escaped optional quote author', function () {
+    [, $user, $article] = pdfArticle();
+    $html = app(PdfBlockRenderer::class)->render([
+        ['type' => 'blockquote', 'author' => 'A < B', 'children' => [['type' => 'p', 'children' => [['text' => 'Zitat']]]]],
+        ['type' => 'blockquote', 'children' => [['type' => 'p', 'children' => [['text' => 'Ohne Autor']]]]],
+    ], $article, $user);
+
+    expect($html)->toContain('Zitat', '— A &lt; B', 'Ohne Autor')
+        ->not->toContain('A < B')
+        ->and(substr_count($html, '—'))->toBe(1);
+});
+
 test('renders annotations and block markers together', function () {
     [, $user, $article] = pdfArticle();
     $article->comments()->forceCreate(['workspace_id' => $article->workspace_id, 'author_id' => $user->id, 'block_id' => 'block-1', 'body' => 'Hinweis', 'annotation_color' => 'blue']);

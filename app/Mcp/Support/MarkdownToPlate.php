@@ -47,12 +47,115 @@ class MarkdownToPlate
     /** @return list<array<string, mixed>> */
     public function convert(string $markdown): array
     {
+        return $this->blocks($this->parse($this->prepareDisplayMath($markdown)));
+    }
+
+    public function hasExplicitStructure(string $text): bool
+    {
+        $prepared = $this->prepareDisplayMath($text);
+        if ($prepared !== $text) {
+            return true;
+        }
+        $lines = preg_split('/\R/u', $text) ?: [];
+        $walker = $this->parse($text)->walker();
+        while ($event = $walker->next()) {
+            $node = $event->getNode();
+            if ($node instanceof InlineMathNode) {
+                return true;
+            }
+            if ($node instanceof FencedCode && $node->getEndLine() !== null && $node->getStartLine() !== null && $node->getEndLine() > $node->getStartLine()) {
+                $closing = $lines[$node->getEndLine() - 1] ?? '';
+                $marker = preg_quote($node->getChar(), '/');
+                if (preg_match('/^ {0,3}'.$marker.'{'.$node->getLength().',}[ \t]*$/', $closing)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array<mixed> $nodes */
+    public function hasMarkdownInTextNodes(array $nodes): bool
+    {
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? null) === 'p' && is_array($node['children'] ?? null)) {
+                $text = '';
+                foreach ($node['children'] as $child) {
+                    if (is_array($child) && is_string($child['text'] ?? null)) {
+                        $text .= $child['text'];
+                    }
+                }
+                if ($text !== '' && $this->hasExplicitStructure($text)) {
+                    return true;
+                }
+            }
+            if (is_array($node['children'] ?? null) && $this->hasMarkdownInTextNodes($node['children'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function parse(string $markdown): Node
+    {
         $environment = new Environment(['html_input' => 'escape', 'allow_unsafe_links' => false, 'max_nesting_level' => 30]);
         $environment->addExtension(new CommonMarkCoreExtension);
         $environment->addExtension(new GithubFlavoredMarkdownExtension);
-        $document = (new MarkdownParser($environment))->parse($markdown);
+        $environment->addInlineParser(new InlineMathParser, 200);
 
-        return $this->blocks($document);
+        return (new MarkdownParser($environment))->parse($markdown);
+    }
+
+    private function prepareDisplayMath(string $markdown): string
+    {
+        $lines = preg_split('/\R/u', $markdown) ?: [];
+        $result = [];
+        $fence = null;
+        $changed = false;
+        for ($i = 0; $i < count($lines); $i++) {
+            $line = $lines[$i];
+            if ($fence !== null) {
+                $result[] = $line;
+                if (preg_match('/^ {0,3}'.preg_quote($fence[0], '/').'{'.strlen($fence).',}[ \t]*$/', $line)) {
+                    $fence = null;
+                }
+
+                continue;
+            }
+            if (preg_match('/^ {0,3}(`{3,}|~{3,})[^\r\n]*$/', $line, $match)) {
+                $fence = $match[1];
+                $result[] = $line;
+
+                continue;
+            }
+            if (preg_match('/^ {0,3}\$\$\s*(.*?)\s*\$\$[ \t]*$/u', $line, $match) && trim($match[1]) !== '') {
+                array_push($result, '', '~~~latex', $match[1], '~~~', '');
+                $changed = true;
+
+                continue;
+            }
+            if (preg_match('/^ {0,3}\$\$[ \t]*$/', $line)) {
+                $end = $i + 1;
+                while ($end < count($lines) && ! preg_match('/^ {0,3}\$\$[ \t]*$/', $lines[$end])) {
+                    $end++;
+                }
+                if ($end < count($lines) && trim(implode("\n", array_slice($lines, $i + 1, $end - $i - 1))) !== '') {
+                    $result = [...$result, '', '~~~latex', ...array_slice($lines, $i + 1, $end - $i - 1), '~~~', ''];
+                    $changed = true;
+                    $i = $end;
+
+                    continue;
+                }
+            }
+            $result[] = $line;
+        }
+
+        return $changed ? implode("\n", $result) : $markdown;
     }
 
     /** @return list<array<string, mixed>> */
@@ -152,7 +255,12 @@ class MarkdownToPlate
             if ($node instanceof TaskListItemMarker) {
                 continue;
             }
-            if ($node instanceof Text || $node instanceof Code) {
+            if ($node instanceof InlineMathNode) {
+                if ($leaves === [] || isset($leaves[array_key_last($leaves)]['type'])) {
+                    $leaves[] = ['text' => '', ...$marks];
+                }
+                $leaves[] = ['type' => 'inline_equation', 'texExpression' => $node->expression, 'children' => [['text' => '', ...$marks]]];
+            } elseif ($node instanceof Text || $node instanceof Code) {
                 $leaves[] = ['text' => $node->getLiteral(), ...$marks, ...($node instanceof Code ? ['code' => true] : [])];
             } elseif ($node instanceof Newline) {
                 $leaves[] = ['text' => "\n", ...$marks];
@@ -173,6 +281,10 @@ class MarkdownToPlate
             } else {
                 throw new InvalidArgumentException('Unsupported Markdown inline element: '.$node::class);
             }
+        }
+
+        if ($leaves !== [] && ($leaves[array_key_last($leaves)]['type'] ?? null) === 'inline_equation') {
+            $leaves[] = ['text' => '', ...$marks];
         }
 
         return $leaves ?: [['text' => '', ...$marks]];

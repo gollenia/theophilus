@@ -3,6 +3,7 @@ import { DocumentInspector } from '@/components/article/DocumentInspector';
 import { BibleInspector } from '@/components/editor/bible-inspector';
 import { BlockInspector } from '@/components/editor/block-inspector';
 import { BlockReferenceInspector } from '@/components/editor/block-reference-inspector';
+import { ChildPagesInspector } from '@/components/editor/child-pages-inspector';
 import { MarginaliaInspector } from '@/components/editor/marginalia-inspector';
 import type { AnnotationsState } from '@/components/editor/use-annotations';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -56,6 +57,14 @@ export function ArticleInspector({ annotations, tab, onTabChange, document, bloc
                         <BlockReferenceInspector
                             key={String(block.block.element.id ?? block.block.path)}
                             block={block.block}
+                            canEdit={block.canEdit}
+                            onChange={onBlockChange}
+                        />
+                    ) : block.block?.type === 'child_pages' ? (
+                        <ChildPagesInspector
+                            key={String(block.block.element.id ?? block.block.path)}
+                            block={block.block}
+                            articleId={document.article.id}
                             canEdit={block.canEdit}
                             onChange={onBlockChange}
                         />

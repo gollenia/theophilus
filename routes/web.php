@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\ArticleBlockController;
 use App\Http\Controllers\ArticleCommentController;
 use App\Http\Controllers\ArticleController;
@@ -72,6 +73,7 @@ Route::middleware('auth')->group(function () {
     Route::get('d/{publicId}', [PublicArticleController::class, 'show'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.show');
     Route::get('d/{publicId}/print', [PublicArticleController::class, 'printView'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.print');
     Route::get('d/{publicId}/blocks/{block}', [PublicArticleController::class, 'block'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.blocks.show');
+    Route::get('settings/about', AboutController::class)->name('settings.about');
     Route::get('settings/google-calendar', [GoogleCalendarController::class, 'settings'])->name('settings.google-calendar.index');
     Route::get('settings/google-calendar/connect', [GoogleCalendarController::class, 'connect'])->name('settings.google-calendar.connect');
     Route::get('settings/google-calendar/callback', [GoogleCalendarController::class, 'callback'])->name('settings.google-calendar.callback');
@@ -232,6 +234,7 @@ Route::middleware('auth')->group(function () {
         Route::get('articles/{article}/comments/summary', [ArticleCommentController::class, 'summary'])->name('articles.comments.summary');
         Route::post('articles/{article}/comments', [ArticleCommentController::class, 'store'])->name('articles.comments.store');
         Route::get('articles/{article}/blocks/{block}', [ArticleBlockController::class, 'show'])->name('articles.blocks.show');
+        Route::get('articles/{article}/child-pages', [ArticleController::class, 'childPages'])->name('articles.child-pages.index');
         Route::patch('articles/{article}/comments/{comment}', [ArticleCommentController::class, 'update'])->name('articles.comments.update');
         Route::get('articles/{article}/media/{mediaAsset}', [MediaAssetController::class, 'show'])->withoutScopedBindings()->name('articles.media.show');
         Route::get('articles/{article}/files/{workspaceFile}/download', [WorkspaceFileController::class, 'downloadForArticle'])->withoutScopedBindings()->name('articles.files.download');

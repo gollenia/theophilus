@@ -217,6 +217,14 @@ class ArticleController extends Controller
             })->all();
     }
 
+    public function childPages(Workspace $workspace, Article $article): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && ! $article->is_template, 404);
+        Gate::authorize('view', $article);
+
+        return response()->json(['children' => $this->childArticles($workspace, $article)]);
+    }
+
     public function duplicate(Request $request, Workspace $workspace, Article $article, DuplicateTreeItem $duplicator): RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id && $article->collection_id === null, 404);

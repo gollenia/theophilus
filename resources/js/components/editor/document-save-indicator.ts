@@ -5,7 +5,6 @@ export function documentSaveIndicator(
 ) {
     if (!online) return { icon: 'off', label: 'Keine Verbindung' } as const;
     if (serverRequestFailed) return { icon: 'off', label: 'Verbindung zum Server fehlgeschlagen' } as const;
-    if (state === 'error') return { icon: 'off', label: 'Speichern fehlgeschlagen' } as const;
-    if (state === 'saving') return { icon: 'sync', label: 'Wird gespeichert' } as const;
-    return { icon: 'check', label: 'In der Cloud gespeichert' } as const;
+    if (state === 'error') return { icon: 'error', label: 'Speichern fehlgeschlagen' } as const;
+    return null;
 }

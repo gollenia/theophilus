@@ -34,6 +34,9 @@ export function PageAddCombobox({
             value={null}
             inputValue={query}
             disabled={disabled}
+            onOpenChange={(open) => {
+                if (!open) onQueryChange('');
+            }}
             onInputValueChange={(next, details) => {
                 if (
                     details.reason === 'input-change' ||

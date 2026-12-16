@@ -15,6 +15,7 @@ use App\Mcp\Tools\SearchDocuments;
 use App\Models\Article;
 use App\Models\Comment;
 use App\Models\InboxItem;
+use App\Models\MediaAsset;
 use App\Models\OAuthUser;
 use App\Models\User;
 use Laravel\Passport\Bridge\AccessToken;
@@ -146,6 +147,53 @@ test('MCP creates documents in permitted workspaces and under existing parents',
     expect($foreign->articles()->count())->toBe(0);
 });
 
+test('approved MCP-created documents retain their origin after manual edits', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'MCP-Dokument', 'text' => 'Original',
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'MCP-Dokument')->sole();
+
+    $this->patchJson(route('articles.update', [$workspace, $article]), [
+        'content' => [['type' => 'p', 'children' => [['text' => 'Selbst bearbeitet']]]], 'content_version' => 1,
+    ])->assertOk();
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('article.mcp_created', true));
+    expect($article->fresh()->mcp_created)->toBeTrue();
+});
+
+test('an MCP edit does not mark a manually created document as MCP-created', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Eigenes Dokument']);
+    $article->document()->create(['content' => [['type' => 'p', 'children' => [['text' => 'Original']]]], 'content_version' => 1]);
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'text' => 'Ergänzung',
+    ])->assertOk();
+    $this->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->sole()))->assertRedirect();
+
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('article.mcp_created', false));
+});
+
+test('approved MCP documents appear among the newest workspace pages', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $older = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Ältere Seite', 'created_at' => now()->subDay()]);
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'MCP-Seite', 'text' => 'Inhalt',
+    ])->assertOk();
+    $this->actingAs($user)->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page
+        ->has('newestArticles', 1)->where('newestArticles.0.id', $older->id));
+
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_create')->sole();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'MCP-Seite')->sole();
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page
+        ->has('newestArticles', 2)->where('newestArticles.0.id', $article->id)->where('newestArticles.1.id', $older->id));
+});
+
 test('MCP edits use document versions and preserve formatting and non-text blocks', function () {
     [$user, $workspace, $oauthUser] = mcpUser();
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Dokument']);
@@ -166,6 +214,92 @@ test('MCP edits use document versions and preserve formatting and non-text block
     $proposal = InboxItem::query()->where('recipient_id', $user->id)->where('type', 'mcp_edit')->sole();
     $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
     expect($article->document()->first()->content[2]['children'][0]['text'])->toBe('Neuer Absatz');
+});
+
+test('MCP proposes native blocks together and supports appending and replacing the document', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $spec = ['root' => 'text', 'state' => [], 'elements' => ['text' => ['type' => 'Text', 'props' => ['text' => 'Interaktiv']]]];
+    $blocks = [
+        ['id' => 'heading', 'type' => 'h1', 'children' => [['text' => 'Überschrift', 'bold' => true]]],
+        ['type' => 'code_block', 'lang' => 'php', 'children' => [['type' => 'code_line', 'children' => [['text' => 'echo 1;']]]]],
+        ['type' => 'mermaid', 'source' => 'graph LR; A-->B', 'children' => [['text' => '']]],
+        ['type' => 'interactive', 'spec' => $spec, 'children' => [['text' => '']]],
+    ];
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Nativ', 'blocks' => $blocks,
+    ])->assertOk();
+    expect($workspace->articles()->where('title', 'Nativ')->exists())->toBeFalse();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['content'][0])->toBe($blocks[0])
+        ->and($proposal->payload['content'][1]['id'])->not->toBeEmpty()
+        ->and($proposal->payload['content'][3]['schemaVersion'])->toBe(1);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'Nativ')->sole();
+
+    $append = ['document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'blocks' => [['type' => 'p', 'children' => [['text' => 'Ergänzung']]]]];
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, $append)->assertOk();
+    $this->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->sole()))->assertRedirect();
+    expect($article->document()->first()->content[4]['children'][0]['text'])->toBe('Ergänzung');
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, $append)->assertHasErrors();
+
+    $replacement = ['id' => 'heading', 'type' => 'h2', 'children' => [['text' => 'Neu']]];
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 2, 'operation' => 'replace_blocks', 'blocks' => [$replacement],
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['before'])->toHaveCount(5);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    expect($article->document()->first()->content)->toBe([$replacement]);
+
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 3, 'operation' => 'replace_blocks', 'blocks' => [],
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    $article->document()->update(['content_version' => 4]);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertSessionHasErrors('proposal');
+    expect($article->document()->first()->content)->toBe([$replacement]);
+    $proposal->delete();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 4, 'operation' => 'replace_blocks', 'blocks' => [],
+    ])->assertOk();
+    $this->actingAs($user)->post(route('inbox.approve', InboxItem::query()->where('recipient_id', $user->id)->sole()))->assertRedirect();
+    expect($article->document()->first()->content)->toBe([]);
+});
+
+test('MCP rejects malformed, unsafe and conflicting native blocks', function () {
+    [, $workspace, $oauthUser] = mcpUser();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Vorhanden']);
+    $article->document()->create(['content' => [['id' => 'existing', 'type' => 'p', 'children' => [['text' => 'Text']]]]]);
+    $base = ['workspace_id' => $workspace->id, 'title' => 'Ungültig'];
+    foreach ([
+        ['blocks' => [['type' => 'p']]],
+        ['blocks' => [['type' => 'p', 'children' => [['type' => 'a', 'url' => 'javascript:alert(1)', 'children' => [['text' => 'Link']]]]]]],
+        ['blocks' => [['type' => 'p', 'children' => [['type' => 'a', 'url' => "java\nscript:alert(1)", 'children' => [['text' => 'Link']]]]]]],
+        ['blocks' => [['type' => 'interactive', 'spec' => ['root' => 'missing'], 'children' => [['text' => '']]]]],
+        ['blocks' => [['type' => 'img', 'asset_id' => 999999, 'children' => [['text' => '']]]]],
+        ['text' => 'Text', 'blocks' => []],
+    ] as $invalid) {
+        TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [...$base, ...$invalid])->assertHasErrors();
+    }
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append',
+        'blocks' => [['id' => 'existing', 'type' => 'p', 'children' => [['text' => 'Doppelt']]]],
+    ])->assertHasErrors();
+    expect(InboxItem::query()->count())->toBe(0);
+});
+
+test('MCP rechecks native block media when a proposal is approved', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $asset = MediaAsset::factory()->create(['workspace_id' => $workspace->id, 'article_id' => null]);
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Bild',
+        'blocks' => [['type' => 'img', 'asset_id' => $asset->id, 'children' => [['text' => '']]]],
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    $asset->delete();
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertSessionHasErrors('proposal');
+    expect($workspace->articles()->where('title', 'Bild')->exists())->toBeFalse()
+        ->and(InboxItem::query()->whereKey($proposal->id)->exists())->toBeTrue();
 });
 
 test('MCP converts markdown to editable document blocks when creating and appending', function () {
@@ -223,6 +357,85 @@ test('MCP turns Mermaid markdown into editable diagram blocks when creating and 
     ])->and($proposal->payload['content'][2])->toMatchArray(['type' => 'code_block', 'lang' => 'php']);
     $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
     expect($article->document()->first()->content[1]['source'])->toBe($diagram);
+});
+
+test('MCP detects complete fences and math in omitted-format text', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $text = "# Formeln\n\nEnergie ist \$E=mc^2\$.\n\n\$\$\n\\frac{a}{b}\n\$\$\n\n```mermaid\ngraph LR; A-->B\n```\n\n```php\necho 1;\n```";
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Mathematik', 'text' => $text,
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    $blocks = $proposal->payload['content'];
+    expect($blocks[0]['type'])->toBe('h1')
+        ->and($blocks[1]['children'][1])->toMatchArray(['type' => 'inline_equation', 'texExpression' => 'E=mc^2'])
+        ->and($blocks[2])->toMatchArray(['type' => 'equation', 'texExpression' => '\\frac{a}{b}'])
+        ->and($blocks[3]['type'])->toBe('mermaid')
+        ->and($blocks[4])->toMatchArray(['type' => 'code_block', 'lang' => 'php']);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    $article = $workspace->articles()->where('title', 'Mathematik')->sole();
+    TheophilusServer::actingAs($oauthUser)->tool(EditDocument::class, [
+        'document_id' => $article->id, 'content_version' => 1, 'operation' => 'append', 'text' => '$$x^2$$',
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['content'][5])->toMatchArray(['type' => 'equation', 'texExpression' => 'x^2']);
+    $this->actingAs($user)->post(route('inbox.approve', $proposal))->assertRedirect();
+    expect($article->document()->first()->content[5]['texExpression'])->toBe('x^2');
+});
+
+test('MCP preserves explicit plain text and does not interpret code as math', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Literal', 'format' => 'plain', 'text' => "```mermaid\ngraph LR\n```",
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['content'][0]['children'][0]['text'])->toBe('```mermaid');
+    $proposal->delete();
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Code', 'format' => 'markdown',
+        'text' => "`\$x\$` und \\$5 und \\$10\n\n```text\n\$\$x\$\$\n```",
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['content'][0]['children'][0])->toMatchArray(['text' => '$x$', 'code' => true])
+        ->and($proposal->payload['content'][1]['type'])->toBe('code_block')
+        ->and($proposal->payload['content'][1]['children'][0]['children'][0]['text'])->toBe('$$x$$');
+});
+
+test('MCP detects a closed fence without a format and warns about Markdown in native paragraph blocks', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    $diagram = "```mermaid\ngraph LR; A-->B\n```";
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Erkannt', 'text' => $diagram,
+    ])->assertOk();
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['content'][0])->toMatchArray(['type' => 'mermaid', 'source' => 'graph LR; A-->B']);
+    $proposal->delete();
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Block',
+        'blocks' => [['type' => 'p', 'children' => [['text' => $diagram, 'bold' => true]]]],
+    ])->assertOk()->assertSee('Structured blocks are preserved literally');
+    $proposal = InboxItem::query()->where('recipient_id', $user->id)->sole();
+    expect($proposal->payload['content'][0]['children'][0])->toBe(['text' => $diagram, 'bold' => true]);
+    $proposal->delete();
+
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Offen', 'text' => "```mermaid\ngraph LR; A-->B",
+    ])->assertOk();
+    expect(InboxItem::query()->where('recipient_id', $user->id)->sole()->payload['content'][0]['children'][0]['text'])->toBe('```mermaid');
+});
+
+test('MCP keeps a standalone inline formula in a valid paragraph', function () {
+    [$user, $workspace, $oauthUser] = mcpUser();
+    TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
+        'workspace_id' => $workspace->id, 'title' => 'Inline', 'text' => '$x_{1}$',
+    ])->assertOk();
+    $children = InboxItem::query()->where('recipient_id', $user->id)->sole()->payload['content'][0]['children'];
+    expect($children)->toHaveCount(3)
+        ->and($children[0])->toBe(['text' => ''])
+        ->and($children[1])->toMatchArray(['type' => 'inline_equation', 'texExpression' => 'x_{1}'])
+        ->and($children[2])->toBe(['text' => '']);
 });
 
 test('MCP rejects unsupported or unsafe markdown without changing documents', function () {

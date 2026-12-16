@@ -102,7 +102,7 @@ class PdfBlockRenderer
         $body = match ($type) {
             'p' => $this->paragraphWithBibleReferences($node, $children, $article, $user),
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => '<'.$type.'>'.$children.'</'.$type.'>',
-            'blockquote' => '<blockquote>'.$children.'</blockquote>',
+            'blockquote' => '<blockquote>'.$children.$this->quoteAuthor($node).'</blockquote>',
             'hr' => '<hr>',
             'callout' => $this->callout($node, $children, is_array($node['blockMarker'] ?? null)),
             'bible_reference' => $this->bibleReference($node),
@@ -120,6 +120,7 @@ class PdfBlockRenderer
             'block_embed' => $this->reference($node, $user),
             'mermaid' => '<p class="muted">Mermaid-Quelltext</p><pre class="code">'.$this->escape($node['source'] ?? '').'</pre>',
             'equation' => '<p class="muted">Formel</p><pre class="code">'.$this->escape($node['texExpression'] ?? '').'</pre>',
+            'inline_equation' => $this->escape($node['texExpression'] ?? ''),
             'chart' => $this->chart($node),
             'excalidraw' => '<p class="muted">Zeichnung ist im PDF noch nicht verfügbar.</p>',
             'property_block' => '<p class="muted">Property ist im PDF noch nicht verfügbar.</p>',
@@ -142,6 +143,14 @@ class PdfBlockRenderer
         }
 
         return $body;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function quoteAuthor(array $node): string
+    {
+        $author = is_string($node['author'] ?? null) ? trim($node['author']) : '';
+
+        return $author === '' ? '' : '<p class="muted">— '.$this->escape($author).'</p>';
     }
 
     /** @param array<array-key, mixed> $node */

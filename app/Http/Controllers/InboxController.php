@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Events\DocumentUpdated;
+use App\Mcp\Support\NativePlateBlocks;
 use App\Models\Article;
 use App\Models\ArticleShare;
 use App\Models\InboxItem;
 use App\Models\NavigationNode;
+use App\Models\User;
 use App\Models\Workspace;
+use App\Services\AudioBlockReferences;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class InboxController extends Controller
 {
@@ -95,12 +99,14 @@ class InboxController extends Controller
         return redirect()->route('inbox.index');
     }
 
-    public function approve(Request $request, InboxItem $inboxItem): RedirectResponse
+    public function approve(Request $request, InboxItem $inboxItem, NativePlateBlocks $native, AudioBlockReferences $audioReferences): RedirectResponse
     {
         abort_unless($inboxItem->recipient_id === $request->user()->id, 404);
         abort_unless(in_array($inboxItem->type, ['mcp_create', 'mcp_edit'], true), 404);
+        $request->validate(['open_after' => ['sometimes', 'boolean']]);
         $user = $request->user();
-        [$workspace, $article] = DB::transaction(function () use ($inboxItem, $user): array {
+        abort_unless($user instanceof User, 403);
+        [$workspace, $article] = DB::transaction(function () use ($inboxItem, $user, $native, $audioReferences): array {
             $item = InboxItem::query()->whereKey($inboxItem->id)->where('recipient_id', $user->id)->lockForUpdate()->firstOrFail();
             $workspace = Workspace::query()->whereKey($item->workspace_id)->lockForUpdate()->firstOrFail();
             $payload = $item->payload;
@@ -109,6 +115,13 @@ class InboxController extends Controller
             }
             if ($item->type === 'mcp_create') {
                 abort_unless($user->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+                if ($payload['native_blocks'] ?? false) {
+                    try {
+                        $native->validateReferences($payload['content'], [], $workspace, $user);
+                    } catch (InvalidArgumentException $exception) {
+                        throw ValidationException::withMessages(['proposal' => $exception->getMessage()]);
+                    }
+                }
                 if (! isset($payload['title'])) {
                     throw ValidationException::withMessages(['proposal' => 'Der Vorschlag ist nicht vollständig.']);
                 }
@@ -117,7 +130,7 @@ class InboxController extends Controller
                     throw ValidationException::withMessages(['proposal' => 'Die übergeordnete Seite ist nicht mehr verfügbar.']);
                 }
                 $article = new Article(['title' => $payload['title'], ...isset($payload['icon']) ? ['icon' => $payload['icon'], 'icon_type' => 'lucide'] : []]);
-                $article->forceFill(['created_by' => $user->id, 'updated_by' => $user->id]);
+                $article->forceFill(['created_by' => $user->id, 'updated_by' => $user->id, 'mcp_created' => true]);
                 $workspace->articles()->save($article);
                 $article->document()->create(['content' => $payload['content'], 'content_version' => 1]);
                 $workspace->navigationNodes()->create([
@@ -135,6 +148,13 @@ class InboxController extends Controller
                 if ($version !== ($payload['base_version'] ?? null)) {
                     throw ValidationException::withMessages(['proposal' => 'Das Dokument wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
                 }
+                if ($payload['native_blocks'] ?? false) {
+                    try {
+                        $native->validateReferences($payload['content'], $document === null ? [] : ($document->content ?? []), $workspace, $user);
+                    } catch (InvalidArgumentException $exception) {
+                        throw ValidationException::withMessages(['proposal' => $exception->getMessage()]);
+                    }
+                }
                 if (isset($payload['icon']) && ($payload['before_icon'] ?? null) !== $article->only(['icon', 'icon_type', 'icon_path'])) {
                     throw ValidationException::withMessages(['proposal' => 'Das Dokument-Icon wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
                 }
@@ -150,6 +170,9 @@ class InboxController extends Controller
                 } else {
                     $document->update(['content' => $payload['content'], 'content_version' => $version + 1]);
                 }
+                if ($payload['native_blocks'] ?? false) {
+                    $audioReferences->removeUnlinked($article->id, $payload['content']);
+                }
                 $article->forceFill(['updated_by' => $user->id])->save();
                 broadcast(new DocumentUpdated($article->id, $document->content_version))->toOthers();
             }
@@ -157,6 +180,10 @@ class InboxController extends Controller
 
             return [$workspace, $article];
         });
+
+        if (! $request->boolean('open_after', true)) {
+            return redirect()->route('inbox.index');
+        }
 
         return redirect()->route('articles.show', [$workspace, $article]);
     }

@@ -4,17 +4,19 @@ import {
     isSafeDocumentRefresh,
     navigateAfterDocumentSave,
 } from '../../resources/js/components/editor/document-navigation.ts';
+import { inboxSidebarRefreshProps } from '../../resources/js/components/workspace/inboxRefreshProps.ts';
 
 const current = 'https://example.test/workspaces/w/articles/1?view=full';
 const background = {
     url: new URL(current),
     method: 'get',
     preserveState: true,
-    only: ['inboxUnreadCount', 'sharedArticles', 'sharedWorkspaces', 'ownedWorkspaces'],
+    only: inboxSidebarRefreshProps,
 };
 
 test('allows background sidebar refreshes without treating them as navigation', () => {
     assert.equal(isSafeDocumentRefresh(background, current), true);
+    assert.equal(isSafeDocumentRefresh({ ...background, only: ['inboxLatestUnreadId'] }, current), true);
     assert.equal(isSafeDocumentRefresh({ ...background, only: ['propertyInspector'] }, current), true);
     assert.equal(isSafeDocumentRefresh({ ...background, only: ['auth'] }, current), true);
     assert.equal(isSafeDocumentRefresh({ ...background, only: ['googleCalendarConnected'] }, current), true);
@@ -29,7 +31,7 @@ test('keeps unsaved changes protected on navigation and document refreshes', () 
         { ...background, preserveState: false },
         { ...background, only: [] },
         { ...background, only: ['document'] },
-        { ...background, only: ['inboxUnreadCount', 'document'] },
+        { ...background, only: [...inboxSidebarRefreshProps, 'document'] },
     ]) {
         assert.equal(isSafeDocumentRefresh(visit, current), false);
     }

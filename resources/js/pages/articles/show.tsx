@@ -40,6 +40,7 @@ interface Article {
     updated_at?: string | null;
     created_at?: string | null;
     is_template?: boolean;
+    mcp_created?: boolean;
 }
 
 interface ArticleShowProps {
@@ -226,6 +227,7 @@ export default function ArticleShow({
             <Head title={article.title} />
 
             <WorkspaceShell
+                mcpCreated={article.mcp_created === true}
                 documentSaveIndicator={
                     canEditDocument && saveIndicator.articleId === article.id ? (
                         <DocumentSaveIndicator
@@ -337,6 +339,7 @@ export default function ArticleShow({
                                 className={`text-white ${documentFontClasses[fontFamily]}`}
                                 canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
+                                onEnter={() => presentationRef.current?.insertParagraphAfterTitle()}
                             />
                         </div>
                     </ArticleCoverImage>
@@ -363,6 +366,7 @@ export default function ArticleShow({
                                 className={documentFontClasses[fontFamily]}
                                 canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
+                                onEnter={() => presentationRef.current?.insertParagraphAfterTitle()}
                             />
                         </>
                     )}
@@ -387,11 +391,17 @@ export default function ArticleShow({
                                 (next?.type === 'block_embed' &&
                                     next.element.url &&
                                     (next.element.id !== block?.element.id || !block?.element.url)) ||
-                                next?.type === 'bible_reference'
+                                next?.type === 'bible_reference' ||
+                                (next?.type === 'child_pages' && next.element.id !== block?.element.id)
                             ) {
                                 setInspectorTab('block');
                                 setInspectorOpenRequest((value) => value + 1);
                             }
+                        }}
+                        onSelectChildPages={(next) => {
+                            setBlock(next);
+                            setInspectorTab('block');
+                            setInspectorOpenRequest((value) => value + 1);
                         }}
                         onSelectImage={(editor, element) => {
                             setSelectedImage({ editor, element });

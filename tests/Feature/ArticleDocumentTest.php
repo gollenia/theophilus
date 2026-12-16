@@ -80,6 +80,24 @@ test('preserves music block source when an editor saves a document', function ()
     expect($article->document->fresh()->content)->toBe($content);
 });
 
+test('stores quote authors with the document', function () {
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Zitate', 'slug' => 'zitate']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Zitat']);
+    $article->document()->create(['content' => [], 'content_version' => 1]);
+    $content = [['id' => 'quote', 'type' => 'blockquote', 'author' => 'Dorothee Sölle', 'children' => [
+        ['type' => 'p', 'children' => [['text' => 'Ein Zitat']]],
+    ]]];
+
+    $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), [
+        'content' => $content, 'content_version' => 1,
+    ])->assertOk();
+    expect($article->document->fresh()->content)->toBe($content);
+    $this->get(route('articles.show', [$workspace, $article]))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('document.content.0.author', 'Dorothee Sölle'));
+});
+
 test('preserves block markers when saving and preparing the print view', function () {
     $editor = User::factory()->create();
     $workspace = Workspace::factory()->create(['name' => 'Marker', 'slug' => 'marker']);

@@ -1,4 +1,4 @@
-import { CloudCheck, CloudOff, CloudSync } from 'lucide-react';
+import { CircleAlert, CloudOff } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { documentSaveIndicator } from './document-save-indicator';
 
@@ -23,8 +23,10 @@ export function DocumentSaveIndicator({
         () => navigator.onLine,
         () => true,
     );
-    const { icon, label } = documentSaveIndicator(state, online, serverRequestFailed);
-    const Icon = icon === 'off' ? CloudOff : icon === 'sync' ? CloudSync : CloudCheck;
+    const indicator = documentSaveIndicator(state, online, serverRequestFailed);
+    if (!indicator) return null;
+    const { icon, label } = indicator;
+    const Icon = icon === 'off' ? CloudOff : CircleAlert;
 
     return (
         <span

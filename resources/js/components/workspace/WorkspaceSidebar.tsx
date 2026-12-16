@@ -40,6 +40,7 @@ interface WorkspaceSidebarProps {
     activeWorkspace?: WorkspaceSummary;
     articles: ArticleTreeItem[];
     isCollapsed: boolean;
+    isMobile?: boolean;
     onCreateArticle: () => void;
     onCreateCollection: () => void;
     onCreateChild: (article: ArticleTreeItem) => void;
@@ -61,6 +62,7 @@ export function WorkspaceSidebar({
     activeWorkspace,
     articles,
     isCollapsed,
+    isMobile = false,
     onCreateArticle,
     onCreateCollection,
     onCreateChild,
@@ -187,14 +189,26 @@ export function WorkspaceSidebar({
     }
     return (
         <aside
-            className={`sticky top-0 flex h-svh shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
+            className={`sticky top-0 flex h-svh max-w-full shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 transition-[width] dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : 'w-72'}`}
         >
             <div className="flex items-center justify-between gap-1">
                 <Button
-                    aria-label={isCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+                    aria-label={
+                        isMobile
+                            ? 'Seitenleiste schließen'
+                            : isCollapsed
+                              ? 'Seitenleiste ausklappen'
+                              : 'Seitenleiste einklappen'
+                    }
                     onClick={onToggleCollapsed}
                     size="icon-sm"
-                    title={isCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+                    title={
+                        isMobile
+                            ? 'Seitenleiste schließen'
+                            : isCollapsed
+                              ? 'Seitenleiste ausklappen'
+                              : 'Seitenleiste einklappen'
+                    }
                     variant="ghost"
                 >
                     {isCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}

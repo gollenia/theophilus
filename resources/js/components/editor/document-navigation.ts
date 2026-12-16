@@ -1,8 +1,7 @@
+import { inboxSidebarRefreshProps } from '../workspace/inboxRefreshProps.ts';
+
 const backgroundProperties = new Set([
-    'inboxUnreadCount',
-    'sharedArticles',
-    'sharedWorkspaces',
-    'ownedWorkspaces',
+    ...inboxSidebarRefreshProps,
     'articles',
     'auth',
     'googleCalendarConnected',
