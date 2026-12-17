@@ -1,17 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    type CalendarEvent,
-    createViewDay,
-    createViewMonthAgenda,
-    createViewMonthGrid,
-    createViewWeek,
-} from '@schedule-x/calendar';
-import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
+import { de } from 'date-fns/locale';
 import { CalendarDays } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import 'temporal-polyfill/global';
-import '@schedule-x/theme-default/dist/index.css';
-import './calendar.css';
+import { useMemo, useState } from 'react';
+import { CalendarNavigation } from '@/components/calendar/CalendarNavigation';
+import { calendarGerman } from '@/components/calendar/calendarGerman';
+import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
+import { EventCalendarContent } from '@/components/reui/event-calendar/event-calendar-content';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
@@ -30,30 +24,6 @@ type Props = {
     properties: CollectionProperty[];
     calendarView: { settings: { property_id?: number } | null } | null;
 };
-
-function Calendar({ events, workspace }: { events: CalendarEvent[]; workspace: { slug: string } }) {
-    const calendar = useCalendarApp({
-        views: [createViewMonthGrid(), createViewMonthAgenda(), createViewWeek(), createViewDay()],
-        defaultView: 'month-grid',
-        locale: 'de-DE',
-        firstDayOfWeek: 1,
-        events,
-        callbacks: {
-            onEventClick(event) {
-                router.visit(showArticle.url({ workspace, article: { id: Number(event.id) } }));
-            },
-        },
-    });
-    useEffect(() => {
-        calendar?.events.set(events);
-    }, [calendar, events]);
-
-    return (
-        <div className="collection-calendar">
-            <ScheduleXCalendar calendarApp={calendar} />
-        </div>
-    );
-}
 
 export default function CollectionCalendarView({
     toolbarTarget,
@@ -113,7 +83,22 @@ export default function CollectionCalendarView({
                 </p>
             ) : (
                 <>
-                    <Calendar events={events} workspace={workspace} />
+                    <EventCalendar
+                        className="h-[min(75vh,900px)] min-h-[500px]"
+                        defaultView="month"
+                        views={['month', 'week', 'day', 'agenda']}
+                        locale={de}
+                        weekStartsOn={1}
+                        i18n={calendarGerman}
+                        events={events}
+                        interactions={{ drag: false, resize: false, selectSlot: false }}
+                        onEventClick={(occurrence) =>
+                            router.visit(showArticle.url({ workspace, article: { id: Number(occurrence.event.id) } }))
+                        }
+                    >
+                        <CalendarNavigation />
+                        <EventCalendarContent />
+                    </EventCalendar>
                     {missing.length > 0 && (
                         <section className="space-y-2 border-t pt-4">
                             <h3 className="text-sm font-medium text-muted-foreground">Ohne Datum · {missing.length}</h3>

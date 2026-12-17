@@ -50,6 +50,8 @@ test('all chart filters match raw values before aggregation', () => {
     assert.equal(matchesChartFilters(entry, properties, [{ field: '2', operator: '<', value: '1000' }]), false);
     assert.equal(matchesChartFilters(entry, properties, [{ field: '6', operator: '!=', value: 'x' }]), false);
     assert.equal(matchesChartFilters(entry, properties, []), true);
+    assert.equal(matchesChartFilters(entry, properties, [{ field: '1', operator: 'not_contains', value: 'BERG' }]), false);
+    assert.equal(matchesChartFilters(entry, properties, [{ field: '1', operator: 'not_contains', value: 'See' }]), true);
 });
 
 test('numeric formula and status conditions use computed values and ignore errors or missing values', () => {

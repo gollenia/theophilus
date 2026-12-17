@@ -2,6 +2,27 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.3.0](https://github.com/gollenia/theophilus/releases/tag/v1.3.0) – 2026-12-17
+
+### Hinzugefügt
+
+- Ein persönliches Dashboard bündelt Workspaces und Widgets über Workspace-Grenzen hinweg. Layout und Breite werden pro Benutzer gespeichert.
+- Neue Widgets bieten Lesezeichen mit Favicons oder frei gewählten Icons, einen Hexadezimal-Dezimal-Umrechner und einen Countdown für manuell gewählte Termine, Sammlungseinträge oder Google-Kalendertermine.
+- Die installierte PWA zeigt bei geöffneter App die Anzahl ungelesener Posteingangseinträge am App-Icon, sofern der Browser dies unterstützt.
+- Kreisdiagramme unterstützen neben Eigenschaften und Wertebereichen auch individuell gefilterte Tortenstücke.
+
+### Geändert
+
+- Dashboards besitzen einen Inspektor für das ausgewählte Widget. Überschrift, Icon und Rahmen lassen sich anpassen; ein 24-Pixel-Raster erleichtert das Anordnen und Vergrößern.
+- Kalenderseiten und Kalenderansichten von Sammlungen verwenden den ReUI-Kalender. Der Countdown kann Google-Termine in einer Kalenderansicht auswählen und zeigt das gewählte Datum an.
+- Die Diagrammkonfiguration verwendet verständlichere Einstellungen und den ReUI-Filter. Beispielvorlagen für interaktive Blöcke erscheinen nicht mehr im Einfügen-Menü; bestehende Inhalte bleiben darstellbar.
+- Textglättung, Transkriptaufbereitung, Vorschläge für Sammlungseigenschaften und Audiotranskription verwenden das Laravel AI SDK mit den bestehenden persönlichen Einstellungen.
+
+### Hinweise
+
+- Zwei Datenbankmigrationen ergänzen persönliche Dashboard-Einstellungen und die gespeicherte Dashboard-Breite. Bestehende Widget-Positionen können sich durch das neue Raster verschieben.
+- Das PWA-Badge wird bei geschlossener App nicht im Hintergrund aktualisiert.
+
 ## [v1.2.6](https://github.com/gollenia/theophilus/releases/tag/v1.2.6) – 2026-12-16
 
 ### Hinzugefügt

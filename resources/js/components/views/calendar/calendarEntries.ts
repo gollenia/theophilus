@@ -1,5 +1,5 @@
-import type { CalendarEvent } from '@schedule-x/calendar';
-import 'temporal-polyfill/global';
+import { localCalendarDate } from '../../calendar/calendarDate.ts';
+import type { CalendarEvent } from '../../reui/event-calendar/event-calendar-types';
 import type { CollectionEntry } from '../table/types';
 
 export function getCalendarEntries(
@@ -14,16 +14,21 @@ export function getCalendarEntries(
     if (propertyId === undefined) return { events, missing };
     for (const entry of entries) {
         const value = entry.property_values.find((item) => item.property_id === propertyId)?.value_date;
-        if (value) {
-            try {
-                const date = Temporal.PlainDate.from(value.slice(0, 10));
-                events.push({ id: entry.id, title: entry.title || 'Unbenannt', start: date, end: date });
-                continue;
-            } catch {
-                // Invalid dates stay accessible in the list below the calendar.
-            }
+        const start = value ? localCalendarDate(value.slice(0, 10)) : null;
+        if (start) {
+            const end = new Date(start);
+            end.setDate(end.getDate() + 1);
+            events.push({
+                id: String(entry.id),
+                title: entry.title || 'Unbenannt',
+                start,
+                end,
+                allDay: true,
+                readOnly: true,
+            });
+        } else {
+            missing.push(entry);
         }
-        missing.push(entry);
     }
     return { events, missing };
 }

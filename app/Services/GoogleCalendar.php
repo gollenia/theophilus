@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\GoogleCalendarConnection;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -158,6 +159,59 @@ class GoogleCalendar
         } while ($pageToken && count($events) < 5);
 
         return array_slice($events, 0, 5);
+    }
+
+    /** @return array<string, mixed> */
+    public function countdownEvent(User $user, string $calendarId, string $eventId): array
+    {
+        return $this->get($user, 'https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId));
+    }
+
+    /** @return array<string, mixed>|null */
+    public function nextCountdownOccurrence(User $user, string $calendarId, string $seriesId, string $timezone): ?array
+    {
+        $pageToken = null;
+        do {
+            $query = ['timeMin' => now()->toRfc3339String(), 'maxResults' => 100];
+            if ($pageToken) {
+                $query['pageToken'] = $pageToken;
+            }
+            $data = $this->get($user, 'https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($seriesId).'/instances', $query);
+            foreach ($data['items'] ?? [] as $event) {
+                if (! is_array($event) || ($event['status'] ?? '') === 'cancelled') {
+                    continue;
+                }
+                $start = $event['start']['dateTime'] ?? $event['start']['date'] ?? null;
+                if (is_string($start)) {
+                    try {
+                        if (CarbonImmutable::parse($start, $timezone)->isFuture()) {
+                            return $event;
+                        }
+                    } catch (\Throwable) {
+                        continue;
+                    }
+                }
+            }
+            $pageToken = is_string($data['nextPageToken'] ?? null) ? $data['nextPageToken'] : null;
+        } while ($pageToken);
+
+        return null;
+    }
+
+    public function countdownCalendarTimezone(User $user, string $calendarId): string
+    {
+        $calendar = $this->get($user, 'https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($calendarId));
+        $timezone = $calendar['timeZone'] ?? null;
+        if (! is_string($timezone)) {
+            throw ValidationException::withMessages(['google_calendar' => 'Die Zeitzone des Kalenders ist nicht verfügbar.']);
+        }
+        try {
+            new \DateTimeZone($timezone);
+        } catch (\Exception) {
+            throw ValidationException::withMessages(['google_calendar' => 'Die Zeitzone des Kalenders ist nicht verfügbar.']);
+        }
+
+        return $timezone;
     }
 
     /**

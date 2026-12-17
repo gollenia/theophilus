@@ -1,47 +1,14 @@
+import { ChartArea, ChartColumn, ChartLine, ChartPie, Gauge, Plus } from 'lucide-react';
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CollectionProperty } from '@/components/views/table/types';
+import { ChartChoice } from './ChartChoice';
 import { ChartFilterEditor } from './ChartFilterEditor';
+import { chartColors } from './ChartLegend';
 import type { ChartSettings } from './chartData';
-
-function Choice({
-    label,
-    value,
-    options,
-    onChange,
-}: {
-    label: string;
-    value: string;
-    options: { value: string; label: string }[];
-    onChange: (value: string) => void;
-}) {
-    return (
-        <div className="space-y-1">
-            <span className="text-xs font-medium">{label}</span>
-            <Select
-                items={Object.fromEntries(options.map((option) => [option.value, option.label]))}
-                value={value}
-                onValueChange={(next) => {
-                    if (next !== null) onChange(next);
-                }}
-            >
-                <SelectTrigger className="w-full bg-background" size="sm" aria-label={label}>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        </div>
-    );
-}
+import { PieChartEditor } from './PieChartEditor';
 
 export function ChartSettingsEditor({
     settings,
@@ -61,142 +28,200 @@ export function ChartSettingsEditor({
             series: settings.series.map((series, i) => (i === index ? { ...series, ...patch } : series)),
         });
     return (
-        <div className="space-y-3">
-            {settings.chart_type !== 'gauge' && (
-                <Choice
-                    label="Gruppieren nach"
-                    value={String(settings.category.property_id ?? 'title')}
-                    options={[
-                        { value: 'title', label: 'Seitentitel' },
-                        ...properties
-                            .filter((property) =>
-                                ['text', 'select', 'boolean', 'date', 'number'].includes(property.type),
-                            )
-                            .map((property) => ({ value: String(property.id), label: property.name })),
-                    ]}
-                    onChange={(value) =>
-                        onChange({
-                            ...settings,
-                            category: { property_id: value === 'title' ? null : Number(value), date_interval: null },
-                        })
-                    }
-                />
-            )}
-            {settings.chart_type !== 'gauge' && category?.type === 'date' && (
-                <Choice
-                    label="Datumsintervall"
-                    value={settings.category.date_interval ?? 'day'}
-                    options={[
-                        { value: 'day', label: 'Tag' },
-                        { value: 'month', label: 'Monat' },
-                        { value: 'year', label: 'Jahr' },
-                    ]}
-                    onChange={(value) =>
-                        onChange({
-                            ...settings,
-                            category: { ...settings.category, date_interval: value as 'day' | 'month' | 'year' },
-                        })
-                    }
-                />
-            )}
-            <p className="text-sm font-medium">Datenreihen</p>
+        <div className="flex flex-col gap-6">
+            <fieldset className="flex flex-col gap-3">
+                <legend className="text-sm font-medium text-muted-foreground">Diagrammtyp</legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {(
+                        [
+                            { value: 'bar', label: 'Säulen', icon: ChartColumn },
+                            { value: 'line', label: 'Linien', icon: ChartLine },
+                            { value: 'area', label: 'Flächen', icon: ChartArea },
+                            { value: 'pie', label: 'Kreis', icon: ChartPie },
+                            { value: 'gauge', label: 'Gauge', icon: Gauge },
+                        ] as const
+                    ).map(({ value, label, icon: Icon }) => (
+                        <Button
+                            key={value}
+                            type="button"
+                            variant="outline"
+                            aria-pressed={settings.chart_type === value}
+                            className={`h-auto min-h-20 flex-col gap-2 py-3 ${settings.chart_type === value ? 'border-primary bg-accent ring-1 ring-primary' : 'bg-muted/40'}`}
+                            onClick={() => onChange({ ...settings, chart_type: value })}
+                        >
+                            <Icon aria-hidden="true" className="size-5" />
+                            <span>{label}</span>
+                        </Button>
+                    ))}
+                </div>
+            </fieldset>
             {settings.chart_type === 'pie' && (
-                <p className="text-xs text-muted-foreground">
-                    Das Kreisdiagramm zeigt die erste Datenreihe und berücksichtigt nur positive Werte.
-                </p>
+                <PieChartEditor settings={settings} properties={properties} onChange={onChange} />
             )}
-            {(['pie', 'gauge'].includes(settings.chart_type) ? settings.series.slice(0, 1) : settings.series).map(
-                (series, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: Series have no persistent identifier and are edited in place.
-                    <div key={`${index}-${series.property_id}`} className="space-y-2 rounded-md border p-2">
-                        <Choice
-                            label={`Berechnung ${index + 1}`}
-                            value={series.aggregation}
-                            options={[
-                                { value: 'count', label: 'Anzahl' },
-                                ...(numeric.length
-                                    ? [
-                                          { value: 'sum', label: 'Summe' },
-                                          { value: 'avg', label: 'Durchschnitt' },
-                                          { value: 'min', label: 'Minimum' },
-                                          { value: 'max', label: 'Maximum' },
-                                      ]
-                                    : []),
-                            ]}
-                            onChange={(value) =>
-                                updateSeries(index, {
-                                    aggregation: value as typeof series.aggregation,
-                                    property_id: value === 'count' ? null : (numeric[0]?.id ?? null),
-                                    filters: value === 'count' ? (series.filters ?? []) : [],
+            {settings.chart_type !== 'gauge' &&
+                (settings.chart_type !== 'pie' || !settings.pie || settings.pie.mode === 'property') && (
+                    <section className="flex flex-col gap-3">
+                        <h3 className="text-sm font-medium text-muted-foreground">
+                            {settings.chart_type === 'pie' ? 'Aufteilen nach' : 'Einträge gruppieren'}
+                        </h3>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <ChartChoice
+                                label="Gruppieren nach"
+                                value={String(settings.category.property_id ?? 'title')}
+                                options={[
+                                    { value: 'title', label: 'Seitentitel' },
+                                    ...properties
+                                        .filter((property) =>
+                                            ['text', 'select', 'boolean', 'date', 'number'].includes(property.type),
+                                        )
+                                        .map((property) => ({ value: String(property.id), label: property.name })),
+                                ]}
+                                onChange={(value) =>
+                                    onChange({
+                                        ...settings,
+                                        category: {
+                                            property_id: value === 'title' ? null : Number(value),
+                                            date_interval: null,
+                                        },
+                                    })
+                                }
+                            />
+                            {category?.type === 'date' && (
+                                <ChartChoice
+                                    label="Datumsintervall"
+                                    value={settings.category.date_interval ?? 'day'}
+                                    options={[
+                                        { value: 'day', label: 'Tag' },
+                                        { value: 'month', label: 'Monat' },
+                                        { value: 'year', label: 'Jahr' },
+                                    ]}
+                                    onChange={(value) =>
+                                        onChange({
+                                            ...settings,
+                                            category: {
+                                                ...settings.category,
+                                                date_interval: value as 'day' | 'month' | 'year',
+                                            },
+                                        })
+                                    }
+                                />
+                            )}
+                        </div>
+                    </section>
+                )}
+            {(settings.chart_type !== 'pie' || !settings.pie || settings.pie.mode === 'property') && (
+                <section className="flex flex-col gap-3 border-t pt-5">
+                    <h3 className="text-sm font-medium text-muted-foreground">
+                        {settings.chart_type === 'pie' ? 'Wert pro Tortenstück' : 'Was soll dargestellt werden?'}
+                    </h3>
+                    {settings.chart_type === 'pie' && (
+                        <p className="text-xs text-muted-foreground">
+                            Das Kreisdiagramm zeigt die erste Datenreihe und berücksichtigt nur positive Werte.
+                        </p>
+                    )}
+                    {(['pie', 'gauge'].includes(settings.chart_type)
+                        ? settings.series.slice(0, 1)
+                        : settings.series
+                    ).map((series, index) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: Series have no persistent identifier and are edited in place.
+                        <div key={`${index}-${series.property_id}`} className="grid gap-3 rounded-lg border p-4">
+                            <div className="flex items-center gap-2">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: chartColors[index % chartColors.length] }}
+                                />
+                                <Input
+                                    aria-label={`Beschriftung Reihe ${index + 1}`}
+                                    placeholder={`Datenreihe ${index + 1}`}
+                                    value={series.label ?? ''}
+                                    maxLength={100}
+                                    onChange={(event) => updateSeries(index, { label: event.target.value })}
+                                />
+                            </div>
+                            <ChartChoice
+                                label={`Berechnung ${index + 1}`}
+                                value={series.aggregation}
+                                options={[
+                                    { value: 'count', label: 'Anzahl' },
+                                    ...(numeric.length
+                                        ? [
+                                              { value: 'sum', label: 'Summe' },
+                                              { value: 'avg', label: 'Durchschnitt' },
+                                              { value: 'min', label: 'Minimum' },
+                                              { value: 'max', label: 'Maximum' },
+                                          ]
+                                        : []),
+                                ]}
+                                onChange={(value) =>
+                                    updateSeries(index, {
+                                        aggregation: value as typeof series.aggregation,
+                                        property_id: value === 'count' ? null : (numeric[0]?.id ?? null),
+                                        filters: value === 'count' ? (series.filters ?? []) : [],
+                                    })
+                                }
+                            />
+                            {series.aggregation !== 'count' && (
+                                <ChartChoice
+                                    label={`Wert ${index + 1}`}
+                                    value={String(series.property_id ?? '')}
+                                    options={numeric.map((property) => ({
+                                        value: String(property.id),
+                                        label: property.name,
+                                    }))}
+                                    onChange={(value) => updateSeries(index, { property_id: Number(value) })}
+                                />
+                            )}
+                            {series.aggregation === 'count' && (
+                                <details open={(series.filters?.length ?? 0) > 0 || undefined}>
+                                    <summary className="cursor-pointer text-sm text-muted-foreground">
+                                        {(series.filters?.length ?? 0) > 0
+                                            ? `Filter (${series.filters?.length})`
+                                            : 'Keine Filter'}
+                                    </summary>
+                                    <div className="pt-3">
+                                        <ChartFilterEditor
+                                            heading="Nur zählen, wenn"
+                                            properties={properties}
+                                            filters={series.filters ?? []}
+                                            onChange={(filters) => updateSeries(index, { filters })}
+                                        />
+                                    </div>
+                                </details>
+                            )}
+                            {!['pie', 'gauge'].includes(settings.chart_type) && settings.series.length > 1 && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                        onChange({ ...settings, series: settings.series.filter((_, i) => i !== index) })
+                                    }
+                                >
+                                    Reihe entfernen
+                                </Button>
+                            )}
+                        </div>
+                    ))}
+                    {!['pie', 'gauge'].includes(settings.chart_type) && settings.series.length < 5 && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="self-start"
+                            onClick={() =>
+                                onChange({
+                                    ...settings,
+                                    series: [
+                                        ...settings.series,
+                                        { property_id: null, aggregation: 'count', label: 'Anzahl' },
+                                    ],
                                 })
                             }
-                        />
-                        {series.aggregation !== 'count' && (
-                            <Choice
-                                label={`Wert ${index + 1}`}
-                                value={String(series.property_id ?? '')}
-                                options={numeric.map((property) => ({
-                                    value: String(property.id),
-                                    label: property.name,
-                                }))}
-                                onChange={(value) => updateSeries(index, { property_id: Number(value) })}
-                            />
-                        )}
-                        {series.aggregation === 'count' && (
-                            <ChartFilterEditor
-                                heading="Nur zählen, wenn"
-                                properties={properties}
-                                filters={series.filters ?? []}
-                                onChange={(filters) => updateSeries(index, { filters })}
-                            />
-                        )}
-                        <Input
-                            aria-label={`Beschriftung Reihe ${index + 1}`}
-                            placeholder="Beschriftung"
-                            value={series.label ?? ''}
-                            maxLength={100}
-                            onChange={(event) => updateSeries(index, { label: event.target.value })}
-                        />
-                        {!['pie', 'gauge'].includes(settings.chart_type) && settings.series.length > 1 && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() =>
-                                    onChange({ ...settings, series: settings.series.filter((_, i) => i !== index) })
-                                }
-                            >
-                                Reihe entfernen
-                            </Button>
-                        )}
-                    </div>
-                ),
+                        >
+                            <Plus aria-hidden="true" /> Datenreihe hinzufügen
+                        </Button>
+                    )}
+                </section>
             )}
-            {!['pie', 'gauge'].includes(settings.chart_type) && settings.series.length < 5 && (
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                        onChange({
-                            ...settings,
-                            series: [...settings.series, { property_id: null, aggregation: 'count', label: 'Anzahl' }],
-                        })
-                    }
-                >
-                    Datenreihe hinzufügen
-                </Button>
-            )}
-            <Choice
-                label="Diagrammtyp"
-                value={settings.chart_type}
-                options={[
-                    { value: 'bar', label: 'Säulen' },
-                    { value: 'line', label: 'Linien' },
-                    { value: 'area', label: 'Flächen' },
-                    { value: 'pie', label: 'Kreis' },
-                    { value: 'gauge', label: 'Gauge' },
-                ]}
-                onChange={(value) => onChange({ ...settings, chart_type: value as ChartSettings['chart_type'] })}
-            />
             {settings.chart_type === 'gauge' && (
                 <label htmlFor={`${fieldId}-gauge-max`} className="block text-xs">
                     Maximalwert
@@ -212,7 +237,7 @@ export function ChartSettingsEditor({
                 </label>
             )}
             {settings.chart_type === 'bar' && (
-                <Choice
+                <ChartChoice
                     label="Ausrichtung"
                     value={settings.orientation}
                     options={[
@@ -225,7 +250,7 @@ export function ChartSettingsEditor({
             {settings.chart_type !== 'gauge' && (
                 <details className="space-y-3 rounded-md border p-3">
                     <summary className="cursor-pointer text-sm font-medium">Weitere Optionen</summary>
-                    <Choice
+                    <ChartChoice
                         label="Sortieren nach"
                         value={settings.sort.by}
                         options={[
@@ -236,7 +261,7 @@ export function ChartSettingsEditor({
                             onChange({ ...settings, sort: { ...settings.sort, by: value as 'category' | 'value' } })
                         }
                     />
-                    <Choice
+                    <ChartChoice
                         label="Sortierrichtung"
                         value={settings.sort.direction}
                         options={[

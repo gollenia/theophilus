@@ -1,83 +1,43 @@
-import {
-    type ActionProps,
-    isOptionGroupArray,
-    QueryBuilder,
-    type RuleGroupType,
-    type ValueEditorProps,
-    type ValueSelectorProps,
-} from 'react-querybuilder';
+import { useMemo } from 'react';
+import { Filters } from '@/components/reui/filters/filters';
+import type { FilterEditorProps, FilterField, FilterOperator } from '@/components/reui/filters/filters-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CollectionProperty } from '@/components/views/table/types';
+import { chartFiltersFromQuery, chartFiltersToQuery } from './chartFilterAdapter';
 import type { ChartFilter } from './chartFilters';
 
-function Action({ handleOnClick, label, disabled, title }: ActionProps) {
-    return (
-        <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            title={title}
-            onClick={(event) => handleOnClick(event)}
-        >
-            {label}
-        </Button>
-    );
-}
+const equalOperators: FilterOperator[] = [
+    { value: '=', label: 'ist', inverse: '!=' },
+    { value: '!=', label: 'ist nicht', inverse: '=' },
+];
+const numberOperators: FilterOperator[] = [
+    ...equalOperators,
+    { value: '>', label: 'größer als', inverse: '<=' },
+    { value: '>=', label: 'mindestens', inverse: '<' },
+    { value: '<', label: 'kleiner als', inverse: '>=' },
+    { value: '<=', label: 'höchstens', inverse: '>' },
+];
+const textOperators: FilterOperator[] = [
+    ...equalOperators,
+    { value: 'contains', label: 'enthält', inverse: 'not_contains' },
+    { value: 'not_contains', label: 'enthält nicht', inverse: 'contains' },
+];
 
-function Selector({
-    options,
-    value,
-    handleOnChange,
-    disabled,
-    title,
-}: Pick<ValueSelectorProps, 'options' | 'value' | 'handleOnChange' | 'disabled' | 'title'>) {
-    const flattened = isOptionGroupArray(options) ? options.flatMap((group) => group.options) : options;
-    const items = Object.fromEntries(flattened.map((option) => [option.name, option.label]));
+function DateEditor({ value, onValueChange, commit, autoFocusProps, field }: FilterEditorProps) {
     return (
-        <Select
-            items={items}
-            value={value || null}
-            disabled={disabled}
-            onValueChange={(next) => {
-                if (next !== null) handleOnChange(next);
-            }}
-        >
-            <SelectTrigger className="w-full bg-background" size="sm" aria-label={title || 'Auswahl'}>
-                <SelectValue placeholder="Auswählen" />
-            </SelectTrigger>
-            <SelectContent>
-                {flattened.map((option) => (
-                    <SelectItem key={option.name} value={option.name}>
-                        {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
-function ValueEditor({ value, handleOnChange, inputType, values, fieldData }: ValueEditorProps) {
-    if (fieldData.type === 'boolean' || fieldData.type === 'select' || fieldData.type === 'status') {
-        const options = (values ?? []) as { name: string; label: string }[];
-        return (
-            <Selector
-                options={options.map((option) => ({ ...option, value: option.name }))}
-                value={value}
-                handleOnChange={handleOnChange}
-                title="Filterwert"
+        <div className="flex w-64 flex-col gap-2 p-3">
+            <Input
+                {...autoFocusProps}
+                type="date"
+                aria-label={field.label}
+                value={typeof value === 'string' ? value : ''}
+                onChange={(event) => onValueChange(event.target.value)}
             />
-        );
-    }
-    return (
-        <Input
-            aria-label="Filterwert"
-            type={inputType ?? 'text'}
-            value={value ?? ''}
-            onChange={(event) => handleOnChange(event.target.value)}
-        />
+            <Button type="button" size="sm" onClick={() => commit()}>
+                Übernehmen
+            </Button>
+        </div>
     );
 }
 
@@ -92,87 +52,86 @@ export function ChartFilterEditor({
     onChange: (filters: ChartFilter[]) => void;
     heading?: string;
 }) {
-    const fields = properties
-        .filter((property) =>
-            ['text', 'number', 'formula', 'date', 'boolean', 'select', 'status'].includes(property.type),
-        )
-        .map((property) => ({
-            name: String(property.id),
-            label: property.name,
-            type: property.type,
-            inputType:
-                property.type === 'number' || property.type === 'formula'
-                    ? ('number' as const)
-                    : property.type === 'date'
-                      ? ('date' as const)
-                      : ('text' as const),
-            values:
-                property.type === 'boolean'
-                    ? [
-                          { name: 'true', label: 'Ja' },
-                          { name: 'false', label: 'Nein' },
-                      ]
-                    : (property.options ?? []).map((option) => ({ name: String(option.id), label: option.label })),
-            operators:
-                property.type === 'text'
-                    ? [
-                          { name: '=', label: 'ist' },
-                          { name: '!=', label: 'ist nicht' },
-                          { name: 'contains', label: 'enthält' },
-                      ]
-                    : ['number', 'formula', 'date'].includes(property.type)
-                      ? [
-                            { name: '=', label: 'ist' },
-                            { name: '!=', label: 'ist nicht' },
-                            { name: '>', label: 'größer als' },
-                            { name: '>=', label: 'mindestens' },
-                            { name: '<', label: 'kleiner als' },
-                            { name: '<=', label: 'höchstens' },
-                        ]
-                      : [
-                            { name: '=', label: 'ist' },
-                            { name: '!=', label: 'ist nicht' },
-                        ],
-        }));
-    const query: RuleGroupType = { combinator: 'and', rules: filters.map((filter) => ({ ...filter })) };
+    const fields: FilterField[] = useMemo(
+        () =>
+            properties
+                .filter((property) =>
+                    ['text', 'number', 'formula', 'date', 'boolean', 'select', 'status'].includes(property.type),
+                )
+                .map((property) => ({
+                    id: String(property.id),
+                    label: property.name,
+                    type:
+                        property.type === 'boolean' || property.type === 'select' || property.type === 'status'
+                            ? 'select'
+                            : property.type === 'number' || property.type === 'formula'
+                              ? 'number'
+                              : 'text',
+                    operators:
+                        property.type === 'text'
+                            ? textOperators
+                            : ['number', 'formula', 'date'].includes(property.type)
+                              ? numberOperators
+                              : equalOperators,
+                    ...(property.type === 'date' ? { editor: DateEditor } : {}),
+                    ...(property.type === 'boolean'
+                        ? {
+                              options: [
+                                  { value: 'true', label: 'Ja' },
+                                  { value: 'false', label: 'Nein' },
+                              ],
+                          }
+                        : property.type === 'select' || property.type === 'status'
+                          ? {
+                                options: (property.options ?? []).map((option) => ({
+                                    value: String(option.id),
+                                    label: option.label,
+                                })),
+                            }
+                          : {}),
+                })),
+        [properties],
+    );
+    const query = chartFiltersToQuery(filters);
     return (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{heading}</p>
-            <p className="text-xs text-muted-foreground">Alle Bedingungen müssen zutreffen.</p>
-            <QueryBuilder
+            {filters.length > 1 && <p className="text-xs text-muted-foreground">Alle Bedingungen müssen zutreffen.</p>}
+            <Filters
                 fields={fields}
                 query={query}
-                onQueryChange={(next) =>
-                    onChange(
-                        next.rules
-                            .filter((rule) => 'field' in rule)
-                            .map((rule) => ({
-                                ...(rule.id ? { id: rule.id } : {}),
-                                field: String(rule.field),
-                                operator: String(rule.operator),
-                                value: String(rule.value ?? ''),
-                            })),
-                    )
+                size="sm"
+                disabled={fields.length === 0 && filters.length === 0}
+                labels={{
+                    addFilter: 'Bedingung hinzufügen',
+                    searchFields: 'Eigenschaft suchen',
+                    searchOperators: 'Bedingung suchen',
+                    searchOptions: 'Auswahl suchen',
+                    apply: 'Übernehmen',
+                    discard: 'Abbrechen',
+                    back: 'Zurück',
+                    clear: 'Leeren',
+                    empty: 'Keine Ergebnisse',
+                    selectCondition: 'Bedingung auswählen',
+                    remove: 'Entfernen',
+                    duplicate: 'Duplizieren',
+                    negate: 'Umkehren',
+                    valuePlaceholder: 'Wert eingeben',
+                    filtersLabel: 'Bedingungen',
+                    selectPlaceholder: 'Auswählen',
+                    noValue: 'Kein Wert',
+                    incomplete: 'unvollständig',
+                }}
+                onBeforeQueryChange={(next) =>
+                    next.combinator === 'and' &&
+                    next.rules.length <= 20 &&
+                    next.rules.every((rule) => rule.type === 'rule' && !rule.negated)
                 }
-                controlElements={{
-                    actionElement: Action,
-                    valueSelector: Selector,
-                    valueEditor: ValueEditor,
-                    combinatorSelector: () => null,
-                    addGroupAction: null,
-                }}
-                controlClassnames={{
-                    queryBuilder: 'space-y-2',
-                    ruleGroup: 'space-y-2',
-                    header: 'flex gap-2',
-                    body: 'space-y-2',
-                    rule: 'grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]',
-                }}
-                translations={{
-                    addRule: { label: 'Filter hinzufügen', title: 'Filter hinzufügen' },
-                    removeRule: { label: 'Entfernen', title: 'Filter entfernen' },
-                }}
+                onQueryChange={(next) => onChange(chartFiltersFromQuery(next))}
             />
+            {fields.length === 0 && (
+                <p className="text-xs text-muted-foreground">Keine filterbaren Eigenschaften vorhanden.</p>
+            )}
         </div>
     );
 }

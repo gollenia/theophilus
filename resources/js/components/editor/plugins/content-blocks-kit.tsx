@@ -277,10 +277,10 @@ function TableCell(props: PlateElementProps<TTableCellElement> & { isHeader?: bo
             className="relative p-2 text-left align-top data-[table-cell-selected=true]:bg-primary/10"
         >
             {props.children}
-            {!readOnly && state.rowIndex === 0 && (
+            {!readOnly && (
                 <ResizeHandle
                     {...rightProps}
-                    className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-ring/30"
+                    className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-sky-500/30"
                     aria-label="Spaltenbreite ändern"
                     contentEditable={false}
                 />

@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 
-/** @property array<int, array<string, mixed>>|null $dashboard */
+/**
+ * @property array<int, array<string, mixed>>|null $dashboard
+ * @property bool $dashboard_full_width
+ */
 #[Fillable(['name', 'slug', 'icon', 'icon_type', 'description', 'color'])]
 class Workspace extends Model
 {
@@ -20,7 +23,7 @@ class Workspace extends Model
 
     protected function casts(): array
     {
-        return ['mcp_read_enabled' => 'boolean', 'mcp_write_enabled' => 'boolean', 'dashboard' => 'array'];
+        return ['mcp_read_enabled' => 'boolean', 'mcp_write_enabled' => 'boolean', 'dashboard' => 'array', 'dashboard_full_width' => 'boolean'];
     }
 
     /** @return HasMany<Article, $this> */

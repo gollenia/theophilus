@@ -1,7 +1,7 @@
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import type { Widget } from './dashboardTypes';
 
-type Collection = { id: number; name: string; properties: CollectionProperty[] };
+type Collection = { id: number; name: string; properties: CollectionProperty[]; workspace?: { name: string } };
 type Table = { properties: CollectionProperty[]; entries: CollectionEntry[] };
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
@@ -23,7 +23,7 @@ export function CollectionTableWidget({
     dashboardCollections: Collection[];
     dashboardTables: Record<string, Table>;
     change: (id: string, updates: Partial<Widget>) => void;
-    workspace: WorkspaceSummary;
+    workspace?: WorkspaceSummary;
 }) {
     return (
         <>
@@ -36,7 +36,9 @@ export function CollectionTableWidget({
                             value={String(widget.collection_id ?? '')}
                             options={dashboardCollections.map((collection) => ({
                                 value: String(collection.id),
-                                label: collection.name,
+                                label: collection.workspace
+                                    ? `${collection.workspace.name} · ${collection.name}`
+                                    : collection.name,
                             }))}
                             onChange={(value) =>
                                 change(widget.id, {
@@ -114,7 +116,7 @@ export function CollectionTableWidget({
                         </div>
                     )}
                 </div>
-            ) : dashboardTables[String(widget.collection_id)] ? (
+            ) : workspace && dashboardTables[String(widget.collection_id)] ? (
                 <DashboardCollectionTable
                     workspace={workspace}
                     entries={dashboardTables[String(widget.collection_id)].entries}
@@ -135,8 +137,6 @@ export function CollectionTableWidget({
 
 export const collectionTableWidgetHeader = {
     defaultTitle: 'Sammlungstabelle',
-    selectableIcon: true,
-    editableTitle: false,
     divider: false,
     getTitle: (name?: string) => name ?? 'Sammlung nicht verfügbar',
 };

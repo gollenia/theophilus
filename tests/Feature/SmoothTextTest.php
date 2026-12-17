@@ -39,3 +39,51 @@ test('rejects invalid input and invented output identifiers', function (): void 
     $this->actingAs($this->user)->postJson($this->url, ['blocks' => [['id' => 0, 'text' => 'Hallo', 'extra' => 'x']]])->assertUnprocessable();
     $this->postJson($this->url, ['blocks' => [['id' => 0, 'text' => 'Hallo']]])->assertStatus(502);
 });
+
+test('sends each user key with the configured model and strict private output schema', function (): void {
+    config(['services.openai.text_model' => 'configured-text-model']);
+    Http::preventStrayRequests();
+    Http::fake(['api.openai.com/v1/responses' => Http::response(['output' => [['content' => [['type' => 'output_text', 'text' => '{"blocks":[{"id":0,"text":"Korrigiert"}]}']]]]])]);
+    $other = User::factory()->create(['openai_api_key' => 'sk-other-key']);
+    $this->workspace->members()->attach($other, ['role' => 'editor']);
+    $body = ['blocks' => [['id' => 0, 'text' => 'Eingabe']]];
+
+    $this->actingAs($this->user)->postJson($this->url, $body)->assertOk();
+    $this->actingAs($other)->postJson($this->url, $body)->assertOk();
+
+    Http::assertSentCount(2);
+    foreach (['sk-personal-key', 'sk-other-key'] as $key) {
+        Http::assertSent(function ($request) use ($key): bool {
+            $format = $request['text']['format'];
+            $schema = $format['schema'];
+
+            return $request->hasHeader('Authorization', 'Bearer '.$key)
+                && $request['model'] === 'configured-text-model'
+                && $request['store'] === false
+                && $format['type'] === 'json_schema' && $format['strict'] === true
+                && $schema['additionalProperties'] === false && $schema['required'] === ['blocks']
+                && $schema['properties']['blocks']['items']['additionalProperties'] === false
+                && $schema['properties']['blocks']['items']['required'] === ['id', 'text']
+                && str_contains(json_encode($request['input'], JSON_THROW_ON_ERROR), 'Eingabe');
+        });
+    }
+});
+
+test('reports invalid or unavailable AI responses without changing the document', function (string $content, int $status): void {
+    Http::preventStrayRequests();
+    Http::fake(['api.openai.com/v1/responses' => Http::response(['output' => [['content' => [['type' => 'output_text', 'text' => $content]]]]], $status)]);
+
+    $this->actingAs($this->user)->postJson($this->url, ['blocks' => [
+        ['id' => 0, 'text' => 'Hallo'], ['id' => 1, 'text' => 'Welt'],
+    ]])->assertStatus(502)->assertJsonPath('message', 'Der Text konnte nicht geglättet werden. Bitte prüfe deinen API-Schlüssel und versuche es erneut.');
+
+    expect($this->document->fresh()->content[0]['children'][0]['text'])->toBe('Hallo Welt');
+    Http::assertSentCount(1);
+})->with([
+    'provider error' => ['', 401],
+    'malformed JSON' => ['{', 200],
+    'missing block' => ['{"blocks":[{"id":0,"text":"Hallo"}]}', 200],
+    'duplicate ID' => ['{"blocks":[{"id":0,"text":"Hallo"},{"id":0,"text":"Welt"}]}', 200],
+    'empty text' => ['{"blocks":[{"id":0,"text":"Hallo"},{"id":1,"text":"  "}]}', 200],
+    'oversized text' => [json_encode(['blocks' => [['id' => 0, 'text' => 'Hallo'], ['id' => 1, 'text' => str_repeat('x', 1013)]]], JSON_THROW_ON_ERROR), 200],
+]);

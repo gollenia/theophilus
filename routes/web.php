@@ -25,6 +25,8 @@ use App\Http\Controllers\CollectionNavigationController;
 use App\Http\Controllers\CollectionPropertyController;
 use App\Http\Controllers\CollectionSmartFillController;
 use App\Http\Controllers\CollectionViewController;
+use App\Http\Controllers\CountdownCalendarController;
+use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\FileFolderController;
 use App\Http\Controllers\GoogleCalendarArticleLinkController;
 use App\Http\Controllers\GoogleCalendarController;
@@ -36,6 +38,7 @@ use App\Http\Controllers\MediaAssetController;
 use App\Http\Controllers\MediaFolderController;
 use App\Http\Controllers\OpenAiSettingsController;
 use App\Http\Controllers\PasskeyNameController;
+use App\Http\Controllers\PersonalDashboardController;
 use App\Http\Controllers\ProfileAvatarController;
 use App\Http\Controllers\PublicArticleController;
 use App\Http\Controllers\SharedPageController;
@@ -86,6 +89,8 @@ Route::middleware('auth')->group(function () {
     Route::post('calendar/article-links', [GoogleCalendarArticleLinkController::class, 'store'])->name('google-calendar.article-links.store');
     Route::delete('calendar/article-links', [GoogleCalendarArticleLinkController::class, 'destroy'])->name('google-calendar.article-links.destroy');
     Route::get('calendar/events', [GoogleCalendarController::class, 'events'])->name('google-calendar.events');
+    Route::post('calendar/countdown-reference', [CountdownCalendarController::class, 'reference'])->name('google-calendar.countdown.reference');
+    Route::post('calendar/countdown-event', [CountdownCalendarController::class, 'show'])->name('google-calendar.countdown.show');
     Route::post('calendar/events', [GoogleCalendarController::class, 'store'])->name('google-calendar.store');
     Route::get('settings/openai', [OpenAiSettingsController::class, 'index'])->name('settings.openai.index');
     Route::put('settings/openai', [OpenAiSettingsController::class, 'update'])->name('settings.openai.update');
@@ -123,6 +128,10 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'store', 'show', 'update', 'destroy'])
         ->parameters(['workspaces' => 'workspace'])
         ->scoped(['workspace' => 'slug']);
+
+    Route::put('dashboard', [PersonalDashboardController::class, 'update'])->name('dashboard.update');
+    Route::put('dashboard/layout', [DashboardLayoutController::class, 'updatePersonal'])->name('dashboard.layout.update');
+    Route::put('workspaces/{workspace:slug}/dashboard/layout', [DashboardLayoutController::class, 'updateWorkspace'])->name('workspaces.dashboard.layout.update');
 
     Route::delete('shared-articles/{article}', [ArticleShareController::class, 'leave'])->name('shared-articles.leave');
     Route::post('shared-articles/{article}/adopt', [ArticleShareController::class, 'adopt'])->name('shared-articles.adopt');

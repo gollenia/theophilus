@@ -1,17 +1,15 @@
-import { createViewDay, createViewMonthAgenda, createViewMonthGrid, createViewWeek } from '@schedule-x/calendar';
-import { ScheduleXCalendar, useCalendarApp } from '@schedule-x/react';
+import { format } from 'date-fns';
+import { de } from 'date-fns/locale';
 import { useEffect, useMemo, useState } from 'react';
-import 'temporal-polyfill/global';
-import '@schedule-x/theme-default/dist/index.css';
-import '@/components/views/calendar/calendar.css';
 import { CalendarEventArticles } from '@/components/calendar/CalendarEventArticles';
+import { CalendarNavigation } from '@/components/calendar/CalendarNavigation';
+import { localCalendarDate } from '@/components/calendar/calendarDate';
+import { calendarGerman } from '@/components/calendar/calendarGerman';
 import { type GoogleCalendarInfo, useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
-import {
-    calendarEventKey,
-    type GoogleEvent,
-    googleCalendarColors,
-    toCalendarEvent,
-} from '@/components/calendar/googleCalendarEvents';
+import { calendarEventKey, type GoogleEvent } from '@/components/calendar/googleCalendarEvents';
+import { toReuiCalendarEvent } from '@/components/calendar/googleCalendarReuiEvents';
+import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
+import { EventCalendarContent } from '@/components/reui/event-calendar/event-calendar-content';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { events as eventsRoute } from '@/routes/google-calendar';
 
@@ -19,22 +17,19 @@ export function GoogleCalendarView({
     calendars,
     initialDate,
     initialEventId,
+    onSelectEvent,
 }: {
     calendars: GoogleCalendarInfo[];
     initialDate?: string | null;
     initialEventId?: string | null;
+    onSelectEvent?: (event: GoogleEvent, calendar: GoogleCalendarInfo) => void;
 }) {
-    let selectedDate: Temporal.PlainDate | undefined;
-    try {
-        if (initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate)) selectedDate = Temporal.PlainDate.from(initialDate);
-    } catch {
-        selectedDate = undefined;
-    }
+    const initialAnchor = (initialDate ? localCalendarDate(initialDate) : null) ?? new Date();
     const { revision, openCreate } = useGoogleCalendar();
-    const [range, setRange] = useState(() => {
-        const now = selectedDate ? new Date(`${selectedDate.toString()}T12:00:00`).getTime() : Date.now();
-        return { start: new Date(now - 45 * 86400000).toISOString(), end: new Date(now + 45 * 86400000).toISOString() };
-    });
+    const [range, setRange] = useState(() => ({
+        start: new Date(initialAnchor.getTime() - 45 * 86400000).toISOString(),
+        end: new Date(initialAnchor.getTime() + 45 * 86400000).toISOString(),
+    }));
     const [events, setEvents] = useState<{ event: GoogleEvent; calendar: GoogleCalendarInfo }[]>([]);
     const [error, setError] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(
@@ -44,54 +39,11 @@ export function GoogleCalendarView({
     const calendarEvents = useMemo(
         () =>
             events.flatMap(({ event, calendar }) => {
-                const item = toCalendarEvent(event);
-                return item ? [{ ...item, id: calendarEventKey(calendar.id, event.id), calendarId: calendar.id }] : [];
+                const item = toReuiCalendarEvent(event, calendarEventKey(calendar.id, event.id), calendar.color);
+                return item ? [item] : [];
             }),
         [events],
     );
-    const calendar = useCalendarApp({
-        views: [createViewMonthGrid(), createViewMonthAgenda(), createViewWeek(), createViewDay()],
-        defaultView: 'month-grid',
-        selectedDate,
-        locale: 'de-DE',
-        firstDayOfWeek: 1,
-        events: [],
-        calendars: Object.fromEntries(
-            calendars.flatMap((source, index) => {
-                const colors = googleCalendarColors(source.color);
-                return colors
-                    ? [[source.id, { colorName: `google-${index}`, lightColors: colors, darkColors: colors }]]
-                    : [];
-            }),
-        ),
-        callbacks: {
-            onClickDate(date) {
-                openCreate(calendars.length === 1 ? calendars[0].id : undefined, `${date.toString()}T09:00`);
-            },
-            onClickAgendaDate(date) {
-                openCreate(calendars.length === 1 ? calendars[0].id : undefined, `${date.toString()}T09:00`);
-            },
-            onClickDateTime(dateTime) {
-                openCreate(
-                    calendars.length === 1 ? calendars[0].id : undefined,
-                    dateTime.toPlainDateTime().toString({ smallestUnit: 'minute' }),
-                );
-            },
-            onRangeUpdate(next) {
-                setRange({
-                    start: next.start.toInstant().toString(),
-                    end: next.end.add({ days: 1 }).toInstant().toString(),
-                });
-            },
-            onEventClick(event, click) {
-                click.stopPropagation();
-                setSelectedId(String(event.id));
-            },
-        },
-    });
-    useEffect(() => {
-        calendar?.events.set(calendarEvents);
-    }, [calendar, calendarEvents]);
     const calendarKey = JSON.stringify(calendars);
     // biome-ignore lint/correctness/useExhaustiveDependencies: The serialized calendars track changes without refetching for new array instances.
     useEffect(() => {
@@ -101,10 +53,7 @@ export function GoogleCalendarView({
             calendars.map(async (calendar) => {
                 const response = await fetch(
                     eventsRoute.url({ query: { calendar_id: calendar.id, start: range.start, end: range.end } }),
-                    {
-                        headers: { Accept: 'application/json' },
-                        signal: controller.signal,
-                    },
+                    { headers: { Accept: 'application/json' }, signal: controller.signal },
                 );
                 if (!response.ok) throw new Error();
                 const data: { events: GoogleEvent[] } = await response.json();
@@ -122,9 +71,47 @@ export function GoogleCalendarView({
     }, [calendarKey, range, revision]);
     return (
         <>
-            <div className="collection-calendar">
-                <ScheduleXCalendar calendarApp={calendar} />
-            </div>
+            <EventCalendar
+                className="h-[min(75vh,900px)] min-h-[500px]"
+                defaultDate={initialAnchor}
+                defaultView="month"
+                views={['month', 'week', 'day', 'agenda']}
+                locale={de}
+                weekStartsOn={1}
+                i18n={calendarGerman}
+                events={calendarEvents}
+                interactions={{ drag: false, resize: false, selectSlot: false }}
+                onRangeChange={({ range: next }) => {
+                    const start = next.start.toISOString();
+                    const end = next.end.toISOString();
+                    setRange((current) => (current.start === start && current.end === end ? current : { start, end }));
+                }}
+                onSlotClick={
+                    onSelectEvent
+                        ? undefined
+                        : (slot) =>
+                              openCreate(
+                                  calendars.length === 1 ? calendars[0].id : undefined,
+                                  slot.allDay
+                                      ? `${format(slot.date, 'yyyy-MM-dd')}T09:00`
+                                      : format(slot.date, "yyyy-MM-dd'T'HH:mm"),
+                              )
+                }
+                onEventClick={(occurrence, click) => {
+                    click.stopPropagation();
+                    if (onSelectEvent) {
+                        const item = events.find(
+                            ({ event, calendar }) => calendarEventKey(calendar.id, event.id) === occurrence.event.id,
+                        );
+                        if (item) onSelectEvent(item.event, item.calendar);
+                    } else {
+                        setSelectedId(occurrence.event.id);
+                    }
+                }}
+            >
+                <CalendarNavigation />
+                <EventCalendarContent />
+            </EventCalendar>
             {error && (
                 <p role="alert" className="mt-3 text-sm text-destructive">
                     {error}

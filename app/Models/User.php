@@ -29,9 +29,11 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $last_login_at
+ * @property array<int, array<string, mixed>>|null $dashboard
+ * @property bool $dashboard_full_width
  */
 #[Fillable(['name', 'email', 'password', 'locale', 'avatar_path', 'color_scheme'])]
-#[Hidden(['password', 'remember_token', 'openai_api_key'])]
+#[Hidden(['password', 'remember_token', 'openai_api_key', 'dashboard'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -40,6 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected $attributes = [
         'is_admin' => false,
         'is_active' => true,
+        'dashboard_full_width' => false,
     ];
 
     public function sendPasswordResetNotification($token): void
@@ -66,6 +69,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'is_admin' => 'boolean',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
+            'dashboard' => 'array',
+            'dashboard_full_width' => 'boolean',
         ];
     }
 

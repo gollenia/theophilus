@@ -42,6 +42,8 @@ export function matchesChartFilters(
                 return actual !== expected;
             case 'contains':
                 return String(actual).toLocaleLowerCase().includes(String(expected).toLocaleLowerCase());
+            case 'not_contains':
+                return !String(actual).toLocaleLowerCase().includes(String(expected).toLocaleLowerCase());
             case '>':
                 return actual > expected;
             case '>=':

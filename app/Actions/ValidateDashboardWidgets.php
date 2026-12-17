@@ -12,7 +12,8 @@ class ValidateDashboardWidgets
     public function handle(Workspace $workspace, array $widgets): void
     {
         foreach ($widgets as $widget) {
-            if ($widget['x'] + $widget['w'] > 12 || ($widget['type'] === 'article' && empty($widget['article_id']))) {
+            $maxColumns = ($widget['grid_version'] ?? null) === 3 ? 512 : 12;
+            if ($maxColumns < $widget['x'] + $widget['w'] || ($widget['type'] === 'article' && empty($widget['article_id']))) {
                 throw ValidationException::withMessages(['widgets' => 'Ungültiges Widget oder ungültige Rasterposition.']);
             }
             if ($widget['type'] === 'collection_table') {
@@ -20,6 +21,15 @@ class ValidateDashboardWidgets
             }
             if ($widget['type'] === 'chart') {
                 $this->validateChartWidget($workspace, $widget);
+            }
+            if ($widget['type'] === 'countdown' && ($widget['countdown']['source'] ?? null) === 'collection' && ! empty($widget['collection_id'])) {
+                $collection = $workspace->collections()->whereKey($widget['collection_id'])->first();
+                $propertyId = $widget['countdown']['property_id'] ?? null;
+                $entryId = $widget['countdown']['entry_id'] ?? null;
+                if (! $collection || ($propertyId && ! $collection->properties()->whereKey($propertyId)->where('type', 'date')->exists())
+                    || ($entryId && ! $collection->articles()->whereKey($entryId)->where('workspace_id', $workspace->id)->where('is_template', false)->exists())) {
+                    throw ValidationException::withMessages(['widgets' => 'Der Countdown enthält eine ungültige Sammlung, Datumseigenschaft oder Seite.']);
+                }
             }
         }
     }
@@ -60,6 +70,38 @@ class ValidateDashboardWidgets
             }
         }
         $filters = $chart['filters'] ?? [];
+        $pie = $chart['pie'] ?? null;
+        if ($pie) {
+            $rangeProperty = $collection->properties->firstWhere('id', $pie['range_property_id'] ?? null);
+            if (($pie['range_property_id'] ?? null) !== null && (! $rangeProperty || ! in_array($rangeProperty->type, ['number', 'formula'], true))) {
+                throw ValidationException::withMessages(['widgets' => 'Wertebereiche benötigen eine Zahlen- oder Formel-Property.']);
+            }
+            if ($pie['mode'] === 'ranges' && (! $rangeProperty || empty($pie['ranges']))) {
+                throw ValidationException::withMessages(['widgets' => 'Wähle eine Zahlen-Property und mindestens einen Wertebereich.']);
+            }
+            if ($pie['mode'] === 'custom' && empty($pie['slices'])) {
+                throw ValidationException::withMessages(['widgets' => 'Erstelle mindestens ein Tortenstück.']);
+            }
+            foreach ($pie['ranges'] as $range) {
+                if (($range['min'] === null && $range['max'] === null) || ($range['min'] !== null && $range['max'] !== null && $range['min'] >= $range['max'])) {
+                    throw ValidationException::withMessages(['widgets' => 'Ungültiger Wertebereich.']);
+                }
+            }
+            foreach ($pie['slices'] as $slice) {
+                if (empty($slice['filters'])) {
+                    throw ValidationException::withMessages(['widgets' => 'Jedes Tortenstück benötigt eine Bedingung.']);
+                }
+                array_push($filters, ...$slice['filters']);
+            }
+            $labels = array_column(match ($pie['mode']) {
+                'ranges' => $pie['ranges'],
+                'custom' => $pie['slices'],
+                default => [],
+            }, 'label');
+            if (count($labels) !== count(array_unique($labels))) {
+                throw ValidationException::withMessages(['widgets' => 'Tortenstücke benötigen unterschiedliche Namen.']);
+            }
+        }
         foreach ($chart['series'] as $series) {
             foreach ($series['filters'] ?? [] as $filter) {
                 $filters[] = $filter;
@@ -74,7 +116,7 @@ class ValidateDashboardWidgets
         foreach ($filters as $filter) {
             $property = $collection->properties->firstWhere('id', (int) $filter['field']);
             $operators = match ($property?->type) {
-                'text' => ['=', '!=', 'contains'],
+                'text' => ['=', '!=', 'contains', 'not_contains'],
                 'number', 'formula', 'date' => ['=', '!=', '>', '>=', '<', '<='],
                 'boolean', 'select', 'status' => ['=', '!='],
                 default => [],

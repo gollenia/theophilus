@@ -38,4 +38,4 @@ export function TextWidget({
     );
 }
 
-export const textWidgetHeader = { defaultTitle: 'Text', selectableIcon: true };
+export const textWidgetHeader = { defaultTitle: 'Text' };

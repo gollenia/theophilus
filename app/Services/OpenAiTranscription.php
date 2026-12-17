@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Laravel\Ai\Ai;
+use Laravel\Ai\Files\Audio;
+use Laravel\Ai\Transcription;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -31,28 +33,23 @@ class OpenAiTranscription implements AudioTranscriptionProvider
                 }
             }
             $texts = [];
+            $provider = Ai::build([
+                'driver' => 'openai',
+                'key' => $apiKey,
+                'models' => ['transcription' => ['default' => config('services.openai.transcription_model', 'gpt-transcribe')]],
+            ]);
             foreach ($parts as $part) {
                 if (filesize($part) > 24_000_000) {
                     throw new RuntimeException('Ein Audioabschnitt überschreitet die zulässige Größe.');
                 }
-                $stream = fopen($part, 'rb');
-                if ($stream === false) {
-                    throw new RuntimeException('Die Audiodatei konnte nicht gelesen werden.');
+                $response = Transcription::of(Audio::fromPath($part)->as($directory === null ? $filename : basename($part)))
+                    ->language('de')
+                    ->timeout(300)
+                    ->generate(provider: [$provider]);
+                if ($response->raw !== null && ! is_string($response->raw->json('text'))) {
+                    throw new RuntimeException('OpenAI konnte die Aufnahme nicht transkribieren.');
                 }
-                try {
-                    $response = Http::withToken($apiKey)->timeout(300)
-                        ->attach('file', $stream, $directory === null ? $filename : basename($part))
-                        ->attach('languages[]', 'de')
-                        ->post('https://api.openai.com/v1/audio/transcriptions', ['model' => config('services.openai.transcription_model', 'gpt-transcribe')]);
-                    if (! $response->successful() || ! is_string($response->json('text'))) {
-                        throw new RuntimeException('OpenAI konnte die Aufnahme nicht transkribieren.');
-                    }
-                    $texts[] = trim($response->json('text'));
-                } finally {
-                    if (is_resource($stream)) {
-                        fclose($stream);
-                    }
-                }
+                $texts[] = trim($response->text);
             }
 
             return implode("\n\n", array_filter($texts, fn (string $text): bool => $text !== ''));

@@ -22,7 +22,7 @@ export function ArticleWidget({
     widget: Widget;
     articles: Article[];
     navigation: ArticleTreeItem[];
-    workspace: WorkspaceSummary;
+    workspace?: WorkspaceSummary;
     editing: boolean;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
@@ -35,16 +35,18 @@ export function ArticleWidget({
                 options={articles.map((article) => ({
                     value: String(article.id),
                     label: article.title || 'Unbenannt',
-                    detail: paths.get(article.id),
+                    detail: workspace ? paths.get(article.id) : article.workspace?.name,
                 }))}
                 onChange={(value) => change(widget.id, { article_id: Number(value) })}
             />
         );
     const article = articles.find((item) => item.id === widget.article_id);
     if (!article) return <p className="p-4 text-sm text-muted-foreground">Dokument nicht verfügbar.</p>;
+    const articleWorkspace = article.workspace ?? workspace;
+    if (!articleWorkspace) return <p className="p-4 text-sm text-muted-foreground">Dokument nicht verfügbar.</p>;
     return (
         <Link
-            href={articleShow({ workspace, article })}
+            href={articleShow({ workspace: articleWorkspace, article })}
             className="group relative flex h-full min-h-0 flex-1 items-end overflow-hidden bg-slate-800 text-white"
         >
             {article.cover_image_path && (
@@ -54,7 +56,7 @@ export function ArticleWidget({
                     focusX={article.cover_focus_x}
                     focusY={article.cover_focus_y}
                     src={showCover.url(
-                        { workspace, article },
+                        { workspace: articleWorkspace, article },
                         { query: { size: 'card', v: article.updated_at ?? '' } },
                     )}
                 />
@@ -67,7 +69,7 @@ export function ArticleWidget({
                 <ArticleIcon
                     article={article}
                     className="size-6 shrink-0 object-contain text-white"
-                    uploadUrl={showIcon.url({ workspace, article })}
+                    uploadUrl={showIcon.url({ workspace: articleWorkspace, article })}
                 />
                 <span className="text-xl font-semibold">{article.title || 'Unbenannt'}</span>
             </span>
@@ -75,4 +77,4 @@ export function ArticleWidget({
     );
 }
 
-export const articleWidgetHeader = { defaultTitle: 'Dokument', editableTitle: false, visible: false };
+export const articleWidgetHeader = { defaultTitle: 'Dokument', visible: false };

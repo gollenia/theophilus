@@ -5,6 +5,70 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Str;
 
+test('pie charts save ranges and custom slices and validate their conditions', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Berge']);
+    $height = $collection->properties()->create(['name' => 'Höhe', 'key' => 'height', 'type' => 'number']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Fremd', 'key' => 'foreign', 'type' => 'number']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'chart', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 8, 'collection_id' => $collection->id, 'chart' => [
+        'chart_type' => 'pie', 'orientation' => 'vertical', 'category' => ['property_id' => null, 'date_interval' => null],
+        'series' => [['property_id' => null, 'aggregation' => 'count', 'label' => 'Anzahl']],
+        'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
+        'pie' => ['mode' => 'ranges', 'range_property_id' => $height->id, 'ranges' => [
+            ['id' => (string) Str::uuid(), 'label' => '2000er', 'min' => 2000, 'max' => 3000], ['id' => (string) Str::uuid(), 'label' => '3000er', 'min' => 3000, 'max' => null],
+        ], 'slices' => []],
+    ]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+    $widget['chart']['pie']['range_property_id'] = $foreign->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['chart']['pie']['range_property_id'] = $height->id;
+    $widget['chart']['pie']['ranges'][0]['max'] = 1000;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['chart']['pie'] = ['mode' => 'custom', 'range_property_id' => null, 'ranges' => [], 'slices' => [
+        ['id' => (string) Str::uuid(), 'label' => 'Hohe Berge', 'filters' => [['field' => (string) $height->id, 'operator' => '>=', 'value' => '3000']]],
+    ]];
+    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $widget['chart']['pie']['slices'][0]['filters'][0]['field'] = (string) $foreign->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+});
+
+test('workspace dashboards persist widget title visibility and reject invalid values', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'show_title' => false];
+    $url = route('workspaces.dashboard.update', $workspace);
+
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('dashboard.0.show_title', false));
+    $widget['show_title'] = true;
+    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $widget['show_title'] = 'invalid';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.show_title');
+    expect($workspace->fresh()->dashboard[0]['show_title'])->toBeTrue();
+});
+
+test('workspace dashboards persist widget border settings and reject invalid values', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'show_border' => false];
+    $url = route('workspaces.dashboard.update', $workspace);
+
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('dashboard.0.show_border', false));
+    $widget['show_border'] = true;
+    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $widget['show_border'] = 'invalid';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.show_border');
+    expect($workspace->fresh()->dashboard[0]['show_border'])->toBeTrue();
+});
+
 test('editors can save a dashboard and viewers can read it but not change it', function () {
     $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
     $editor = User::factory()->create();
@@ -127,6 +191,11 @@ test('chart filters only accept complete values and properties from their collec
     $widget['chart']['filters'][0]['value'] = '100';
     $widget['chart']['filters'][0]['operator'] = 'contains';
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['chart']['filters'][0]['operator'] = 'not_contains';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $text = $collection->properties()->create(['name' => 'Name', 'key' => 'name', 'type' => 'text']);
+    $widget['chart']['filters'][0]['field'] = (string) $text->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
 });
 
 test('preserves the selected collection property order when saving the dashboard', function () {
@@ -257,4 +326,57 @@ test('dashboard headings, dividers and spacers are saved and visible to workspac
     expect($workspace->fresh()->dashboard)->toBe($widgets);
     $this->actingAs($viewer)->get(route('workspaces.show', $workspace))->assertOk()
         ->assertInertia(fn ($page) => $page->where('dashboard', $widgets));
+});
+
+test('workspace dashboards save the hexadecimal converter widget', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'hex-converter']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'hex_converter', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16];
+
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->where('dashboard.0.type', 'hex_converter'));
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+});
+
+test('workspace countdowns persist collection references and reject foreign entries and properties', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'countdown']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Termine']);
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $date = $collection->properties()->create(['name' => 'Datum', 'key' => 'date', 'type' => 'date']);
+    $text = $collection->properties()->create(['name' => 'Text', 'key' => 'text', 'type' => 'text']);
+    $entry = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Termin']);
+    $foreign = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $other->id, 'title' => 'Andere']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'countdown', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16, 'collection_id' => $collection->id,
+        'countdown' => ['source' => 'collection', 'property_id' => $date->id, 'entry_id' => $entry->id]];
+    $url = route('workspaces.dashboard.update', $workspace);
+
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->where('dashboard.0.countdown.entry_id', $entry->id)->has('dashboardTables.'.$collection->id.'.entries'));
+    $widget['countdown']['entry_id'] = $foreign->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['countdown']['entry_id'] = $entry->id;
+    $widget['countdown']['property_id'] = $text->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+});
+
+test('workspace bookmark widgets persist links and validate addresses and icons', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'bookmarks']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'bookmarks', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16, 'bookmarks' => [
+        ['id' => (string) Str::uuid(), 'url' => 'https://example.com/guide', 'title' => 'Anleitung', 'icon_type' => 'favicon', 'icon' => null],
+        ['id' => (string) Str::uuid(), 'url' => 'https://example.org/', 'title' => null, 'icon_type' => 'lucide', 'icon' => 'BookOpen'],
+    ]];
+    $url = route('workspaces.dashboard.update', $workspace);
+
+    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page->where('dashboard.0.bookmarks', $widget['bookmarks']));
+    $widget['bookmarks'][0]['url'] = 'javascript:alert(1)';
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.bookmarks.0.url');
+    $widget['bookmarks'][0]['url'] = 'https://example.com/guide';
+    $widget['bookmarks'][1]['icon'] = null;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.bookmarks.1.icon');
 });

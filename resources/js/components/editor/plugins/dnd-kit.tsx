@@ -416,7 +416,11 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                             </button>
                         }
                     />
-                    <DropdownMenuContent align="start" side="bottom" className="w-56">
+                    <DropdownMenuContent
+                        align="start"
+                        side="bottom"
+                        className="w-max min-w-72 max-w-[calc(100vw-1rem)] overflow-x-auto whitespace-nowrap [&_[data-slot=dropdown-menu-shortcut]]:ml-6 [&_[data-slot=dropdown-menu-shortcut]]:tracking-normal [&_[data-slot=dropdown-menu-shortcut]]:text-muted-foreground/65"
+                    >
                         {convertible && (
                             <DropdownMenuSub>
                                 <DropdownMenuSubTrigger>Umwandeln in</DropdownMenuSubTrigger>

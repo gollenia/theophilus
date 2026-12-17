@@ -46,4 +46,4 @@ export function ChartWidget({
     );
 }
 
-export const chartWidgetHeader = { defaultTitle: 'Diagramm', selectableIcon: true, divider: false };
+export const chartWidgetHeader = { defaultTitle: 'Diagramm', divider: false };

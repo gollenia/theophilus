@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\PersonalDashboardData;
 use App\Actions\ValidateDashboardWidgets;
 use App\Http\Requests\DestroyWorkspaceRequest;
 use App\Http\Requests\StoreWorkspaceRequest;
@@ -10,6 +11,7 @@ use App\Http\Requests\UpdateWorkspaceRequest;
 use App\Jobs\GenerateArticleEmbeddings;
 use App\Models\Article;
 use App\Models\Property;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\CollectionChartData;
 use App\Services\FormulaService;
@@ -25,9 +27,10 @@ use Inertia\Response;
 
 class WorkspaceController extends Controller
 {
-    public function index(): Response
+    public function index(PersonalDashboardData $dashboardData): Response
     {
         $user = request()->user();
+        abort_unless($user instanceof User, 403);
         $recentArticles = Article::query()
             ->where('is_template', false)
             ->where(function (Builder $query) use ($user): void {
@@ -45,7 +48,27 @@ class WorkspaceController extends Controller
                 'workspace' => $article->workspace->only(['id', 'name', 'slug']),
             ]);
 
-        return Inertia::render('workspaces/index', ['workspaces' => $this->workspaces(), 'recentArticles' => $recentArticles]);
+        $dashboard = $user->dashboard ?? [
+            ['id' => '00000000-0000-4000-8000-000000000001', 'type' => 'workspaces', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 28, 'grid_version' => 2],
+            ['id' => '00000000-0000-4000-8000-000000000002', 'type' => 'recent', 'x' => 0, 'y' => 28, 'w' => 12, 'h' => 20, 'grid_version' => 2],
+        ];
+        $fields = ['id', 'workspace_id', 'public_uuid', 'title', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at', 'created_at'];
+
+        return Inertia::render('workspaces/index', [
+            'workspaces' => $this->workspaces(),
+            'recentArticles' => $recentArticles,
+            'dashboard' => $dashboard,
+            'dashboardFullWidth' => $user->dashboard_full_width,
+            'dashboardArticles' => fn () => $dashboardData->accessibleArticles($user)->with('workspace:id,name,slug')->orderBy('title')->get($fields),
+            'newestArticles' => fn () => $dashboardData->accessibleArticles($user)->with('workspace:id,name,slug')->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get($fields),
+            'dashboardRecentArticles' => fn () => $dashboardData->accessibleArticles($user)
+                ->join('article_visits', 'article_visits.article_id', '=', 'articles.id')
+                ->where('article_visits.user_id', $user->id)->with('workspace:id,name,slug')
+                ->orderByDesc('article_visits.visited_at')->orderByDesc('articles.id')->limit(50)
+                ->get(['articles.id', 'articles.workspace_id', 'articles.public_uuid', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.updated_at', 'article_visits.visited_at']),
+            'dashboardCollections' => fn () => $dashboardData->collections($user)->with(['properties', 'workspace:id,name,slug'])->orderBy('name')->get(['id', 'workspace_id', 'name']),
+            'dashboardTables' => fn () => $dashboardData->tables($user, $dashboard, request()->integer('dashboard_preview') ?: null),
+        ]);
     }
 
     public function store(StoreWorkspaceRequest $request): RedirectResponse
@@ -85,6 +108,7 @@ class WorkspaceController extends Controller
             'articles' => $articles,
             'workspaces' => $this->workspaces(),
             'dashboard' => $workspace->dashboard ?? [],
+            'dashboardFullWidth' => $workspace->dashboard_full_width,
             'dashboardCollections' => $workspace->collections()->with('properties')->orderBy('name')->get(['id', 'name']),
             'dashboardTables' => fn () => $this->dashboardTables($workspace, $formulaService),
             'dashboardArticles' => $workspace->articles()->where('is_template', false)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at']),
@@ -110,7 +134,7 @@ class WorkspaceController extends Controller
     /** @return array<int, array{properties: \Illuminate\Database\Eloquent\Collection<int, Property>, entries: \Illuminate\Database\Eloquent\Collection<int, Article>}> */
     private function dashboardTables(Workspace $workspace, FormulaService $formulaService): array
     {
-        $ids = collect($workspace->dashboard ?? [])->whereIn('type', ['collection_table', 'chart'])->pluck('collection_id')->filter();
+        $ids = collect($workspace->dashboard ?? [])->whereIn('type', ['collection_table', 'chart', 'countdown'])->pluck('collection_id')->filter();
         if (request()->integer('dashboard_preview') > 0) {
             $ids->push(request()->integer('dashboard_preview'));
         }

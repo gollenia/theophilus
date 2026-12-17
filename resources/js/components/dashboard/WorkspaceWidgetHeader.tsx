@@ -1,15 +1,13 @@
-import { Link } from '@inertiajs/react';
-import { GripVertical, type LucideIcon, SquareArrowUpRightExit } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { type LucideIcon, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { Widget } from './dashboardTypes';
 import { WidgetHeader } from './WidgetHeader';
 import { WidgetIcon, WidgetTitle } from './WidgetTitle';
+import { resolveWidgetTitle } from './widgetTitle';
 
 export type WidgetHeaderOptions = {
     defaultTitle: string;
     icon?: LucideIcon;
-    selectableIcon?: boolean;
-    editableTitle?: boolean;
     visible?: boolean;
     divider?: boolean;
     getTitle?: (name?: string) => string;
@@ -20,89 +18,62 @@ export function WorkspaceWidgetHeader({
     editing,
     options,
     title,
-    collectionUrl,
-    change,
     onRemove,
-    onSelectIcon,
+    action,
 }: {
     widget: Widget;
     editing: boolean;
     options: WidgetHeaderOptions;
     title?: string;
-    collectionUrl?: string;
-    change: (id: string, updates: Partial<Widget>) => void;
     onRemove: () => void;
-    onSelectIcon: () => void;
+    action?: ReactNode;
 }) {
-    if (!editing && options.visible === false) return null;
-    const label = title ?? (widget.title?.trim() || options.defaultTitle);
-    const icon = (
-        <WidgetIcon widget={widget} icon={options.icon} selectable={options.selectableIcon} className="size-5" />
-    );
+    const showTitle = widget.show_title ?? options.visible !== false;
+    if (!showTitle && editing) {
+        return (
+            <button
+                type="button"
+                aria-label="Widget entfernen"
+                title="Widget entfernen"
+                className="widget-remove absolute top-3 right-4 z-20 rounded-md p-1 text-destructive hover:bg-accent"
+                onClick={onRemove}
+            >
+                <Trash2 aria-hidden="true" className="size-4" />
+            </button>
+        );
+    }
+    if (!showTitle && !action) return null;
+    const label = resolveWidgetTitle(widget.title, title ?? options.defaultTitle);
+    const icon = widget.show_border !== false && <WidgetIcon widget={widget} icon={options.icon} className="size-5" />;
     return (
-        <WidgetHeader divider={options.divider !== false}>
-            {editing ? (
-                <div className="flex min-w-0 items-center gap-2">
-                    <span
-                        className="widget-handle flex h-4 w-3 shrink-0 cursor-grab items-center justify-center rounded-xs border border-border bg-border text-muted-foreground"
-                        aria-hidden="true"
-                    >
-                        <GripVertical className="size-2.5" />
-                    </span>
-                    {options.selectableIcon ? (
-                        <>
-                            <button
-                                type="button"
-                                className="flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-accent"
-                                aria-label="Widget-Icon auswählen"
-                                onClick={onSelectIcon}
-                            >
-                                {widget.icon ? icon : '+'}
-                            </button>
-                            {widget.icon && (
-                                <button
-                                    type="button"
-                                    aria-label="Widget-Icon entfernen"
-                                    className="text-xs text-muted-foreground"
-                                    onClick={() => change(widget.id, { icon: null, icon_type: null })}
-                                >
-                                    ×
-                                </button>
-                            )}
-                        </>
-                    ) : (
-                        icon
-                    )}
-                    {options.editableTitle !== false ? (
-                        <Input
-                            aria-label="Widgetüberschrift"
-                            maxLength={255}
-                            className="h-8 bg-background"
-                            value={widget.title ?? options.defaultTitle}
-                            onChange={(event) => change(widget.id, { title: event.target.value })}
-                        />
-                    ) : (
-                        options.visible !== false && <span className="truncate text-sm font-medium">{label}</span>
-                    )}
-                </div>
-            ) : (
-                <WidgetTitle widget={widget} title={label} icon={options.icon} selectable={options.selectableIcon} />
-            )}
+        <WidgetHeader divider={widget.show_border !== false && options.divider !== false}>
+            {showTitle &&
+                (editing ? (
+                    <div className="flex min-w-0 items-center gap-2">
+                        {icon}
+                        <span
+                            className={`truncate ${widget.show_border === false ? 'text-xl font-bold' : 'text-sm font-medium'}`}
+                        >
+                            {label}
+                        </span>
+                    </div>
+                ) : (
+                    <div className="min-w-0 flex-1 basis-32">
+                        <WidgetTitle widget={widget} title={label} icon={options.icon} />
+                    </div>
+                ))}
             {editing && (
-                <button type="button" className="text-xs text-destructive" onClick={onRemove}>
-                    Entfernen
+                <button
+                    type="button"
+                    aria-label="Widget entfernen"
+                    title="Widget entfernen"
+                    className="widget-remove relative z-20 rounded-md p-1 text-destructive hover:bg-accent"
+                    onClick={onRemove}
+                >
+                    <Trash2 aria-hidden="true" className="size-4" />
                 </button>
             )}
-            {!editing && collectionUrl && (
-                <Link
-                    href={collectionUrl}
-                    aria-label="Sammlung öffnen"
-                    title="Sammlung öffnen"
-                    className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                >
-                    <SquareArrowUpRightExit className="size-4" />
-                </Link>
-            )}
+            {!editing && action && <div className="ml-auto flex shrink-0 items-center gap-1">{action}</div>}
         </WidgetHeader>
     );
 }

@@ -4,27 +4,35 @@ import {
     calendarEventKey,
     googleCalendarColors,
     initialEventRange,
-    toCalendarEvent,
 } from '../../resources/js/components/calendar/googleCalendarEvents.ts';
+import { toReuiCalendarEvent } from '../../resources/js/components/calendar/googleCalendarReuiEvents.ts';
 
-test('all-day events use the inclusive end date expected by Schedule X', () => {
-    const event = toCalendarEvent({ id: 'one', start: { date: '2026-07-14' }, end: { date: '2026-07-16' } });
-    assert.equal(event?.start.toString(), '2026-07-14');
-    assert.equal(event?.end.toString(), '2026-07-15');
+test('all-day events use the exclusive end date expected by the calendar', () => {
+    const event = toReuiCalendarEvent(
+        { id: 'one', start: { date: '2026-07-14' }, end: { date: '2026-07-16' } },
+        'one',
+        null,
+    );
+    assert.deepEqual([event?.start.getMonth(), event?.start.getDate()], [6, 14]);
+    assert.deepEqual([event?.end.getMonth(), event?.end.getDate()], [6, 16]);
 });
 
 test('timed events retain the instant when shown in the local time zone', () => {
-    const event = toCalendarEvent(
+    const event = toReuiCalendarEvent(
         { id: 'two', start: { dateTime: '2026-07-14T09:00:00Z' }, end: { dateTime: '2026-07-14T10:00:00Z' } },
-        'Europe/Vienna',
+        'two',
+        null,
     );
-    assert.equal(event?.start.toString(), '2026-07-14T11:00:00+02:00[Europe/Vienna]');
-    assert.equal(event?.end.toString(), '2026-07-14T12:00:00+02:00[Europe/Vienna]');
+    assert.equal(event?.start.toISOString(), '2026-07-14T09:00:00.000Z');
+    assert.equal(event?.end.toISOString(), '2026-07-14T10:00:00.000Z');
 });
 
 test('invalid or incomplete events are skipped', () => {
-    assert.equal(toCalendarEvent({ id: 'bad', start: { date: 'invalid' }, end: { date: '2026-01-02' } }), null);
-    assert.equal(toCalendarEvent({ id: 'incomplete' }), null);
+    assert.equal(
+        toReuiCalendarEvent({ id: 'bad', start: { date: 'invalid' }, end: { date: '2026-01-02' } }, 'bad', null),
+        null,
+    );
+    assert.equal(toReuiCalendarEvent({ id: 'incomplete' }, 'incomplete', null), null);
 });
 
 test('upcoming events merge calendars chronologically and show at most five', async () => {

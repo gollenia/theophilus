@@ -1,6 +1,7 @@
 import { displayValue } from '../views/EntryPropertyList';
 import type { CollectionEntry, CollectionProperty } from '../views/table/types';
 import { type ChartFilter, matchesChartFilters } from './chartFilters';
+import { chartPieData } from './chartPieData';
 
 export type ChartSettings = {
     chart_type: 'bar' | 'line' | 'area' | 'pie' | 'gauge';
@@ -18,6 +19,12 @@ export type ChartSettings = {
     show_legend: boolean;
     show_grid: boolean;
     filters?: ChartFilter[];
+    pie?: {
+        mode: 'property' | 'ranges' | 'custom';
+        range_property_id: number | null;
+        ranges: { id: string; label: string; min: number | null; max: number | null }[];
+        slices: { id: string; label: string; filters: ChartFilter[] }[];
+    };
 };
 
 export const defaultChartSettings: ChartSettings = {
@@ -36,6 +43,9 @@ export function chartData(
     properties: CollectionProperty[],
     settings: ChartSettings,
 ): Record<string, string | number>[] {
+    if (settings.chart_type === 'pie' && settings.pie && settings.pie.mode !== 'property') {
+        return chartPieData(entries, properties, settings.pie, settings.filters ?? []);
+    }
     const category = properties.find((property) => property.id === settings.category.property_id);
     const groups = new Map<string, number[][]>();
     const categorySortKeys = new Map<string, string>();
