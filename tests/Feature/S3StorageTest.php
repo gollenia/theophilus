@@ -43,6 +43,7 @@ test('a private s3 bucket stores and serves uploaded audio only to authorized us
     $file = WorkspaceFile::findOrFail($response->json('id'));
     $migrationPath = 'workspace-files/migration-'.Str::uuid().'.txt';
     $imagePath = 'media-assets/pdf-'.Str::uuid().'.png';
+    $largeImagePath = 'media-assets/large-'.Str::uuid().'.png';
 
     try {
         expect(Storage::disk('s3')->get($file->path))->toBe('test audio');
@@ -58,6 +59,15 @@ test('a private s3 bucket stores and serves uploaded audio only to authorized us
         $asset = MediaAsset::query()->create(['workspace_id' => $workspace->id, 'uploaded_by' => $owner->id, 'path' => $imagePath, 'original_name' => 'pdf.png', 'mime_type' => 'image/png', 'size' => strlen($image)]);
         $content = [['type' => 'img', 'asset_id' => $asset->id, 'children' => [['text' => '']]]];
         expect(app(PdfBlockRenderer::class)->render($content, $article, $owner))->toContain(base64_encode($image));
+        $largeImage = UploadedFile::fake()->image('large.png', 900, 600);
+        Storage::disk('s3')->put($largeImagePath, file_get_contents($largeImage->getRealPath()));
+        $largeAsset = MediaAsset::query()->create(['workspace_id' => $workspace->id, 'uploaded_by' => $owner->id, 'path' => $largeImagePath, 'original_name' => 'large.png', 'mime_type' => 'image/png', 'size' => $largeImage->getSize()]);
+        $thumbnail = $this->actingAs($owner)->get(route('media.preview', [$workspace, $largeAsset, 'size' => 'thumb']))->assertRedirect();
+        $imageResponse = Http::get($thumbnail->headers->get('Location'));
+        expect($imageResponse->status())->toBe(200)
+            ->and($imageResponse->header('Content-Type'))->toBe('image/webp')
+            ->and($imageResponse->header('Cache-Control'))->toContain('private', 'max-age=60')
+            ->and(getimagesizefromstring($imageResponse->body())[0])->toBe(320);
         Storage::fake('local');
         $exportId = (string) Str::uuid();
         Cache::put('pdf-export:'.$exportId, ['status' => 'pending', 'content' => $content, 'font_family' => 'normal'], now()->addHour());
@@ -68,6 +78,7 @@ test('a private s3 bucket stores and serves uploaded audio only to authorized us
         expect(Storage::disk('s3')->get($migrationPath))->toBe('migration test');
         $this->artisan('files:migrate-to-s3', ['--execute' => true])->assertSuccessful();
     } finally {
-        Storage::disk('s3')->delete([$file->path, $migrationPath, $imagePath]);
+        Storage::disk('s3')->delete([$file->path, $migrationPath, $imagePath, $largeImagePath]);
+        Storage::disk('s3')->deleteDirectory('image-variants/'.hash('sha256', $largeImagePath));
     }
 });

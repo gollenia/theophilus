@@ -174,10 +174,6 @@ const InlineCombobox = ({
 
     const items = store.useState('items');
 
-    /**
-     * If there is no active ID and the list of items changes, select the first
-     * item.
-     */
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reevaluate the active item whenever the store's item list changes.
     React.useEffect(() => {
         if (!store.getState().activeId) {
@@ -210,6 +206,7 @@ const InlineComboboxInput = ({
     const value = store.useState('inputValue');
 
     const ref = useComposedRef(propRef, contextRef);
+    const pendingSelection = React.useRef<{ value: string; start: number; end: number } | null>(null);
 
     /**
      * To create an auto-resizing input, we render a visually hidden span
@@ -233,9 +230,41 @@ const InlineComboboxInput = ({
                     autoSelect
                     {...inputProps}
                     {...props}
+                    onCompositionStart={(event) => {
+                        pendingSelection.current = null;
+                        props.onCompositionStart?.(event);
+                    }}
+                    onInput={(event) => {
+                        props.onInput?.(event);
+                        const input = event.currentTarget;
+                        if (event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing) return;
+                        const selection = {
+                            value: input.value,
+                            start: input.selectionStart ?? input.value.length,
+                            end: input.selectionEnd ?? input.value.length,
+                        };
+                        pendingSelection.current = selection;
+                        requestAnimationFrame(() => {
+                            if (
+                                pendingSelection.current === selection &&
+                                document.activeElement === input &&
+                                input.value === selection.value
+                            ) {
+                                input.setSelectionRange(selection.start, selection.end);
+                            }
+                        });
+                    }}
+                    onPointerDown={(event) => {
+                        pendingSelection.current = null;
+                        props.onPointerDown?.(event);
+                    }}
                     onKeyDown={(event) => {
                         const input = event.currentTarget;
-                        input.setSelectionRange(input.selectionStart, input.selectionEnd);
+                        const selection = pendingSelection.current;
+                        if (selection && input.value === selection.value) {
+                            input.setSelectionRange(selection.start, selection.end);
+                        }
+                        pendingSelection.current = null;
                         inputProps.onKeyDown?.(event);
                         props.onKeyDown?.(event);
                     }}

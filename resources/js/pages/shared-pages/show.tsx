@@ -42,10 +42,12 @@ export default function SharedPage({
                 />
             )}
             <p className="mb-6 text-xs text-muted-foreground">Geteiltes Dokument · Nur lesen</p>
-            {article.icon_type && (
-                <ArticleIcon article={article} uploadUrl={icon.url(token)} className="mb-4 size-10" />
-            )}
-            <h1 className="mb-8 text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
+            <div className="mb-8 flex items-center gap-3">
+                {article.icon_type && (
+                    <ArticleIcon article={article} uploadUrl={icon.url(token)} className="size-10 shrink-0" />
+                )}
+                <h1 className="min-w-0 break-words text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
+            </div>
             <StaticImageContext.Provider value={{ workspace: { slug: '' }, article: { id: 0 }, publicToken: token }}>
                 <StaticAnnotationsContext.Provider value={annotations}>
                     <StaticContent value={content} />

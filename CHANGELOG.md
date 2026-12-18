@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.4.2](https://github.com/gollenia/theophilus/releases/tag/v1.4.2) – 2026-12-18
+
+### Geändert
+
+- Bildvarianten auf S3-kompatiblem Speicher werden nach einer Berechtigungsprüfung über kurzzeitig signierte URLs direkt ausgeliefert. URLs werden kurz wiederverwendet; der Browser darf Bilder privat zwischenspeichern.
+- Neue Bildvarianten entstehen nach dem Upload über die Queue. Die Datenbank merkt sich vorhandene Varianten, um wiederholte Speicherabfragen zu vermeiden.
+- Artikel-Icons stehen neben der Überschrift, auch bei Titelbildern und freigegebenen Artikeln.
+- Der Compose-Stack verwendet PostgreSQL als Standard und enthält keinen MariaDB-Dienst mehr. Das bisherige MariaDB-Volume wird nicht gelöscht.
+
+### Behoben
+
+- Bei schneller Eingabe nach `/` im Editor werden die ersten Zeichen nicht mehr vertauscht.
+
+### Hinweise
+
+- Eine Datenbankmigration legt die Tabelle für Bildvarianten an. Bereits vorhandene Varianten werden beim ersten Abruf erfasst. Für die Vorbereitung neuer Varianten muss die Queue laufen.
+- Signierte Bild-URLs sind bis zu vier Minuten gültig; danach kann eine neue URL ausgegeben werden.
+
 ## [v1.4.1](https://github.com/gollenia/theophilus/releases/tag/v1.4.1) – 2026-12-18
 
 ### Hinzugefügt

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use GdImage;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -10,19 +12,28 @@ class ImageVariants
 {
     public const MAX_DIMENSIONS = ['thumb' => 320, 'card' => 768, 'content' => 1600, 'cover' => 1920];
 
-    public function path(string $original, ?string $size): string
+    public function path(string $original, ?string $size, ?string $sourceBytes = null): ?string
     {
         $maximum = self::MAX_DIMENSIONS[$size ?? ''] ?? null;
-        if (! $maximum || ! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
-            return $original;
-        }
         $disk = Storage::disk(config('filesystems.content_disk'));
+        if (! $maximum || ! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
+            return $sourceBytes !== null || $disk->exists($original) ? $original : null;
+        }
+        $record = $this->recordQuery($original, $size)->value('result_path');
+        if (is_string($record)) {
+            return $record;
+        }
+        if ($sourceBytes === null && ! $disk->exists($original)) {
+            return null;
+        }
         $variant = $this->directory($original).'/'.$size.'.webp';
         if ($disk->exists($variant)) {
+            $this->remember($original, $size, $variant);
+
             return $variant;
         }
         try {
-            $bytes = $disk->get($original);
+            $bytes = $sourceBytes ?? $disk->get($original);
             if (! is_string($bytes)) {
                 return $original;
             }
@@ -31,6 +42,8 @@ class ImageVariants
                 return $original;
             }
             if (($info[2] === IMAGETYPE_WEBP && str_contains($bytes, 'ANIM')) || ($info[2] === IMAGETYPE_PNG && str_contains($bytes, 'acTL'))) {
+                $this->remember($original, $size, $original);
+
                 return $original;
             }
             $orientation = $info[2] === IMAGETYPE_JPEG ? $this->jpegOrientation($bytes) : 1;
@@ -42,6 +55,8 @@ class ImageVariants
             $sourceHeight = $rotated ? $info[0] : $info[1];
             $longestSide = max($sourceWidth, $sourceHeight);
             if ($longestSide <= $maximum) {
+                $this->remember($original, $size, $original);
+
                 return $original;
             }
             $width = max(1, (int) round($sourceWidth * $maximum / $longestSide));
@@ -79,7 +94,13 @@ class ImageVariants
                 return $original;
             }
 
-            return $disk->put($variant, $result) ? $variant : $original;
+            if ($disk->put($variant, $result)) {
+                $this->remember($original, $size, $variant);
+
+                return $variant;
+            }
+
+            return $original;
         } catch (Throwable) {
             return $original;
         }
@@ -87,7 +108,43 @@ class ImageVariants
 
     public function delete(string $original): void
     {
+        DB::table('image_variant_records')->where('disk_key', self::diskKey())->where('original_hash', hash('sha256', $original))->delete();
         Storage::disk(config('filesystems.content_disk'))->deleteDirectory($this->directory($original));
+    }
+
+    public function warm(string $original): void
+    {
+        $disk = Storage::disk(config('filesystems.content_disk'));
+        if (! $disk->exists($original)) {
+            return;
+        }
+        $bytes = $disk->get($original);
+        if (! is_string($bytes)) {
+            return;
+        }
+        foreach (array_keys(self::MAX_DIMENSIONS) as $size) {
+            $this->path($original, $size, $bytes);
+        }
+    }
+
+    public static function diskKey(): string
+    {
+        $name = (string) config('filesystems.content_disk');
+        $config = config('filesystems.disks.'.$name, []);
+
+        return hash('sha256', json_encode([$name, $config['driver'] ?? null, $config['root'] ?? null, $config['bucket'] ?? null, $config['endpoint'] ?? null, $config['region'] ?? null], JSON_THROW_ON_ERROR));
+    }
+
+    private function recordQuery(string $original, string $size): Builder
+    {
+        return DB::table('image_variant_records')->where('disk_key', self::diskKey())->where('original_hash', hash('sha256', $original))->where('size', $size);
+    }
+
+    private function remember(string $original, string $size, string $result): void
+    {
+        DB::table('image_variant_records')->upsert([[
+            'disk_key' => self::diskKey(), 'original_hash' => hash('sha256', $original), 'size' => $size, 'result_path' => $result,
+        ]], ['disk_key', 'original_hash', 'size'], ['result_path']);
     }
 
     private function directory(string $original): string

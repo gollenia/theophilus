@@ -1,10 +1,12 @@
 <?php
 
+use App\Jobs\GenerateImageVariants;
 use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 test('uploads an image for an editor and serves it to a viewer when referenced', function () {
@@ -64,6 +66,7 @@ test('a shared article grants access only to the media referenced in it', functi
 });
 
 test('creates and reuses bounded image variants while preserving the original', function () {
+    Queue::fake([GenerateImageVariants::class]);
     Storage::fake('local');
     $editor = User::factory()->create();
     $viewer = User::factory()->create();

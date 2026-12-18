@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GenerateImageVariants;
 use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\MediaFolder;
 use App\Models\Workspace;
 use App\Services\ImageVariants;
 use App\Services\MediaAssetUsage;
+use App\Services\StoredFileResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -141,15 +143,17 @@ class MediaAssetController extends Controller
         return back();
     }
 
-    public function preview(Request $request, Workspace $workspace, MediaAsset $mediaAsset, ImageVariants $variants): StreamedResponse
+    public function preview(Request $request, Workspace $workspace, MediaAsset $mediaAsset, ImageVariants $variants, StoredFileResponse $fileResponse): StreamedResponse|RedirectResponse
     {
         abort_unless($mediaAsset->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
-        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($mediaAsset->path), 404);
-
         $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
+        $imagePath = $variants->path($mediaAsset->path, $size);
+        abort_unless(is_string($imagePath), 404);
 
-        return Storage::disk(config('filesystems.content_disk'))->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return $size === null
+            ? Storage::disk(config('filesystems.content_disk'))->response($imagePath, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff'])
+            : $fileResponse->image($mediaAsset->path, $imagePath, $mediaAsset->mime_type);
     }
 
     public function store(Request $request, Workspace $workspace, Article $article): JsonResponse
@@ -175,11 +179,12 @@ class MediaAssetController extends Controller
             Storage::disk(config('filesystems.content_disk'))->delete($path);
             throw $exception;
         }
+        GenerateImageVariants::dispatch($asset->id)->afterCommit();
 
         return $asset;
     }
 
-    public function show(Request $request, Workspace $workspace, Article $article, MediaAsset $mediaAsset, ImageVariants $variants): StreamedResponse
+    public function show(Request $request, Workspace $workspace, Article $article, MediaAsset $mediaAsset, ImageVariants $variants, StoredFileResponse $fileResponse): StreamedResponse|RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id && $mediaAsset->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
@@ -187,11 +192,13 @@ class MediaAssetController extends Controller
             || $mediaAsset->uploaded_by === $request->user()->id
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             || $this->containsAsset($article->document?->content ?? [], $mediaAsset->id), 404);
-        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($mediaAsset->path), 404);
-
         $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
+        $imagePath = $variants->path($mediaAsset->path, $size);
+        abort_unless(is_string($imagePath), 404);
 
-        return Storage::disk(config('filesystems.content_disk'))->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return $size === null
+            ? Storage::disk(config('filesystems.content_disk'))->response($imagePath, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff'])
+            : $fileResponse->image($mediaAsset->path, $imagePath, $mediaAsset->mime_type);
     }
 
     /** @param array<mixed> $nodes */

@@ -364,13 +364,13 @@ export default function ArticleShow({
             >
                 {headerLayout === 'cover' && (
                     <ArticleCoverImage article={article} workspace={workspace} variant="cover">
-                        <div className="px-6 pt-20 pb-5 sm:px-10">
+                        <div className="flex items-center gap-3 px-6 pt-20 pb-5 sm:px-10">
                             {canEditDocument ? (
                                 <IconSelector article={article} workspace={workspace} cover />
                             ) : (
                                 <ArticleIcon
                                     article={article}
-                                    className="size-12 text-white"
+                                    className="size-12 shrink-0 text-white"
                                     uploadUrl={showArticleIcon.url({ workspace, article })}
                                 />
                             )}
@@ -378,7 +378,7 @@ export default function ArticleShow({
                                 key={article.id}
                                 article={article}
                                 workspace={workspace}
-                                className={`text-white ${documentFontClasses[fontFamily]}`}
+                                className={`min-w-0 break-words text-white ${documentFontClasses[fontFamily]}`}
                                 canEdit={canEditDocument}
                                 onTitleChange={setPresentationTitle}
                                 onEnter={() => presentationRef.current?.insertParagraphAfterTitle()}
@@ -392,24 +392,26 @@ export default function ArticleShow({
                     {headerLayout === 'standard' && (
                         <>
                             <ArticleCoverImage article={article} workspace={workspace} />
-                            {canEditDocument ? (
-                                <IconSelector article={article} workspace={workspace} />
-                            ) : (
-                                <ArticleIcon
+                            <div className="flex items-center gap-3">
+                                {canEditDocument ? (
+                                    <IconSelector article={article} workspace={workspace} />
+                                ) : (
+                                    <ArticleIcon
+                                        article={article}
+                                        className="size-12 shrink-0 text-muted-foreground"
+                                        uploadUrl={showArticleIcon.url({ workspace, article })}
+                                    />
+                                )}
+                                <ArticleTitleEditor
+                                    key={article.id}
                                     article={article}
-                                    className="size-12 text-muted-foreground"
-                                    uploadUrl={showArticleIcon.url({ workspace, article })}
+                                    workspace={workspace}
+                                    className={`min-w-0 break-words ${documentFontClasses[fontFamily]}`}
+                                    canEdit={canEditDocument}
+                                    onTitleChange={setPresentationTitle}
+                                    onEnter={() => presentationRef.current?.insertParagraphAfterTitle()}
                                 />
-                            )}
-                            <ArticleTitleEditor
-                                key={article.id}
-                                article={article}
-                                workspace={workspace}
-                                className={documentFontClasses[fontFamily]}
-                                canEdit={canEditDocument}
-                                onTitleChange={setPresentationTitle}
-                                onEnter={() => presentationRef.current?.insertParagraphAfterTitle()}
-                            />
+                            </div>
                         </>
                     )}
                     <PlateEditor

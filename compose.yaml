@@ -1,13 +1,10 @@
 # Theophilus production stack for Docker Compose and Dokploy.
 # Publish the app, landing and search images first, or override APP_IMAGE, LANDING_IMAGE and SEARCH_IMAGE.
-# Required environment variables: APP_KEY, APP_URL, DB_PASSWORD,
-# DB_ROOT_PASSWORD, POSTGRES_PASSWORD and SEMANTIC_SEARCH_TOKEN.
+# Required environment variables: APP_KEY, APP_URL, POSTGRES_PASSWORD and SEMANTIC_SEARCH_TOKEN.
 # Generate APP_KEY once as "base64:" followed by `openssl rand -base64 32`.
 # Set SETUP_TOKEN to a random secret of at least 32 characters for initial setup.
 # Keep APP_KEY and the database credentials unchanged across deployments.
-# Back up the database, postgres-data, app-private and app-public volumes together.
-# Keep DB_DATABASE, DB_USERNAME and DB_PASSWORD for MariaDB. To switch the app
-# to PostgreSQL, set the APP_DB_* variables separately.
+# Back up the postgres-data, app-private and app-public volumes together.
 # Passport signing keys are generated once and kept in the app-private volume.
 # In Dokploy, attach app.theophilus.at to service "web" on port 8080.
 # Attach theophilus.at to service "landing" on port 8080.
@@ -31,12 +28,12 @@ x-app-environment: &app-environment
   TRUST_FORWARDED_PROTO: "true"
   TRUSTED_PROXY: local
   LOG_CHANNEL: stderr
-  DB_CONNECTION: ${APP_DB_CONNECTION:-mariadb}
-  DB_HOST: ${APP_DB_HOST:-database}
-  DB_PORT: ${APP_DB_PORT:-3306}
-  DB_DATABASE: ${APP_DB_DATABASE:-${DB_DATABASE:-theophilus}}
-  DB_USERNAME: ${APP_DB_USERNAME:-${DB_USERNAME:-theophilus}}
-  DB_PASSWORD: ${APP_DB_PASSWORD:-${DB_PASSWORD:?Set a database password}}
+  DB_CONNECTION: ${APP_DB_CONNECTION:-pgsql}
+  DB_HOST: ${APP_DB_HOST:-postgres}
+  DB_PORT: ${APP_DB_PORT:-5432}
+  DB_DATABASE: ${APP_DB_DATABASE:-${POSTGRES_DB:-theophilus}}
+  DB_USERNAME: ${APP_DB_USERNAME:-${POSTGRES_USER:-theophilus}}
+  DB_PASSWORD: ${APP_DB_PASSWORD:-${POSTGRES_PASSWORD:?Set a PostgreSQL password}}
   MIGRATION_POSTGRES_HOST: postgres
   MIGRATION_POSTGRES_PORT: "5432"
   MIGRATION_POSTGRES_DB: ${POSTGRES_DB:-theophilus}
@@ -198,31 +195,9 @@ services:
     healthcheck:
       disable: true
     depends_on:
-      database:
-        condition: service_healthy
       postgres:
         condition: service_healthy
     restart: "no"
-
-  database:
-    image: mariadb:11.4
-    networks:
-      - default
-      - pdf-internal
-    environment:
-      MARIADB_DATABASE: ${DB_DATABASE:-theophilus}
-      MARIADB_USER: ${DB_USERNAME:-theophilus}
-      MARIADB_PASSWORD: ${DB_PASSWORD:?Set a database password}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set a separate database root password}
-    volumes:
-      - database:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
-    restart: unless-stopped
 
   postgres:
     image: postgres:17
@@ -268,7 +243,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  database:
   postgres-data:
   app-private:
   app-public:

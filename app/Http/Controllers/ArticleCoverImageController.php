@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateArticleCoverImageRequest;
+use App\Jobs\GenerateImageVariants;
 use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\Workspace;
 use App\Services\ImageVariants;
+use App\Services\StoredFileResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +63,7 @@ class ArticleCoverImageController extends Controller
                 ]);
                 $article = Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
                 $article->forceFill(['cover_image_path' => $path, 'cover_media_id' => $asset->id, 'cover_focus_x' => 50, 'cover_focus_y' => 50])->save();
+                GenerateImageVariants::dispatch($asset->id)->afterCommit();
             });
         } catch (Throwable $exception) {
             Storage::disk(config('filesystems.content_disk'))->delete($path);
@@ -70,15 +73,19 @@ class ArticleCoverImageController extends Controller
         return back();
     }
 
-    public function show(Request $request, Workspace $workspace, Article $article, ImageVariants $variants): StreamedResponse
+    public function show(Request $request, Workspace $workspace, Article $article, ImageVariants $variants, StoredFileResponse $fileResponse): StreamedResponse|RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
-        abort_unless($article->cover_image_path && Storage::disk(config('filesystems.content_disk'))->exists($article->cover_image_path), 404);
+        abort_unless(is_string($article->cover_image_path) && $article->cover_image_path !== '', 404);
 
         $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
+        $imagePath = $variants->path($article->cover_image_path, $size);
+        abort_unless(is_string($imagePath), 404);
 
-        return Storage::disk(config('filesystems.content_disk'))->response($variants->path($article->cover_image_path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return $size === null
+            ? Storage::disk(config('filesystems.content_disk'))->response($imagePath, null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff'])
+            : $fileResponse->image($article->cover_image_path, $imagePath);
     }
 
     public function focus(Request $request, Workspace $workspace, Article $article): RedirectResponse
