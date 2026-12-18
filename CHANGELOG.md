@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.4.1](https://github.com/gollenia/theophilus/releases/tag/v1.4.1) – 2026-12-18
+
+### Hinzugefügt
+
+- Ein Migrationsbefehl überträgt die bestehende MariaDB-Datenbank nach PostgreSQL. Er bietet eine Vorschau, benötigt für die Übertragung den Wartungsmodus und verweigert ein nicht leeres Ziel.
+- Der Compose-Stack stellt dem Migrationsbefehl die PostgreSQL-Verbindung bereit. Die Anwendung bleibt bis zur gesonderten Umstellung auf MariaDB.
+
 ## [v1.4.0](https://github.com/gollenia/theophilus/releases/tag/v1.4.0) – 2026-12-18
 
 ### Hinzugefügt

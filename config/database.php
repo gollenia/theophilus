@@ -99,6 +99,20 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        'pgsql_migration' => [
+            'driver' => 'pgsql',
+            'host' => env('MIGRATION_POSTGRES_HOST', 'postgres'),
+            'port' => env('MIGRATION_POSTGRES_PORT', '5432'),
+            'database' => env('MIGRATION_POSTGRES_DB', 'theophilus'),
+            'username' => env('MIGRATION_POSTGRES_USER', 'theophilus'),
+            'password' => env('MIGRATION_POSTGRES_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),
