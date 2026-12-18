@@ -53,6 +53,13 @@ test('rejects invalid smtp configuration', function () {
     $this->assertDatabaseCount('smtp_settings', 0);
 });
 
+test('smtp settings accept the highest valid port', function () {
+    $this->actingAs(smtpAdmin())->put(route('settings.smtp.update'), [...smtpData(), 'port' => 65535])
+        ->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('smtp_settings', ['id' => 1, 'port' => 65535]);
+});
+
 test('configuration refreshes between jobs and overrides environment settings', function () {
     $service = app(SmtpConfiguration::class);
     $original = config('mail.default');

@@ -111,7 +111,7 @@ class MediaAssetController extends Controller
             $asset->delete();
             DB::afterCommit(function () use ($path, $variants): void {
                 $variants->delete($path);
-                Storage::disk('local')->delete($path);
+                Storage::disk(config('filesystems.content_disk'))->delete($path);
             });
 
             return back();
@@ -133,7 +133,7 @@ class MediaAssetController extends Controller
             });
         } catch (\Throwable $exception) {
             if ($asset) {
-                Storage::disk('local')->delete($asset->path);
+                Storage::disk(config('filesystems.content_disk'))->delete($asset->path);
             }
             throw $exception;
         }
@@ -145,11 +145,11 @@ class MediaAssetController extends Controller
     {
         abort_unless($mediaAsset->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
-        abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($mediaAsset->path), 404);
 
         $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
 
-        return Storage::disk('local')->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk(config('filesystems.content_disk'))->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function store(Request $request, Workspace $workspace, Article $article): JsonResponse
@@ -165,14 +165,14 @@ class MediaAssetController extends Controller
     {
         $request->validate(['image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240']]);
         $image = $request->file('image');
-        $path = $image->store('media-assets', 'local');
+        $path = $image->store('media-assets', config('filesystems.content_disk'));
         if ($path === false) {
             throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
         }
         try {
             $asset = MediaAsset::query()->create(['workspace_id' => $workspace->id, 'folder_id' => $folderId, 'uploaded_by' => $request->user()->id, 'path' => $path, 'original_name' => $image->getClientOriginalName(), 'mime_type' => $image->getMimeType(), 'size' => $image->getSize()]);
         } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk(config('filesystems.content_disk'))->delete($path);
             throw $exception;
         }
 
@@ -187,11 +187,11 @@ class MediaAssetController extends Controller
             || $mediaAsset->uploaded_by === $request->user()->id
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             || $this->containsAsset($article->document?->content ?? [], $mediaAsset->id), 404);
-        abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($mediaAsset->path), 404);
 
         $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
 
-        return Storage::disk('local')->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk(config('filesystems.content_disk'))->response($variants->path($mediaAsset->path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     /** @param array<mixed> $nodes */

@@ -32,7 +32,7 @@ class ArticleSearchPreview
             ->selectRaw('SUBSTR(plain_text, 1, ?) AS plain_text', [self::PREVIEW_LENGTH])
             ->selectRaw("SUM($length(plain_text) + 1) OVER (PARTITION BY article_id ORDER BY id) - $length(plain_text) - 1 AS preceding_length");
         $starts = DB::query()->fromSub($segments, 'segments')
-            ->select('article_id', 'id')->selectRaw('SUBSTR(plain_text, 1, ? - preceding_length) AS plain_text', [self::PREVIEW_LENGTH])
+            ->select('article_id', 'id')->selectRaw('SUBSTR(plain_text, 1, CAST(? - preceding_length AS INTEGER)) AS plain_text', [self::PREVIEW_LENGTH])
             ->where('preceding_length', '<', self::PREVIEW_LENGTH)
             ->orderBy('article_id')->orderBy('id')->get()->groupBy('article_id');
 

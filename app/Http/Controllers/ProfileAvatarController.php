@@ -32,16 +32,16 @@ class ProfileAvatarController extends Controller
     private function avatarResponse(User $user): StreamedResponse
     {
         $path = $user->avatar_path;
-        abort_unless(is_string($path) && str_starts_with($path, 'avatars/'.$user->id.'/') && Storage::disk('local')->exists($path), 404);
+        abort_unless(is_string($path) && str_starts_with($path, 'avatars/'.$user->id.'/') && Storage::disk(config('filesystems.content_disk'))->exists($path), 404);
 
-        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk(config('filesystems.content_disk'))->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
         $userId = $request->user()->id;
-        $path = $request->file('avatar')->store('avatars/'.$userId, 'local');
+        $path = $request->file('avatar')->store('avatars/'.$userId, config('filesystems.content_disk'));
         throw_unless(is_string($path), RuntimeException::class, 'Profilbild konnte nicht gespeichert werden.');
         try {
             $oldPath = DB::transaction(function () use ($userId, $path): ?string {
@@ -52,11 +52,11 @@ class ProfileAvatarController extends Controller
                 return $oldPath;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk(config('filesystems.content_disk'))->delete($path);
             throw $exception;
         }
         if (is_string($oldPath) && str_starts_with($oldPath, 'avatars/'.$userId.'/')) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk(config('filesystems.content_disk'))->delete($oldPath);
         }
 
         return back();
@@ -73,7 +73,7 @@ class ProfileAvatarController extends Controller
             return $oldPath;
         });
         if (is_string($oldPath) && str_starts_with($oldPath, 'avatars/'.$userId.'/')) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk(config('filesystems.content_disk'))->delete($oldPath);
         }
 
         return back();

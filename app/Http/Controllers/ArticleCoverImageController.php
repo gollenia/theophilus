@@ -42,7 +42,7 @@ class ArticleCoverImageController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
-        $path = $request->file('image')->store('article-cover-images', 'local');
+        $path = $request->file('image')->store('article-cover-images', config('filesystems.content_disk'));
         if ($path === false) {
             throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
         }
@@ -63,7 +63,7 @@ class ArticleCoverImageController extends Controller
                 $article->forceFill(['cover_image_path' => $path, 'cover_media_id' => $asset->id, 'cover_focus_x' => 50, 'cover_focus_y' => 50])->save();
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            Storage::disk(config('filesystems.content_disk'))->delete($path);
             throw $exception;
         }
 
@@ -74,11 +74,11 @@ class ArticleCoverImageController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
-        abort_unless($article->cover_image_path && Storage::disk('local')->exists($article->cover_image_path), 404);
+        abort_unless($article->cover_image_path && Storage::disk(config('filesystems.content_disk'))->exists($article->cover_image_path), 404);
 
         $size = $request->validate(['size' => ['nullable', Rule::in(array_keys(ImageVariants::MAX_DIMENSIONS))]])['size'] ?? null;
 
-        return Storage::disk('local')->response($variants->path($article->cover_image_path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk(config('filesystems.content_disk'))->response($variants->path($article->cover_image_path, $size), null, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function focus(Request $request, Workspace $workspace, Article $article): RedirectResponse

@@ -153,11 +153,6 @@ test('queues a semantic index reload after the search service restarts', functio
 
 test('persists and synchronizes embeddings for indexed article sections', function () {
     Queue::fake([GenerateArticleEmbeddings::class]);
-    Http::fake([
-        'http://127.0.0.1:8081/internal/embed/passages' => Http::response([['id' => '1', 'vector' => [0.1, 0.2, 0.3]]]),
-        'http://127.0.0.1:8081/internal/index/delete-article' => Http::response(),
-        'http://127.0.0.1:8081/internal/index/upsert' => Http::response(),
-    ]);
     $user = User::factory()->create();
     $workspace = Workspace::query()->create(['name' => 'Theologie', 'slug' => 'theologie']);
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Gnade', 'created_by' => $user->id, 'updated_by' => $user->id]);
@@ -165,10 +160,27 @@ test('persists and synchronizes embeddings for indexed article sections', functi
         ['id' => 'body', 'type' => 'p', 'children' => [['text' => 'Gnade ist ein Geschenk.']]],
     ]]);
 
+    Http::fake([
+        'http://127.0.0.1:8081/internal/embed/passages' => Http::response([['id' => (string) $article->searchSegments()->value('id'), 'vector' => [0.1, 0.2, 0.3]]]),
+        'http://127.0.0.1:8081/internal/index/delete-article' => Http::response(),
+        'http://127.0.0.1:8081/internal/index/upsert' => Http::response(),
+        'http://127.0.0.1:8081/internal/index/reload' => Http::response(),
+    ]);
+
     (new GenerateArticleEmbeddings($article->id))->handle(app(SyncSemanticSearchIndex::class));
 
     $this->assertDatabaseHas('article_search_embeddings', ['article_search_segment_id' => $article->searchSegments()->value('id'), 'dimension' => 3]);
     Http::assertSent(fn ($request): bool => $request->url() === 'http://127.0.0.1:8081/internal/index/upsert');
+    app(SyncSemanticSearchIndex::class)->reload();
+    Http::assertSent(function ($request): bool {
+        if ($request->url() !== 'http://127.0.0.1:8081/internal/index/reload') {
+            return false;
+        }
+
+        $vector = $request->data()[0]['vector'] ?? [];
+
+        return count($vector) === 3 && abs($vector[0] - 0.1) < 0.00001 && abs($vector[1] - 0.2) < 0.00001 && abs($vector[2] - 0.3) < 0.00001;
+    });
 });
 
 test('requires a search query with at least two characters', function () {

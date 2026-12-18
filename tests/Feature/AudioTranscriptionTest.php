@@ -5,6 +5,7 @@ use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceFile;
+use App\Services\AudioTranscriptionProvider;
 use App\Services\OpenAiTranscription;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,38 @@ test('a job sends the audio with german language to openai and stores the result
         && collect($request->data())->contains(fn (array $part): bool => $part['name'] === 'model' && $part['contents'] === 'gpt-transcribe'));
     $this->actingAs($this->viewer)->getJson($this->route.'?block_id=audio-1')->assertOk()->assertJsonPath('transcript', 'Das ist ein Test.');
 });
+
+test('remote audio is staged locally and temporary files are removed even on failure', function (bool $fails): void {
+    Storage::fake('local');
+    Storage::fake('remote');
+    config(['filesystems.content_disk' => 'remote']);
+    Storage::disk('remote')->put('audio/test.mp3', 'sample audio');
+    $this->file->update(['path' => 'audio/test.mp3']);
+    $id = DB::table('audio_transcriptions')->insertGetId(['article_id' => $this->article->id, 'workspace_file_id' => $this->file->id, 'block_id' => 'audio-1', 'provider' => 'openai', 'requested_by' => $this->owner->id, 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+    $provider = new class($fails) implements AudioTranscriptionProvider
+    {
+        public function __construct(private bool $fails) {}
+
+        public function transcribe(string $path, string $filename, string $apiKey): string
+        {
+            expect(file_get_contents($path))->toBe('sample audio');
+            if ($this->fails) {
+                throw new RuntimeException('provider failed');
+            }
+
+            return 'transcript';
+        }
+    };
+    $run = fn () => (new ProcessAudioTranscription($id, $this->file->id))->handle($provider);
+    if ($fails) {
+        expect($run)->toThrow(RuntimeException::class);
+    } else {
+        $run();
+        expect(DB::table('audio_transcriptions')->where('id', $id)->value('transcript'))->toBe('transcript');
+    }
+    Storage::disk('local')->assertDirectoryEmpty('transcription-temp');
+    Storage::disk('remote')->assertExists('audio/test.mp3');
+})->with([false, true]);
 
 test('failed jobs can be retried without exposing provider errors', function (): void {
     Queue::fake();

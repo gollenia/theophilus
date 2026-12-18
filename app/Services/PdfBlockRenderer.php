@@ -362,10 +362,10 @@ class PdfBlockRenderer
         if (! $asset || ! ($user->workspaces()->whereKey($article->workspace_id)->exists() || $asset->uploaded_by === $user->id || $this->hasAsset($savedContent, $asset->id))) {
             return '<p class="muted">Bild nicht verfügbar.</p>';
         }
-        if (! in_array($asset->mime_type, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true) || ! Storage::disk('local')->exists($asset->path)) {
+        if (! in_array($asset->mime_type, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true) || ! Storage::disk(config('filesystems.content_disk'))->exists($asset->path)) {
             return '<p class="muted">Bild nicht verfügbar.</p>';
         }
-        $bytes = Storage::disk('local')->get($asset->path);
+        $bytes = Storage::disk(config('filesystems.content_disk'))->get($asset->path);
         if (! is_string($bytes)) {
             return '<p class="muted">Bild nicht verfügbar.</p>';
         }

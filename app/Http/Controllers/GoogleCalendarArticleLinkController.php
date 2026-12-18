@@ -19,7 +19,7 @@ class GoogleCalendarArticleLinkController extends Controller
         $user = $this->connectedUser($request);
         $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:100']]);
         $articles = $this->visibleArticles($user)
-            ->where('title', 'like', '%'.addcslashes($data['q'], '%_\\').'%')
+            ->whereLike('title', '%'.addcslashes($data['q'], '%_\\').'%')
             ->orderBy('title')->limit(30)->get();
 
         return response()->json(['articles' => $this->formatArticles($articles)]);

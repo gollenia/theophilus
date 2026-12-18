@@ -33,13 +33,13 @@ class CollectionIconController extends Controller
                     return back()->withErrors(['icon_file' => 'Die SVG-Datei enthält nicht erlaubte aktive Inhalte.']);
                 }
             }
-            $path = $file->store('collection-icons', 'local');
+            $path = $file->store('collection-icons', config('filesystems.content_disk'));
             abort_unless(is_string($path), 500, 'Das Icon konnte nicht gespeichert werden.');
             try {
                 $saved = $collection->forceFill(['icon_type' => 'upload', 'icon' => null, 'icon_path' => $path])->save();
                 throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
             } catch (Throwable $exception) {
-                Storage::disk('local')->delete($path);
+                Storage::disk(config('filesystems.content_disk'))->delete($path);
                 throw $exception;
             }
         } else {
@@ -48,7 +48,7 @@ class CollectionIconController extends Controller
         }
 
         if ($oldPath) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk(config('filesystems.content_disk'))->delete($oldPath);
         }
 
         return back();
@@ -58,7 +58,7 @@ class CollectionIconController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
-        abort_unless($collection->icon_type === 'upload' && $collection->icon_path && Storage::disk('local')->exists($collection->icon_path), 404);
+        abort_unless($collection->icon_type === 'upload' && $collection->icon_path && Storage::disk(config('filesystems.content_disk'))->exists($collection->icon_path), 404);
 
         return $iconResponse->show($collection->icon_path);
     }

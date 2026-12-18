@@ -36,7 +36,7 @@ class ArticleIconController extends Controller
                 }
             }
 
-            $path = $file->store('article-icons', 'local');
+            $path = $file->store('article-icons', config('filesystems.content_disk'));
             throw_unless(is_string($path), RuntimeException::class, 'Das Icon konnte nicht gespeichert werden.');
             try {
                 $saved = $article->forceFill([
@@ -46,7 +46,7 @@ class ArticleIconController extends Controller
                 ])->save();
                 throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
             } catch (Throwable $exception) {
-                Storage::disk('local')->delete($path);
+                Storage::disk(config('filesystems.content_disk'))->delete($path);
                 throw $exception;
             }
         } else {
@@ -59,7 +59,7 @@ class ArticleIconController extends Controller
         }
 
         if ($oldPath) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk(config('filesystems.content_disk'))->delete($oldPath);
         }
 
         return back();
@@ -68,7 +68,7 @@ class ArticleIconController extends Controller
     public function show(Workspace $workspace, Article $article, IconResponse $iconResponse): Response|StreamedResponse
     {
         Gate::authorize('view', $article);
-        abort_unless($article->icon_type === 'upload' && $article->icon_path && Storage::disk('local')->exists($article->icon_path), 404);
+        abort_unless($article->icon_type === 'upload' && $article->icon_path && Storage::disk(config('filesystems.content_disk'))->exists($article->icon_path), 404);
 
         return $iconResponse->show($article->icon_path);
     }

@@ -16,6 +16,15 @@ Schedule::call(function (): void {
     }
 })->hourly()->name('clean-expired-pdf-exports')->withoutOverlapping();
 
+Schedule::call(function (): void {
+    $disk = Storage::disk('local');
+    foreach ($disk->allFiles('transcription-temp') as $path) {
+        if ($disk->lastModified($path) < now()->subHours(4)->timestamp) {
+            $disk->delete($path);
+        }
+    }
+})->hourly()->name('clean-expired-transcription-files')->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

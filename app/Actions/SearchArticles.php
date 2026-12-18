@@ -119,6 +119,7 @@ class SearchArticles
                     });
                 }
             })
+            ->orderBy('id')
             ->get()
             ->sortByDesc(fn (ArticleSearchSegment $segment): int => $this->classicalScore($segment, $terms))
             ->values();

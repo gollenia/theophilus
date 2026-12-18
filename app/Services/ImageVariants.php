@@ -4,7 +4,6 @@ namespace App\Services;
 
 use GdImage;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Throwable;
 
 class ImageVariants
@@ -17,7 +16,7 @@ class ImageVariants
         if (! $maximum || ! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
             return $original;
         }
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(config('filesystems.content_disk'));
         $variant = $this->directory($original).'/'.$size.'.webp';
         if ($disk->exists($variant)) {
             return $variant;
@@ -79,16 +78,8 @@ class ImageVariants
             if (! $written || ! is_string($result) || $result === '') {
                 return $original;
             }
-            $temporary = $this->directory($original).'/'.Str::uuid().'.tmp';
-            try {
-                if (! $disk->put($temporary, $result) || ! $disk->move($temporary, $variant)) {
-                    return $original;
-                }
 
-                return $variant;
-            } finally {
-                $disk->delete($temporary);
-            }
+            return $disk->put($variant, $result) ? $variant : $original;
         } catch (Throwable) {
             return $original;
         }
@@ -96,7 +87,7 @@ class ImageVariants
 
     public function delete(string $original): void
     {
-        Storage::disk('local')->deleteDirectory($this->directory($original));
+        Storage::disk(config('filesystems.content_disk'))->deleteDirectory($this->directory($original));
     }
 
     private function directory(string $original): string

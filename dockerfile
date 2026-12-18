@@ -8,6 +8,7 @@ COPY --chown=www-data:www-data . .
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 RUN ffmpeg -version >/dev/null && ffprobe -version >/dev/null && ffmpeg -encoders 2>/dev/null | grep -q libmp3lame
 RUN install-php-extensions gd
+RUN php -r 'exit(extension_loaded("pdo_pgsql") ? 0 : 1);'
 RUN mkdir -p storage/app/public storage/app/private storage/framework/cache/data \
         storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \

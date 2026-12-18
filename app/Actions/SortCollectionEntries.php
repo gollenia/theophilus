@@ -8,7 +8,9 @@ use App\Models\Collection;
 use App\Models\Property;
 use App\Models\PropertyOption;
 use App\Models\PropertyValue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class SortCollectionEntries
 {
@@ -35,7 +37,7 @@ class SortCollectionEntries
             }
 
             if (in_array($property->type, ['select', 'multi_select', 'status'], true)) {
-                $entries->orderBy(
+                $this->orderByProperty($entries,
                     PropertyOption::query()
                         ->select('property_options.position')
                         ->join('property_value_options', 'property_value_options.property_option_id', '=', 'property_options.id')
@@ -50,7 +52,7 @@ class SortCollectionEntries
             }
 
             if ($property->type === 'relation') {
-                $entries->orderBy(
+                $this->orderByProperty($entries,
                     ArticleRelation::query()->select('targets.title')
                         ->join('articles as targets', 'targets.id', '=', 'article_relations.target_article_id')
                         ->whereColumn('article_relations.source_article_id', 'articles.id')
@@ -64,7 +66,7 @@ class SortCollectionEntries
             }
 
             if ($property->type === 'person') {
-                $entries->orderBy(
+                $this->orderByProperty($entries,
                     PropertyValue::query()->select('users.name')->join('users', 'users.id', '=', 'property_values.value_user_id')
                         ->whereColumn('property_values.article_id', 'articles.id')->where('property_values.property_id', $property->id),
                     $direction,
@@ -79,7 +81,7 @@ class SortCollectionEntries
                 'boolean' => 'value_boolean',
                 default => 'value_text',
             };
-            $entries->orderBy(
+            $this->orderByProperty($entries,
                 PropertyValue::query()
                     ->select($column)
                     ->whereColumn('property_values.article_id', 'articles.id')
@@ -93,5 +95,23 @@ class SortCollectionEntries
         }
         $entries->orderBy('articles.id');
 
+    }
+
+    /**
+     * @param  HasMany<Article, Collection>  $entries
+     * @param  Builder<*>  $value
+     * @param  'asc'|'desc'  $direction
+     */
+    private function orderByProperty(HasMany $entries, Builder $value, string $direction): void
+    {
+        $entries->orderBy($value, $direction);
+        if (DB::connection($entries->getModel()->getConnectionName())->getDriverName() === 'pgsql') {
+            // PostgreSQL reverses the default NULL ordering used by MariaDB and SQLite.
+            $query = $entries->getQuery()->getQuery();
+            $index = array_key_last($query->orders ?? []);
+            if ($index !== null) {
+                $query->orders[$index]['direction'] .= $direction === 'asc' ? ' nulls first' : ' nulls last';
+            }
+        }
     }
 }

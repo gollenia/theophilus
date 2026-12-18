@@ -6,6 +6,7 @@ use App\Models\ArticlePublicShare;
 use App\Models\MediaAsset;
 use App\Models\WorkspaceFile;
 use App\Services\IconResponse;
+use App\Services\StoredFileResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -86,9 +87,9 @@ class SharedPageController extends Controller
         abort_unless($this->unlocked($request, $share), 403);
         $document = $share->article->document()->first();
         abort_unless($mediaAsset->workspace_id === $share->article->workspace_id && ($mediaAsset->id === $share->article->cover_media_id || $this->containsAsset($document->content ?? [], $mediaAsset->id)), 404);
-        abort_unless(Storage::disk('local')->exists($mediaAsset->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($mediaAsset->path), 404);
 
-        return Storage::disk('local')->response($mediaAsset->path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'"]);
+        return Storage::disk(config('filesystems.content_disk'))->response($mediaAsset->path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'; style-src 'unsafe-inline'"]);
     }
 
     public function icon(Request $request, string $token, IconResponse $iconResponse): HttpResponse|StreamedResponse
@@ -96,7 +97,7 @@ class SharedPageController extends Controller
         $share = $this->share($token);
         abort_unless($this->unlocked($request, $share), 403);
         $article = $share->article;
-        abort_unless($article->icon_type === 'upload' && $article->icon_path && Storage::disk('local')->exists($article->icon_path), 404);
+        abort_unless($article->icon_type === 'upload' && $article->icon_path && Storage::disk(config('filesystems.content_disk'))->exists($article->icon_path), 404);
 
         $response = $iconResponse->show($article->icon_path);
         $response->headers->set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
@@ -122,18 +123,18 @@ class SharedPageController extends Controller
         return false;
     }
 
-    public function file(Request $request, string $token, WorkspaceFile $workspaceFile): BinaryFileResponse
+    public function file(Request $request, string $token, WorkspaceFile $workspaceFile, StoredFileResponse $fileResponse): BinaryFileResponse|StreamedResponse|RedirectResponse
     {
         $share = $this->share($token);
         abort_unless($this->unlocked($request, $share), 403);
         $document = $share->article->document()->first();
         abort_unless($workspaceFile->workspace_id === $share->article->workspace_id && $this->containsFile($document->content ?? [], $workspaceFile->id), 404);
-        abort_unless(Storage::disk('local')->exists($workspaceFile->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($workspaceFile->path), 404);
         $headers = ['Content-Type' => $workspaceFile->mime_type, 'X-Content-Type-Options' => 'nosniff'];
         if ($request->boolean('audio') && str_starts_with($workspaceFile->mime_type, 'audio/')) {
-            return response()->file(Storage::disk('local')->path($workspaceFile->path), $headers);
+            return $fileResponse->inline($workspaceFile->path, $workspaceFile->mime_type, $headers);
         }
 
-        return response()->download(Storage::disk('local')->path($workspaceFile->path), $workspaceFile->original_name, $headers);
+        return $fileResponse->download($workspaceFile->path, $workspaceFile->original_name, $workspaceFile->mime_type, $headers);
     }
 }

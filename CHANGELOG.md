@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.4.0](https://github.com/gollenia/theophilus/releases/tag/v1.4.0) – 2026-12-18
+
+### Hinzugefügt
+
+- PostgreSQL wird als Datenbank unterstützt und im Compose-Stack mit eigenem Volume neben MariaDB vorbereitet.
+- Dauerhafte Dateien können auf S3-kompatiblem Speicher abgelegt werden. Ein Migrationsbefehl kopiert lokale Dateien und prüft ihre SHA-256-Prüfsummen; temporäre Dateien und Schlüssel bleiben lokal.
+- Downloads und Audio aus S3 nutzen kurzzeitig signierte URLs. Audio unterstützt das Springen per HTTP-Range-Request.
+
+### Geändert
+
+- Suche, Sammlungssortierung und Kalenderabfragen funktionieren mit PostgreSQL. Die Testsuite prüft zusätzlich PostgreSQL.
+- Der PDF-Worker kann Bilder aus S3 laden. Er erhält dafür ausgehenden Netzwerkzugriff.
+
+### Hinweise
+
+- MariaDB und lokaler Dateispeicher bleiben die Standardeinstellung. Die Übertragung nach PostgreSQL und S3 erfolgt gesondert und manuell.
+- Vor dem Deployment des Compose-Stacks muss `POSTGRES_PASSWORD` gesetzt werden. Eine Migration erweitert den zulässigen SMTP-Portbereich.
+
 ## [v1.3.1](https://github.com/gollenia/theophilus/releases/tag/v1.3.1) – 2026-12-18
 
 ### Geändert

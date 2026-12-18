@@ -117,7 +117,7 @@ class DuplicateTreeItem
                 return $copy;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($this->copiedFiles);
+            Storage::disk(config('filesystems.content_disk'))->delete($this->copiedFiles);
             throw $exception;
         }
     }
@@ -136,7 +136,7 @@ class DuplicateTreeItem
                 return $copy;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($this->copiedFiles);
+            Storage::disk(config('filesystems.content_disk'))->delete($this->copiedFiles);
             throw $exception;
         }
     }
@@ -174,7 +174,7 @@ class DuplicateTreeItem
                 return $copy;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($this->copiedFiles);
+            Storage::disk(config('filesystems.content_disk'))->delete($this->copiedFiles);
             throw $exception;
         }
     }
@@ -228,7 +228,7 @@ class DuplicateTreeItem
             return null;
         }
         $newPath = dirname($path).'/'.Str::uuid().'.'.pathinfo($path, PATHINFO_EXTENSION);
-        if (! Storage::disk('local')->copy($path, $newPath)) {
+        if (! Storage::disk(config('filesystems.content_disk'))->copy($path, $newPath)) {
             throw new RuntimeException('Eine Bilddatei konnte nicht kopiert werden.');
         }
         $this->copiedFiles[] = $newPath;

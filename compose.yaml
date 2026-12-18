@@ -1,11 +1,13 @@
 # Theophilus production stack for Docker Compose and Dokploy.
 # Publish the app, landing and search images first, or override APP_IMAGE, LANDING_IMAGE and SEARCH_IMAGE.
 # Required environment variables: APP_KEY, APP_URL, DB_PASSWORD,
-# DB_ROOT_PASSWORD and SEMANTIC_SEARCH_TOKEN.
+# DB_ROOT_PASSWORD, POSTGRES_PASSWORD and SEMANTIC_SEARCH_TOKEN.
 # Generate APP_KEY once as "base64:" followed by `openssl rand -base64 32`.
 # Set SETUP_TOKEN to a random secret of at least 32 characters for initial setup.
 # Keep APP_KEY and the database credentials unchanged across deployments.
-# Back up the database, app-private and app-public volumes together.
+# Back up the database, postgres-data, app-private and app-public volumes together.
+# Keep DB_DATABASE, DB_USERNAME and DB_PASSWORD for MariaDB. To switch the app
+# to PostgreSQL, set the APP_DB_* variables separately.
 # Passport signing keys are generated once and kept in the app-private volume.
 # In Dokploy, attach app.theophilus.at to service "web" on port 8080.
 # Attach theophilus.at to service "landing" on port 8080.
@@ -29,12 +31,20 @@ x-app-environment: &app-environment
   TRUST_FORWARDED_PROTO: "true"
   TRUSTED_PROXY: local
   LOG_CHANNEL: stderr
-  DB_CONNECTION: mariadb
-  DB_HOST: database
-  DB_PORT: "3306"
-  DB_DATABASE: ${DB_DATABASE:-theophilus}
-  DB_USERNAME: ${DB_USERNAME:-theophilus}
-  DB_PASSWORD: ${DB_PASSWORD:?Set a database password}
+  DB_CONNECTION: ${APP_DB_CONNECTION:-mariadb}
+  DB_HOST: ${APP_DB_HOST:-database}
+  DB_PORT: ${APP_DB_PORT:-3306}
+  DB_DATABASE: ${APP_DB_DATABASE:-${DB_DATABASE:-theophilus}}
+  DB_USERNAME: ${APP_DB_USERNAME:-${DB_USERNAME:-theophilus}}
+  DB_PASSWORD: ${APP_DB_PASSWORD:-${DB_PASSWORD:?Set a database password}}
+  CONTENT_FILESYSTEM_DISK: ${CONTENT_FILESYSTEM_DISK:-local}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+  AWS_BUCKET: ${AWS_BUCKET:-}
+  AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+  AWS_URL: ${AWS_URL:-}
+  AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
   SESSION_DRIVER: database
   SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
   CACHE_STORE: database
@@ -116,6 +126,7 @@ services:
     environment: *app-environment
     volumes: *app-storage
     networks:
+      - default
       - pdf-internal
     healthcheck:
       disable: true
@@ -173,14 +184,18 @@ services:
   migrate:
     image: *app-image
     pull_policy: always
-    command: ["sh", "-c", "php artisan passport:ensure-keys --no-interaction && exec php artisan migrate --force --no-interaction"]
-    environment: *app-environment
+    command: ["sh", "-c", "php artisan passport:ensure-keys --no-interaction && if [ \"$$MIGRATE_ON_START\" = true ]; then exec php artisan migrate --force --no-interaction; else echo 'Automatic schema migrations disabled'; fi"]
+    environment:
+      <<: *app-environment
+      MIGRATE_ON_START: ${MIGRATE_ON_START:-true}
     volumes:
       - app-private:/var/www/html/storage/app/private
     healthcheck:
       disable: true
     depends_on:
       database:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
     restart: "no"
 
@@ -198,6 +213,25 @@ services:
       - database:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    networks:
+      - default
+      - pdf-internal
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-theophilus}
+      POSTGRES_USER: ${POSTGRES_USER:-theophilus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a separate PostgreSQL password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -230,6 +264,7 @@ services:
 
 volumes:
   database:
+  postgres-data:
   app-private:
   app-public:
   semantic-models:

@@ -230,7 +230,7 @@ test('chart widgets save their settings and load collection data', function () {
     expect($workspace->fresh()->dashboard)->toBe([$widget]);
     $this->get(route('workspaces.show', $workspace))->assertOk()->assertInertia(fn ($page) => $page
         ->where('dashboard.0.chart.category.date_interval', 'year')
-        ->where('dashboardTables.'.$collection->id.'.entries.0.property_values.0.value_number', 1200));
+        ->where('dashboardTables.'.$collection->id.'.entries.0.property_values.0.value_number', fn ($value) => is_numeric($value) && (float) $value === 1200.0));
 
     $other = $workspace->collections()->create(['name' => 'Andere']);
     $foreign = $other->properties()->create(['name' => 'Fremd', 'key' => 'foreign', 'type' => 'number']);

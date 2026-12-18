@@ -65,7 +65,7 @@ class AdoptSharedArticle
                 return $copy;
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($this->copiedFiles);
+            Storage::disk(config('filesystems.content_disk'))->delete($this->copiedFiles);
             throw $exception;
         }
     }
@@ -148,7 +148,7 @@ class AdoptSharedArticle
             return null;
         }
         $copy = dirname($path).'/'.Str::uuid().'.'.pathinfo($path, PATHINFO_EXTENSION);
-        if (! Storage::disk('local')->copy($path, $copy)) {
+        if (! Storage::disk(config('filesystems.content_disk'))->copy($path, $copy)) {
             throw new RuntimeException('Eine Datei konnte nicht kopiert werden.');
         }
         $this->copiedFiles[] = $copy;

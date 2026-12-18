@@ -162,7 +162,7 @@ class InboxController extends Controller
                     $oldIconPath = $article->icon_path;
                     $article->forceFill(['icon' => $payload['icon'], 'icon_type' => 'lucide', 'icon_path' => null]);
                     if ($oldIconPath) {
-                        DB::afterCommit(fn () => Storage::disk('local')->delete($oldIconPath));
+                        DB::afterCommit(fn () => Storage::disk(config('filesystems.content_disk'))->delete($oldIconPath));
                     }
                 }
                 if ($document === null) {

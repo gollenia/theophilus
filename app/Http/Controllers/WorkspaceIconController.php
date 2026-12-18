@@ -32,7 +32,7 @@ class WorkspaceIconController extends Controller
                 }
             }
 
-            $path = $file->store('workspace-icons', 'local');
+            $path = $file->store('workspace-icons', config('filesystems.content_disk'));
             throw_unless(is_string($path), RuntimeException::class, 'Das Icon konnte nicht gespeichert werden.');
             try {
                 $saved = $workspace->forceFill([
@@ -42,7 +42,7 @@ class WorkspaceIconController extends Controller
                 ])->save();
                 throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
             } catch (Throwable $exception) {
-                Storage::disk('local')->delete($path);
+                Storage::disk(config('filesystems.content_disk'))->delete($path);
                 throw $exception;
             }
         } else {
@@ -55,7 +55,7 @@ class WorkspaceIconController extends Controller
         }
 
         if ($oldPath) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk(config('filesystems.content_disk'))->delete($oldPath);
         }
 
         return back();
@@ -64,7 +64,7 @@ class WorkspaceIconController extends Controller
     public function show(Workspace $workspace, IconResponse $iconResponse): Response|StreamedResponse
     {
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
-        abort_unless($workspace->icon_type === 'upload' && $workspace->icon_path && Storage::disk('local')->exists($workspace->icon_path), 404);
+        abort_unless($workspace->icon_type === 'upload' && $workspace->icon_path && Storage::disk(config('filesystems.content_disk'))->exists($workspace->icon_path), 404);
 
         return $iconResponse->show($workspace->icon_path);
     }

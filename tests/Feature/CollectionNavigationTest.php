@@ -82,6 +82,22 @@ test('collection navigation uses the property ordering of the table view', funct
         ->assertOk()->assertJsonPath('entries.0.id', $second->id);
 });
 
+test('collection property sorting orders missing values consistently', function () {
+    [$user, $workspace, $collection] = navigationCollection();
+    $property = $collection->properties()->create(['name' => 'Nummer', 'key' => 'nummer', 'type' => 'number']);
+    $withValue = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Mit Wert']);
+    $withoutValue = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Ohne Wert']);
+    $withValue->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => 2]);
+    $view = $collection->views()->firstOrFail();
+    $url = route('collections.navigation.index', [$workspace, $collection]);
+    $this->actingAs($user);
+
+    $view->update(['query_definition' => ['sorts' => [['property_id' => $property->id, 'direction' => 'asc']]]]);
+    $this->getJson($url)->assertOk()->assertJsonPath('entries.0.id', $withoutValue->id)->assertJsonPath('entries.1.id', $withValue->id);
+    $view->update(['query_definition' => ['sorts' => [['property_id' => $property->id, 'direction' => 'desc']]]]);
+    $this->getJson($url)->assertOk()->assertJsonPath('entries.0.id', $withValue->id)->assertJsonPath('entries.1.id', $withoutValue->id);
+});
+
 test('a document share does not expose the rest of its collection', function () {
     [$owner, $workspace, $collection] = navigationCollection();
     $recipient = User::factory()->create();

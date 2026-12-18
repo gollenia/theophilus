@@ -11,7 +11,7 @@ class IconResponse
 {
     public function show(string $path): Response|StreamedResponse
     {
-        $storage = Storage::disk('local');
+        $storage = Storage::disk(config('filesystems.content_disk'));
         $headers = ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff'];
         if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'svg') {
             return $storage->response($path, headers: $headers);

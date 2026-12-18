@@ -63,7 +63,7 @@ class CopyTemplateDocument
             return null;
         }
         $copy = dirname($path).'/'.Str::uuid().'.'.pathinfo($path, PATHINFO_EXTENSION);
-        if (! Storage::disk('local')->copy($path, $copy)) {
+        if (! Storage::disk(config('filesystems.content_disk'))->copy($path, $copy)) {
             throw new RuntimeException('Die Bilddatei konnte nicht kopiert werden.');
         }
 

@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\FileFolder;
 use App\Models\Workspace;
 use App\Models\WorkspaceFile;
+use App\Services\StoredFileResponse;
 use App\Services\WorkspaceFileUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -96,7 +97,7 @@ class WorkspaceFileController extends Controller
                 if (($data['folder_id'] ?? null) !== null) {
                     FileFolder::query()->where('workspace_id', $workspace->id)->findOrFail($data['folder_id']);
                 }
-                $path = $file->store('workspace-files', 'local');
+                $path = $file->store('workspace-files', config('filesystems.content_disk'));
                 if ($path === false) {
                     throw new RuntimeException('Die Datei konnte nicht gespeichert werden.');
                 }
@@ -109,7 +110,7 @@ class WorkspaceFileController extends Controller
             });
         } catch (\Throwable $exception) {
             if (is_string($path)) {
-                Storage::disk('local')->delete($path);
+                Storage::disk(config('filesystems.content_disk'))->delete($path);
             }
             throw $exception;
         }
@@ -135,28 +136,28 @@ class WorkspaceFileController extends Controller
         return back();
     }
 
-    public function download(Request $request, Workspace $workspace, WorkspaceFile $workspaceFile): StreamedResponse
+    public function download(Request $request, Workspace $workspace, WorkspaceFile $workspaceFile, StoredFileResponse $fileResponse): StreamedResponse|RedirectResponse
     {
         abort_unless($workspaceFile->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
-        abort_unless(Storage::disk('local')->exists($workspaceFile->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($workspaceFile->path), 404);
 
-        return Storage::disk('local')->download($workspaceFile->path, $workspaceFile->original_name, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return $fileResponse->download($workspaceFile->path, $workspaceFile->original_name, $workspaceFile->mime_type, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function downloadForArticle(Request $request, Workspace $workspace, Article $article, WorkspaceFile $workspaceFile, WorkspaceFileUsage $usage): StreamedResponse
+    public function downloadForArticle(Request $request, Workspace $workspace, Article $article, WorkspaceFile $workspaceFile, WorkspaceFileUsage $usage, StoredFileResponse $fileResponse): StreamedResponse|RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id && $workspaceFile->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
         $document = $article->document()->first();
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists()
             || in_array($workspaceFile->id, $usage->ids($document === null ? [] : ($document->content ?? [])), true), 404);
-        abort_unless(Storage::disk('local')->exists($workspaceFile->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($workspaceFile->path), 404);
 
-        return Storage::disk('local')->download($workspaceFile->path, $workspaceFile->original_name, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
+        return $fileResponse->download($workspaceFile->path, $workspaceFile->original_name, $workspaceFile->mime_type, ['Cache-Control' => 'private, no-cache', 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function audioForArticle(Request $request, Workspace $workspace, Article $article, WorkspaceFile $workspaceFile, WorkspaceFileUsage $usage): BinaryFileResponse
+    public function audioForArticle(Request $request, Workspace $workspace, Article $article, WorkspaceFile $workspaceFile, WorkspaceFileUsage $usage, StoredFileResponse $fileResponse): BinaryFileResponse|RedirectResponse
     {
         abort_unless($article->workspace_id === $workspace->id && $workspaceFile->workspace_id === $workspace->id, 404);
         Gate::authorize('view', $article);
@@ -164,9 +165,9 @@ class WorkspaceFileController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists()
             || in_array($workspaceFile->id, $usage->ids($document === null ? [] : ($document->content ?? [])), true), 404);
         abort_unless(in_array(strtolower(pathinfo($workspaceFile->original_name, PATHINFO_EXTENSION)), ['mp3', 'wav', 'ogg', 'webm', 'm4a', 'mp4'], true), 404);
-        abort_unless(Storage::disk('local')->exists($workspaceFile->path), 404);
+        abort_unless(Storage::disk(config('filesystems.content_disk'))->exists($workspaceFile->path), 404);
 
-        return response()->file(Storage::disk('local')->path($workspaceFile->path), [
+        return $fileResponse->inline($workspaceFile->path, $workspaceFile->mime_type, [
             'Content-Type' => $workspaceFile->mime_type,
             'Cache-Control' => 'private, no-cache',
             'X-Content-Type-Options' => 'nosniff',
@@ -185,7 +186,7 @@ class WorkspaceFileController extends Controller
             }
             $path = $file->path;
             $file->delete();
-            DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+            DB::afterCommit(fn () => Storage::disk(config('filesystems.content_disk'))->delete($path));
         });
 
         return back();

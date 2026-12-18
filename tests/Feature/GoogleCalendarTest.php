@@ -151,6 +151,7 @@ test('links documents and collection entries to an event for the current user', 
 
     $this->getJson(route('google-calendar.article-search', ['q' => 'Projekt']))->assertOk()->assertJsonCount(2, 'articles')
         ->assertJsonFragment(['collection' => 'Projekte']);
+    $this->getJson(route('google-calendar.article-search', ['q' => 'projekt']))->assertOk()->assertJsonCount(2, 'articles');
     foreach ([$document, $entry, $document] as $article) {
         $this->postJson(route('google-calendar.article-links.store'), [...$event, 'article_id' => $article->id])->assertOk();
     }

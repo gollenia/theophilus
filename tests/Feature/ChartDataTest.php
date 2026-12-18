@@ -15,9 +15,9 @@ test('workspace members can read collection chart data and see updates', functio
 
     $this->actingAs($viewer)->getJson(route('chart-data.index', $workspace))->assertOk()->assertJsonFragment(['id' => $collection->id, 'name' => 'Verkäufe']);
     $url = route('chart-data.show', [$workspace, $collection]);
-    $this->getJson($url)->assertOk()->assertJsonPath('entries.0.title', 'Januar')->assertJsonPath('entries.0.property_values.0.value_number', 42);
+    $this->getJson($url)->assertOk()->assertJsonPath('entries.0.title', 'Januar')->assertJsonPath('entries.0.property_values.0.value_number', fn ($value) => is_numeric($value) && (float) $value === 42.0);
     $value->update(['value_number' => 75]);
-    $this->getJson($url)->assertOk()->assertJsonPath('entries.0.property_values.0.value_number', 75);
+    $this->getJson($url)->assertOk()->assertJsonPath('entries.0.property_values.0.value_number', fn ($value) => is_numeric($value) && (float) $value === 75.0);
 });
 
 test('collection chart data is restricted to workspace members and scoped collections', function () {
