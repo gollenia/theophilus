@@ -1,4 +1,27 @@
 import { localCalendarDate } from '../calendar/calendarDate.ts';
+import type { CollectionEntry } from '../views/table/types.ts';
+
+export function nextCountdownEntry(
+    entries: CollectionEntry[],
+    propertyId: number,
+    now: number,
+): CollectionEntry | undefined {
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    let next: CollectionEntry | undefined;
+    let nextTime = Number.POSITIVE_INFINITY;
+
+    for (const entry of entries) {
+        const value = entry.property_values.find((item) => item.property_id === propertyId)?.value_date;
+        const date = value ? localCalendarDate(value.slice(0, 10)) : null;
+        const time = date?.getTime();
+        if (time !== undefined && time >= today.getTime() && time < nextTime) {
+            next = entry;
+            nextTime = time;
+        }
+    }
+    return next;
+}
 
 export function formatCountdownDate(target: Date, dateOnly: boolean, allDayDate?: string | null): string {
     const displayDate = allDayDate ? (localCalendarDate(allDayDate) ?? target) : target;

@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.3.1](https://github.com/gollenia/theophilus/releases/tag/v1.3.1) – 2026-12-18
+
+### Geändert
+
+- Das Countdown-Widget wählt bei einer Sammlung ohne festgelegte Seite automatisch den nächsten gültigen Termin ab heute. Eine bestimmte Seite kann weiterhin ausgewählt werden.
+- Die Trennlinien der Google- und Sammlungskalender verwenden dezentere, an den hellen und dunklen Modus angepasste Farben.
+
 ## [v1.3.0](https://github.com/gollenia/theophilus/releases/tag/v1.3.0) – 2026-12-17
 
 ### Hinzugefügt

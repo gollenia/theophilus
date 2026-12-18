@@ -4,7 +4,7 @@ import { localCalendarDate } from '@/components/calendar/calendarDate';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import { show } from '@/routes/google-calendar/countdown';
-import { countdownParts, formatCountdownDate } from './countdown';
+import { countdownParts, formatCountdownDate, nextCountdownEntry } from './countdown';
 import type { DashboardTable } from './DashboardWidgetContent';
 import type { Widget } from './dashboardTypes';
 
@@ -73,9 +73,14 @@ export function CountdownWidget({
         );
         return () => window.clearTimeout(timer);
     }, [event]);
+    const table = dashboardTables[String(widget.collection_id)];
     const entry =
         config?.source === 'collection'
-            ? dashboardTables[String(widget.collection_id)]?.entries.find((item) => item.id === config.entry_id)
+            ? config.entry_id
+                ? table?.entries.find((item) => item.id === config.entry_id)
+                : config.property_id
+                  ? nextCountdownEntry(table?.entries ?? [], config.property_id, now)
+                  : undefined
             : undefined;
     const value = entry?.property_values.find((item) => item.property_id === config?.property_id)?.value_date;
     const target =
@@ -97,7 +102,7 @@ export function CountdownWidget({
         !config ||
         (config.source === 'google' && !reference) ||
         (config.source === 'manual' && !config.target_at) ||
-        (config.source === 'collection' && (!widget.collection_id || !config.entry_id || !config.property_id))
+        (config.source === 'collection' && (!widget.collection_id || !config.property_id))
     )
         return <p className="text-sm text-muted-foreground">Wähle im Inspektor ein Ziel für den Countdown.</p>;
     if (config.source === 'google' && !connected)
@@ -106,6 +111,10 @@ export function CountdownWidget({
         );
     if (config.source === 'google' && !current)
         return <p className="text-sm text-muted-foreground">Termin wird geladen …</p>;
+    if (config.source === 'collection' && !table)
+        return <p className="text-sm text-muted-foreground">Sammlung wird geladen …</p>;
+    if (config.source === 'collection' && !config.entry_id && !entry)
+        return <p className="text-sm text-muted-foreground">Kein kommender Termin in dieser Sammlung.</p>;
     if (current?.error || (config.source === 'collection' && !entry))
         return <p className="text-sm text-muted-foreground">Der Termin ist nicht verfügbar.</p>;
     if (current?.result?.state === 'no_next')

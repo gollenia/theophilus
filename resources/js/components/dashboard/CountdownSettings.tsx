@@ -121,7 +121,11 @@ export function CountdownSettings({
                                 <PopoverTrigger
                                     render={<Button type="button" variant="outline" className="w-full justify-start" />}
                                 >
-                                    {selected ? selected.title || 'Unbenannt' : 'Seite suchen …'}
+                                    {selected
+                                        ? selected.title || 'Unbenannt'
+                                        : config.entry_id
+                                          ? 'Seite nicht verfügbar'
+                                          : 'Nächster Termin (automatisch)'}
                                 </PopoverTrigger>
                                 <PopoverContent className="w-72 p-0" align="start">
                                     <Command>
@@ -129,6 +133,15 @@ export function CountdownSettings({
                                         <CommandList>
                                             <CommandEmpty>Keine Seite gefunden.</CommandEmpty>
                                             <CommandGroup>
+                                                <CommandItem
+                                                    value="Nächster Termin automatisch"
+                                                    onSelect={() => {
+                                                        update({ entry_id: null });
+                                                        setEntryOpen(false);
+                                                    }}
+                                                >
+                                                    Nächster Termin (automatisch)
+                                                </CommandItem>
                                                 {entries.map((entry) => (
                                                     <CommandItem
                                                         key={entry.id}

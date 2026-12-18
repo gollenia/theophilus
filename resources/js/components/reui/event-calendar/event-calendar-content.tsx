@@ -48,7 +48,7 @@ function EventCalendarContent({ className, render, components, children, ...prop
         'data-view': view,
         'data-loading': loading || undefined,
         className: cn(
-            'relative flex min-h-0 min-w-0 flex-1 flex-col',
+            'relative flex min-h-0 min-w-0 flex-1 flex-col [--color-border:var(--color-neutral-300)] dark:[--color-border:var(--color-neutral-700)]',
             'data-loading:pointer-events-none data-loading:opacity-60',
             viewConfig.classNames?.content,
             className,
