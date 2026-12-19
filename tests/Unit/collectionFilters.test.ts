@@ -5,7 +5,7 @@ import {
     readCollectionFilters,
     writeCollectionFilters,
 } from '../../resources/js/components/views/collectionFilters.ts';
-import { filterEntriesByTitle } from '../../resources/js/components/views/collectionTitleSearch.ts';
+import { filterEntriesByTitle } from '../../resources/js/components/views/filterCollectionTitles.ts';
 import type {
     CollectionEntry,
     CollectionProperty,

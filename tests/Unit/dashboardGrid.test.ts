@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyPositionConstraints, applySizeConstraints, calcGridColWidth, calcGridItemWHPx } from 'react-grid-layout/core';
-import { dashboardColumns, dashboardDragConstraints, dashboardGridGap, dashboardGridPositionStrategy, dashboardGridWidth, dashboardHorizontalPosition, normalizeDashboardLayout } from '../../resources/js/components/dashboard/dashboardGrid.ts';
+import { dashboardColumns, dashboardDragConstraints, dashboardGridGap, dashboardGridPositionStrategy, dashboardGridWidth, dashboardHorizontalPosition, normalizeDashboardLayout } from '../../resources/js/components/dashboard/dashboardGridLayout.ts';
 
 test('the drag position uses a coarser step while keeping the original widget size', () => {
     const position = { left: 17, top: 31, width: 137, height: 75 };

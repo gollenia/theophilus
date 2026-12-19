@@ -9,7 +9,7 @@ import { show as showCoverImage } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
 import { filterCollectionEntries } from '../collectionFilters';
-import { filterEntriesByTitle } from '../collectionTitleSearch';
+import { filterEntriesByTitle } from '../filterCollectionTitles';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { SortRulesPopover } from '../table/SortRulesPopover';
 import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';

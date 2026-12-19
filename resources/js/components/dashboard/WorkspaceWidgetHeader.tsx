@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Widget } from './dashboardTypes';
 import { WidgetHeader } from './WidgetHeader';
 import { WidgetIcon, WidgetTitle } from './WidgetTitle';
-import { resolveWidgetTitle } from './widgetTitle';
+import { resolveWidgetTitle } from './widgetTitleUtils';
 
 export type WidgetHeaderOptions = {
     defaultTitle: string;

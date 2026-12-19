@@ -9,7 +9,7 @@ import { CollectionIconSelector } from '@/components/views/CollectionIconSelecto
 import { CollectionTitleSearch } from '@/components/views/CollectionTitleSearch';
 import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
-import { filterEntriesByTitle } from '@/components/views/collectionTitleSearch';
+import { filterEntriesByTitle } from '@/components/views/filterCollectionTitles';
 import { CollectionSmartFill } from '@/components/views/table/CollectionSmartFill';
 import { CollectionTableView, type CollectionTableViewHandle } from '@/components/views/table/CollectionTableView';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';

@@ -19,7 +19,7 @@ import { update as updateView } from '@/routes/collections/view';
 import { show as showPublicArticle } from '@/routes/public-articles';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
 import { filterCollectionEntries } from '../collectionFilters';
-import { filterEntriesByTitle } from '../collectionTitleSearch';
+import { filterEntriesByTitle } from '../filterCollectionTitles';
 import { useCollectionFilters } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { AddPropertyDialog } from './AddPropertyDialog';

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { filterEntriesByTitle } from '@/components/views/collectionTitleSearch';
+import { filterEntriesByTitle } from '@/components/views/filterCollectionTitles';
 import { show as articleIcon } from '@/routes/articles/icon';
 import { show as showCollection } from '@/routes/collections';
 import { index as collectionNavigation } from '@/routes/collections/navigation';

@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import type { Widget } from './dashboardTypes';
-import { resolveWidgetTitle } from './widgetTitle';
+import { resolveWidgetTitle } from './widgetTitleUtils';
 import { workspaceWidgetHeaders } from './workspaceWidgetHeaders';
 
 export function DashboardDecorationWidget({

@@ -18,7 +18,7 @@ import {
     dashboardGridPositionStrategy,
     dashboardGridWidth,
     dashboardHorizontalPosition,
-} from './dashboardGrid';
+} from './dashboardGridLayout';
 
 type GridWidget = { id: string; type: string; x: number; y: number; w: number; h: number; grid_version?: number };
 export function DashboardGrid<T extends GridWidget>({

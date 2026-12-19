@@ -21,7 +21,7 @@ import { DashboardDecorationWidget } from '@/components/dashboard/DashboardDecor
 import { DashboardGrid } from '@/components/dashboard/DashboardGrid';
 import { DashboardInspector } from '@/components/dashboard/DashboardInspector';
 import { DashboardWidgetContent } from '@/components/dashboard/DashboardWidgetContent';
-import { normalizeDashboardLayout } from '@/components/dashboard/dashboardGrid';
+import { normalizeDashboardLayout } from '@/components/dashboard/dashboardGridLayout';
 import type { Article, Widget } from '@/components/dashboard/dashboardTypes';
 import { textWidgetColors } from '@/components/dashboard/textWidgetColors';
 import { workspaceWidgetHeaders } from '@/components/dashboard/workspaceWidgetHeaders';
