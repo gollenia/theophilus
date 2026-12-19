@@ -35,64 +35,64 @@ export function DocumentDraftRecovery({
     const [message, setMessage] = useState('');
     if (drafts.length === 0) return null;
     return (
-        <section
-            aria-label="Lokale Dokumententwürfe"
-            className="mb-4 space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
-        >
-            <p className="font-medium">Ungespeicherte lokale Entwürfe gefunden</p>
-            <p>Diese Entwürfe liegen nur in diesem Browser. Prüfe sie, bevor du sie verwirfst.</p>
-            {drafts.map((draft) => {
-                const compatible = draft.baseVersion === currentVersion;
-                return (
-                    <div key={draft.id} className="space-y-2 border-t border-amber-300 pt-2 dark:border-amber-800">
-                        <p>Stand: {new Date(draft.updatedAt).toLocaleString('de-AT')}</p>
-                        {!compatible && (
-                            <p>
-                                Die Serverversion wurde inzwischen geändert. Der Entwurf wird nicht automatisch
-                                übernommen.
-                            </p>
-                        )}
-                        <details>
-                            <summary className="cursor-pointer underline">Text des Entwurfs ansehen</summary>
-                            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background p-2 text-foreground">
-                                {draftText(draft.content) || 'Dieser Entwurf enthält keinen einfachen Text.'}
-                            </pre>
-                        </details>
-                        <div className="flex flex-wrap gap-2">
-                            {compatible && (
+        <details className="mb-3 text-sm text-muted-foreground">
+            <summary className="w-fit cursor-pointer hover:text-foreground">
+                {drafts.length === 1 ? 'Lokalen Entwurf prüfen' : `${drafts.length} lokale Entwürfe prüfen`}
+            </summary>
+            <div className="mt-2 space-y-3 rounded-md border border-border p-3 text-foreground">
+                {drafts.map((draft) => {
+                    const compatible = draft.baseVersion === currentVersion;
+                    return (
+                        <div key={draft.id} className="space-y-2 border-t border-border pt-2 first:border-0 first:pt-0">
+                            <p>Stand: {new Date(draft.updatedAt).toLocaleString('de-AT')}</p>
+                            {!compatible && (
+                                <p>
+                                    Die Serverversion wurde inzwischen geändert. Der Entwurf wird nicht automatisch
+                                    übernommen.
+                                </p>
+                            )}
+                            <details>
+                                <summary className="cursor-pointer underline">Text des Entwurfs ansehen</summary>
+                                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background p-2 text-foreground">
+                                    {draftText(draft.content) || 'Dieser Entwurf enthält keinen einfachen Text.'}
+                                </pre>
+                            </details>
+                            <div className="flex flex-wrap gap-2">
+                                {compatible && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() =>
+                                            setMessage(
+                                                restore(draft)
+                                                    ? 'Entwurf wiederhergestellt. Die ursprüngliche lokale Sicherung bleibt bis zum Verwerfen erhalten.'
+                                                    : 'Bitte sichere zuerst die aktuellen Änderungen und versuche es erneut.',
+                                            )
+                                        }
+                                    >
+                                        Wiederherstellen
+                                    </Button>
+                                )}
+                                <Button type="button" variant="outline" size="sm" onClick={() => downloadDraft(draft)}>
+                                    Entwurf als JSON herunterladen
+                                </Button>
                                 <Button
                                     type="button"
+                                    variant="ghost"
                                     size="sm"
-                                    onClick={() =>
-                                        setMessage(
-                                            restore(draft)
-                                                ? 'Entwurf wiederhergestellt. Die ursprüngliche lokale Sicherung bleibt bis zum Verwerfen erhalten.'
-                                                : 'Bitte sichere zuerst die aktuellen Änderungen und versuche es erneut.',
-                                        )
-                                    }
+                                    onClick={() => {
+                                        if (window.confirm('Diesen lokalen Entwurf endgültig verwerfen?'))
+                                            void discard(draft);
+                                    }}
                                 >
-                                    Wiederherstellen
+                                    Verwerfen
                                 </Button>
-                            )}
-                            <Button type="button" variant="outline" size="sm" onClick={() => downloadDraft(draft)}>
-                                Entwurf als JSON herunterladen
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                    if (window.confirm('Diesen lokalen Entwurf endgültig verwerfen?'))
-                                        void discard(draft);
-                                }}
-                            >
-                                Verwerfen
-                            </Button>
+                            </div>
                         </div>
-                    </div>
-                );
-            })}
-            {message && <p role="status">{message}</p>}
-        </section>
+                    );
+                })}
+                {message && <p role="status">{message}</p>}
+            </div>
+        </details>
     );
 }

@@ -1,4 +1,4 @@
-import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/chartData';
+import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
 import type { ManualChartData } from './manual-chart-data';
 
 export { type ChartColumn, type ChartRow, type ManualChartData, manualChartData } from './manual-chart-data';

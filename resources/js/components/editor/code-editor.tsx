@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 export function CodeEditor({
     id,
@@ -16,6 +16,13 @@ export function CodeEditor({
     placeholder?: string;
     className?: string;
 }) {
+    // Plate publishes node changes after React restores controlled inputs.
+    // Echo edits immediately so the browser keeps the caret and selection.
+    const [text, setText] = useState(value);
+    useLayoutEffect(() => {
+        setText(value);
+    }, [value]);
+
     const highlightRef = useRef<HTMLPreElement>(null);
 
     return (
@@ -30,13 +37,17 @@ export function CodeEditor({
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 left-0 m-0 min-w-full w-max whitespace-pre p-3 font-mono text-sm leading-6 text-inherit"
             >
-                {highlight(value)}
+                {highlight(text)}
                 {'\n'}
             </pre>
             <textarea
                 id={id}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
+                value={text}
+                onChange={(event) => {
+                    const next = event.currentTarget.value;
+                    setText(next);
+                    onChange(next);
+                }}
                 onScroll={(event) => {
                     if (highlightRef.current)
                         highlightRef.current.style.transform = `translate(${-event.currentTarget.scrollLeft}px, ${-event.currentTarget.scrollTop}px)`;

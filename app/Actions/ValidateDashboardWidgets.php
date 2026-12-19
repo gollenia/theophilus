@@ -19,6 +19,23 @@ class ValidateDashboardWidgets
             if ($widget['type'] === 'collection_table') {
                 $this->validateCollectionWidget($workspace, $widget);
             }
+            if ($widget['type'] === 'map') {
+                $collection = $workspace->collections()->with('properties')->whereKey($widget['collection_id'] ?? null)->first();
+                $property = $collection?->properties->firstWhere('id', $widget['map']['property_id'] ?? null);
+                if (! $property || $property->type !== 'location') {
+                    throw ValidationException::withMessages(['widgets' => 'Wähle ein Standortfeld aus der Sammlung.']);
+                }
+                $this->validateWidgetFilters($collection, $widget['map']['filters'] ?? []);
+            }
+            if ($widget['type'] === 'metric') {
+                $collection = $workspace->collections()->with('properties')->whereKey($widget['collection_id'] ?? null)->first();
+                $metric = $widget['metric'];
+                if (! $collection) {
+                    throw ValidationException::withMessages(['widgets' => 'Wähle eine Sammlung für die Kennzahl.']);
+                }
+                $this->validateAggregation($collection, $metric);
+                $this->validateWidgetFilters($collection, $metric['filters'] ?? []);
+            }
             if ($widget['type'] === 'chart') {
                 $this->validateChartWidget($workspace, $widget);
             }
@@ -58,13 +75,7 @@ class ValidateDashboardWidgets
             throw ValidationException::withMessages(['widgets' => 'Ungültige Kategorie.']);
         }
         foreach ($chart['series'] as $series) {
-            $property = $collection->properties->firstWhere('id', $series['property_id'] ?? null);
-            if ($series['aggregation'] === 'count' && ($series['property_id'] ?? null) !== null) {
-                throw ValidationException::withMessages(['widgets' => 'Anzahl benötigt keine Zahlen-Property.']);
-            }
-            if ($series['aggregation'] !== 'count' && (! $property || ! in_array($property->type, ['number', 'formula'], true))) {
-                throw ValidationException::withMessages(['widgets' => 'Datenreihen benötigen eine Zahlen- oder Formel-Property.']);
-            }
+            $this->validateAggregation($collection, $series);
             if ($series['aggregation'] !== 'count' && ! empty($series['filters'])) {
                 throw ValidationException::withMessages(['widgets' => 'Bedingungen sind nur für Anzahl verfügbar.']);
             }
@@ -107,11 +118,23 @@ class ValidateDashboardWidgets
                 $filters[] = $filter;
             }
         }
-        $this->validateChartFilters($collection, $filters);
+        $this->validateWidgetFilters($collection, $filters);
+    }
+
+    /** @param array<string, mixed> $series */
+    private function validateAggregation(Collection $collection, array $series): void
+    {
+        $property = $collection->properties->firstWhere('id', $series['property_id'] ?? null);
+        if ($series['aggregation'] === 'count' && ($series['property_id'] ?? null) !== null) {
+            throw ValidationException::withMessages(['widgets' => 'Anzahl benötigt keine Zahlen-Property.']);
+        }
+        if ($series['aggregation'] !== 'count' && (! $property || ! in_array($property->type, ['number', 'formula'], true))) {
+            throw ValidationException::withMessages(['widgets' => 'Wähle ein Zahlen- oder Formelfeld aus der Sammlung.']);
+        }
     }
 
     /** @param array<int, array<string, mixed>> $filters */
-    private function validateChartFilters(Collection $collection, array $filters): void
+    private function validateWidgetFilters(Collection $collection, array $filters): void
     {
         foreach ($filters as $filter) {
             $property = $collection->properties->firstWhere('id', (int) $filter['field']);
@@ -126,7 +149,7 @@ class ValidateDashboardWidgets
                 || ($property->type === 'date' && (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $filter['value'], $dateParts) || ! checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])))
                 || ($property->type === 'boolean' && ! in_array($filter['value'], ['true', 'false'], true))
                 || (in_array($property->type, ['select', 'status'], true) && ! $property->options()->whereKey($filter['value'])->exists())) {
-                throw ValidationException::withMessages(['widgets' => 'Ungültiger Diagrammfilter.']);
+                throw ValidationException::withMessages(['widgets' => 'Ungültiger Widgetfilter.']);
             }
         }
     }

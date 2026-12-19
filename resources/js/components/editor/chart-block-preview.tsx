@@ -1,5 +1,5 @@
-import { type ChartSettings, chartData } from '@/components/dashboard/chartData';
-import { DashboardChart } from '@/components/dashboard/DashboardChart';
+import { type ChartSettings, chartData } from '@/components/dashboard/widgets/chart/chartData';
+import { DashboardChart } from '@/components/dashboard/widgets/chart/DashboardChart';
 import { type ManualChartData, manualChartData } from '@/components/editor/chart-block-data';
 import { useChartCollection } from '@/components/editor/chart-collection';
 

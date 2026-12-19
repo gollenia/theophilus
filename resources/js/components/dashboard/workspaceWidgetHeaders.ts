@@ -1,14 +1,15 @@
-import { articleWidgetHeader } from './ArticleWidget';
-import { bookmarksWidgetHeader } from './BookmarksWidget';
-import { chartWidgetHeader } from './ChartWidget';
-import { collectionTableWidgetHeader } from './CollectionTableWidget';
-import { countdownWidgetHeader } from './CountdownWidget';
+import { BookOpen, Map as MapIcon, Sigma } from 'lucide-react';
 import type { Widget } from './dashboardTypes';
-import { hexConverterWidgetHeader } from './HexConverterWidget';
-import { newestPagesWidgetHeader } from './NewestPagesWidget';
-import { recentPagesWidgetHeader } from './RecentPagesWidget';
-import { textWidgetHeader } from './TextWidget';
 import type { WidgetHeaderOptions } from './WorkspaceWidgetHeader';
+import { articleWidgetHeader } from './widgets/article/ArticleWidget';
+import { bookmarksWidgetHeader } from './widgets/bookmarks/BookmarksWidget';
+import { chartWidgetHeader } from './widgets/chart/ChartWidget';
+import { collectionTableWidgetHeader } from './widgets/collection_table/CollectionTableWidget';
+import { countdownWidgetHeader } from './widgets/countdown/CountdownWidget';
+import { hexConverterWidgetHeader } from './widgets/hex_converter/HexConverterWidget';
+import { newestPagesWidgetHeader } from './widgets/newest/NewestPagesWidget';
+import { recentPagesWidgetHeader } from './widgets/recent/RecentPagesWidget';
+import { textWidgetHeader } from './widgets/text/TextWidget';
 
 export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions> = {
     spacer: { defaultTitle: 'Abstandshalter', visible: false },
@@ -16,8 +17,11 @@ export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions>
     heading: { defaultTitle: 'Überschrift', visible: false },
     hex_converter: hexConverterWidgetHeader,
     countdown: countdownWidgetHeader,
+    bible: { defaultTitle: 'Bibelstelle', icon: BookOpen },
+    metric: { defaultTitle: 'Kennzahl', icon: Sigma, getTitle: (name) => name ?? 'Kennzahl' },
     bookmarks: bookmarksWidgetHeader,
     article: articleWidgetHeader,
+    map: { defaultTitle: 'Landkarte', icon: MapIcon, getTitle: (name) => name ?? 'Landkarte' },
     chart: chartWidgetHeader,
     collection_table: collectionTableWidgetHeader,
     newest: newestPagesWidgetHeader,

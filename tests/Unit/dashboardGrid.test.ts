@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyPositionConstraints, applySizeConstraints, calcGridColWidth, calcGridItemWHPx } from 'react-grid-layout/core';
-import { dashboardColumns, dashboardDragConstraints, dashboardGridGap, dashboardGridPositionStrategy, dashboardGridWidth, dashboardHorizontalPosition, normalizeDashboardLayout } from '../../resources/js/components/dashboard/dashboardGridLayout.ts';
+import { dashboardPresentation, dashboardColumns, dashboardDragConstraints, dashboardGridGap, dashboardGridPositionStrategy, dashboardGridWidth, dashboardHorizontalPosition, normalizeDashboardLayout } from '../../resources/js/components/dashboard/dashboardGridLayout.ts';
 
 test('the drag position uses a coarser step while keeping the original widget size', () => {
     const position = { left: 17, top: 31, width: 137, height: 75 };
@@ -46,4 +46,29 @@ test('converts old positions and heights once while preserving their approximate
     assert.ok(Math.abs(widget.y * dashboardGridGap - 3 * 62) <= 6);
     assert.ok(Math.abs((widget.h - 1) * dashboardGridGap - (5 * 50 + 4 * 12)) <= 6);
     assert.deepEqual(normalizeDashboardLayout([widget]), [widget]);
+});
+
+test('opening and closing a sidebar preserves the original coordinates and visual reading order', () => {
+    const widgets = [
+        { type: 'text', grid_version: 3, x: 0, y: 30, w: 60 },
+        { type: 'countdown', grid_version: 3, x: 72, y: 0, w: 28 },
+        { type: 'chart', grid_version: 3, x: 0, y: 0, w: 40 },
+    ];
+    const saved = structuredClone(widgets);
+    const exact = dashboardGridWidth(100);
+    assert.equal(dashboardPresentation(widgets, exact).compact, false);
+    const compact = dashboardPresentation(widgets, exact - 1);
+    assert.equal(compact.compact, true);
+    assert.deepEqual(compact.items.map(({ index, full }) => [index, full]), [[2, true], [1, false], [0, true]]);
+    assert.equal(dashboardPresentation(widgets, exact).compact, false);
+    assert.deepEqual(widgets, saved);
+});
+
+test('small layouts stay free while proportional tables get enough room', () => {
+    const small = { type: 'text', grid_version: 3, x: 0, y: 0, w: 24 };
+    assert.equal(dashboardPresentation([small], 640).compact, false);
+    assert.equal(dashboardPresentation([small], 639).compact, true);
+    const table = { ...small, type: 'collection_table', grid_version: 2, w: 6 };
+    assert.equal(dashboardPresentation([table], 800).compact, true);
+    assert.equal(dashboardPresentation([table], 900).compact, false);
 });

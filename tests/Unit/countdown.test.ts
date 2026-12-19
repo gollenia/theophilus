@@ -4,7 +4,7 @@ import {
     countdownParts,
     formatCountdownDate,
     nextCountdownEntry,
-} from '../../resources/js/components/dashboard/countdown.ts';
+} from '../../resources/js/components/dashboard/widgets/countdown/countdown.ts';
 import type { CollectionEntry } from '../../resources/js/components/views/table/types.ts';
 
 function entry(id: number, date: string | null, propertyId = 7): CollectionEntry {

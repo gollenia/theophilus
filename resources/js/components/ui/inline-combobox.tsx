@@ -263,6 +263,9 @@ const InlineComboboxInput = ({
                         const selection = pendingSelection.current;
                         if (selection && input.value === selection.value) {
                             input.setSelectionRange(selection.start, selection.end);
+                        } else {
+                            // Establish the caret inside Slate's inline input even before the first input event.
+                            input.setSelectionRange(input.selectionStart, input.selectionEnd);
                         }
                         pendingSelection.current = null;
                         inputProps.onKeyDown?.(event);

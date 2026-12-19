@@ -10,3 +10,10 @@ test('only shows cloud status for a lost connection and keeps save failures visi
     assert.equal(documentSaveIndicator('error', true, false)?.icon, 'error');
     assert.equal(documentSaveIndicator('error', true, false)?.label, 'Speichern fehlgeschlagen');
 });
+
+test('realtime interruptions and failed refreshes use the cloud without hiding save errors', () => {
+    assert.equal(documentSaveIndicator('saved', true, false, true)?.icon, 'off');
+    assert.equal(documentSaveIndicator('saved', true, false, false, true)?.icon, 'off');
+    assert.equal(documentSaveIndicator('error', true, false, true)?.icon, 'error');
+    assert.equal(documentSaveIndicator('saved', true, false, false, false), null);
+});

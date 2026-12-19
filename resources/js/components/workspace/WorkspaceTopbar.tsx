@@ -41,7 +41,7 @@ interface WorkspaceTopbarProps {
     collectionNavigationOpen?: boolean;
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
-    documentSaveIndicator?: ReactNode;
+    statusIndicator?: ReactNode;
     mcpCreated?: boolean;
     onOpenMobileSidebar: () => void;
     mobileSidebarOpen: boolean;
@@ -62,7 +62,7 @@ export function WorkspaceTopbar({
     collectionNavigationOpen,
     onOpenPresentation,
     onExportPdf,
-    documentSaveIndicator,
+    statusIndicator,
     mcpCreated,
     onOpenMobileSidebar,
     mobileSidebarOpen,
@@ -183,7 +183,7 @@ export function WorkspaceTopbar({
                 </nav>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-                {documentSaveIndicator}
+                {statusIndicator}
                 <div className="flex items-center gap-2 px-2 text-muted-foreground">
                     <Sun aria-hidden="true" className="size-4" />
                     <Switch

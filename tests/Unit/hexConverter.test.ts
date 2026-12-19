@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { convertInteger } from '../../resources/js/components/dashboard/hexConverter.ts';
+import { convertInteger } from '../../resources/js/components/dashboard/widgets/hex_converter/hexConverter.ts';
 
 test('converts hexadecimal and decimal integers in both directions', () => {
     assert.equal(convertInteger('ff', 'hex'), '255');

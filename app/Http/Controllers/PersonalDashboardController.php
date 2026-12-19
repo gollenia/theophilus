@@ -31,10 +31,12 @@ class PersonalDashboardController extends Controller
                     throw ValidationException::withMessages(['widgets' => 'Dokument nicht verfügbar.']);
                 }
             }
-            if (in_array($widget['type'], ['collection_table', 'chart'], true) || ($widget['type'] === 'countdown' && ($widget['countdown']['source'] ?? null) === 'collection' && ! empty($widget['collection_id']))) {
+            if (in_array($widget['type'], ['collection_table', 'map', 'metric', 'chart'], true) || ($widget['type'] === 'countdown' && ($widget['countdown']['source'] ?? null) === 'collection' && ! empty($widget['collection_id']))) {
                 $unchanged = $old && $old['type'] === $widget['type']
                     && ($old['collection_id'] ?? null) === ($widget['collection_id'] ?? null)
                     && ($old['property_ids'] ?? []) === ($widget['property_ids'] ?? [])
+                    && ($old['metric'] ?? null) === ($widget['metric'] ?? null)
+                    && ($old['map'] ?? null) === ($widget['map'] ?? null)
                     && ($old['chart'] ?? null) === ($widget['chart'] ?? null);
                 $unchanged = $unchanged && ($old['countdown'] ?? null) === ($widget['countdown'] ?? null);
                 $collection = $data->collections($user)->whereKey($widget['collection_id'] ?? null)->first();

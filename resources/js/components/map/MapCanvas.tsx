@@ -14,10 +14,19 @@ type Props = {
     placing?: boolean;
     onPlace?: (position: { latitude: number; longitude: number }) => void;
     fillViewport?: boolean;
+    fillContainer?: boolean;
     children?: (map: MapLibreMap) => ReactNode;
 };
 
-export function MapCanvas({ label, style, placing = false, onPlace, fillViewport = false, children }: Props) {
+export function MapCanvas({
+    label,
+    style,
+    placing = false,
+    onPlace,
+    fillViewport = false,
+    fillContainer = false,
+    children,
+}: Props) {
     const container = useRef<HTMLDivElement>(null);
     const [map, setMap] = useState<MapLibreMap | null>(null);
     const [error, setError] = useState(false);
@@ -91,10 +100,14 @@ export function MapCanvas({ label, style, placing = false, onPlace, fillViewport
     }, [map]);
 
     return (
-        <div className="relative">
+        <div className={fillContainer ? 'absolute inset-0' : 'relative'}>
             <section
                 ref={container}
-                className="relative h-72 min-h-72 w-full overflow-hidden rounded-lg border"
+                className={
+                    fillContainer
+                        ? 'relative h-full w-full overflow-hidden'
+                        : 'relative h-72 min-h-72 w-full overflow-hidden rounded-lg border'
+                }
                 aria-label={label}
             />
             {error ? (

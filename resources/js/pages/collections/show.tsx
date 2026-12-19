@@ -23,6 +23,7 @@ import {
     saveViewPresentation,
     type ViewPresentation,
 } from '@/components/views/viewPresentation';
+import { ConnectionIndicator } from '@/components/workspace/ConnectionIndicator';
 import { PagePicker } from '@/components/workspace/PagePicker';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { update as updateCollection } from '@/routes/collections';
@@ -228,7 +229,6 @@ function CollectionShowContent({
     return (
         <>
             <Head title={collection.name} />
-            {disconnected && <p role="status">Die Echtzeitverbindung ist unterbrochen.</p>}
             {hasRemoteChanges && (
                 <p role="status">
                     Diese Sammlung wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen gespeichert
@@ -236,6 +236,7 @@ function CollectionShowContent({
                 </p>
             )}
             <WorkspaceShell
+                statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
                 inspector={
                     <section>
                         <h3 className="text-sm font-semibold">Sammlung</h3>

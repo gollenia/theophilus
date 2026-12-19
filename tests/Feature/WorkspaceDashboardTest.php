@@ -380,3 +380,62 @@ test('workspace bookmark widgets persist links and validate addresses and icons'
     $widget['bookmarks'][1]['icon'] = null;
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.bookmarks.1.icon');
 });
+
+test('dashboard maps load coordinates and require a location from the selected collection', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Orte', 'slug' => 'orte']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Reisen']);
+    $location = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $text = $collection->properties()->create(['name' => 'Land', 'key' => 'land', 'type' => 'text']);
+    $foreign = $workspace->collections()->create(['name' => 'Andere'])->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $entry = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Wien', 'collection_id' => $collection->id]);
+    $entry->propertyValues()->forceCreate(['property_id' => $location->id, 'latitude' => 48.2, 'longitude' => 16.37]);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'map', 'x' => 0, 'y' => 0, 'w' => 6, 'h' => 30, 'collection_id' => $collection->id,
+        'map' => ['property_id' => $location->id, 'style' => 'hiking', 'filters' => [['field' => (string) $text->id, 'operator' => '=', 'value' => 'Österreich']]]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($user)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page
+        ->where('dashboard.0.map.style', 'hiking')
+        ->where('dashboardTables.'.$collection->id.'.entries.0.property_values.0.latitude', fn ($value) => (float) $value === 48.2));
+    foreach ([$foreign->id, $text->id, null] as $id) {
+        $widget['map']['property_id'] = $id;
+        $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    }
+});
+
+test('workspace bible widgets keep the fixed verse when daily mode is enabled', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Bibel', 'slug' => 'bibel']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $reference = ['translation' => 'sch_esword', 'book' => 'johannes', 'chapter' => 3, 'start' => 16, 'end' => 16, 'label' => 'Johannes 3,16'];
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'bible', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 20,
+        'bible' => ['mode' => 'daily', 'translation' => 'wlc_esword', 'reference' => $reference]];
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toEqual([$widget]);
+});
+
+test('dashboard metrics validate the aggregation and filters against their own collection', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Touren', 'slug' => 'touren']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Berge']);
+    $height = $collection->properties()->create(['name' => 'Höhe', 'key' => 'height', 'type' => 'number']);
+    $name = $collection->properties()->create(['name' => 'Ort', 'key' => 'place', 'type' => 'text']);
+    $foreign = $workspace->collections()->create(['name' => 'Andere'])->properties()->create(['name' => 'Höhe', 'key' => 'height', 'type' => 'number']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'metric', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16, 'collection_id' => $collection->id,
+        'metric' => ['aggregation' => 'avg', 'property_id' => $height->id, 'unit' => 'm', 'filters' => [['field' => (string) $height->id, 'operator' => '>=', 'value' => '2000']]]];
+    $url = route('workspaces.dashboard.update', $workspace);
+    $this->actingAs($user)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page
+        ->where('dashboard.0.metric.aggregation', 'avg')->has('dashboardTables.'.$collection->id.'.properties', 2));
+    foreach ([$foreign->id, $name->id, null] as $id) {
+        $invalid = $widget;
+        $invalid['metric']['property_id'] = $id;
+        $this->putJson($url, ['widgets' => [$invalid]])->assertUnprocessable();
+    }
+    $widget['metric']['filters'][0]['field'] = (string) $foreign->id;
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $widget['metric'] = ['aggregation' => 'count', 'property_id' => $height->id];
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+});

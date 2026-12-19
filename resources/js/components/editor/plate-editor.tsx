@@ -11,9 +11,9 @@ import { AudioSourceDialog } from '@/components/editor/audio-source-dialog';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
 import { ChildPagesContext, ChildPagesKit } from '@/components/editor/child-pages';
-import { DocumentConnectionNotice } from '@/components/editor/DocumentConnectionNotice';
 import { DocumentDraftRecovery } from '@/components/editor/DocumentDraftRecovery';
 import { DocumentSaveFeedback } from '@/components/editor/DocumentSaveFeedback';
+import type { DocumentSaveIndicatorProps } from '@/components/editor/DocumentSaveIndicator';
 import { DocumentNavigationContext } from '@/components/editor/document-navigation-context';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
@@ -96,7 +96,7 @@ type Props = {
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
     onSavedAt: (updatedAt: string | null) => void;
-    onSaveStateChange: (state: 'saved' | 'saving' | 'error', serverRequestFailed: boolean) => void;
+    onSaveStateChange: (indicator: DocumentSaveIndicatorProps) => void;
 };
 
 export function PlateEditor({
@@ -262,6 +262,8 @@ export function PlateEditor({
         status,
         saveState,
         serverRequestFailed,
+        disconnected,
+        refreshFailed,
         canRetry,
         scheduleSave,
         retrySave,
@@ -303,8 +305,28 @@ export function PlateEditor({
         scheduleSave(content);
     };
     useEffect(() => {
-        onSaveStateChange(saveState, serverRequestFailed);
-    }, [onSaveStateChange, saveState, serverRequestFailed]);
+        onSaveStateChange({
+            state: saveState,
+            serverRequestFailed,
+            disconnected,
+            refreshFailed,
+            canEdit,
+            locallySaved,
+            storageError: draftStorageError,
+            retry: canRetry ? retrySave : undefined,
+        });
+    }, [
+        onSaveStateChange,
+        saveState,
+        serverRequestFailed,
+        disconnected,
+        refreshFailed,
+        canEdit,
+        locallySaved,
+        draftStorageError,
+        canRetry,
+        retrySave,
+    ]);
     const { smoothingStatus, smooth } = useTextSmoothing(editor, workspace, article, canEdit);
     const { error: imageError, uploading, uploadImage } = useImageUpload(editor, workspace, article, savedSelection);
     useEffect(() => {
@@ -426,7 +448,7 @@ export function PlateEditor({
                                             }
                                         },
                                         addAnnotation: (blockId) => {
-                                            if (canEdit) scheduleSave(editor.children);
+                                            if (canEdit) scheduleSave(editor.children, true);
                                             startDraft(blockId);
                                         },
                                     }}
@@ -462,14 +484,6 @@ export function PlateEditor({
                                             },
                                         }}
                                     >
-                                        <DocumentConnectionNotice
-                                            serverRequestFailed={serverRequestFailed}
-                                            canEdit={canEdit}
-                                            locallySaved={locallySaved}
-                                            storageError={draftStorageError}
-                                            canRetry={canRetry}
-                                            retry={retrySave}
-                                        />
                                         <DocumentSaveFeedback
                                             status={status}
                                             storageError={draftStorageError}

@@ -213,3 +213,44 @@ test('personal dashboards save bookmark widgets', function () {
     $this->get(route('workspaces.index'))->assertOk()->assertInertia(fn ($page) => $page->where('dashboard.0.bookmarks', $widget['bookmarks']));
     expect($user->fresh()->dashboard)->toBe([$widget]);
 });
+
+test('personal dashboard maps only use accessible collections', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Reisen', 'slug' => 'reisen']);
+    $collection = $workspace->collections()->create(['name' => 'Orte']);
+    $location = $collection->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'location']);
+    $widget = personalWidget('map', ['collection_id' => $collection->id, 'map' => ['property_id' => $location->id]]);
+    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardTables.'.$collection->id.'.entries'));
+});
+
+test('personal dashboards store bible references and daily settings without storing verse text', function () {
+    $user = User::factory()->create();
+    $reference = ['translation' => 'sch_esword', 'book' => 'johannes', 'chapter' => 3, 'start' => 16, 'end' => 18, 'label' => 'Johannes 3,16–18'];
+    $fixed = personalWidget('bible', ['bible' => ['mode' => 'fixed', 'reference' => $reference]]);
+    $daily = personalWidget('bible', ['bible' => ['mode' => 'daily', 'translation' => 'bsb_esword']]);
+    $url = route('dashboard.update');
+    $this->actingAs($user)->putJson($url, ['widgets' => [$fixed, $daily]])->assertOk();
+    expect($user->fresh()->dashboard)->toEqual([$fixed, $daily]);
+    $daily['bible']['translation'] = 'unknown';
+    $this->putJson($url, ['widgets' => [$daily]])->assertUnprocessable();
+    $fixed['bible']['reference']['end'] = 1;
+    $this->putJson($url, ['widgets' => [$fixed]])->assertUnprocessable();
+    unset($fixed['bible']['reference']);
+    $this->putJson($url, ['widgets' => [$fixed]])->assertUnprocessable();
+});
+
+test('personal metrics count entries only in accessible collections', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Bücher', 'slug' => 'buecher']);
+    $collection = $workspace->collections()->create(['name' => 'Gelesen']);
+    $widget = personalWidget('metric', ['collection_id' => $collection->id, 'metric' => ['aggregation' => 'count']]);
+    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardTables.'.$collection->id.'.entries'));
+    $widget['metric']['aggregation'] = 'unsupported';
+    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
+});

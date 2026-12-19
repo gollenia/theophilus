@@ -1,8 +1,8 @@
 import { resolvePropValue } from '@json-render/core';
 import { type BaseComponentProps, useStateStore } from '@json-render/react';
-import { defaultChartSettings } from '@/components/dashboard/chartData';
-import { DashboardChart } from '@/components/dashboard/DashboardChart';
-import { DashboardGaugeChart } from '@/components/dashboard/DashboardGaugeChart';
+import { defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
+import { DashboardChart } from '@/components/dashboard/widgets/chart/DashboardChart';
+import { DashboardGaugeChart } from '@/components/dashboard/widgets/chart/DashboardGaugeChart';
 import { interactiveExpression, interactiveFunctions } from '@/components/editor/interactive-expressions';
 
 type Point = { id: string; x: number | null; y: number | null };

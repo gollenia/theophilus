@@ -58,6 +58,7 @@ export function useCollectionRealtime(collectionId: number) {
             refresh();
         };
         const onDisconnected = () => setDisconnected(true);
+        setDisconnected(connection.state === 'disconnected' || connection.state === 'unavailable');
         channel.listen('CollectionUpdated', refresh);
         connection.bind('connected', onConnected);
         connection.bind('disconnected', onDisconnected);

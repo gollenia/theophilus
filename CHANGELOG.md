@@ -2,6 +2,33 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.4.4](https://github.com/gollenia/theophilus/releases/tag/v1.4.4) – 2026-12-19
+
+### Hinzugefügt
+
+- Das Widget „Landkarte“ zeigt Orte aus einer Sammlung und verlinkt die zugehörigen Einträge.
+- Das Widget „Kennzahl“ zählt Einträge oder berechnet Summe, Durchschnitt, Minimum und Maximum aus einer gefilterten Sammlung.
+- Das Widget „Bibelstelle“ zeigt einen ausgewählten Vers, einen Abschnitt oder einen täglich wechselnden Vers. Bis die Bibel-API einen Tagesvers liefert, bestimmt die App ihn anhand des lokalen Datums.
+- Die Widget-Auswahl bietet eine Suche, Symbole und eine schematische Vorschau.
+
+### Geändert
+
+- Das Dashboard passt die Spalten an die verfügbare Breite an, auch wenn Seitenleisten oder der Inspektor geöffnet werden. Widgets lassen sich direkt am Widget entfernen.
+- Bei Verbindungsproblemen in Dokumenten und Sammlungen zeigt das Wolkensymbol den Status an. Hinweise zu lokalen Entwürfen bleiben bei bloßen Leerzeichen oder leeren Absätzen aus.
+- Beschriftete Strophen im Musikblock haben mehr Abstand zueinander.
+
+### Behoben
+
+- Die Blocksuche nach Eingabe von `/` übernimmt die Buchstaben in der richtigen Reihenfolge. Das Blockzitat ist wieder auffindbar.
+- Beim Einfügen im Musikeditor bleibt der Cursor an der bearbeiteten Stelle.
+- TypeScript-Importe funktionieren auch auf Dateisystemen, die Groß- und Kleinschreibung nicht unterscheiden.
+
+## [v1.4.3](https://github.com/gollenia/theophilus/releases/tag/v1.4.3) – 2026-12-18
+
+### Behoben
+
+- Das Dashboard berechnet die Höhe der Widgets auf mobilen Geräten korrekt.
+
 ## [v1.4.2](https://github.com/gollenia/theophilus/releases/tag/v1.4.2) – 2026-12-18
 
 ### Geändert

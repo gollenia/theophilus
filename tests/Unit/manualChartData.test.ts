@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { manualChartData } from '../../resources/js/components/editor/manual-chart-data.ts';
-import type { ChartSettings } from '../../resources/js/components/dashboard/chartData.ts';
+import type { ChartSettings } from '../../resources/js/components/dashboard/widgets/chart/chartData.ts';
 
 test('maps manually entered rows and series to chart data without aggregating categories', () => {
     const settings = { chart_type: 'bar', series: [] } as unknown as ChartSettings;

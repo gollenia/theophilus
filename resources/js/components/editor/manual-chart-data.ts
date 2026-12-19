@@ -1,4 +1,4 @@
-import type { ChartSettings } from '@/components/dashboard/chartData';
+import type { ChartSettings } from '@/components/dashboard/widgets/chart/chartData';
 
 export type ChartColumn = { id: string; label: string };
 export type ChartRow = { id: string; name: string; [key: string]: string };

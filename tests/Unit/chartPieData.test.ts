@@ -4,7 +4,7 @@ import {
     chartPieData,
     pieSettingsError,
     pieSettingsForSave,
-} from '../../resources/js/components/dashboard/chartPieData.ts';
+} from '../../resources/js/components/dashboard/widgets/chart/chartPieData.ts';
 import type { CollectionEntry, CollectionProperty } from '../../resources/js/components/views/table/types.ts';
 
 const properties: CollectionProperty[] = [{ id: 1, name: 'Höhe', type: 'number', options: [] }];

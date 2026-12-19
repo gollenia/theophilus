@@ -29,11 +29,13 @@ class UpdateWorkspaceDashboardRequest extends FormRequest
     /** @return array<string, ValidationRule|array<mixed>|string> */
     protected function dashboardRules(?Workspace $workspace): array
     {
+        $translations = ['sch_esword', 'bsb_esword', 'fra_esword', 'sbl_esword', 'wlc_esword'];
+
         return [
             'widgets' => ['present', 'array', 'max:50'],
-            'widgets.*' => ['required', 'array:id,type,x,y,w,h,text,article_id,title,collection_id,property_ids,icon,icon_type,color,grid_version,chart,show_border,show_title,countdown,bookmarks'],
+            'widgets.*' => ['required', 'array:id,type,x,y,w,h,text,article_id,title,collection_id,property_ids,icon,icon_type,color,grid_version,chart,map,metric,show_border,show_title,countdown,bookmarks,bible'],
             'widgets.*.id' => ['required', 'uuid', 'distinct'],
-            'widgets.*.type' => ['required', Rule::in(array_merge(['text', 'article', 'newest', 'recent', 'collection_table', 'chart', 'divider', 'heading', 'spacer', 'hex_converter', 'countdown', 'bookmarks'], $workspace ? [] : ['workspaces']))],
+            'widgets.*.type' => ['required', Rule::in(array_merge(['text', 'article', 'newest', 'recent', 'collection_table', 'map', 'metric', 'chart', 'divider', 'heading', 'spacer', 'hex_converter', 'countdown', 'bookmarks', 'bible'], $workspace ? [] : ['workspaces']))],
             'widgets.*.x' => ['required', 'integer', 'min:0', 'max:511'],
             'widgets.*.y' => ['required', 'integer', 'min:0', 'max:5200'],
             'widgets.*.w' => ['required', 'integer', 'min:1', 'max:512'],
@@ -56,6 +58,16 @@ class UpdateWorkspaceDashboardRequest extends FormRequest
             'widgets.*.countdown.entry_id' => ['nullable', 'integer'],
             'widgets.*.countdown.reference' => ['nullable', 'string', 'max:8192'],
             'widgets.*.countdown.target_at' => ['nullable', 'date'],
+            'widgets.*.bible' => ['required_if:widgets.*.type,bible', 'array:mode,translation,reference'],
+            'widgets.*.bible.mode' => ['required_with:widgets.*.bible', Rule::in(['fixed', 'daily'])],
+            'widgets.*.bible.translation' => ['required_if:widgets.*.bible.mode,daily', Rule::in($translations)],
+            'widgets.*.bible.reference' => ['required_if:widgets.*.bible.mode,fixed', 'array:translation,book,chapter,start,end,label'],
+            'widgets.*.bible.reference.translation' => ['required_with:widgets.*.bible.reference', Rule::in($translations)],
+            'widgets.*.bible.reference.book' => ['required_with:widgets.*.bible.reference', 'string', 'regex:/^[a-z0-9_-]+$/i', 'max:40'],
+            'widgets.*.bible.reference.chapter' => ['required_with:widgets.*.bible.reference', 'integer', 'between:1,200'],
+            'widgets.*.bible.reference.start' => ['required_with:widgets.*.bible.reference', 'integer', 'between:1,200'],
+            'widgets.*.bible.reference.end' => ['required_with:widgets.*.bible.reference', 'integer', 'between:1,200', 'gte:widgets.*.bible.reference.start'],
+            'widgets.*.bible.reference.label' => ['required_with:widgets.*.bible.reference', 'string', 'max:255'],
             'widgets.*.bookmarks' => ['sometimes', 'array', 'max:50'],
             'widgets.*.bookmarks.*' => ['required', 'array:id,url,title,icon_type,icon'],
             'widgets.*.bookmarks.*.id' => ['required', 'uuid', 'distinct'],
@@ -63,6 +75,15 @@ class UpdateWorkspaceDashboardRequest extends FormRequest
             'widgets.*.bookmarks.*.title' => ['nullable', 'string', 'max:255'],
             'widgets.*.bookmarks.*.icon_type' => ['required', Rule::in(['favicon', 'emoji', 'lucide'])],
             'widgets.*.bookmarks.*.icon' => ['nullable', 'required_if:widgets.*.bookmarks.*.icon_type,emoji,lucide', 'string', 'max:255'],
+            'widgets.*.map' => ['required_if:widgets.*.type,map', 'array:property_id,style,filters'],
+            'widgets.*.map.property_id' => ['required_with:widgets.*.map', 'integer'],
+            'widgets.*.map.style' => ['sometimes', Rule::in(['street', 'hiking', 'winter', 'summer', 'cycling'])],
+            ...$this->filterRules('widgets.*.map.filters'),
+            'widgets.*.metric' => ['required_if:widgets.*.type,metric', 'array:aggregation,property_id,filters,unit'],
+            'widgets.*.metric.aggregation' => ['required_with:widgets.*.metric', Rule::in(['count', 'sum', 'avg', 'min', 'max'])],
+            'widgets.*.metric.property_id' => ['nullable', 'integer'],
+            'widgets.*.metric.unit' => ['nullable', 'string', 'max:24'],
+            ...$this->filterRules('widgets.*.metric.filters'),
             'widgets.*.chart' => ['nullable', 'array:chart_type,orientation,category,series,sort,limit,show_legend,show_grid,filters,gauge_max,pie'],
             'widgets.*.chart.pie' => ['sometimes', 'array:mode,range_property_id,ranges,slices', 'required_array_keys:mode,range_property_id,ranges,slices'],
             'widgets.*.chart.pie.mode' => ['required_with:widgets.*.chart.pie', Rule::in(['property', 'ranges', 'custom'])],
@@ -94,24 +115,27 @@ class UpdateWorkspaceDashboardRequest extends FormRequest
             'widgets.*.chart.series.*.property_id' => ['nullable', 'integer'],
             'widgets.*.chart.series.*.aggregation' => ['required', Rule::in(['count', 'sum', 'avg', 'min', 'max'])],
             'widgets.*.chart.series.*.label' => ['nullable', 'string', 'max:100'],
-            'widgets.*.chart.series.*.filters' => ['sometimes', 'array', 'max:20'],
-            'widgets.*.chart.series.*.filters.*' => ['required', 'array:id,field,operator,value'],
-            'widgets.*.chart.series.*.filters.*.id' => ['sometimes', 'string', 'max:100'],
-            'widgets.*.chart.series.*.filters.*.field' => ['required', 'integer'],
-            'widgets.*.chart.series.*.filters.*.operator' => ['required', Rule::in(['=', '!=', 'contains', 'not_contains', '>', '>=', '<', '<='])],
-            'widgets.*.chart.series.*.filters.*.value' => ['required', 'string', 'max:255'],
+            ...$this->filterRules('widgets.*.chart.series.*.filters'),
             'widgets.*.chart.sort' => ['required_with:widgets.*.chart', 'array:by,direction'],
             'widgets.*.chart.sort.by' => ['required_with:widgets.*.chart', Rule::in(['category', 'value'])],
             'widgets.*.chart.sort.direction' => ['required_with:widgets.*.chart', Rule::in(['asc', 'desc'])],
             'widgets.*.chart.limit' => ['nullable', 'integer', 'min:1', 'max:100'],
             'widgets.*.chart.show_legend' => ['boolean'],
             'widgets.*.chart.show_grid' => ['boolean'],
-            'widgets.*.chart.filters' => ['sometimes', 'array', 'max:20'],
-            'widgets.*.chart.filters.*' => ['required', 'array:id,field,operator,value'],
-            'widgets.*.chart.filters.*.id' => ['sometimes', 'string', 'max:100'],
-            'widgets.*.chart.filters.*.field' => ['required', 'integer'],
-            'widgets.*.chart.filters.*.operator' => ['required', Rule::in(['=', '!=', 'contains', 'not_contains', '>', '>=', '<', '<='])],
-            'widgets.*.chart.filters.*.value' => ['required', 'string', 'max:255'],
+            ...$this->filterRules('widgets.*.chart.filters'),
+        ];
+    }
+
+    /** @return array<string, array<mixed>> */
+    private function filterRules(string $path): array
+    {
+        return [
+            $path => ['sometimes', 'array', 'max:20'],
+            $path.'.*' => ['required', 'array:id,field,operator,value'],
+            $path.'.*.id' => ['sometimes', 'string', 'max:100'],
+            $path.'.*.field' => ['required', 'integer'],
+            $path.'.*.operator' => ['required', Rule::in(['=', '!=', 'contains', 'not_contains', '>', '>=', '<', '<='])],
+            $path.'.*.value' => ['required', 'string', 'max:255'],
         ];
     }
 }

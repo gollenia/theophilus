@@ -1,21 +1,26 @@
 import { Link } from '@inertiajs/react';
 import { SquareArrowUpRightExit } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { lazy, Suspense } from 'react';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as showCollection } from '@/routes/collections';
-import { ArticleWidget } from './ArticleWidget';
-import { BookmarksWidget } from './BookmarksWidget';
-import { ChartWidget } from './ChartWidget';
-import { CollectionTableWidget } from './CollectionTableWidget';
-import { CountdownWidget } from './CountdownWidget';
 import type { Article, Widget } from './dashboardTypes';
-import { HexConverterWidget } from './HexConverterWidget';
-import { NewestPagesWidget } from './NewestPagesWidget';
-import { RecentPagesWidget } from './RecentPagesWidget';
-import { TextWidget } from './TextWidget';
 import { WorkspaceWidgetHeader } from './WorkspaceWidgetHeader';
+import { ArticleWidget } from './widgets/article/ArticleWidget';
+import { BibleWidget } from './widgets/bible/BibleWidget';
+import { BookmarksWidget } from './widgets/bookmarks/BookmarksWidget';
+import { ChartWidget } from './widgets/chart/ChartWidget';
+import { CollectionTableWidget } from './widgets/collection_table/CollectionTableWidget';
+import { CountdownWidget } from './widgets/countdown/CountdownWidget';
+import { HexConverterWidget } from './widgets/hex_converter/HexConverterWidget';
+import { MetricWidget } from './widgets/metric/MetricWidget';
+import { NewestPagesWidget } from './widgets/newest/NewestPagesWidget';
+import { RecentPagesWidget } from './widgets/recent/RecentPagesWidget';
+import { TextWidget } from './widgets/text/TextWidget';
 import { workspaceWidgetHeaders } from './workspaceWidgetHeaders';
+
+const MapWidget = lazy(() => import('./widgets/map/MapWidget'));
 
 export type DashboardCollection = {
     id: number;
@@ -57,7 +62,10 @@ export function DashboardWidgetContent({
     const collection = dashboardCollections.find((item) => item.id === widget.collection_id);
     const collectionWorkspace = workspace ?? collection?.workspace;
     const collectionUrl =
-        widget.type === 'collection_table' && collectionWorkspace && widget.collection_id && collection
+        (widget.type === 'collection_table' || widget.type === 'map' || widget.type === 'metric') &&
+        collectionWorkspace &&
+        widget.collection_id &&
+        collection
             ? showCollection.url({ workspace: collectionWorkspace, collection: widget.collection_id })
             : undefined;
     const workspaceAction = widget.type === 'workspaces' ? workspaceWidgetAction : undefined;
@@ -82,9 +90,13 @@ export function DashboardWidgetContent({
                 widget={widget}
                 editing={editing}
                 options={workspaceWidgetHeaders[widget.type]}
-                title={workspaceWidgetHeaders[widget.type].getTitle?.(
-                    dashboardCollections.find((collection) => collection.id === widget.collection_id)?.name,
-                )}
+                title={
+                    widget.type === 'bible' && widget.bible?.mode === 'daily'
+                        ? 'Vers des Tages'
+                        : workspaceWidgetHeaders[widget.type].getTitle?.(
+                              dashboardCollections.find((collection) => collection.id === widget.collection_id)?.name,
+                          )
+                }
                 onRemove={onRemove}
                 action={widget.show_border === false ? actions : undefined}
             />
@@ -99,16 +111,29 @@ export function DashboardWidgetContent({
                 />
             ) : (
                 <div
-                    className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${widget.show_border === false || widget.type === 'newest' || widget.type === 'recent' || widget.type === 'collection_table' ? '' : 'p-4'}`}
+                    className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${widget.show_border === false || widget.type === 'newest' || widget.type === 'recent' || widget.type === 'map' || widget.type === 'collection_table' ? '' : 'p-4'}`}
                 >
                     {widget.type === 'bookmarks' ? (
                         <BookmarksWidget bookmarks={widget.bookmarks ?? []} />
+                    ) : widget.type === 'bible' ? (
+                        <BibleWidget settings={widget.bible} />
                     ) : widget.type === 'countdown' ? (
                         <CountdownWidget widget={widget} dashboardTables={dashboardTables} />
                     ) : widget.type === 'hex_converter' ? (
                         <HexConverterWidget />
                     ) : widget.type === 'workspaces' ? (
                         workspaceWidget
+                    ) : widget.type === 'metric' ? (
+                        <MetricWidget settings={widget.metric} table={dashboardTables[String(widget.collection_id)]} />
+                    ) : widget.type === 'map' ? (
+                        <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Karte wird geladen …</p>}>
+                            <MapWidget
+                                workspace={collectionWorkspace}
+                                settings={widget.map}
+                                table={dashboardTables[String(widget.collection_id)]}
+                                editing={editing}
+                            />
+                        </Suspense>
                     ) : widget.type === 'chart' ? (
                         <ChartWidget
                             widget={widget}

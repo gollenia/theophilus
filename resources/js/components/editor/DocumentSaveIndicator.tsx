@@ -1,41 +1,51 @@
 import { CircleAlert, CloudOff } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
+import { ConnectionIcon, useOnline } from '@/components/workspace/ConnectionIndicator';
+import { documentConnectionMessage, documentConnectionReason } from './document-connection';
 import { documentSaveIndicator } from './document-save-indicator';
 
-function subscribeToNetwork(callback: () => void) {
-    window.addEventListener('online', callback);
-    window.addEventListener('offline', callback);
-    return () => {
-        window.removeEventListener('online', callback);
-        window.removeEventListener('offline', callback);
-    };
-}
-
-export function DocumentSaveIndicator({
-    state,
-    serverRequestFailed,
-}: {
+export type DocumentSaveIndicatorProps = {
     state: 'saved' | 'saving' | 'error';
     serverRequestFailed: boolean;
-}) {
-    const online = useSyncExternalStore(
-        subscribeToNetwork,
-        () => navigator.onLine,
-        () => true,
-    );
-    const indicator = documentSaveIndicator(state, online, serverRequestFailed);
+    disconnected: boolean;
+    refreshFailed: boolean;
+    canEdit: boolean;
+    locallySaved: boolean;
+    storageError: boolean;
+    retry?: () => void;
+};
+
+export function DocumentSaveIndicator(props: DocumentSaveIndicatorProps) {
+    const { state, serverRequestFailed, disconnected, refreshFailed, retry } = props;
+    const online = useOnline();
+    const indicator = documentSaveIndicator(state, online, serverRequestFailed, disconnected, refreshFailed);
     if (!indicator) return null;
     const { icon, label } = indicator;
-    const Icon = icon === 'off' ? CloudOff : CircleAlert;
+    const reason = documentConnectionReason(online, serverRequestFailed);
+    const title = reason ? [label, documentConnectionMessage({ ...props, reason }).detail].join('. ') : label;
+    if (online && serverRequestFailed && retry) {
+        const action = `${title} Erneut speichern`;
+        return (
+            <button
+                type="button"
+                onClick={retry}
+                title={action}
+                aria-label={action}
+                className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+            >
+                <CloudOff aria-hidden="true" className="size-4" />
+            </button>
+        );
+    }
+    if (icon === 'off') return <ConnectionIcon label={label} title={title} />;
 
     return (
         <span
             role="status"
             aria-label={label}
-            title={label}
+            title={title}
             className="flex size-9 items-center justify-center text-muted-foreground"
         >
-            <Icon aria-hidden="true" className="size-4" />
+            <CircleAlert aria-hidden="true" className="size-4" />
         </span>
     );
 }

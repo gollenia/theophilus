@@ -5,15 +5,18 @@ import { InspectorSection } from '@/components/ui/inspector-section';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
-import { ArticleWidget } from './ArticleWidget';
-import { BookmarksSettings } from './BookmarksSettings';
-import { ChartWidget } from './ChartWidget';
-import { CollectionTableWidget } from './CollectionTableWidget';
-import { CountdownSettings } from './CountdownSettings';
 import type { DashboardCollection, DashboardTable } from './DashboardWidgetContent';
 import type { Article, Widget } from './dashboardTypes';
-import { TextWidget } from './TextWidget';
 import { WidgetIcon } from './WidgetTitle';
+import { ArticleWidget } from './widgets/article/ArticleWidget';
+import { BibleSettings } from './widgets/bible/BibleSettings';
+import { BookmarksSettings } from './widgets/bookmarks/BookmarksSettings';
+import { ChartWidget } from './widgets/chart/ChartWidget';
+import { CollectionTableWidget } from './widgets/collection_table/CollectionTableWidget';
+import { CountdownSettings } from './widgets/countdown/CountdownSettings';
+import { MapSettings } from './widgets/map/MapSettings';
+import { MetricSettings } from './widgets/metric/MetricSettings';
+import { TextWidget } from './widgets/text/TextWidget';
 import { workspaceWidgetHeaders } from './workspaceWidgetHeaders';
 
 export function DashboardInspector({
@@ -32,7 +35,6 @@ export function DashboardInspector({
     dashboardTables,
     change,
     onSelectIcon,
-    onRemove,
 }: {
     fullWidth: boolean;
     disabled: boolean;
@@ -49,7 +51,6 @@ export function DashboardInspector({
     dashboardTables: Record<string, DashboardTable>;
     change: (id: string, updates: Partial<Widget>) => void;
     onSelectIcon: () => void;
-    onRemove: () => void;
 }) {
     return (
         <Tabs
@@ -202,15 +203,26 @@ export function DashboardInspector({
                                     )}
                             </div>
                         </InspectorSection>
-                        {['text', 'bookmarks', 'countdown', 'article', 'collection_table', 'chart'].includes(
-                            widget.type,
-                        ) && (
+                        {[
+                            'text',
+                            'bible',
+                            'bookmarks',
+                            'countdown',
+                            'article',
+                            'collection_table',
+                            'metric',
+                            'map',
+                            'chart',
+                        ].includes(widget.type) && (
                             <InspectorSection
                                 title={workspaceWidgetHeaders[widget.type].defaultTitle}
                                 icon={<SlidersHorizontal />}
                             >
                                 <div className="flex flex-col gap-4 pt-2">
                                     {widget.type === 'text' && <TextWidget widget={widget} editing change={change} />}
+                                    {widget.type === 'bible' && (
+                                        <BibleSettings key={widget.id} widget={widget} change={change} />
+                                    )}
                                     {widget.type === 'bookmarks' && (
                                         <BookmarksSettings key={widget.id} widget={widget} change={change} />
                                     )}
@@ -243,6 +255,23 @@ export function DashboardInspector({
                                             workspace={workspace}
                                         />
                                     )}
+                                    {widget.type === 'metric' && (
+                                        <MetricSettings
+                                            key={widget.id}
+                                            widget={widget}
+                                            collections={dashboardCollections}
+                                            table={dashboardTables[String(widget.collection_id)]}
+                                            change={change}
+                                        />
+                                    )}
+                                    {widget.type === 'map' && (
+                                        <MapSettings
+                                            widget={widget}
+                                            collections={dashboardCollections}
+                                            table={dashboardTables[String(widget.collection_id)]}
+                                            change={change}
+                                        />
+                                    )}
                                     {widget.type === 'chart' && (
                                         <ChartWidget
                                             widget={widget}
@@ -255,9 +284,6 @@ export function DashboardInspector({
                                 </div>
                             </InspectorSection>
                         )}
-                        <Button type="button" variant="destructive" onClick={onRemove}>
-                            Widget entfernen
-                        </Button>
                     </>
                 )}
             </TabsContent>

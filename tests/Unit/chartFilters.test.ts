@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchesChartFilters } from '../../resources/js/components/dashboard/chartFilters.ts';
+import { matchesChartFilters } from '../../resources/js/components/dashboard/widgets/chart/chartFilters.ts';
 import type {
     CollectionEntry,
     CollectionProperty,

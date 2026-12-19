@@ -1,7 +1,7 @@
 import { type BaseComponentProps, useBoundProp } from '@json-render/react';
 import { useId } from 'react';
-import { defaultChartSettings } from '@/components/dashboard/chartData';
-import { DashboardChart } from '@/components/dashboard/DashboardChart';
+import { defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
+import { DashboardChart } from '@/components/dashboard/widgets/chart/DashboardChart';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

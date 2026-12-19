@@ -105,3 +105,27 @@ export function normalizeDashboardLayout<T extends { y: number; h: number; grid_
               },
     );
 }
+
+type DashboardItem = { type: string; x: number; y: number; w: number; grid_version?: number };
+
+export function dashboardPresentation(widgets: DashboardItem[], width: number) {
+    // Fine-grid coordinates are absolute. Older widgets occupy a fraction of the available width.
+    const required = widgets.reduce((max, widget) => {
+        if (widget.grid_version === 3) return Math.max(max, dashboardGridWidth(widget.x + widget.w));
+        const minWidth =
+            widget.type === 'collection_table' ? 420 : widget.type === 'chart' || widget.type === 'map' ? 320 : 216;
+        return Math.max(max, dashboardGridWidth(Math.ceil((minWidth + dashboardGridGap) / Math.max(1, widget.w))));
+    }, 640);
+    const originalWidth = Math.max(width, required);
+    const originalColumns = dashboardColumns(originalWidth);
+    const items = widgets.map((widget, index) => {
+        const { x, w } = dashboardHorizontalPosition(widget, originalColumns);
+        const full =
+            ['heading', 'divider', 'spacer', 'map', 'chart', 'collection_table'].includes(widget.type) ||
+            w > originalColumns / 2;
+        return { index, x, y: widget.y, full };
+    });
+    const compact = width < required;
+    if (compact) items.sort((a, b) => a.y - b.y || a.x - b.x);
+    return { compact, originalColumns, items };
+}

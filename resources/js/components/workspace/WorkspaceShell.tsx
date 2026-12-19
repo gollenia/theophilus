@@ -47,7 +47,7 @@ interface WorkspaceShellProps {
     inspectorOpenRequest?: number;
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
-    documentSaveIndicator?: ReactNode;
+    statusIndicator?: ReactNode;
     mcpCreated?: boolean;
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
@@ -64,7 +64,7 @@ export function WorkspaceShell({
     inspectorOpenRequest,
     onOpenPresentation,
     onExportPdf,
-    documentSaveIndicator,
+    statusIndicator,
     mcpCreated,
     workspace,
     workspaces,
@@ -372,7 +372,7 @@ export function WorkspaceShell({
                         collectionNavigationOpen={collectionNavigationOpen}
                         onOpenPresentation={onOpenPresentation}
                         onExportPdf={onExportPdf}
-                        documentSaveIndicator={documentSaveIndicator}
+                        statusIndicator={statusIndicator}
                         mcpCreated={mcpCreated}
                         onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
                         mobileSidebarOpen={mobileSidebarOpen}

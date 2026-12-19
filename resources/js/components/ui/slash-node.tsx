@@ -40,6 +40,7 @@ import {
     Music,
     PencilRuler,
     Pilcrow,
+    Quote,
     Radical,
     Subscript,
     Superscript,
@@ -54,6 +55,7 @@ import { insertSlashBlock } from '@/components/editor/insert-slash-block';
 import { MERMAID_EXAMPLE } from '@/components/editor/plugins/mermaid-kit';
 import { SlashActions } from '@/components/editor/slash-actions-context';
 import { toggleContentIndent } from '@/components/editor/toggle-structure';
+import { setBlockType } from '@/components/editor/transforms';
 import {
     InlineCombobox,
     InlineComboboxContent,
@@ -71,6 +73,7 @@ const blocks = [
     { label: 'Überschrift 3', type: KEYS.h3, icon: Heading3 },
     { label: 'Überschrift 4', type: KEYS.h4, icon: Heading4 },
     { label: 'Überschrift 5', type: KEYS.h5, icon: Heading5 },
+    { label: 'Blockzitat', type: KEYS.blockquote, icon: Quote },
     { label: 'Aufzählung', type: KEYS.ul, icon: List },
     { label: 'Nummerierte Liste', type: KEYS.ol, icon: ListOrdered },
     { label: 'Aufgabenliste', type: KEYS.listTodo, icon: ListChecks },
@@ -83,6 +86,7 @@ const markdownHints: Record<string, string> = {
     [KEYS.h3]: '###',
     [KEYS.h4]: '####',
     [KEYS.h5]: '#####',
+    [KEYS.blockquote]: '>',
     [KEYS.ul]: '-',
     [KEYS.ol]: '1.',
     [KEYS.listTodo]: '[]',
@@ -117,7 +121,12 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                                 key={type}
                                 value={type}
                                 label={label}
+                                keywords={type === KEYS.blockquote ? ['Zitat', 'Quote', 'Blockquote'] : undefined}
                                 onClick={() => {
+                                    if (type === KEYS.blockquote) {
+                                        setBlockType(editor, type);
+                                        return;
+                                    }
                                     const list = type === KEYS.ul || type === KEYS.ol || type === KEYS.listTodo;
                                     const entry = editor.api.block();
                                     const block = entry?.[0];

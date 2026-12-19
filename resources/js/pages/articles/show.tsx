@@ -9,7 +9,7 @@ import { type DocumentFont, documentFontClasses } from '@/components/article/doc
 import { useArticleLayout } from '@/components/article/useArticleLayout';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
-import { DocumentSaveIndicator } from '@/components/editor/DocumentSaveIndicator';
+import { DocumentSaveIndicator, type DocumentSaveIndicatorProps } from '@/components/editor/DocumentSaveIndicator';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
@@ -113,15 +113,11 @@ export default function ArticleShow({
         ...getDocumentStatistics(document?.content ?? []),
     }));
     const [savedAt, setSavedAt] = useState(() => ({ articleId: article.id, value: document?.updated_at ?? null }));
-    const [saveIndicator, setSaveIndicator] = useState<{
-        articleId: number;
-        state: 'saved' | 'saving' | 'error';
-        serverRequestFailed: boolean;
-    }>({ articleId: article.id, state: 'saved', serverRequestFailed: false });
+    const [saveIndicator, setSaveIndicator] = useState<{ articleId: number; props: DocumentSaveIndicatorProps } | null>(
+        null,
+    );
     const updateSaveIndicator = useCallback(
-        (state: 'saved' | 'saving' | 'error', serverRequestFailed: boolean) => {
-            setSaveIndicator({ articleId: article.id, state, serverRequestFailed });
-        },
+        (props: DocumentSaveIndicatorProps) => setSaveIndicator({ articleId: article.id, props }),
         [article.id],
     );
     const updateStatistics = useCallback(
@@ -270,12 +266,9 @@ export default function ArticleShow({
 
             <WorkspaceShell
                 mcpCreated={article.mcp_created === true}
-                documentSaveIndicator={
-                    canEditDocument && saveIndicator.articleId === article.id ? (
-                        <DocumentSaveIndicator
-                            state={saveIndicator.state}
-                            serverRequestFailed={saveIndicator.serverRequestFailed}
-                        />
+                statusIndicator={
+                    saveIndicator?.articleId === article.id ? (
+                        <DocumentSaveIndicator {...saveIndicator.props} />
                     ) : undefined
                 }
                 collectionNavigation={propertyInspector?.collection ?? null}

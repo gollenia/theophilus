@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bookmarkFavicon, bookmarkLabel, bookmarkUrl } from '../../resources/js/components/dashboard/bookmarks.ts';
+import { bookmarkFavicon, bookmarkLabel, bookmarkUrl } from '../../resources/js/components/dashboard/widgets/bookmarks/bookmarks.ts';
 
 test('normalizes web addresses and keeps the original host and path', () => {
     assert.equal(bookmarkUrl('beispiel.de/pfad'), 'https://beispiel.de/pfad');

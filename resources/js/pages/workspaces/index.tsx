@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import type { Article, Widget } from '@/components/dashboard/dashboardTypes';
 import { useDashboardWidth } from '@/components/dashboard/useDashboardWidth';
-import { WorkspaceCards } from '@/components/dashboard/WorkspaceCards';
+import { WorkspaceCards } from '@/components/dashboard/widgets/workspaces/WorkspaceCards';
 import { Button } from '@/components/ui/button';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { CreateWorkspaceDialog } from '@/components/workspace/WorkspaceDialogs';

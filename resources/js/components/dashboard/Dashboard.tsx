@@ -1,21 +1,6 @@
 import { router } from '@inertiajs/react';
-import {
-    Binary,
-    Bookmark,
-    ChartColumn,
-    Clock3,
-    FilePlus2,
-    FileSymlink,
-    Heading,
-    Hourglass,
-    Minus,
-    Space,
-    Table2,
-    Text,
-} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { defaultChartSettings } from '@/components/dashboard/chartData';
 import { AddWidget } from '@/components/dashboard/DashboardAddWidget';
 import { DashboardDecorationWidget } from '@/components/dashboard/DashboardDecorationWidget';
 import { DashboardGrid } from '@/components/dashboard/DashboardGrid';
@@ -23,13 +8,15 @@ import { DashboardInspector } from '@/components/dashboard/DashboardInspector';
 import { DashboardWidgetContent } from '@/components/dashboard/DashboardWidgetContent';
 import { normalizeDashboardLayout } from '@/components/dashboard/dashboardGridLayout';
 import type { Article, Widget } from '@/components/dashboard/dashboardTypes';
-import { textWidgetColors } from '@/components/dashboard/textWidgetColors';
+import { defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
+import { textWidgetColors } from '@/components/dashboard/widgets/text/textWidgetColors';
 import { workspaceWidgetHeaders } from '@/components/dashboard/workspaceWidgetHeaders';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { locationFields } from './widgets/map/MapSettings';
 
 export function Dashboard({
     workspace,
@@ -126,7 +113,9 @@ export function Dashboard({
         setInspectorTab('widget');
         setInspectorOpenRequest((request) => request + 1);
     }
+    const mapCollection = dashboardCollections.find((item) => locationFields(item).length > 0);
     function add(type: Widget['type']) {
+        if (type === 'map' && !mapCollection) return;
         const id = crypto.randomUUID();
         selectWidget(id);
         setWidgets((items) => [
@@ -136,13 +125,20 @@ export function Dashboard({
                 type,
                 x: 0,
                 y: Math.max(0, ...items.map((item) => item.y + item.h)),
-                w: type === 'divider' || type === 'heading' || type === 'spacer' ? 12 : 4,
-                h: type === 'divider' ? 4 : type === 'heading' || type === 'spacer' ? 6 : 16,
+                w: type === 'map' ? 6 : type === 'divider' || type === 'heading' || type === 'spacer' ? 12 : 4,
+                h: type === 'map' ? 32 : type === 'divider' ? 4 : type === 'heading' || type === 'spacer' ? 6 : 16,
                 grid_version: 2,
                 text: '',
                 article_id: type === 'article' ? dashboardArticles[0]?.id : null,
+                ...(type === 'bible' ? { bible: { mode: 'fixed' as const } } : {}),
+                ...(type === 'metric'
+                    ? { collection_id: dashboardCollections[0]?.id, metric: { aggregation: 'count' as const } }
+                    : {}),
                 ...(type === 'collection_table'
                     ? { collection_id: dashboardCollections[0]?.id, property_ids: [] }
+                    : {}),
+                ...(type === 'map' && mapCollection
+                    ? { collection_id: mapCollection.id, map: { property_id: locationFields(mapCollection)[0].id } }
                     : {}),
                 ...(type === 'chart'
                     ? { collection_id: dashboardCollections[0]?.id, chart: structuredClone(defaultChartSettings) }
@@ -154,6 +150,14 @@ export function Dashboard({
         setWidgets((items) => items.map((item) => (item.id === id ? { ...item, ...updates } : item)));
     }
     async function save() {
+        const missing = widgets.find(
+            (widget) => widget.type === 'bible' && widget.bible?.mode !== 'daily' && !widget.bible?.reference,
+        );
+        if (missing) {
+            selectWidget(missing.id);
+            setError('Wähle eine Bibelstelle aus oder aktiviere „Vers des Tages“.');
+            return;
+        }
         setSaving(true);
         setError('');
         try {
@@ -196,10 +200,6 @@ export function Dashboard({
                     dashboardTables={tables}
                     change={change}
                     onSelectIcon={() => setIconWidgetId(selectedId)}
-                    onRemove={() => {
-                        setWidgets((items) => items.filter((item) => item.id !== selectedId));
-                        setSelectedId(null);
-                    }}
                 />
             }
         >
@@ -210,41 +210,10 @@ export function Dashboard({
                         (editing ? (
                             <div className="flex flex-wrap gap-2">
                                 <AddWidget
-                                    choices={[
-                                        ...(!workspace
-                                            ? [{ type: 'workspaces' as const, label: 'Workspaces', icon: Space }]
-                                            : []),
-                                        { type: 'text', label: 'Text', icon: Text },
-                                        { type: 'hex_converter', label: 'Hex-Dezimal-Umrechner', icon: Binary },
-                                        { type: 'countdown', label: 'Countdown', icon: Hourglass },
-                                        { type: 'bookmarks', label: 'Lesezeichen', icon: Bookmark },
-                                        { type: 'heading', label: 'Überschrift', icon: Heading },
-                                        { type: 'divider', label: 'Trennlinie', icon: Minus },
-                                        { type: 'spacer', label: 'Abstand', icon: Space },
-                                        {
-                                            type: 'article',
-                                            label: 'Dokument verlinken',
-                                            icon: FileSymlink,
-                                            disabled: dashboardArticles.length === 0,
-                                            reason: 'Keine Dokumente vorhanden',
-                                        },
-                                        { type: 'recent', label: 'Zuletzt verwendet', icon: Clock3 },
-                                        { type: 'newest', label: 'Neueste Seiten', icon: FilePlus2 },
-                                        {
-                                            type: 'collection_table',
-                                            label: 'Sammlungstabelle',
-                                            icon: Table2,
-                                            disabled: dashboardCollections.length === 0,
-                                            reason: 'Keine Sammlungen vorhanden',
-                                        },
-                                        {
-                                            type: 'chart',
-                                            label: 'Diagramm',
-                                            icon: ChartColumn,
-                                            disabled: dashboardCollections.length === 0,
-                                            reason: 'Keine Sammlungen vorhanden',
-                                        },
-                                    ]}
+                                    personal={!workspace}
+                                    hasArticles={dashboardArticles.length > 0}
+                                    hasLocations={!!mapCollection}
+                                    hasCollections={dashboardCollections.length > 0}
                                     onAdd={add}
                                 />
                                 <Button

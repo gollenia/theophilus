@@ -18,10 +18,7 @@ export function DocumentSaveFeedback({
     retryRef.current = retry;
 
     useEffect(() => {
-        const isError =
-            status.includes('fehlgeschlagen') ||
-            status.includes('anderswo geändert') ||
-            status.includes('unterbrochen');
+        const isError = status.includes('fehlgeschlagen') || status.includes('anderswo geändert');
         if (!isError || serverRequestFailed) {
             toast.dismiss('document-save-error');
             return;

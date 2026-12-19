@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartFiltersFromQuery, chartFiltersToQuery } from '../../resources/js/components/dashboard/chartFilterAdapter.ts';
+import { chartFiltersFromQuery, chartFiltersToQuery } from '../../resources/js/components/dashboard/widgets/chart/chartFilterAdapter.ts';
 
 test('existing chart filters retain their meaning when edited with ReUI', () => {
     const filters = [

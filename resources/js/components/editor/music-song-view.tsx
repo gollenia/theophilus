@@ -6,8 +6,8 @@ export function MusicSongView({ song }: { song: ReturnType<typeof formatMusic> }
         <div className="space-y-4 overflow-x-auto text-base">
             {song.title && <p className="font-semibold">{song.title}</p>}
             {song.subtitle && <p>{song.subtitle}</p>}
-            {song.paragraphs.map((paragraph) => (
-                <div key={paragraph.id} className="flex flex-col gap-4">
+            {song.paragraphs.map((paragraph, index) => (
+                <div key={paragraph.id} className={`flex flex-col gap-4 ${index > 0 && paragraph.label ? 'pt-4' : ''}`}>
                     {paragraph.label && <p className="font-medium">{paragraph.label}</p>}
                     {paragraph.lines.map((line) => {
                         const hasChords = line.parts.some((part) => part.chords);

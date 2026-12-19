@@ -1,9 +1,14 @@
 import { usePage } from '@inertiajs/react';
 import type { Value } from 'platejs';
-import { useEffect, useRef, useState } from 'react';
-import { createDocumentDraftQueue, type DocumentDraft, documentDraftStore } from '@/components/editor/document-drafts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    createDocumentDraftQueue,
+    type DocumentDraft,
+    documentDraftStore,
+    unmatchedDrafts,
+} from '@/components/editor/document-drafts';
 
-export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, articleId: number) {
+export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, articleId: number, initialContent: Value) {
     const { auth } = usePage<{ auth: { user: { id: number } | null } }>().props;
     const userId = auth.user?.id;
     const [drafts, setDrafts] = useState<DocumentDraft[]>([]);
@@ -14,6 +19,13 @@ export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, art
     const revision = useRef(0);
     const queue = useRef(createDocumentDraftQueue(documentDraftStore));
     const mounted = useRef(true);
+    // Once a draft matched a confirmed version, a later remote edit must not
+    // bring it back into the recovery list. Keep the IndexedDB copy intact.
+    const confirmed = useRef(initialContent);
+    const rememberConfirmed = useCallback((content: Value) => {
+        confirmed.current = content;
+        setDrafts((current) => unmatchedDrafts(current, content));
+    }, []);
 
     useEffect(() => {
         mounted.current = true;
@@ -26,7 +38,7 @@ export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, art
         documentDraftStore
             .list(userId, workspaceId, articleId)
             .then((found) => {
-                if (active) setDrafts(found);
+                if (active) setDrafts(unmatchedDrafts(unmatchedDrafts(found, initialContent), confirmed.current));
             })
             .catch(() => {
                 if (active) setStorageError(true);
@@ -38,9 +50,9 @@ export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, art
             active = false;
             mounted.current = false;
         };
-    }, [userCanEdit, userId, workspaceId, articleId]);
+    }, [userCanEdit, userId, workspaceId, articleId, initialContent]);
 
-    function backup(content: Value, baseVersion: number): number {
+    function backup(content: Value, baseVersion: number, layoutOnly = false): number {
         const next = ++revision.current;
         if (!userCanEdit || !userId) return next;
         try {
@@ -63,6 +75,7 @@ export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, art
             workspaceId,
             articleId,
             baseVersion,
+            layoutOnly,
             revision: next,
             updatedAt: Date.now(),
             content: structuredClone(content),
@@ -99,10 +112,24 @@ export function useDocumentDrafts(userCanEdit: boolean, workspaceId: number, art
         try {
             const removed = await documentDraftStore.removeIfRevision(draft.id, draft.revision);
             if (removed) setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
-            else setDrafts(await documentDraftStore.list(draft.userId, draft.workspaceId, draft.articleId));
+            else {
+                const found = await documentDraftStore.list(draft.userId, draft.workspaceId, draft.articleId);
+                setDrafts(unmatchedDrafts(unmatchedDrafts(found, initialContent), confirmed.current));
+            }
         } catch {
             setStorageError(true);
         }
     }
-    return { drafts, loading, storageError, localSaved, backup, confirm, discard, revision };
+    return {
+        baseline: confirmed,
+        rememberConfirmed,
+        drafts,
+        loading,
+        storageError,
+        localSaved,
+        backup,
+        confirm,
+        discard,
+        revision,
+    };
 }

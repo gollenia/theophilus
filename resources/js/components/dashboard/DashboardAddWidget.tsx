@@ -1,54 +1,181 @@
-import { type LucideIcon, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Plus, Search, SearchX } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import type { Widget } from './dashboardTypes';
+import { widgetCatalog } from './widgets/catalog';
 
-export type WidgetChoice<T extends string> = {
-    type: T;
-    label: string;
-    icon: LucideIcon;
-    disabled?: boolean;
-    reason?: string;
-};
+type WidgetType = Widget['type'];
+const types = Object.keys(widgetCatalog) as WidgetType[];
 
-export function AddWidget<T extends string>({
-    choices,
+export function AddWidget({
+    personal,
+    hasArticles,
+    hasCollections,
+    hasLocations,
     onAdd,
 }: {
-    choices: WidgetChoice<T>[];
-    onAdd: (type: T) => void;
+    personal: boolean;
+    hasArticles: boolean;
+    hasCollections: boolean;
+    hasLocations: boolean;
+    onAdd: (type: WidgetType) => void;
 }) {
     const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const [selected, setSelected] = useState<WidgetType | null>(null);
+    const search = useRef<HTMLInputElement>(null);
+    const filter = query.trim().toLocaleLowerCase('de');
+    const matches = types.filter((type) => {
+        if (type === 'workspaces' && !personal) return false;
+        const { label, description } = widgetCatalog[type];
+        return [label, description, type].some((text) => text.toLocaleLowerCase('de').includes(filter));
+    });
+    const active = selected && matches.includes(selected) ? selected : matches[0];
+    const choice = active && widgetCatalog[active];
+    const reason =
+        active === 'map' && !hasLocations
+            ? 'Lege zuerst in einer Sammlung ein Standortfeld an.'
+            : active === 'article' && !hasArticles
+              ? 'Keine Dokumente vorhanden.'
+              : (active === 'collection_table' || active === 'metric' || active === 'chart') && !hasCollections
+                ? 'Keine Sammlungen vorhanden.'
+                : null;
+
     return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (next) {
+                    setQuery('');
+                    setSelected(null);
+                }
+                setOpen(next);
+            }}
+        >
+            <DialogTrigger
                 render={
                     <Button type="button" variant="outline">
                         <Plus /> Widget hinzufügen
                     </Button>
                 }
             />
-            <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] space-y-3">
-                <p className="text-sm font-medium">Widget hinzufügen</p>
-                <div className="grid grid-cols-3 gap-1">
-                    {choices.map(({ type, label, icon: Icon, disabled, reason }) => (
-                        <button
-                            key={type}
-                            type="button"
-                            disabled={disabled}
-                            title={disabled ? reason : undefined}
-                            onClick={() => {
-                                setOpen(false);
-                                onAdd(type);
-                            }}
-                            className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-md px-1 text-center text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 sm:w-24"
-                        >
-                            <Icon aria-hidden="true" className="size-5" />
-                            <span className="leading-tight">{label}</span>
-                        </button>
-                    ))}
+            <DialogContent
+                initialFocus={search}
+                className="flex h-[min(38rem,90dvh)] flex-col gap-4 overflow-hidden p-4 sm:h-[min(44rem,90dvh)] sm:max-w-3xl sm:p-6"
+            >
+                <DialogHeader className="pr-8">
+                    <DialogTitle>Neues Widget hinzufügen</DialogTitle>
+                    <DialogDescription>Wähle ein Widget für die Vorschau aus.</DialogDescription>
+                </DialogHeader>
+                <div className="relative">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        ref={search}
+                        type="search"
+                        aria-label="Widgets suchen"
+                        placeholder="Widgets suchen …"
+                        value={query}
+                        className="pl-9"
+                        onChange={(event) => {
+                            setQuery(event.currentTarget.value);
+                            setSelected(null);
+                        }}
+                    />
                 </div>
-            </PopoverContent>
-        </Popover>
+                {choice ? (
+                    <div className="grid min-h-0 flex-1 grid-rows-[2fr_3fr] gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-rows-1 sm:gap-5">
+                        <fieldset aria-label="Widgets" className="min-h-0 space-y-1 overflow-y-auto p-1" key={filter}>
+                            {matches.map((type) => {
+                                const { icon: Icon, label } = widgetCatalog[type];
+                                return (
+                                    <button
+                                        type="button"
+                                        key={type}
+                                        aria-pressed={type === active}
+                                        onClick={() => setSelected(type)}
+                                        className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-sky-500/10 aria-pressed:font-medium aria-pressed:text-sky-800 dark:aria-pressed:text-sky-300"
+                                    >
+                                        <Icon aria-hidden="true" className="size-4 shrink-0" />
+                                        <span className="min-w-0 flex-1">{label}</span>
+                                        {type === active && <Check aria-hidden="true" className="size-4 shrink-0" />}
+                                    </button>
+                                );
+                            })}
+                        </fieldset>
+                        <section
+                            aria-label="Vorschau"
+                            aria-live="polite"
+                            className="flex min-h-0 flex-col overflow-y-auto rounded-xl border border-border bg-muted/40"
+                        >
+                            <div
+                                aria-hidden="true"
+                                className="flex flex-1 items-center justify-center bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-size-[14px_14px] p-3 sm:p-6"
+                            >
+                                <div className="w-full max-w-72 rounded-lg border border-border bg-card p-4 text-xs leading-relaxed text-card-foreground shadow-sm">
+                                    {choice.preview}
+                                </div>
+                            </div>
+                            <div className="space-y-1 border-t border-border bg-popover p-3 sm:p-5">
+                                <h3 className="font-semibold">{choice.label}</h3>
+                                <p className="text-sm text-muted-foreground">{choice.description}</p>
+                                {reason && <p className="text-sm text-destructive">{reason}</p>}
+                            </div>
+                        </section>
+                    </div>
+                ) : (
+                    <div
+                        role="status"
+                        className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground"
+                    >
+                        <SearchX aria-hidden="true" className="size-7" />
+                        Keine passenden Widgets gefunden.
+                        <Button
+                            variant="outline"
+                            type="button"
+                            onClick={() => {
+                                setQuery('');
+                                search.current?.focus();
+                            }}
+                        >
+                            Suche zurücksetzen
+                        </Button>
+                    </div>
+                )}
+                <DialogFooter className="flex-row justify-end border-t border-border pt-4">
+                    <DialogClose
+                        render={
+                            <Button variant="outline" type="button">
+                                Abbrechen
+                            </Button>
+                        }
+                    />
+                    <Button
+                        type="button"
+                        disabled={!active || !!reason}
+                        onClick={() => {
+                            if (!active || reason) return;
+                            setOpen(false);
+                            onAdd(active);
+                        }}
+                    >
+                        <Plus /> Hinzufügen
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

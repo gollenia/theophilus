@@ -1,6 +1,10 @@
+import type { BibleReference } from '@/components/bible/bible-api';
+import type { MapStyle } from '@/components/map/mapStyles';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import type { ChartSettings } from './chartData';
-import type { textWidgetColors } from './textWidgetColors';
+import type { ChartSettings } from './widgets/chart/chartData';
+import type { ChartFilter } from './widgets/chart/chartFilters';
+import type { MetricSettings } from './widgets/metric/metric';
+import type { textWidgetColors } from './widgets/text/textWidgetColors';
 
 export type Widget = {
     id: string;
@@ -13,9 +17,12 @@ export type Widget = {
         | 'recent'
         | 'newest'
         | 'collection_table'
+        | 'metric'
+        | 'map'
         | 'chart'
         | 'hex_converter'
         | 'countdown'
+        | 'bible'
         | 'bookmarks'
         | 'workspaces';
     x: number;
@@ -33,6 +40,8 @@ export type Widget = {
     article_id?: number | null;
     collection_id?: number | null;
     property_ids?: number[];
+    metric?: MetricSettings;
+    map?: { property_id: number; style?: MapStyle; filters?: ChartFilter[] };
     chart?: ChartSettings;
     countdown?: {
         source: 'collection' | 'google' | 'manual';
@@ -41,6 +50,7 @@ export type Widget = {
         reference?: string | null;
         target_at?: string | null;
     };
+    bible?: { mode: 'fixed' | 'daily'; translation?: string; reference?: BibleReference };
     bookmarks?: Bookmark[];
 };
 export type Bookmark = {

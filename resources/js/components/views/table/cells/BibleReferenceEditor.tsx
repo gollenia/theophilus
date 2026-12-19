@@ -1,4 +1,5 @@
-import { BibleDialog, type BibleReference, type Reference } from '@/components/editor/plugins/bible-kit';
+import { BibleDialog } from '@/components/bible/BibleDialog';
+import type { BibleReference } from '@/components/bible/bible-api';
 
 export function parseBibleReference(value: string | null | undefined): BibleReference | null {
     if (!value) return null;
@@ -29,12 +30,9 @@ export function BibleReferenceEditor({
     onClose: () => void;
 }) {
     const reference = parseBibleReference(value);
-    const initial: Reference | null = reference
-        ? { ...reference, type: 'bible_reference', children: [{ text: '' }] }
-        : null;
     return (
         <BibleDialog
-            initial={initial}
+            initial={reference}
             onClose={onClose}
             onSelect={(next) => onSave(JSON.stringify(next))}
             onClear={() => {

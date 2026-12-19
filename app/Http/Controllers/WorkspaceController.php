@@ -134,7 +134,7 @@ class WorkspaceController extends Controller
     /** @return array<int, array{properties: \Illuminate\Database\Eloquent\Collection<int, Property>, entries: \Illuminate\Database\Eloquent\Collection<int, Article>}> */
     private function dashboardTables(Workspace $workspace, FormulaService $formulaService): array
     {
-        $ids = collect($workspace->dashboard ?? [])->whereIn('type', ['collection_table', 'chart', 'countdown'])->pluck('collection_id')->filter();
+        $ids = collect($workspace->dashboard ?? [])->whereIn('type', ['collection_table', 'map', 'metric', 'chart', 'countdown'])->pluck('collection_id')->filter();
         if (request()->integer('dashboard_preview') > 0) {
             $ids->push(request()->integer('dashboard_preview'));
         }

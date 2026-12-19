@@ -34,7 +34,7 @@ class PersonalDashboardData
      */
     public function tables(User $user, array $widgets, ?int $previewId = null): array
     {
-        $ids = collect($widgets)->whereIn('type', ['collection_table', 'chart', 'countdown'])->pluck('collection_id')->filter();
+        $ids = collect($widgets)->whereIn('type', ['collection_table', 'map', 'metric', 'chart', 'countdown'])->pluck('collection_id')->filter();
         if ($previewId) {
             $ids->push($previewId);
         }

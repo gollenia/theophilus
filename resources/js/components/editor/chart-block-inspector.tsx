@@ -1,8 +1,8 @@
 import type { TElement } from 'platejs';
 import { useEffect, useId, useState } from 'react';
-import { ChartFilterEditor } from '@/components/dashboard/ChartFilterEditor';
-import { ChartSettingsEditor } from '@/components/dashboard/ChartSettingsEditor';
-import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/chartData';
+import { ChartFilterEditor } from '@/components/dashboard/widgets/chart/ChartFilterEditor';
+import { ChartSettingsEditor } from '@/components/dashboard/widgets/chart/ChartSettingsEditor';
+import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
 import { getChartSettings, getManualChartData, type ManualChartData } from '@/components/editor/chart-block-data';
 import { useChartCollection } from '@/components/editor/chart-collection';
 import { ChartDataDialog } from '@/components/editor/chart-data-dialog';
