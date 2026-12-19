@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveWidgetTitle } from '../../resources/js/components/dashboard/widgetTitle.ts';
+import { resolveWidgetTitle } from '../../resources/js/components/dashboard/widgetTitleUtils.ts';
 
 test('a custom widget title takes precedence over its default', () => {
     assert.equal(resolveWidgetTitle('  Meine Sammlung  ', 'Sammlung'), 'Meine Sammlung');
