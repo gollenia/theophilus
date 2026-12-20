@@ -4,11 +4,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { update } from '@/routes/user-profile-information';
 
-type Profile = { name: string; email: string };
+type Profile = { name: string; first_name: string; last_name: string; email: string };
 type ProfileErrors = Partial<Record<keyof Profile, string[]>>;
 
-export function ProfileInformation({ user }: { user: Profile }) {
-    const [values, setValues] = useState<Profile>({ name: user.name, email: user.email });
+export function ProfileInformation({
+    user,
+}: {
+    user: { name: string; first_name?: string | null; last_name?: string | null; email: string };
+}) {
+    const [values, setValues] = useState<Profile>({
+        name: user.name,
+        first_name: user.first_name ?? '',
+        last_name: user.last_name ?? '',
+        email: user.email,
+    });
     const [errors, setErrors] = useState<ProfileErrors>({});
     const [status, setStatus] = useState('');
     const latest = useRef(values);
@@ -86,7 +95,7 @@ export function ProfileInformation({ user }: { user: Profile }) {
         setStatus('');
         setErrors((previous) => ({ ...previous, [field]: undefined }));
         if (timer.current) clearTimeout(timer.current);
-        if (field === 'name' && next.email === saved.current.email) {
+        if (field !== 'email' && next.email === saved.current.email) {
             timer.current = setTimeout(() => void save(), 1000);
         }
     }
@@ -95,16 +104,26 @@ export function ProfileInformation({ user }: { user: Profile }) {
         <section className="grid gap-4 border-t border-neutral-300 pt-6 dark:border-neutral-700">
             <div className="grid gap-1">
                 <h2 className="font-semibold">Profil</h2>
-                <p className="text-sm text-muted-foreground">Aktualisiere deinen Namen und deine E-Mail-Adresse.</p>
+                <p className="text-sm text-muted-foreground">
+                    Der Anzeigename wird an anderen Stellen in Theophilus angezeigt. Vor- und Nachname sind optional.
+                </p>
             </div>
             <div className="grid gap-5">
-                {(['name', 'email'] as const).map((field) => (
+                {(['name', 'first_name', 'last_name', 'email'] as const).map((field) => (
                     <div className="grid gap-2" key={field}>
-                        <Label htmlFor={field}>{field === 'name' ? 'Name' : 'E-Mail-Adresse'}</Label>
+                        <Label htmlFor={field}>
+                            {field === 'name'
+                                ? 'Anzeigename'
+                                : field === 'first_name'
+                                  ? 'Vorname'
+                                  : field === 'last_name'
+                                    ? 'Nachname'
+                                    : 'E-Mail-Adresse'}
+                        </Label>
                         <Input
                             id={field}
                             type={field === 'email' ? 'email' : 'text'}
-                            required
+                            required={field === 'name' || field === 'email'}
                             value={values[field]}
                             onChange={(event) => change(field, event.target.value)}
                             onBlur={() => void save()}

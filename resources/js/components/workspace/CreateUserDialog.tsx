@@ -21,7 +21,15 @@ export function CreateUserDialog() {
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const dialog = useSettingsDialog();
-    const form = useForm({ name: '', email: '', password: '', password_confirmation: '', is_admin: false });
+    const form = useForm({
+        name: '',
+        first_name: '',
+        last_name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+        is_admin: false,
+    });
 
     function handleOpenChange(nextOpen: boolean) {
         setOpen(nextOpen);
@@ -71,7 +79,9 @@ export function CreateUserDialog() {
                 <form className="grid gap-4" onSubmit={submit}>
                     {(
                         [
-                            ['name', 'Name', 'text'],
+                            ['name', 'Anzeigename', 'text'],
+                            ['first_name', 'Vorname (optional)', 'text'],
+                            ['last_name', 'Nachname (optional)', 'text'],
                             ['email', 'E-Mail-Adresse', 'email'],
                             ['password', 'Passwort', 'password'],
                             ['password_confirmation', 'Passwort bestätigen', 'password'],
@@ -82,7 +92,7 @@ export function CreateUserDialog() {
                             <Input
                                 id={field}
                                 type={type}
-                                required
+                                required={field !== 'first_name' && field !== 'last_name'}
                                 value={form.data[field]}
                                 onChange={(event) => form.setData(field, event.target.value)}
                             />

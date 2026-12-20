@@ -7,7 +7,15 @@ import { Label } from '@/components/ui/label';
 import { store } from '@/routes/setup';
 
 export default function Setup() {
-    const form = useForm({ token: '', name: '', email: '', password: '', password_confirmation: '' });
+    const form = useForm({
+        token: '',
+        name: '',
+        first_name: '',
+        last_name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+    });
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post(store.url(), { onFinish: () => form.reset('token', 'password', 'password_confirmation') });
@@ -28,7 +36,9 @@ export default function Setup() {
                         {(
                             [
                                 ['token', 'Einrichtungsschlüssel', 'password'],
-                                ['name', 'Name', 'text'],
+                                ['name', 'Anzeigename', 'text'],
+                                ['first_name', 'Vorname (optional)', 'text'],
+                                ['last_name', 'Nachname (optional)', 'text'],
                                 ['email', 'E-Mail-Adresse', 'email'],
                                 ['password', 'Passwort', 'password'],
                                 ['password_confirmation', 'Passwort bestätigen', 'password'],
@@ -39,7 +49,7 @@ export default function Setup() {
                                 <Input
                                     id={field}
                                     type={type}
-                                    required
+                                    required={field !== 'first_name' && field !== 'last_name'}
                                     value={form.data[field]}
                                     onChange={(event) => form.setData(field, event.target.value)}
                                 />

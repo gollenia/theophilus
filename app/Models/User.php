@@ -21,6 +21,8 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * @property int $id
  * @property string $name
+ * @property string|null $first_name
+ * @property string|null $last_name
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string|null $openai_api_key
@@ -32,7 +34,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property array<int, array<string, mixed>>|null $dashboard
  * @property bool $dashboard_full_width
  */
-#[Fillable(['name', 'email', 'password', 'locale', 'avatar_path', 'color_scheme'])]
+#[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'locale', 'avatar_path', 'color_scheme'])]
 #[Hidden(['password', 'remember_token', 'openai_api_key', 'dashboard'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {

@@ -21,6 +21,8 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
     {
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'last_name' => ['sometimes', 'nullable', 'string', 'max:255'],
 
             'email' => [
                 'required',
@@ -35,6 +37,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             $this->updateVerifiedUser($user, $input);
         } else {
             $user->forceFill([
+                ...array_intersect_key($input, array_flip(['first_name', 'last_name'])),
                 'name' => $input['name'],
                 'email' => $input['email'],
             ])->save();
@@ -49,6 +52,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
     protected function updateVerifiedUser(User $user, array $input): void
     {
         $user->forceFill([
+            ...array_intersect_key($input, array_flip(['first_name', 'last_name'])),
             'name' => $input['name'],
             'email' => $input['email'],
             'email_verified_at' => null,

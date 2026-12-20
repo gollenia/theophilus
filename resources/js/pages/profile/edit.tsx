@@ -9,6 +9,8 @@ interface ProfileEditProps {
     auth: {
         user: {
             name: string;
+            first_name: string | null;
+            last_name: string | null;
             email: string;
             is_admin: boolean;
             avatar_path?: string | null;
