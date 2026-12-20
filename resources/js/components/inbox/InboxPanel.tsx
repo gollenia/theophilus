@@ -19,6 +19,7 @@ type InboxType =
     | 'article_shared'
     | 'workspace_shared'
     | 'personal_notification'
+    | 'article_reminder'
     | 'task_reminder';
 export interface InboxItem {
     id: number;
@@ -43,6 +44,7 @@ const kinds: Record<InboxType, { label: string }> = {
     article_shared: { label: 'Dokument geteilt' },
     workspace_shared: { label: 'Workspace geteilt' },
     personal_notification: { label: 'Persönliche Benachrichtigung' },
+    article_reminder: { label: 'Seitenerinnerung' },
     task_reminder: { label: 'Aufgabenerinnerung' },
 };
 
@@ -243,7 +245,8 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                         ) : (
                             selected.workspace && (
                                 <div className="mt-6">
-                                    {selected.type === 'article_shared' && selected.article_id ? (
+                                    {(selected.type === 'article_shared' || selected.type === 'article_reminder') &&
+                                    selected.article_id ? (
                                         <Button
                                             render={
                                                 <Link

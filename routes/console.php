@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Symfony\Component\Console\Command\Command;
 
+Schedule::command('articles:send-reminders')->everyMinute()->withoutOverlapping();
 Schedule::command('tasks:send-reminders')->everyMinute()->withoutOverlapping();
 
 Schedule::call(function (): void {

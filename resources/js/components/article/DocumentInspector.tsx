@@ -15,6 +15,7 @@ import { InspectorSection } from '@/components/ui/inspector-section';
 import { Switch } from '@/components/ui/switch';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticleIcon } from '@/routes/articles/icon';
+import { ArticleReminder } from './ArticleReminder';
 
 export function DocumentInspector({
     article,
@@ -43,6 +44,7 @@ export function DocumentInspector({
         icon?: string | null;
         icon_type?: string | null;
         is_template?: boolean;
+        collection_id?: number | null;
         created_at?: string | null;
         cover_image_path?: string | null;
         cover_media_id?: number | null;
@@ -80,6 +82,9 @@ export function DocumentInspector({
                 <p className="min-w-0 font-bold">{article.title || 'Unbenannt'}</p>
             </div>
             <div className="mt-5 [&>section+section]:-mt-px">
+                {!article.is_template && article.collection_id == null && (
+                    <ArticleReminder key={article.id} workspace={workspace.slug} article={article.id} />
+                )}
                 <InspectorSection title="Beitragsbild" icon={<Image />}>
                     <ArticleCoverInspector
                         key={article.id}

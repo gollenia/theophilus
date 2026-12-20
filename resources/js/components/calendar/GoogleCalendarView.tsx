@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,16 +13,19 @@ import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
 import { EventCalendarContent } from '@/components/reui/event-calendar/event-calendar-content';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { events as eventsRoute } from '@/routes/google-calendar';
+import { useCalendarEntries } from './useCalendarEntries';
 
 export function GoogleCalendarView({
     calendars,
     initialDate,
     initialEventId,
+    includeLocal = false,
     onSelectEvent,
 }: {
     calendars: GoogleCalendarInfo[];
     initialDate?: string | null;
     initialEventId?: string | null;
+    includeLocal?: boolean;
     onSelectEvent?: (event: GoogleEvent, calendar: GoogleCalendarInfo) => void;
 }) {
     const initialAnchor = (initialDate ? localCalendarDate(initialDate) : null) ?? new Date();
@@ -30,6 +34,7 @@ export function GoogleCalendarView({
         start: new Date(initialAnchor.getTime() - 45 * 86400000).toISOString(),
         end: new Date(initialAnchor.getTime() + 45 * 86400000).toISOString(),
     }));
+    const local = useCalendarEntries(includeLocal, range);
     const [events, setEvents] = useState<{ event: GoogleEvent; calendar: GoogleCalendarInfo }[]>([]);
     const [error, setError] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(
@@ -38,11 +43,13 @@ export function GoogleCalendarView({
     const selected = events.find(({ event, calendar }) => calendarEventKey(calendar.id, event.id) === selectedId);
     const calendarEvents = useMemo(
         () =>
-            events.flatMap(({ event, calendar }) => {
-                const item = toReuiCalendarEvent(event, calendarEventKey(calendar.id, event.id), calendar.color);
-                return item ? [item] : [];
-            }),
-        [events],
+            local.events.concat(
+                events.flatMap(({ event, calendar }) => {
+                    const item = toReuiCalendarEvent(event, calendarEventKey(calendar.id, event.id), calendar.color);
+                    return item ? [item] : [];
+                }),
+            ),
+        [events, local.events],
     );
     const calendarKey = JSON.stringify(calendars);
     // biome-ignore lint/correctness/useExhaustiveDependencies: The serialized calendars track changes without refetching for new array instances.
@@ -87,7 +94,7 @@ export function GoogleCalendarView({
                     setRange((current) => (current.start === start && current.end === end ? current : { start, end }));
                 }}
                 onSlotClick={
-                    onSelectEvent
+                    onSelectEvent || !calendars.length
                         ? undefined
                         : (slot) =>
                               openCreate(
@@ -99,6 +106,11 @@ export function GoogleCalendarView({
                 }
                 onEventClick={(occurrence, click) => {
                     click.stopPropagation();
+                    const data = occurrence.event.data;
+                    if (data && typeof data === 'object' && 'url' in data && typeof data.url === 'string') {
+                        router.visit(data.url);
+                        return;
+                    }
                     if (onSelectEvent) {
                         const item = events.find(
                             ({ event, calendar }) => calendarEventKey(calendar.id, event.id) === occurrence.event.id,
@@ -112,6 +124,11 @@ export function GoogleCalendarView({
                 <CalendarNavigation />
                 <EventCalendarContent />
             </EventCalendar>
+            {local.failed && (
+                <p role="alert" className="mt-3 text-sm text-destructive">
+                    Lokale Termine konnten nicht geladen werden.
+                </p>
+            )}
             {error && (
                 <p role="alert" className="mt-3 text-sm text-destructive">
                     {error}

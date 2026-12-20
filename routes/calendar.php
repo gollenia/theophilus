@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Calendar\CalendarEntryController;
 use App\Http\Controllers\Calendar\CountdownCalendarController;
 use App\Http\Controllers\Calendar\GoogleCalendarArticleLinkController;
 use App\Http\Controllers\Calendar\GoogleCalendarController;
@@ -10,6 +11,7 @@ Route::get('settings/google-calendar/connect', [GoogleCalendarController::class,
 Route::get('settings/google-calendar/callback', [GoogleCalendarController::class, 'callback'])->name('settings.google-calendar.callback');
 Route::delete('settings/google-calendar', [GoogleCalendarController::class, 'disconnect'])->name('settings.google-calendar.disconnect');
 Route::get('calendar', [GoogleCalendarController::class, 'index'])->name('google-calendar.index');
+Route::get('calendar/entries', CalendarEntryController::class)->name('calendar.entries');
 Route::get('calendar/calendars', [GoogleCalendarController::class, 'calendars'])->name('google-calendar.calendars');
 Route::get('calendar/upcoming', [GoogleCalendarController::class, 'upcoming'])->name('google-calendar.upcoming');
 Route::get('calendar/article-search', [GoogleCalendarArticleLinkController::class, 'search'])->name('google-calendar.article-search');

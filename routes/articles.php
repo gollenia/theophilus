@@ -9,6 +9,7 @@ use App\Http\Controllers\Article\ArticleIconController;
 use App\Http\Controllers\Article\ArticleImportController;
 use App\Http\Controllers\Article\ArticlePdfController;
 use App\Http\Controllers\Article\ArticlePublicShareController;
+use App\Http\Controllers\Article\ArticleReminderController;
 use App\Http\Controllers\Article\ArticleShareController;
 use App\Http\Controllers\Article\ArticleShareMailController;
 use App\Http\Controllers\Article\TemplateController;
@@ -19,6 +20,8 @@ use App\Http\Controllers\Media\MediaAssetController;
 use App\Http\Controllers\Media\WorkspaceFileController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('articles/{article}/reminder', [ArticleReminderController::class, 'show'])->name('articles.reminder.show');
+Route::put('articles/{article}/reminder', [ArticleReminderController::class, 'update'])->name('articles.reminder.update');
 Route::post('articles/{article}/transcript-blocks', [TranscriptBlocksController::class, 'store'])->name('articles.transcript-blocks.store');
 Route::post('articles/{article}/smooth-text', [SmoothTextController::class, 'store'])->name('articles.smooth-text.store');
 Route::post('articles/{article}/duplicate', [ArticleController::class, 'duplicate'])->name('articles.duplicate');

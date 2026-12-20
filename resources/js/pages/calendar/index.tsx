@@ -56,19 +56,17 @@ function CalendarContent() {
                 )}
             </div>
             {!connected ? (
-                <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                        Verbinde dein Google-Konto, um Kalender und Termine zu sehen.
-                    </p>
-                    <Button render={<Link href={calendarSettings()} />}>Google Kalender verbinden</Button>
-                </div>
+                <Link className="text-sm text-muted-foreground hover:underline" href={calendarSettings()}>
+                    Google Kalender verbinden
+                </Link>
             ) : loading && !calendars.length ? (
                 <p className="text-sm text-muted-foreground">Kalender werden geladen …</p>
             ) : error ? (
                 <p role="alert" className="text-sm text-destructive">
                     {error}
                 </p>
-            ) : (showAll && calendars.length > 0) || selected ? (
+            ) : null}
+            {showAll || selected ? (
                 <GoogleCalendarView
                     key={JSON.stringify([
                         showAll,
@@ -77,11 +75,13 @@ function CalendarContent() {
                         event,
                     ])}
                     calendars={showAll ? calendars : selected ? [selected] : []}
+                    includeLocal={showAll}
                     initialDate={date}
                     initialEventId={event}
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Dieser Kalender ist nicht verfügbar.</p>
+                !loading &&
+                !error && <p className="text-sm text-muted-foreground">Dieser Kalender ist nicht verfügbar.</p>
             )}
         </main>
     );
