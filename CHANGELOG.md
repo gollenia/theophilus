@@ -2,6 +2,16 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.5.1](https://github.com/gollenia/theophilus/releases/tag/v1.5.1) – 2026-12-20
+
+### Behoben
+
+- Auf Touchgeräten lassen sich Blöcke über eine Werkzeugleiste oberhalb der Tastatur einfügen. Über „…“ öffnet sich die durchsuchbare Blockauswahl. Bei markiertem Text zeigt die Leiste Formatierungswerkzeuge an.
+
+### Geändert
+
+- Im Seiteninspektor steht die Erinnerung jetzt unter dem Beitragsbild und den Dokumenteninfos.
+
 ## [v1.5.0](https://github.com/gollenia/theophilus/releases/tag/v1.5.0) – 2026-12-20
 
 ### Hinzugefügt
