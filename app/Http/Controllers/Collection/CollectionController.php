@@ -34,9 +34,9 @@ class CollectionController extends Controller
         $sorts = $view->query_definition['sorts'] ?? [];
         $entries = $collection->articles()->with(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
 
+        $collection->load(['properties.options', 'properties.formula']);
         app(SortCollectionEntries::class)->apply($entries, $collection, $sorts);
 
-        $collection->load(['properties.options', 'properties.formula']);
         if ($collection->properties->contains('type', 'person')) {
             $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
             $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));

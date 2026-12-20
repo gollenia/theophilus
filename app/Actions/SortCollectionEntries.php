@@ -20,6 +20,11 @@ class SortCollectionEntries
      */
     public function apply(HasMany $entries, Collection $collection, array $sorts): void
     {
+        $ids = array_filter(array_column($sorts, 'property_id'));
+        $properties = $ids ? ($collection->relationLoaded('properties')
+            ? $collection->properties
+            : $collection->properties()->whereKey($ids)->get())->keyBy('id') : collect();
+
         foreach ($sorts as $sort) {
             $direction = ($sort['direction'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
             if (isset($sort['property_id']) && (int) $sort['property_id'] === 0) {
@@ -27,7 +32,7 @@ class SortCollectionEntries
 
                 continue;
             }
-            $property = $collection->properties()->find($sort['property_id'] ?? null);
+            $property = $properties->get($sort['property_id'] ?? null);
             if (! $property instanceof Property) {
                 continue;
             }

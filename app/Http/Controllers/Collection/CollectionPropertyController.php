@@ -10,6 +10,7 @@ use App\Models\Collection;
 use App\Models\Property;
 use App\Models\Workspace;
 use App\Services\FormulaService;
+use App\Services\UpdatePositions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -154,13 +155,13 @@ class CollectionPropertyController extends Controller
         DB::transaction(function () use ($collection, $request, $dependencies): void {
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
             $relativeTo = $request->validated('insert_relative_to');
+            $properties = $collection->properties()->orderBy('position')->orderBy('id')->get();
             $side = $request->validated('insert_side');
             if ($relativeTo !== null) {
-                if (((int) $relativeTo === 0 && $side === 'left') || ((int) $relativeTo !== 0 && ! $collection->properties()->whereKey($relativeTo)->exists())) {
+                if (((int) $relativeTo === 0 && $side === 'left') || ((int) $relativeTo !== 0 && ! $properties->contains('id', (int) $relativeTo))) {
                     throw ValidationException::withMessages(['insert_relative_to' => 'Die gewählte Position ist nicht mehr verfügbar.']);
                 }
             }
-            $properties = $collection->properties()->orderBy('position')->orderBy('id')->get();
             $property = $collection->properties()->create([
                 'name' => $request->string('name')->toString(),
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
@@ -176,9 +177,13 @@ class CollectionPropertyController extends Controller
             if ($relativeTo !== null) {
                 $index = (int) $relativeTo === 0 ? 0 : $properties->search(fn (Property $item) => $item->id === (int) $relativeTo) + ($side === 'right' ? 1 : 0);
                 $properties->splice($index, 0, [$property]);
+                $positions = [];
                 foreach ($properties as $position => $item) {
-                    $item->update(['position' => $position]);
+                    if ($item->position !== $position) {
+                        $positions[$item->id] = $position;
+                    }
                 }
+                UpdatePositions::apply(DB::table('properties')->where('collection_id', $collection->id), $positions);
             }
 
             if ($property->type === 'formula') {
@@ -194,19 +199,27 @@ class CollectionPropertyController extends Controller
                 $property->options()->create(['value' => Str::slug($label), 'label' => $label, 'color' => $request->input('option_colors.'.$position), 'position' => $position]);
             }
 
-            $collection->views()->where('presentation_type', 'table')->each(function ($view) use ($property, $relativeTo, $side): void {
-                $columns = $view->columns()->orderBy('position')->orderBy('id')->get();
-                $column = $view->columns()->create(['property_id' => $property->id, 'position' => $columns->count()]);
-                if ($relativeTo === null) {
-                    return;
+            $views = $collection->views()->where('presentation_type', 'table')
+                ->with(['columns' => fn ($columns) => $columns->orderBy('position')->orderBy('id')])->get();
+            $positions = [];
+            $newColumns = [];
+            foreach ($views as $view) {
+                $columns = $view->columns;
+                $index = $columns->count();
+                if ($relativeTo !== null) {
+                    $anchor = $columns->search(fn ($item) => $item->property_id === (int) $relativeTo);
+                    $index = (int) $relativeTo === 0 ? 0 : ($anchor === false ? $columns->count() : $anchor + ($side === 'right' ? 1 : 0));
+                    foreach ($columns as $position => $item) {
+                        $next = $position >= $index ? $position + 1 : $position;
+                        if ($item->position !== $next) {
+                            $positions[$item->id] = $next;
+                        }
+                    }
                 }
-                $anchor = $columns->search(fn ($item) => $item->property_id === (int) $relativeTo);
-                $index = (int) $relativeTo === 0 ? 0 : ($anchor === false ? $columns->count() : $anchor + ($side === 'right' ? 1 : 0));
-                $columns->splice($index, 0, [$column]);
-                foreach ($columns as $position => $item) {
-                    $item->update(['position' => $position]);
-                }
-            });
+                $newColumns[] = ['view_id' => $view->id, 'property_id' => $property->id, 'position' => $index, 'created_at' => now(), 'updated_at' => now()];
+            }
+            UpdatePositions::apply(DB::table('view_columns')->whereIn('view_id', $views->modelKeys()), $positions);
+            DB::table('view_columns')->insert($newColumns);
         });
 
         return back();
