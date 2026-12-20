@@ -13,6 +13,7 @@ use App\Services\OpenAiTranscription;
 use App\Services\SmtpConfiguration;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        Model::preventLazyLoading($this->app->environment('local', 'testing'));
         Passport::loadKeysFrom(storage_path('app/private'));
         Passport::authorizationView('oauth-authorize');
         Passport::useAccessTokenEntity(ResourceAccessToken::class);
