@@ -17,6 +17,7 @@ import { CountdownSettings } from './widgets/countdown/CountdownSettings';
 import { MapSettings } from './widgets/map/MapSettings';
 import { MetricSettings } from './widgets/metric/MetricSettings';
 import { TextWidget } from './widgets/text/TextWidget';
+import { WeatherSettings } from './widgets/weather/WeatherSettings';
 import { workspaceWidgetHeaders } from './workspaceWidgetHeaders';
 
 export function DashboardInspector({
@@ -114,7 +115,7 @@ export function DashboardInspector({
                     <>
                         <InspectorSection title="Darstellung" icon={<Paintbrush />}>
                             <div className="flex flex-col gap-4 pt-2">
-                                {!['heading', 'divider', 'spacer'].includes(widget.type) && (
+                                {!['heading', 'greeting_heading', 'divider', 'spacer'].includes(widget.type) && (
                                     <fieldset className="flex flex-col gap-2">
                                         <legend className="text-sm font-medium">Rahmen</legend>
                                         <div className="grid grid-cols-2 gap-2">
@@ -144,7 +145,7 @@ export function DashboardInspector({
                                         </div>
                                     </fieldset>
                                 )}
-                                {widget.type !== 'heading' && (
+                                {widget.type !== 'heading' && widget.type !== 'greeting_heading' && (
                                     <div className="flex items-center justify-between gap-3">
                                         <label htmlFor="dashboard-widget-show-title" className="text-sm font-medium">
                                             Widgetüberschrift anzeigen
@@ -159,24 +160,40 @@ export function DashboardInspector({
                                         />
                                     </div>
                                 )}
-                                <label htmlFor="dashboard-widget-title" className="block space-y-1 text-sm">
-                                    <span>Überschrift</span>
-                                    <Input
-                                        id="dashboard-widget-title"
-                                        maxLength={255}
-                                        value={widget.title ?? ''}
-                                        placeholder={
-                                            workspaceWidgetHeaders[widget.type].getTitle?.(
-                                                dashboardCollections.find(
-                                                    (collection) => collection.id === widget.collection_id,
-                                                )?.name,
-                                            ) ?? workspaceWidgetHeaders[widget.type].defaultTitle
-                                        }
-                                        onChange={(event) => change(widget.id, { title: event.target.value })}
-                                    />
-                                </label>
+                                {widget.type === 'greeting_heading' && (
+                                    <div className="flex items-center justify-between gap-3">
+                                        <label htmlFor="dashboard-greeting-name" className="text-sm font-medium">
+                                            Namen anzeigen
+                                        </label>
+                                        <Switch
+                                            id="dashboard-greeting-name"
+                                            checked={widget.greeting?.show_name ?? true}
+                                            onCheckedChange={(checked) =>
+                                                change(widget.id, { greeting: { show_name: checked } })
+                                            }
+                                        />
+                                    </div>
+                                )}
+                                {widget.type !== 'greeting_heading' && (
+                                    <label htmlFor="dashboard-widget-title" className="block space-y-1 text-sm">
+                                        <span>Überschrift</span>
+                                        <Input
+                                            id="dashboard-widget-title"
+                                            maxLength={255}
+                                            value={widget.title ?? ''}
+                                            placeholder={
+                                                workspaceWidgetHeaders[widget.type].getTitle?.(
+                                                    dashboardCollections.find(
+                                                        (collection) => collection.id === widget.collection_id,
+                                                    )?.name,
+                                                ) ?? workspaceWidgetHeaders[widget.type].defaultTitle
+                                            }
+                                            onChange={(event) => change(widget.id, { title: event.target.value })}
+                                        />
+                                    </label>
+                                )}
                                 {widget.show_border !== false &&
-                                    !['heading', 'divider', 'spacer'].includes(widget.type) && (
+                                    !['heading', 'greeting_heading', 'divider', 'spacer'].includes(widget.type) && (
                                         <div className="space-y-1 text-sm">
                                             <span>Icon</span>
                                             <div className="flex flex-wrap gap-2">
@@ -206,6 +223,7 @@ export function DashboardInspector({
                         {[
                             'text',
                             'bible',
+                            'weather',
                             'bookmarks',
                             'countdown',
                             'article',
@@ -222,6 +240,9 @@ export function DashboardInspector({
                                     {widget.type === 'text' && <TextWidget widget={widget} editing change={change} />}
                                     {widget.type === 'bible' && (
                                         <BibleSettings key={widget.id} widget={widget} change={change} />
+                                    )}
+                                    {widget.type === 'weather' && (
+                                        <WeatherSettings key={widget.id} widget={widget} change={change} />
                                     )}
                                     {widget.type === 'bookmarks' && (
                                         <BookmarksSettings key={widget.id} widget={widget} change={change} />

@@ -219,7 +219,7 @@ services:
     restart: unless-stopped
 
   bible-api:
-    image: ${BIBLE_IMAGE:-ghcr.io/gollenia/bibleapi:v1.0.0}
+    image: ${BIBLE_IMAGE:-ghcr.io/gollenia/bibleapi:v1.1.0}
     pull_policy: always
     expose:
       - "8080"

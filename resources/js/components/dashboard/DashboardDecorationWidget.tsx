@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Widget } from './dashboardTypes';
 import { DividerWidget } from './widgets/divider/DividerWidget';
+import { GreetingHeadingWidget } from './widgets/greeting_heading/GreetingHeadingWidget';
 import { HeadingWidget } from './widgets/heading/HeadingWidget';
 import { SpacerWidget } from './widgets/spacer/SpacerWidget';
 import { resolveWidgetTitle } from './widgetTitleUtils';
@@ -18,7 +19,7 @@ export function DashboardDecorationWidget({
 }) {
     return (
         <div className="relative flex h-full w-full flex-col">
-            {widget.type !== 'heading' && widget.show_title === true && (
+            {widget.type !== 'heading' && widget.type !== 'greeting_heading' && widget.show_title === true && (
                 <h2 className="min-w-0 truncate text-xl font-bold">
                     {resolveWidgetTitle(widget.title, workspaceWidgetHeaders[widget.type].defaultTitle)}
                 </h2>
@@ -28,6 +29,8 @@ export function DashboardDecorationWidget({
                     <DividerWidget />
                 ) : widget.type === 'spacer' ? (
                     <SpacerWidget editing={editing} />
+                ) : widget.type === 'greeting_heading' ? (
+                    <GreetingHeadingWidget widget={widget} />
                 ) : (
                     <HeadingWidget title={widget.title} />
                 )}
@@ -37,7 +40,7 @@ export function DashboardDecorationWidget({
                         variant="ghost"
                         size="icon-xs"
                         className="widget-remove relative z-20 mr-4"
-                        aria-label={`${widget.type === 'divider' ? 'Trennlinie' : widget.type === 'spacer' ? 'Abstandshalter' : 'Überschrift'} entfernen`}
+                        aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} entfernen`}
                         onClick={onRemove}
                     >
                         <X />

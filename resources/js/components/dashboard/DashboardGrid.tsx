@@ -44,7 +44,18 @@ export function DashboardGrid<T extends GridWidget>({
     const content = Children.toArray(children);
     const gridWidth = dashboardGridWidth(columns);
     const positionStrategy = useMemo(() => dashboardGridPositionStrategy(gridWidth), [gridWidth]);
-    const mobileContentWidgets = ['workspaces', 'bible', 'bookmarks', 'recent', 'newest', 'text', 'hex_converter'];
+    const mobileContentWidgets = [
+        'workspaces',
+        'bible',
+        'weather',
+        'mini_calendar',
+        'clock',
+        'bookmarks',
+        'recent',
+        'newest',
+        'text',
+        'hex_converter',
+    ];
     const updateLayout = (layout: Layout) => {
         if (editing)
             setWidgets((items) => {

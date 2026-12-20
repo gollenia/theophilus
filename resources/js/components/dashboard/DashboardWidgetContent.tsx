@@ -11,13 +11,16 @@ import { ArticleWidget } from './widgets/article/ArticleWidget';
 import { BibleWidget } from './widgets/bible/BibleWidget';
 import { BookmarksWidget } from './widgets/bookmarks/BookmarksWidget';
 import { ChartWidget } from './widgets/chart/ChartWidget';
+import { ClockWidget } from './widgets/clock/ClockWidget';
 import { CollectionTableWidget } from './widgets/collection_table/CollectionTableWidget';
 import { CountdownWidget } from './widgets/countdown/CountdownWidget';
 import { HexConverterWidget } from './widgets/hex_converter/HexConverterWidget';
 import { MetricWidget } from './widgets/metric/MetricWidget';
+import { MiniCalendarWidget } from './widgets/mini_calendar/MiniCalendarWidget';
 import { NewestPagesWidget } from './widgets/newest/NewestPagesWidget';
 import { RecentPagesWidget } from './widgets/recent/RecentPagesWidget';
 import { TextWidget } from './widgets/text/TextWidget';
+import { WeatherWidget } from './widgets/weather/WeatherWidget';
 import { workspaceWidgetHeaders } from './workspaceWidgetHeaders';
 
 const MapWidget = lazy(() => import('./widgets/map/MapWidget'));
@@ -115,6 +118,12 @@ export function DashboardWidgetContent({
                 >
                     {widget.type === 'bookmarks' ? (
                         <BookmarksWidget bookmarks={widget.bookmarks ?? []} />
+                    ) : widget.type === 'weather' ? (
+                        <WeatherWidget settings={widget.weather} />
+                    ) : widget.type === 'mini_calendar' ? (
+                        <MiniCalendarWidget />
+                    ) : widget.type === 'clock' ? (
+                        <ClockWidget />
                     ) : widget.type === 'bible' ? (
                         <BibleWidget settings={widget.bible} />
                     ) : widget.type === 'countdown' ? (

@@ -125,12 +125,28 @@ export function Dashboard({
                 type,
                 x: 0,
                 y: Math.max(0, ...items.map((item) => item.y + item.h)),
-                w: type === 'map' ? 6 : type === 'divider' || type === 'heading' || type === 'spacer' ? 12 : 4,
-                h: type === 'map' ? 32 : type === 'divider' ? 4 : type === 'heading' || type === 'spacer' ? 6 : 16,
+                w:
+                    type === 'map'
+                        ? 6
+                        : type === 'divider' || type === 'heading' || type === 'greeting_heading' || type === 'spacer'
+                          ? 12
+                          : 4,
+                h:
+                    type === 'mini_calendar'
+                        ? 34
+                        : type === 'map'
+                          ? 32
+                          : type === 'divider'
+                            ? 4
+                            : type === 'heading' || type === 'greeting_heading' || type === 'spacer'
+                              ? 6
+                              : 16,
                 grid_version: 2,
                 text: '',
                 article_id: type === 'article' ? dashboardArticles[0]?.id : null,
                 ...(type === 'bible' ? { bible: { mode: 'fixed' as const } } : {}),
+                ...(type === 'weather' ? { weather: { mode: 'today' as const } } : {}),
+                ...(type === 'greeting_heading' ? { greeting: { show_name: true } } : {}),
                 ...(type === 'metric'
                     ? { collection_id: dashboardCollections[0]?.id, metric: { aggregation: 'count' as const } }
                     : {}),
@@ -252,12 +268,15 @@ export function Dashboard({
                 )}
                 <DashboardGrid widgets={widgets} setWidgets={setWidgets} editing={editing}>
                     {widgets.map((widget) =>
-                        widget.type === 'divider' || widget.type === 'heading' || widget.type === 'spacer' ? (
+                        widget.type === 'divider' ||
+                        widget.type === 'heading' ||
+                        widget.type === 'greeting_heading' ||
+                        widget.type === 'spacer' ? (
                             <div key={widget.id} className="group/widget relative">
                                 {editing && (
                                     <button
                                         type="button"
-                                        aria-label={`${widget.type === 'heading' ? 'Überschrift' : widget.type === 'divider' ? 'Trennlinie' : 'Abstandshalter'} auswählen`}
+                                        aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
                                         aria-pressed={selectedId === widget.id}
                                         onClick={() => selectWidget(widget.id)}
                                         className={`absolute inset-0 z-10 cursor-grab rounded-md active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-sky-500' : 'group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}

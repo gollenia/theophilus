@@ -121,8 +121,9 @@ export function dashboardPresentation(widgets: DashboardItem[], width: number) {
     const items = widgets.map((widget, index) => {
         const { x, w } = dashboardHorizontalPosition(widget, originalColumns);
         const full =
-            ['heading', 'divider', 'spacer', 'map', 'chart', 'collection_table'].includes(widget.type) ||
-            w > originalColumns / 2;
+            ['heading', 'greeting_heading', 'divider', 'spacer', 'map', 'chart', 'collection_table'].includes(
+                widget.type,
+            ) || w > originalColumns / 2;
         return { index, x, y: widget.y, full };
     });
     const compact = width < required;

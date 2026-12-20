@@ -12,6 +12,7 @@ export type Widget = {
         | 'spacer'
         | 'divider'
         | 'heading'
+        | 'greeting_heading'
         | 'text'
         | 'article'
         | 'recent'
@@ -23,6 +24,9 @@ export type Widget = {
         | 'hex_converter'
         | 'countdown'
         | 'bible'
+        | 'weather'
+        | 'mini_calendar'
+        | 'clock'
         | 'bookmarks'
         | 'workspaces';
     x: number;
@@ -50,9 +54,12 @@ export type Widget = {
         reference?: string | null;
         target_at?: string | null;
     };
-    bible?: { mode: 'fixed' | 'daily'; translation?: string; reference?: BibleReference };
+    bible?: { mode: 'fixed' | 'daily'; translation?: string; reference?: BibleReference; show_original?: boolean };
+    weather?: { mode: 'today' | 'forecast'; location?: WeatherLocation | null };
+    greeting?: { show_name: boolean };
     bookmarks?: Bookmark[];
 };
+export type WeatherLocation = { name: string; latitude: number; longitude: number; region?: string; country?: string };
 export type Bookmark = {
     id: string;
     url: string;

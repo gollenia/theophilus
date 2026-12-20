@@ -5,17 +5,21 @@ import { articlePreview } from './article/preview';
 import { biblePreview } from './bible/preview';
 import { bookmarksPreview } from './bookmarks/preview';
 import { chartPreview } from './chart/preview';
+import { clockPreview } from './clock/preview';
 import { collectionTablePreview } from './collection_table/preview';
 import { countdownPreview } from './countdown/preview';
 import { dividerPreview } from './divider/preview';
+import { greetingHeadingPreview } from './greeting_heading/preview';
 import { headingPreview } from './heading/preview';
 import { hexConverterPreview } from './hex_converter/preview';
 import { mapPreview } from './map/preview';
 import { metricPreview } from './metric/preview';
+import { miniCalendarPreview } from './mini_calendar/preview';
 import { newestPreview } from './newest/preview';
 import { recentPreview } from './recent/preview';
 import { spacerPreview } from './spacer/preview';
 import { textPreview } from './text/preview';
+import { weatherPreview } from './weather/preview';
 import { workspacesPreview } from './workspaces/preview';
 
 export const widgetCatalog = {
@@ -23,6 +27,9 @@ export const widgetCatalog = {
     text: textPreview,
     article: articlePreview,
     bible: biblePreview,
+    weather: weatherPreview,
+    mini_calendar: miniCalendarPreview,
+    clock: clockPreview,
     bookmarks: bookmarksPreview,
     recent: recentPreview,
     newest: newestPreview,
@@ -33,6 +40,7 @@ export const widgetCatalog = {
     chart: chartPreview,
     hex_converter: hexConverterPreview,
     heading: headingPreview,
+    greeting_heading: greetingHeadingPreview,
     divider: dividerPreview,
     spacer: spacerPreview,
 } satisfies Record<Widget['type'], { label: string; icon: LucideIcon; description: string; preview: ReactNode }>;

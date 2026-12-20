@@ -1,4 +1,4 @@
-import { BookOpen, Map as MapIcon, Sigma } from 'lucide-react';
+import { BookOpen, CalendarDays, Clock3, CloudSun, Map as MapIcon, Sigma } from 'lucide-react';
 import type { Widget } from './dashboardTypes';
 import type { WidgetHeaderOptions } from './WorkspaceWidgetHeader';
 import { articleWidgetHeader } from './widgets/article/ArticleWidget';
@@ -15,9 +15,13 @@ export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions>
     spacer: { defaultTitle: 'Abstandshalter', visible: false },
     divider: { defaultTitle: 'Trennlinie', visible: false },
     heading: { defaultTitle: 'Überschrift', visible: false },
+    greeting_heading: { defaultTitle: 'Begrüßung', visible: false },
     hex_converter: hexConverterWidgetHeader,
     countdown: countdownWidgetHeader,
     bible: { defaultTitle: 'Bibelstelle', icon: BookOpen },
+    weather: { defaultTitle: 'Wetter', icon: CloudSun },
+    mini_calendar: { defaultTitle: 'Minikalender', icon: CalendarDays },
+    clock: { defaultTitle: 'Uhr', icon: Clock3 },
     metric: { defaultTitle: 'Kennzahl', icon: Sigma, getTitle: (name) => name ?? 'Kennzahl' },
     bookmarks: bookmarksWidgetHeader,
     article: articleWidgetHeader,

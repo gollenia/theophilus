@@ -1,7 +1,23 @@
-import type { BibleBook, BibleReference } from '@/components/bible/bible-api';
+import type { BibleBook, BibleReference, DailyPassage } from '@/components/bible/bible-api';
 
 export function localDay(date: Date) {
     return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+}
+
+export function localDate(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function dailyPassageLabel(passage: DailyPassage): string {
+    const first = passage.verses[0];
+    const last = passage.verses[passage.verses.length - 1];
+    const end =
+        first.chapter !== last.chapter
+            ? `–${last.chapter},${last.verse}`
+            : first.verse !== last.verse
+              ? `–${last.verse}`
+              : '';
+    return `${passage.book} ${first.chapter},${first.verse}${end}`;
 }
 
 // Until the API publishes a daily verse, walk the selected translation's own

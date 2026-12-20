@@ -47,8 +47,23 @@ export function BibleSettings({
                         }
                     />
                     <p className="text-xs text-muted-foreground">
-                        Theophilus wählt jeden Tag automatisch einen Vers aus dieser Übersetzung aus.
+                        Die Bibel-API bestimmt die Tagesstelle für dein lokales Datum.
                     </p>
+                    <div className="flex items-center justify-between gap-3">
+                        <label htmlFor={`${id}-original`} className="text-sm font-medium">
+                            Ursprache anzeigen
+                        </label>
+                        <Switch
+                            id={`${id}-original`}
+                            checked={settings?.show_original ?? false}
+                            onCheckedChange={(checked) =>
+                                change(widget.id, {
+                                    bible: { ...settings, mode: 'daily', translation, show_original: checked },
+                                })
+                            }
+                        />
+                    </div>
+                    <p className="text-xs text-muted-foreground">Hebräisch im Alten, Griechisch im Neuen Testament.</p>
                 </div>
             ) : (
                 <>
