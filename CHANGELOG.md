@@ -2,6 +2,30 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.5.0](https://github.com/gollenia/theophilus/releases/tag/v1.5.0) – 2026-12-20
+
+### Hinzugefügt
+
+- Persönliche Aufgaben lassen sich als Liste oder Kanban-Board anzeigen, durchsuchen, filtern und manuell sortieren. Sie können einem Workspace zugeordnet werden und bleiben für andere Mitglieder privat.
+- Aufgaben unterstützen Unteraufgaben, farbige Tags, Anhänge, verknüpfte Seiten und Sammlungseinträge sowie ein Zieldatum mit optionaler Uhrzeit. Erinnerungen erscheinen zum gewählten Zeitpunkt in der Postbox.
+- Wiederkehrende Aufgaben folgen einem festen Zeitplan oder dem Erledigungsdatum. Bei einem festen Zeitplan werden verpasste Termine übersprungen.
+- Das persönliche Dashboard zeigt Aufgaben aus allen Workspaces und allgemeine Aufgaben. Workspace-Dashboards bieten eine Aufgabenliste und ein Kanban-Board für den jeweiligen Workspace.
+- Seiten können im Inspektor ein Erinnerungsdatum erhalten. Die Erinnerung erscheint im Hauptkalender und am gewählten Tag in der Postbox.
+- Für jede Datumseigenschaft einer Sammlung lässt sich „Im Kalender anzeigen“ einzeln aktivieren.
+- Neue Dashboard-Widgets zeigen Wetter, Uhrzeit, einen kleinen Kalender oder eine persönliche Begrüßung. Im Profil lassen sich Vor- und Nachname hinterlegen.
+
+### Geändert
+
+- Die Postbox unterstützt persönliche Benachrichtigungen ohne Workspace. Nur der jeweilige Empfänger kann sie sehen.
+- Der Hauptkalender bündelt lokale Termine und Google-Kalender. Alle Kalenderansichten verwenden dezentere Trennlinien.
+- Dashboards, PDF-Exporte und das Kopieren von Seiten und Sammlungen benötigen weniger Datenbankabfragen. Auch Sortierung und Dateiverweise werden gebündelt verarbeitet.
+- Der Compose-Stack verwendet standardmäßig die Bibel-API v1.1.0.
+
+### Hinweise zum Update
+
+- Seit v1.4.4 sind acht Datenbankmigrationen hinzugekommen. Bei deaktivierter automatischer Migration nach dem Update `php artisan migrate --force` ausführen.
+- Für Erinnerungen muss der Laravel-Scheduler laufen. Der Compose-Stack enthält den Dienst `scheduler`.
+
 ## [v1.4.4](https://github.com/gollenia/theophilus/releases/tag/v1.4.4) – 2026-12-19
 
 ### Hinzugefügt
