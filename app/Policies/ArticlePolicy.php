@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Article;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 class ArticlePolicy
 {
@@ -20,8 +21,16 @@ class ArticlePolicy
      */
     public function view(User $user, Article $article): bool
     {
-        return $user->workspaces()->whereKey($article->workspace_id)->exists()
-            || $article->shares()->where('recipient_user_id', $user->id)->whereNotNull('accepted_at')->exists();
+        return self::viewableBy($user)->withTrashed()->whereKey($article->id)->exists();
+    }
+
+    /** @return Builder<Article> */
+    public static function viewableBy(User $user): Builder
+    {
+        return Article::query()->where(function (Builder $query) use ($user): void {
+            $query->whereIn('articles.workspace_id', $user->workspaces()->select('workspaces.id'))
+                ->orWhereHas('shares', fn (Builder $shares) => $shares->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
+        });
     }
 
     /**

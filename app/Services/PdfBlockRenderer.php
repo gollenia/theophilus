@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\User;
+use App\Policies\ArticlePolicy;
 use ChordPro\Formatter\MonospaceFormatter;
 use ChordPro\Parser;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -30,6 +30,18 @@ class PdfBlockRenderer
     private bool $documentHasNotes = false;
 
     private int $renderDepth = 0;
+
+    /** @var array<string, Article> */
+    private array $targets = [];
+
+    /** @var array<int, MediaAsset> */
+    private array $assets = [];
+
+    /** @var array<int, true> */
+    private array $restrictedImages = [];
+
+    /** @var array<string, true> */
+    private array $rendering = [];
 
     /** @param array<array-key, mixed> $nodes */
     public function document(array $nodes, Article $article, User $user): string
@@ -66,6 +78,9 @@ class PdfBlockRenderer
     {
         $this->renderDepth++;
         try {
+            if ($this->renderDepth === 1) {
+                $this->prepareResources($nodes, $article, $user);
+            }
             $html = '';
             $numbered = [];
             foreach ($nodes as $node) {
@@ -85,6 +100,9 @@ class PdfBlockRenderer
             return $html;
         } finally {
             $this->renderDepth--;
+            if ($this->renderDepth === 0) {
+                $this->targets = $this->assets = $this->rendering = $this->restrictedImages = [];
+            }
         }
     }
 
@@ -108,7 +126,7 @@ class PdfBlockRenderer
             'bible_reference' => $this->bibleReference($node),
             'music' => $this->music($node),
             'code_block' => '<pre class="code">'.$this->escape($this->plainText($node)).'</pre>',
-            'img' => $this->image($node, $article, $user),
+            'img' => $this->image($node, $article),
             'file' => '<p class="muted">Datei: '.$this->escape($node['name'] ?? $node['file_name'] ?? 'Dateianhang').'</p>',
             'ul', 'ol' => '<'.$type.'>'.$children.'</'.$type.'>',
             'li' => '<li>'.$children.'</li>',
@@ -312,8 +330,90 @@ class PdfBlockRenderer
         return $html.'</table>';
     }
 
-    /** @param array<array-key, mixed> $node */
-    private function reference(array $node, User $user): string
+    /** @param array<array-key, mixed> $nodes */
+    private function prepareResources(array $nodes, Article $article, User $user): void
+    {
+        $usage = new MediaAssetUsage;
+        $assetIds = $usage->ids($nodes);
+        $workspaceIds = [$article->workspace_id];
+        $pending = $this->references($nodes);
+        $seen = [];
+        while ($pending) {
+            $ids = array_diff_key($pending, $seen);
+            if ($ids) {
+                $this->targets += ArticlePolicy::viewableBy($user)->whereIn('public_uuid', array_keys($ids))
+                    ->with('document')->get()->keyBy('public_uuid')->all();
+            }
+            $next = [];
+            foreach ($pending as $uuid => $blocks) {
+                $target = $this->targets[$uuid] ?? null;
+                $seen[$uuid] = ($seen[$uuid] ?? []) + $blocks;
+                if (! $target) {
+                    continue;
+                }
+                $workspaceIds[] = $target->workspace_id;
+                foreach ($target->document->content ?? [] as $block) {
+                    if (! is_array($block) || ! isset($blocks[$block['id'] ?? '']) || in_array($block['type'] ?? null, ['block_embed', 'child_pages'], true)) {
+                        continue;
+                    }
+                    array_push($assetIds, ...$usage->ids([$block]));
+                    foreach ($this->references([$block]) as $id => $references) {
+                        $next[$id] = ($next[$id] ?? []) + $references;
+                    }
+                }
+            }
+            $pending = [];
+            foreach ($next as $id => $references) {
+                $remaining = array_diff_key($references, $seen[$id] ?? []);
+                if ($remaining) {
+                    $pending[$id] = $remaining;
+                }
+            }
+        }
+        if ($assetIds) {
+            $this->assets = MediaAsset::query()->whereIn('workspace_id', array_unique($workspaceIds))
+                ->whereKey(array_unique($assetIds))->get()->keyBy('id')->all();
+            if (! $user->workspaces()->whereKey($article->workspace_id)->exists()) {
+                $saved = $usage->ids($article->document()->first()->content ?? []);
+                foreach ($this->assets as $id => $asset) {
+                    if ($asset->workspace_id === $article->workspace_id && $asset->uploaded_by !== $user->id && ! in_array($id, $saved, true)) {
+                        $this->restrictedImages[$id] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $nodes
+     * @return array<string, array<string, true>>
+     */
+    private function references(array $nodes): array
+    {
+        $references = [];
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+            if (($node['type'] ?? null) === 'block_embed' && ($reference = $this->parseReference($node))) {
+                [$uuid, $blockId] = $reference;
+                $references[$uuid][$blockId] = true;
+            }
+            if (is_array($node['children'] ?? null)) {
+                foreach ($this->references($node['children']) as $uuid => $blocks) {
+                    $references[$uuid] = ($references[$uuid] ?? []) + $blocks;
+                }
+            }
+        }
+
+        return $references;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $node
+     * @return array{string, string}|null
+     */
+    private function parseReference(array $node): ?array
     {
         $url = is_string($node['url'] ?? null) ? $node['url'] : '';
         $parts = parse_url($url);
@@ -321,24 +421,37 @@ class PdfBlockRenderer
         if (! is_array($parts) || (isset($parts['host']) && $parts['host'] !== $appHost)
             || ! preg_match('~^/d/([A-Za-z0-9_-]{22})/?$~', $parts['path'] ?? '', $matches)
             || ! str_starts_with($parts['fragment'] ?? '', 'b=')) {
-            return '<p class="muted">Eingebundener Block ist nicht verfügbar.</p>';
+            return null;
         }
         $uuid = ArticlePublicId::decode($matches[1]);
-        $target = $uuid ? Article::query()->where('public_uuid', $uuid)->first() : null;
-        if (! $target || Gate::forUser($user)->denies('view', $target)) {
+
+        return $uuid ? [$uuid, rawurldecode(substr($parts['fragment'], 2))] : null;
+    }
+
+    /** @param array<array-key, mixed> $node */
+    private function reference(array $node, User $user): string
+    {
+        [$uuid, $blockId] = $this->parseReference($node) ?? [null, null];
+        $target = $this->targets[$uuid] ?? null;
+        $key = $uuid.'#'.$blockId;
+        if (! $target || isset($this->rendering[$key])) {
             return '<p class="muted">Eingebundener Block ist nicht verfügbar.</p>';
         }
-        $blockId = rawurldecode(substr($parts['fragment'], 2));
-        $content = data_get($target->document()->first(), 'content', []);
-        foreach (is_array($content) ? $content : [] as $block) {
+        $content = $target->document->content ?? [];
+        foreach ($content as $block) {
             if (is_array($block) && ($block['id'] ?? null) === $blockId && ! in_array($block['type'] ?? null, ['block_embed', 'child_pages'], true)) {
                 $design = $node['referenceDesign'] ?? 'seamless';
                 if ($design === 'link') {
-                    $href = route('public-articles.show', $matches[1]).'#b='.rawurlencode($blockId);
+                    $href = route('public-articles.show', $target->public_id).'#b='.rawurlencode($blockId);
 
                     return '<p><a href="'.$this->escape($href).'">'.$this->escape($target->title ?: 'Blockverweis').'</a></p>';
                 }
-                $body = $this->node($block, $target, $user);
+                $this->rendering[$key] = true;
+                try {
+                    $body = $this->node($block, $target, $user);
+                } finally {
+                    unset($this->rendering[$key]);
+                }
 
                 return $design === 'accordion'
                     ? '<div class="reference"><p><strong>'.$this->escape($target->title ?: 'Blockverweis').'</strong></p>'.$body.'</div>'
@@ -350,16 +463,14 @@ class PdfBlockRenderer
     }
 
     /** @param array<array-key, mixed> $node */
-    private function image(array $node, Article $article, User $user): string
+    private function image(array $node, Article $article): string
     {
         $assetId = $node['asset_id'] ?? null;
         if (! is_numeric($assetId)) {
             return '<p class="muted">Bild nicht verfügbar.</p>';
         }
-        $asset = MediaAsset::query()->where('workspace_id', $article->workspace_id)->whereKey((int) $assetId)->first();
-        $content = data_get($article->document()->first(), 'content', []);
-        $savedContent = is_array($content) ? $content : [];
-        if (! $asset || ! ($user->workspaces()->whereKey($article->workspace_id)->exists() || $asset->uploaded_by === $user->id || $this->hasAsset($savedContent, $asset->id))) {
+        $asset = $this->assets[(int) $assetId] ?? null;
+        if (! $asset || $asset->workspace_id !== $article->workspace_id || (! $this->rendering && isset($this->restrictedImages[$asset->id]))) {
             return '<p class="muted">Bild nicht verfügbar.</p>';
         }
         if (! in_array($asset->mime_type, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true) || ! Storage::disk(config('filesystems.content_disk'))->exists($asset->path)) {
@@ -371,24 +482,6 @@ class PdfBlockRenderer
         }
 
         return '<p><img style="max-width:100%" src="data:'.$asset->mime_type.';base64,'.base64_encode($bytes).'" alt="'.$this->escape($node['alt'] ?? '').'"></p>';
-    }
-
-    /** @param array<array-key, mixed> $nodes */
-    private function hasAsset(array $nodes, int $id): bool
-    {
-        foreach ($nodes as $node) {
-            if (! is_array($node)) {
-                continue;
-            }
-            if (($node['type'] ?? null) === 'img' && (int) ($node['asset_id'] ?? 0) === $id) {
-                return true;
-            }
-            if (is_array($node['children'] ?? null) && $this->hasAsset($node['children'], $id)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @param array<array-key, mixed> $node */
