@@ -17,7 +17,7 @@ import type { DocumentSaveIndicatorProps } from '@/components/editor/DocumentSav
 import { DocumentNavigationContext } from '@/components/editor/document-navigation-context';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
-import { FloatingTextToolbar } from '@/components/editor/floating-text-toolbar';
+import { EditorToolbar } from '@/components/editor/editor-toolbar';
 import { insertInternalLink } from '@/components/editor/insert-internal-link';
 import { insertParagraphAfterTitle } from '@/components/editor/insert-paragraph-after-title';
 import { PdfExport } from '@/components/editor/PdfExport';
@@ -621,7 +621,7 @@ export function PlateEditor({
                                                             >
                                                                 <ToggleFramesProvider>
                                                                     <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                                                        {canEdit && <FloatingTextToolbar />}
+                                                                        {canEdit && !draftsLoading && <EditorToolbar />}
                                                                         <ChildPagesContext.Provider
                                                                             value={(element) => {
                                                                                 const path =

@@ -2,13 +2,14 @@
 
 import { SlashInputPlugin, SlashPlugin } from '@platejs/slash-command/react';
 import { KEYS, type SlateEditor } from 'platejs';
-
 import { SlashInputElement } from '@/components/ui/slash-node';
+import { mobileBlockMenus } from '../insert-block-with-menu';
 
 export const SlashKit = [
     SlashPlugin.configure({
         options: {
             triggerQuery: (editor: SlateEditor) =>
+                !mobileBlockMenus.has(editor) &&
                 !editor.api.some({
                     match: { type: editor.getType(KEYS.codeBlock) },
                 }),
