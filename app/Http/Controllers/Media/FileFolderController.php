@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Media;
 
+use App\Actions\ValidateFolderParent;
 use App\Http\Controllers\Controller;
 use App\Models\FileFolder;
 use App\Models\Workspace;
@@ -19,7 +20,7 @@ class FileFolderController extends Controller
         $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'parent_id' => ['nullable', 'integer']]);
         DB::transaction(function () use ($workspace, $data): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
-            $this->validateParent($workspace, $data['parent_id'] ?? null);
+            ValidateFolderParent::handle(FileFolder::class, $workspace, $data['parent_id'] ?? null);
             FileFolder::query()->create(['workspace_id' => $workspace->id, 'name' => trim($data['name']), 'parent_id' => $data['parent_id'] ?? null]);
         });
 
@@ -34,7 +35,7 @@ class FileFolderController extends Controller
         DB::transaction(function () use ($workspace, $fileFolder, $data): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             if (array_key_exists('parent_id', $data)) {
-                $this->validateParent($workspace, $data['parent_id'], $fileFolder->id);
+                ValidateFolderParent::handle(FileFolder::class, $workspace, $data['parent_id'], $fileFolder->id);
             }
             if (isset($data['name'])) {
                 $data['name'] = trim($data['name']);
@@ -63,17 +64,5 @@ class FileFolderController extends Controller
     private function authorizeEditor(Request $request, Workspace $workspace): void
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-    }
-
-    private function validateParent(Workspace $workspace, ?int $parentId, ?int $folderId = null): void
-    {
-        $seen = [];
-        while ($parentId !== null) {
-            if ($parentId === $folderId || isset($seen[$parentId])) {
-                throw ValidationException::withMessages(['parent_id' => 'Ungültiger Zielordner.']);
-            }
-            $seen[$parentId] = true;
-            $parentId = FileFolder::query()->where('workspace_id', $workspace->id)->findOrFail($parentId)->parent_id;
-        }
     }
 }

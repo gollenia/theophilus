@@ -34,6 +34,18 @@ class MediaAssetUsage
 
     /**
      * @param  array<mixed>  $nodes
+     * @return list<int>
+     */
+    public function ids(array $nodes): array
+    {
+        $ids = [];
+        $this->collectIds($nodes, $ids);
+
+        return array_keys($ids);
+    }
+
+    /**
+     * @param  array<mixed>  $nodes
      * @param  array<int, true>  $ids
      */
     private function collectIds(array $nodes, array &$ids): void

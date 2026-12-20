@@ -25,6 +25,12 @@ class AdoptSharedArticle
     /** @var array<int, int> */
     private array $fileIds = [];
 
+    /** @var array<int, MediaAsset> */
+    private array $assets = [];
+
+    /** @var array<int, WorkspaceFile> */
+    private array $files = [];
+
     public function copy(Article $source, Workspace $target, User $user): Article
     {
         $this->copiedFiles = $this->mediaIds = $this->fileIds = [];
@@ -37,21 +43,33 @@ class AdoptSharedArticle
                 $share = ArticleShare::query()->where('article_id', $source->id)->where('recipient_user_id', $user->id)
                     ->whereNotNull('accepted_at')->lockForUpdate()->firstOrFail();
                 $source->load('document');
+                $content = $source->document->content ?? [];
+                $mediaIds = (new MediaAssetUsage)->ids($content);
+                if ($source->cover_media_id) {
+                    $mediaIds[] = $source->cover_media_id;
+                }
+                $fileIds = (new WorkspaceFileUsage)->ids($content);
+                $this->assets = $mediaIds ? MediaAsset::query()->where('workspace_id', $source->workspace_id)
+                    ->whereKey($mediaIds)->get()->keyBy('id')->all() : [];
+                $this->files = $fileIds ? WorkspaceFile::query()->where('workspace_id', $source->workspace_id)
+                    ->whereKey($fileIds)->get()->keyBy('id')->all() : [];
 
                 $copy = $source->replicate(['slug']);
+                $copy->setRelations([]);
                 $copy->workspace_id = $target->id;
                 $copy->collection_id = null;
                 $copy->created_by = $user->id;
                 $copy->updated_by = $user->id;
                 $copy->icon_path = $this->copyFile($source->icon_path);
                 $copy->cover_image_path = $source->cover_media_id ? null : $this->copyFile($source->cover_image_path);
-                $copy->cover_media_id = $source->cover_media_id ? $this->copyMedia((int) $source->cover_media_id, $source, $target, $user) : null;
+                $copy->cover_media_id = $source->cover_media_id ? $this->copyMedia((int) $source->cover_media_id, $target, $user) : null;
                 $copy->save();
 
                 if ($source->document) {
                     $document = $source->document->replicate();
+                    $document->setRelation('article', $copy);
                     $document->article_id = $copy->id;
-                    $document->content = $this->copyContent($source->document->content ?? [], $source, $target, $user);
+                    $document->content = $this->copyContent($source->document->content ?? [], $target, $user);
                     $document->content_version = 1;
                     $document->save();
                 }
@@ -74,20 +92,20 @@ class AdoptSharedArticle
      * @param  array<array-key, mixed>  $content
      * @return array<array-key, mixed>
      */
-    private function copyContent(array $content, Article $source, Workspace $target, User $user): array
+    private function copyContent(array $content, Workspace $target, User $user): array
     {
         foreach ($content as &$node) {
             if (! is_array($node)) {
                 continue;
             }
             if (($node['type'] ?? null) === 'img' && is_numeric($node['asset_id'] ?? null)) {
-                $node['asset_id'] = $this->copyMedia((int) $node['asset_id'], $source, $target, $user);
+                $node['asset_id'] = $this->copyMedia((int) $node['asset_id'], $target, $user);
             }
             if (in_array($node['type'] ?? null, ['file', 'audio'], true) && is_numeric($node['file_id'] ?? null)) {
-                $node['file_id'] = $this->copyWorkspaceFile((int) $node['file_id'], $source, $target, $user);
+                $node['file_id'] = $this->copyWorkspaceFile((int) $node['file_id'], $target, $user);
             }
             if (isset($node['children']) && is_array($node['children'])) {
-                $node['children'] = $this->copyContent($node['children'], $source, $target, $user);
+                $node['children'] = $this->copyContent($node['children'], $target, $user);
             }
         }
 
@@ -95,12 +113,12 @@ class AdoptSharedArticle
     }
 
     /** @return positive-int */
-    private function copyMedia(int $id, Article $source, Workspace $target, User $user): int
+    private function copyMedia(int $id, Workspace $target, User $user): int
     {
         if (isset($this->mediaIds[$id])) {
             return $this->mediaIds[$id];
         }
-        $asset = MediaAsset::query()->where('workspace_id', $source->workspace_id)->find($id)
+        $asset = $this->assets[$id]
             ?? throw new RuntimeException('Ein Bild ist nicht mehr verfügbar.');
         $userId = $user->id;
         if ($userId < 1) {
@@ -121,12 +139,12 @@ class AdoptSharedArticle
         return $this->mediaIds[$id] = $copy->id;
     }
 
-    private function copyWorkspaceFile(int $id, Article $source, Workspace $target, User $user): int
+    private function copyWorkspaceFile(int $id, Workspace $target, User $user): int
     {
         if (isset($this->fileIds[$id])) {
             return $this->fileIds[$id];
         }
-        $file = WorkspaceFile::query()->where('workspace_id', $source->workspace_id)->find($id)
+        $file = $this->files[$id]
             ?? throw new RuntimeException('Eine Datei ist nicht mehr verfügbar.');
         $userId = $user->id;
         if ($userId < 1) {
