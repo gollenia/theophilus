@@ -35,6 +35,9 @@ class CollectionPropertyController extends Controller
                 $this->saveFormula($property, $data['expression'], $dependencies);
             }
             $attributes = ['name' => $data['name']];
+            if (array_key_exists('show_in_calendar', $data)) {
+                $attributes['configuration'] = [...($property->configuration ?? []), 'show_in_calendar' => (bool) $data['show_in_calendar']];
+            }
             if (array_key_exists('decimal_places', $data) || array_key_exists('unit', $data)) {
                 $configuration = $property->configuration ?? [];
                 if (array_key_exists('decimal_places', $data)) {
@@ -167,6 +170,7 @@ class CollectionPropertyController extends Controller
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
                 'type' => $request->string('type')->toString(),
                 'configuration' => match ($request->input('type')) {
+                    'date' => $request->boolean('show_in_calendar') ? ['show_in_calendar' => true] : null,
                     'number' => ['decimal_places' => $request->integer('decimal_places', 0), 'unit' => $request->input('unit')],
                     'formula' => $request->filled('unit') ? ['unit' => $request->input('unit')] : null,
                     default => null,

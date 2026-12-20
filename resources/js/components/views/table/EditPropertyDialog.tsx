@@ -4,6 +4,7 @@ import { ColorPicker } from '@/components/ui/color-picker';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { CalendarPropertySwitch } from './CalendarPropertySwitch';
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
 import type { CollectionProperty } from './types';
@@ -16,6 +17,15 @@ type Option = {
     status_group?: 'todo' | 'in_progress' | 'done' | null;
     is_default?: boolean;
 };
+export type PropertyUpdate = {
+    name: string;
+    options?: Option[];
+    expression?: string;
+    decimal_places?: number;
+    unit?: string | null;
+    show_in_calendar?: boolean;
+};
+
 export function EditPropertyDialog({
     open,
     property,
@@ -31,21 +41,16 @@ export function EditPropertyDialog({
     open: boolean;
     property: CollectionProperty | null;
     onOpenChange: (open: boolean) => void;
-    onSave: (
-        property: CollectionProperty,
-        name: string,
-        options?: Option[],
-        expression?: string,
-        decimalPlaces?: number,
-        unit?: string | null,
-    ) => void;
+    onSave: (property: CollectionProperty, changes: PropertyUpdate) => void;
 }) {
+    const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
     const [expression, setExpression] = useState('');
     const [name, setName] = useState('');
     const [options, setOptions] = useState<Option[]>([]);
     useEffect(() => {
+        setShowInCalendar(property?.configuration?.show_in_calendar ?? false);
         setDecimalPlaces(property?.configuration?.decimal_places ?? 0);
         setUnit(property?.configuration?.unit ?? '');
         setExpression(property?.formula?.expression ?? '');
@@ -75,19 +80,25 @@ export function EditPropertyDialog({
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (!name.trim() || (hasOptions && options.some((option) => !option.label.trim()))) return;
-                        onSave(
-                            property,
+                        onSave(property, {
                             name,
-                            hasOptions ? options : undefined,
-                            property.type === 'formula' ? expression : undefined,
-                            property.type === 'number' ? decimalPlaces : undefined,
-                            property.type === 'number' || property.type === 'formula' ? unit.trim() || null : undefined,
-                        );
+                            options: hasOptions ? options : undefined,
+                            expression: property.type === 'formula' ? expression : undefined,
+                            decimal_places: property.type === 'number' ? decimalPlaces : undefined,
+                            unit:
+                                property.type === 'number' || property.type === 'formula'
+                                    ? unit.trim() || null
+                                    : undefined,
+                            show_in_calendar: property.type === 'date' ? showInCalendar : undefined,
+                        });
                     }}
                 >
                     <Label htmlFor="property-name">Name</Label>
                     <Input id="property-name" value={name} onChange={(event) => setName(event.target.value)} />
                     <p className="text-sm text-muted-foreground">Typ: {property.type}</p>
+                    {property.type === 'date' && (
+                        <CalendarPropertySwitch checked={showInCalendar} onChange={setShowInCalendar} />
+                    )}
                     {property.type === 'number' && (
                         <DecimalPlacesSelect value={decimalPlaces} onChange={setDecimalPlaces} />
                     )}

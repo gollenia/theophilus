@@ -5,6 +5,7 @@ import { ColorPicker } from '@/components/ui/color-picker';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { CalendarPropertySwitch } from './CalendarPropertySwitch';
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
 import { propertyTypes } from './propertyTypes';
@@ -30,10 +31,12 @@ export function AddPropertyDialog({
         options: string[];
         option_colors: (string | null)[];
         expression?: string;
+        show_in_calendar?: boolean;
         decimal_places?: number;
         unit?: string | null;
     }) => void;
 }) {
+    const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
     const [expression, setExpression] = useState('');
@@ -48,6 +51,7 @@ export function AddPropertyDialog({
             setName('');
             setType('text');
             setTypeOpen(false);
+            setShowInCalendar(false);
             setDecimalPlaces(0);
             setUnit('');
             setExpression('');
@@ -63,6 +67,7 @@ export function AddPropertyDialog({
             type,
             options: filled.map((option) => option.label.trim()),
             option_colors: filled.map((option) => option.color),
+            ...(type === 'date' ? { show_in_calendar: showInCalendar } : {}),
             ...(type === 'formula' ? { expression } : {}),
             ...(type === 'number' ? { decimal_places: decimalPlaces } : {}),
             ...(type === 'number' || type === 'formula' ? { unit: unit.trim() || null } : {}),
@@ -132,6 +137,9 @@ export function AddPropertyDialog({
                             </Command>
                         </PopoverContent>
                     </Popover>
+                    {type === 'date' && (
+                        <CalendarPropertySwitch checked={showInCalendar} onChange={setShowInCalendar} />
+                    )}
                     {type === 'number' && <DecimalPlacesSelect value={decimalPlaces} onChange={setDecimalPlaces} />}
                     {(type === 'number' || type === 'formula') && <UnitInput value={unit} onChange={setUnit} />}
                     {type === 'formula' && (

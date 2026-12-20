@@ -27,7 +27,7 @@ import { CollectionTableGrid } from './CollectionTableGrid';
 import { computedPropertyTypes } from './computedProperty';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { DeletePropertyDialog } from './DeletePropertyDialog';
-import { EditPropertyDialog } from './EditPropertyDialog';
+import { EditPropertyDialog, type PropertyUpdate } from './EditPropertyDialog';
 import {
     createPropertyOption,
     csrfHeaders,
@@ -253,6 +253,7 @@ export function CollectionTableView({
         options: string[];
         option_colors: (string | null)[];
         expression?: string;
+        show_in_calendar?: boolean;
         decimal_places?: number;
         unit?: string | null;
     }): void {
@@ -526,32 +527,17 @@ export function CollectionTableView({
             setError('Das Property-Icon konnte nicht gespeichert werden.');
         }
     }
-    async function savePropertyName(
-        property: CollectionProperty,
-        name: string,
-        options?: {
-            id?: number;
-            label: string;
-            color: string | null;
-            status_group?: 'todo' | 'in_progress' | 'done' | null;
-            is_default?: boolean;
-        }[],
-        expression?: string,
-        decimalPlaces?: number,
-        unit?: string | null,
-    ): Promise<void> {
+    async function saveProperty(property: CollectionProperty, changes: PropertyUpdate): Promise<void> {
         if (property.id === 0) {
             setEditingProperty(null);
             return;
         }
         const previous = properties;
-        setProperties((items) => items.map((item) => (item.id === property.id ? { ...item, name } : item)));
+        setProperties((items) =>
+            items.map((item) => (item.id === property.id ? { ...item, name: changes.name } : item)),
+        );
         try {
-            await jsonRequest(
-                updateProperty.url({ workspace, collection, property }),
-                { name, options, expression, decimal_places: decimalPlaces, unit },
-                'PATCH',
-            );
+            await jsonRequest(updateProperty.url({ workspace, collection, property }), changes, 'PATCH');
             setEditingProperty(null);
             setFormulaError(null);
             router.reload({ only: ['entries', 'properties', 'formulaProperties'] });
@@ -686,7 +672,7 @@ export function CollectionTableView({
                         setEditingProperty(null);
                     }
                 }}
-                onSave={savePropertyName}
+                onSave={saveProperty}
             />
         </div>
     );

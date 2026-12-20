@@ -37,6 +37,7 @@ export interface CollectionProperty {
     formula?: { expression: string } | null;
     people?: { id: number; name: string }[];
     configuration?: {
+        show_in_calendar?: boolean;
         decimal_places?: number;
         unit?: string | null;
         icon?: string;

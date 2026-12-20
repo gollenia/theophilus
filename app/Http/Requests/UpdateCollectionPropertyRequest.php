@@ -18,6 +18,7 @@ class UpdateCollectionPropertyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'show_in_calendar' => ['sometimes', $this->property()?->type === 'date' ? 'required' : 'prohibited', 'boolean'],
             'decimal_places' => ['sometimes', $this->property()?->type === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],
             'unit' => ['sometimes', in_array($this->property()?->type, ['number', 'formula'], true) ? 'nullable' : 'prohibited', 'string', 'max:50'],
             'expression' => [$this->property()?->type === 'formula' ? 'required' : 'prohibited', 'string', 'max:4096'],

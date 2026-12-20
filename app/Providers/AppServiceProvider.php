@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use App\Services\ArticleReminders;
 use App\Services\AudioTranscriptionProvider;
 use App\Services\Calendar\CalendarEventSource;
+use App\Services\Calendar\CollectionDateSource;
 use App\Services\OpenAiTranscription;
 use App\Services\SmtpConfiguration;
 use Carbon\CarbonImmutable;
@@ -29,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(AudioTranscriptionProvider::class, OpenAiTranscription::class);
         $this->app->singleton(SmtpConfiguration::class);
-        $this->app->tag([ArticleReminders::class], CalendarEventSource::class);
+        $this->app->tag([ArticleReminders::class, CollectionDateSource::class], CalendarEventSource::class);
     }
 
     /**
