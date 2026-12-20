@@ -82,9 +82,6 @@ export function DocumentInspector({
                 <p className="min-w-0 font-bold">{article.title || 'Unbenannt'}</p>
             </div>
             <div className="mt-5 [&>section+section]:-mt-px">
-                {!article.is_template && article.collection_id == null && (
-                    <ArticleReminder key={article.id} workspace={workspace.slug} article={article.id} />
-                )}
                 <InspectorSection title="Beitragsbild" icon={<Image />}>
                     <ArticleCoverInspector
                         key={article.id}
@@ -103,6 +100,9 @@ export function DocumentInspector({
                         />
                     )}
                 </DocumentInformation>
+                {!article.is_template && article.collection_id == null && (
+                    <ArticleReminder key={article.id} workspace={workspace.slug} article={article.id} />
+                )}
                 <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
                 <InspectorSection title="Kurzfassung" icon={<FileText />}>
                     <ArticleSummaryEditor
