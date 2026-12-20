@@ -21,7 +21,7 @@ export function TaskTitleInput({
             aria-label={label}
             defaultValue={title}
             maxLength={255}
-            className={`-my-[3px] -ml-[7px] h-auto flex-1 select-text border-neutral-300 px-[6px] py-[2px] text-[length:inherit] leading-[inherit] shadow-none focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-ring/40 md:text-[length:inherit] dark:border-neutral-700 ${className ?? ''}`}
+            className={`-my-[3px] -ml-[5px] h-auto flex-1 select-text border-neutral-300 px-1 py-[2px] text-[length:inherit] leading-[inherit] shadow-none focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-ring/40 md:text-[length:inherit] dark:border-neutral-700 ${className ?? ''}`}
             onBlur={(event) => finish(event.currentTarget.value.trim() || title)}
             onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;

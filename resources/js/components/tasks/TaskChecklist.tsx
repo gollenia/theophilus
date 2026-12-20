@@ -7,13 +7,14 @@ import type { Change, Task } from './tasks';
 
 type ChecklistProps = {
     task: Task;
+    active: boolean;
     expanded: boolean;
     input: RefObject<HTMLInputElement | null>;
     dismiss: () => void;
     edit: (change: Change) => Promise<boolean>;
 };
 
-export function TaskChecklist({ task, expanded, input, dismiss, edit }: ChecklistProps) {
+export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: ChecklistProps) {
     const [draft, setDraft] = useState('');
     const [editing, setEditing] = useState<{ index: number; height: number } | null>(null);
     const { subtasks } = task;
@@ -84,40 +85,47 @@ export function TaskChecklist({ task, expanded, input, dismiss, edit }: Checklis
                         </Button>
                     </div>
                 ))}
-                <form
-                    className="flex items-center gap-2 py-1 pr-1 text-sm"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        add();
-                    }}
-                >
-                    <Plus size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-                    <Input
-                        ref={input}
-                        value={draft}
-                        aria-label="Unteraufgabe hinzufügen"
-                        placeholder="Unteraufgabe hinzufügen"
-                        maxLength={255}
-                        className="flex-1"
-                        onChange={(event) => setDraft(event.target.value)}
-                        onBlur={() => {
-                            if (!draft.trim()) dismiss();
+                {active && (
+                    <form
+                        onBlur={(event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) dismiss();
                         }}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') {
-                                event.stopPropagation();
-                                setDraft('');
-                                event.currentTarget.blur();
-                                dismiss();
-                            }
+                        className="flex items-center gap-2 py-1 pr-1 text-sm"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            add();
                         }}
-                    />
-                    {draft.trim() && (
-                        <Button type="submit" size="icon" variant="ghost" aria-label="Unteraufgabe speichern">
-                            <CornerDownLeft />
-                        </Button>
-                    )}
-                </form>
+                    >
+                        <Plus size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                        <Input
+                            ref={input}
+                            value={draft}
+                            aria-label="Unteraufgabe hinzufügen"
+                            placeholder="Unteraufgabe hinzufügen"
+                            maxLength={255}
+                            className="flex-1"
+                            onChange={(event) => setDraft(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                    event.stopPropagation();
+                                    setDraft('');
+                                    event.currentTarget.blur();
+                                }
+                            }}
+                        />
+                        {draft.trim() && (
+                            <Button
+                                onMouseDown={(event) => event.preventDefault()}
+                                type="submit"
+                                size="icon"
+                                variant="ghost"
+                                aria-label="Unteraufgabe speichern"
+                            >
+                                <CornerDownLeft />
+                            </Button>
+                        )}
+                    </form>
+                )}
             </div>
         </div>
     );

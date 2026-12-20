@@ -31,6 +31,7 @@ export function TaskRow({
     workspaceSelected,
     onWorkspaceFilter,
     active,
+    setSubtaskTarget,
     open,
     edit,
     remove,
@@ -41,6 +42,7 @@ export function TaskRow({
     workspaceSelected: boolean;
     onWorkspaceFilter: () => void;
     active: boolean;
+    setSubtaskTarget: (id: number | null) => void;
     open: () => void;
     edit: (change: Change) => Promise<boolean>;
     remove: () => void;
@@ -50,13 +52,12 @@ export function TaskRow({
     const descriptionInput = useRef<HTMLTextAreaElement>(null);
     const [editingDescription, setEditingDescription] = useState(false);
     const focusInput = useRef<'subtask' | 'description' | null>(null);
-    const [adding, setAdding] = useState(false);
     const [renameHeight, setRenameHeight] = useState<number>();
     const openTimer = useRef<number | undefined>(undefined);
     const touch = useRef(false);
     useEffect(() => () => window.clearTimeout(openTimer.current), []);
     function showSubtaskInput() {
-        setAdding(true);
+        setSubtaskTarget(task.id);
         setExpanded(true);
     }
     const done = task.status === 'completed';
@@ -138,7 +139,7 @@ export function TaskRow({
                         type="button"
                         aria-label={done ? 'Wieder öffnen' : 'Erledigen'}
                         title={statuses[task.status]}
-                        className={`mt-0.5 grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors hover:border-foreground ${done ? 'bg-foreground text-background' : 'border-muted-foreground/50'}`}
+                        className={`mt-0.5 mr-1 grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors hover:border-foreground ${done ? 'bg-foreground text-background' : 'border-muted-foreground/50'}`}
                         onClick={() => edit({ status: done ? 'pending' : 'completed' })}
                     >
                         {done && <Check size={14} />}
@@ -273,12 +274,13 @@ export function TaskRow({
                             />
                         )}
                         <TaskMetadata task={task} board={board} />
-                        {(adding || task.subtasks.length > 0) && (
+                        {(active || task.subtasks.length > 0) && (
                             <TaskChecklist
                                 task={task}
-                                expanded={expanded}
+                                active={active}
+                                expanded={expanded || task.subtasks.length === 0}
                                 input={input}
-                                dismiss={() => setAdding(false)}
+                                dismiss={() => setSubtaskTarget(null)}
                                 edit={edit}
                             />
                         )}

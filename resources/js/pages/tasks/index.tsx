@@ -16,6 +16,7 @@ import { page } from '@/routes/tasks';
 export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }) {
     const store = useTasks();
 
+    const [subtaskTarget, setSubtaskTarget] = useState<number | null>(null);
     const [search, onSearch] = useState('');
     const term = search.trim().toLocaleLowerCase('de');
 
@@ -89,7 +90,8 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                     const value = String(t.workspace_id ?? 'general');
                     set({ ...filters, workspace: filters.workspace === value ? '' : value });
                 }}
-                active={task?.id === t.id}
+                active={(subtaskTarget ?? task?.id) === t.id}
+                setSubtaskTarget={setSubtaskTarget}
                 open={() => open(t.id, !!selection)}
                 edit={(data) => store.edit(t.id, data)}
                 remove={() =>
