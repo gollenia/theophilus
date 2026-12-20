@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Clock3, CloudSun, Map as MapIcon, Sigma } from 'lucide-react';
+import { BookOpen, CalendarDays, Clock3, CloudSun, Columns3, ListChecks, Map as MapIcon, Sigma } from 'lucide-react';
 import type { Widget } from './dashboardTypes';
 import type { WidgetHeaderOptions } from './WorkspaceWidgetHeader';
 import { articleWidgetHeader } from './widgets/article/ArticleWidget';
@@ -21,6 +21,8 @@ export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions>
     bible: { defaultTitle: 'Bibelstelle', icon: BookOpen },
     weather: { defaultTitle: 'Wetter', icon: CloudSun },
     mini_calendar: { defaultTitle: 'Minikalender', icon: CalendarDays },
+    task_kanban: { defaultTitle: 'Aufgaben-Kanban', icon: Columns3 },
+    tasks: { defaultTitle: 'Meine Aufgaben', icon: ListChecks },
     clock: { defaultTitle: 'Uhr', icon: Clock3 },
     metric: { defaultTitle: 'Kennzahl', icon: Sigma, getTitle: (name) => name ?? 'Kennzahl' },
     bookmarks: bookmarksWidgetHeader,

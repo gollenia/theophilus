@@ -35,7 +35,7 @@ class UpdateWorkspaceDashboardRequest extends FormRequest
             'widgets' => ['present', 'array', 'max:50'],
             'widgets.*' => ['required', 'array:id,type,x,y,w,h,text,article_id,title,collection_id,property_ids,icon,icon_type,color,grid_version,chart,map,metric,show_border,show_title,countdown,bookmarks,bible,weather,greeting'],
             'widgets.*.id' => ['required', 'uuid', 'distinct'],
-            'widgets.*.type' => ['required', Rule::in(array_merge(['text', 'article', 'newest', 'recent', 'collection_table', 'map', 'metric', 'chart', 'divider', 'heading', 'greeting_heading', 'spacer', 'hex_converter', 'countdown', 'bookmarks', 'bible', 'weather', 'mini_calendar', 'clock'], $workspace ? [] : ['workspaces']))],
+            'widgets.*.type' => ['required', Rule::in(array_merge(['text', 'article', 'newest', 'recent', 'collection_table', 'map', 'metric', 'chart', 'divider', 'heading', 'greeting_heading', 'spacer', 'hex_converter', 'countdown', 'bookmarks', 'bible', 'weather', 'mini_calendar', 'clock', 'tasks'], $workspace ? ['task_kanban'] : ['workspaces']))],
             'widgets.*.x' => ['required', 'integer', 'min:0', 'max:511'],
             'widgets.*.y' => ['required', 'integer', 'min:0', 'max:5200'],
             'widgets.*.w' => ['required', 'integer', 'min:1', 'max:512'],

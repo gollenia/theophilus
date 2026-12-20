@@ -20,12 +20,16 @@ const types = Object.keys(widgetCatalog) as WidgetType[];
 
 export function AddWidget({
     personal,
+    hasTasksWidget,
+    hasTaskBoard,
     hasArticles,
     hasCollections,
     hasLocations,
     onAdd,
 }: {
     personal: boolean;
+    hasTasksWidget: boolean;
+    hasTaskBoard: boolean;
     hasArticles: boolean;
     hasCollections: boolean;
     hasLocations: boolean;
@@ -37,6 +41,8 @@ export function AddWidget({
     const search = useRef<HTMLInputElement>(null);
     const filter = query.trim().toLocaleLowerCase('de');
     const matches = types.filter((type) => {
+        if (type === 'task_kanban' && (personal || hasTaskBoard)) return false;
+        if (type === 'tasks' && hasTasksWidget) return false;
         if (type === 'workspaces' && !personal) return false;
         const { label, description } = widgetCatalog[type];
         return [label, description, type].some((text) => text.toLocaleLowerCase('de').includes(filter));

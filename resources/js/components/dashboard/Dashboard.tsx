@@ -17,6 +17,7 @@ import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { locationFields } from './widgets/map/MapSettings';
+import { DashboardTasks } from './widgets/tasks/DashboardTasks';
 
 export function Dashboard({
     workspace,
@@ -61,6 +62,8 @@ export function Dashboard({
     onWidthChange: (value: boolean) => void;
 }) {
     const [widgets, setWidgets] = useState<Widget[]>(() => normalizeDashboardLayout(dashboard));
+    const hasTasksWidget = widgets.some((widget) => widget.type === 'tasks');
+    const hasTaskBoard = !!workspace && widgets.some((widget) => widget.type === 'task_kanban');
     const [savedWidgets, setSavedWidgets] = useState<Widget[]>(() => normalizeDashboardLayout(dashboard));
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -128,13 +131,13 @@ export function Dashboard({
                 w:
                     type === 'map'
                         ? 6
-                        : type === 'divider' || type === 'heading' || type === 'greeting_heading' || type === 'spacer'
+                        : ['divider', 'heading', 'greeting_heading', 'spacer', 'task_kanban'].includes(type)
                           ? 12
                           : 4,
                 h:
                     type === 'mini_calendar'
                         ? 34
-                        : type === 'map'
+                        : type === 'map' || type === 'task_kanban'
                           ? 32
                           : type === 'divider'
                             ? 4
@@ -227,6 +230,8 @@ export function Dashboard({
                             <div className="flex flex-wrap gap-2">
                                 <AddWidget
                                     personal={!workspace}
+                                    hasTasksWidget={hasTasksWidget}
+                                    hasTaskBoard={hasTaskBoard}
                                     hasArticles={dashboardArticles.length > 0}
                                     hasLocations={!!mapCollection}
                                     hasCollections={dashboardCollections.length > 0}
@@ -266,65 +271,70 @@ export function Dashboard({
                             : 'Dieses Dashboard enthält noch keine Widgets.'}
                     </p>
                 )}
-                <DashboardGrid widgets={widgets} setWidgets={setWidgets} editing={editing}>
-                    {widgets.map((widget) =>
-                        widget.type === 'divider' ||
-                        widget.type === 'heading' ||
-                        widget.type === 'greeting_heading' ||
-                        widget.type === 'spacer' ? (
-                            <div key={widget.id} className="group/widget relative">
-                                {editing && (
-                                    <button
-                                        type="button"
-                                        aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
-                                        aria-pressed={selectedId === widget.id}
-                                        onClick={() => selectWidget(widget.id)}
-                                        className={`absolute inset-0 z-10 cursor-grab rounded-md active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-sky-500' : 'group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
+                <DashboardTasks
+                    workspaceId={workspace?.id}
+                    mode={hasTaskBoard ? 'all' : hasTasksWidget ? 'open' : null}
+                >
+                    <DashboardGrid widgets={widgets} setWidgets={setWidgets} editing={editing}>
+                        {widgets.map((widget) =>
+                            widget.type === 'divider' ||
+                            widget.type === 'heading' ||
+                            widget.type === 'greeting_heading' ||
+                            widget.type === 'spacer' ? (
+                                <div key={widget.id} className="group/widget relative">
+                                    {editing && (
+                                        <button
+                                            type="button"
+                                            aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
+                                            aria-pressed={selectedId === widget.id}
+                                            onClick={() => selectWidget(widget.id)}
+                                            className={`absolute inset-0 z-10 cursor-grab rounded-md active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-sky-500' : 'group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
+                                        />
+                                    )}
+                                    <DashboardDecorationWidget
+                                        widget={widget}
+                                        editing={editing}
+                                        onRemove={() =>
+                                            setWidgets((items) => items.filter((item) => item.id !== widget.id))
+                                        }
                                     />
-                                )}
-                                <DashboardDecorationWidget
-                                    widget={widget}
-                                    editing={editing}
-                                    onRemove={() =>
-                                        setWidgets((items) => items.filter((item) => item.id !== widget.id))
-                                    }
-                                />
-                            </div>
-                        ) : (
-                            <div
-                                key={widget.id}
-                                className={`group/widget flex flex-col overflow-hidden text-card-foreground ${widget.show_border === false ? 'bg-transparent' : `rounded-lg border ${widget.type === 'text' ? (textWidgetColors[widget.color ?? 'default']?.className ?? textWidgetColors.default.className) : 'bg-card border-neutral-300 dark:border-border'}`}`}
-                            >
-                                {editing && (
-                                    <button
-                                        type="button"
-                                        aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
-                                        aria-pressed={selectedId === widget.id}
-                                        onClick={() => selectWidget(widget.id)}
-                                        className={`absolute inset-0 z-10 cursor-grab rounded-lg active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-inset ring-sky-500' : 'ring-inset group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
+                                </div>
+                            ) : (
+                                <div
+                                    key={widget.id}
+                                    className={`group/widget flex flex-col overflow-hidden text-card-foreground ${widget.show_border === false ? 'bg-transparent' : `rounded-lg border ${widget.type === 'text' ? (textWidgetColors[widget.color ?? 'default']?.className ?? textWidgetColors.default.className) : 'bg-card border-neutral-300 dark:border-border'}`}`}
+                                >
+                                    {editing && (
+                                        <button
+                                            type="button"
+                                            aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
+                                            aria-pressed={selectedId === widget.id}
+                                            onClick={() => selectWidget(widget.id)}
+                                            className={`absolute inset-0 z-10 cursor-grab rounded-lg active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-inset ring-sky-500' : 'ring-inset group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
+                                        />
+                                    )}
+                                    <DashboardWidgetContent
+                                        widget={widget}
+                                        editing={editing}
+                                        workspace={workspace}
+                                        articles={articles}
+                                        dashboardArticles={dashboardArticles}
+                                        recentArticles={recentArticles}
+                                        newestArticles={newestArticles}
+                                        dashboardCollections={dashboardCollections}
+                                        dashboardTables={tables}
+                                        change={change}
+                                        onRemove={() =>
+                                            setWidgets((items) => items.filter((item) => item.id !== widget.id))
+                                        }
+                                        workspaceWidget={workspaceWidget}
+                                        workspaceWidgetAction={workspaceWidgetAction}
                                     />
-                                )}
-                                <DashboardWidgetContent
-                                    widget={widget}
-                                    editing={editing}
-                                    workspace={workspace}
-                                    articles={articles}
-                                    dashboardArticles={dashboardArticles}
-                                    recentArticles={recentArticles}
-                                    newestArticles={newestArticles}
-                                    dashboardCollections={dashboardCollections}
-                                    dashboardTables={tables}
-                                    change={change}
-                                    onRemove={() =>
-                                        setWidgets((items) => items.filter((item) => item.id !== widget.id))
-                                    }
-                                    workspaceWidget={workspaceWidget}
-                                    workspaceWidgetAction={workspaceWidgetAction}
-                                />
-                            </div>
-                        ),
-                    )}
-                </DashboardGrid>
+                                </div>
+                            ),
+                        )}
+                    </DashboardGrid>
+                </DashboardTasks>
                 <IconSelectorDialog
                     open={iconWidgetId !== null}
                     onOpenChange={(open) => {

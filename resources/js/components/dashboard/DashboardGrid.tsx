@@ -49,6 +49,7 @@ export function DashboardGrid<T extends GridWidget>({
         'bible',
         'weather',
         'mini_calendar',
+        'tasks',
         'clock',
         'bookmarks',
         'recent',

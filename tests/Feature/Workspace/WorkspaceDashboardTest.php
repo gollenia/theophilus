@@ -488,3 +488,26 @@ test('dashboard metrics validate the aggregation and filters against their own c
     $widget['metric'] = ['aggregation' => 'count', 'property_id' => $height->id];
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
 });
+
+test('workspace dashboards accept the personal task list widget', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widget = ['id' => (string) Str::uuid(), 'type' => 'tasks', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16, 'grid_version' => 2];
+
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => [$widget]])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe([$widget]);
+});
+
+test('only workspace dashboards can save a full width task board alongside the task list', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $widgets = [
+        ['id' => (string) Str::uuid(), 'type' => 'tasks', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16, 'grid_version' => 2],
+        ['id' => (string) Str::uuid(), 'type' => 'task_kanban', 'x' => 0, 'y' => 16, 'w' => 12, 'h' => 32, 'grid_version' => 2],
+    ];
+    $this->actingAs($editor)->putJson(route('workspaces.dashboard.update', $workspace), ['widgets' => $widgets])->assertOk();
+    expect($workspace->fresh()->dashboard)->toBe($widgets);
+    $this->putJson(route('dashboard.update'), ['widgets' => $widgets])->assertJsonValidationErrors('widgets.1.type');
+});

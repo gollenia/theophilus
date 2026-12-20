@@ -18,6 +18,7 @@ import { miniCalendarPreview } from './mini_calendar/preview';
 import { newestPreview } from './newest/preview';
 import { recentPreview } from './recent/preview';
 import { spacerPreview } from './spacer/preview';
+import { taskKanbanPreview, tasksPreview } from './tasks/preview';
 import { textPreview } from './text/preview';
 import { weatherPreview } from './weather/preview';
 import { workspacesPreview } from './workspaces/preview';
@@ -29,6 +30,8 @@ export const widgetCatalog = {
     bible: biblePreview,
     weather: weatherPreview,
     mini_calendar: miniCalendarPreview,
+    tasks: tasksPreview,
+    task_kanban: taskKanbanPreview,
     clock: clockPreview,
     bookmarks: bookmarksPreview,
     recent: recentPreview,

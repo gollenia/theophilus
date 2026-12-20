@@ -26,6 +26,8 @@ export type Widget = {
         | 'bible'
         | 'weather'
         | 'mini_calendar'
+        | 'tasks'
+        | 'task_kanban'
         | 'clock'
         | 'bookmarks'
         | 'workspaces';

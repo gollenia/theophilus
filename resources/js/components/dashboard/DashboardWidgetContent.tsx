@@ -1,10 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { SquareArrowUpRightExit } from 'lucide-react';
+import { ArrowRight, SquareArrowUpRightExit } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { lazy, Suspense } from 'react';
+import { buttonVariants } from '@/components/ui/button';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as showCollection } from '@/routes/collections';
+import { page as tasksPage } from '@/routes/tasks';
 import type { Article, Widget } from './dashboardTypes';
 import { WorkspaceWidgetHeader } from './WorkspaceWidgetHeader';
 import { ArticleWidget } from './widgets/article/ArticleWidget';
@@ -19,6 +21,7 @@ import { MetricWidget } from './widgets/metric/MetricWidget';
 import { MiniCalendarWidget } from './widgets/mini_calendar/MiniCalendarWidget';
 import { NewestPagesWidget } from './widgets/newest/NewestPagesWidget';
 import { RecentPagesWidget } from './widgets/recent/RecentPagesWidget';
+import { TasksWidget } from './widgets/tasks/TasksWidget';
 import { TextWidget } from './widgets/text/TextWidget';
 import { WeatherWidget } from './widgets/weather/WeatherWidget';
 import { workspaceWidgetHeaders } from './workspaceWidgetHeaders';
@@ -72,9 +75,15 @@ export function DashboardWidgetContent({
             ? showCollection.url({ workspace: collectionWorkspace, collection: widget.collection_id })
             : undefined;
     const workspaceAction = widget.type === 'workspaces' ? workspaceWidgetAction : undefined;
-    const actions = (workspaceAction || collectionUrl) && (
+    const isTasksWidget = widget.type === 'tasks' || widget.type === 'task_kanban';
+    const actions = (workspaceAction || collectionUrl || isTasksWidget) && (
         <>
             {workspaceAction}
+            {isTasksWidget && (
+                <Link href={tasksPage()} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+                    Alle Aufgaben <ArrowRight aria-hidden="true" />
+                </Link>
+            )}
             {collectionUrl && (
                 <Link
                     href={collectionUrl}
@@ -114,7 +123,7 @@ export function DashboardWidgetContent({
                 />
             ) : (
                 <div
-                    className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${widget.show_border === false || widget.type === 'newest' || widget.type === 'recent' || widget.type === 'map' || widget.type === 'collection_table' ? '' : 'p-4'}`}
+                    className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${widget.show_border === false || isTasksWidget || widget.type === 'newest' || widget.type === 'recent' || widget.type === 'map' || widget.type === 'collection_table' ? '' : 'p-4'}`}
                 >
                     {widget.type === 'bookmarks' ? (
                         <BookmarksWidget bookmarks={widget.bookmarks ?? []} />
@@ -122,6 +131,8 @@ export function DashboardWidgetContent({
                         <WeatherWidget settings={widget.weather} />
                     ) : widget.type === 'mini_calendar' ? (
                         <MiniCalendarWidget />
+                    ) : isTasksWidget ? (
+                        (widget.type === 'tasks' || workspace) && <TasksWidget board={widget.type === 'task_kanban'} />
                     ) : widget.type === 'clock' ? (
                         <ClockWidget />
                     ) : widget.type === 'bible' ? (

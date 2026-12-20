@@ -299,3 +299,11 @@ test('personal metrics count entries only in accessible collections', function (
     $widget['metric']['aggregation'] = 'unsupported';
     $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
 });
+
+test('personal dashboards persist the task list widget', function () {
+    $user = User::factory()->create();
+    $widget = personalWidget('tasks');
+
+    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.type', 'tasks'));
+});
