@@ -10,9 +10,16 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { show as showArticle } from '@/routes/articles';
 import { approve, destroy, open } from '@/routes/inbox';
+import { page as tasksPage } from '@/routes/tasks';
 import { show as showWorkspace } from '@/routes/workspaces';
 
-type InboxType = 'mcp_create' | 'mcp_edit' | 'article_shared' | 'workspace_shared';
+type InboxType =
+    | 'mcp_create'
+    | 'mcp_edit'
+    | 'article_shared'
+    | 'workspace_shared'
+    | 'personal_notification'
+    | 'task_reminder';
 export interface InboxItem {
     id: number;
     type: InboxType;
@@ -24,6 +31,7 @@ export interface InboxItem {
     title: string | null;
     workspace: { name: string; slug: string } | null;
     article_id: number | null;
+    task_id?: number | null;
     content?: Value;
     before?: Value | null;
     proposed_icon?: string | null;
@@ -34,6 +42,8 @@ const kinds: Record<InboxType, { label: string }> = {
     mcp_edit: { label: 'Dokumentänderung über MCP' },
     article_shared: { label: 'Dokument geteilt' },
     workspace_shared: { label: 'Workspace geteilt' },
+    personal_notification: { label: 'Persönliche Benachrichtigung' },
+    task_reminder: { label: 'Aufgabenerinnerung' },
 };
 
 function previewValue(value: Value | null | undefined): Value {
@@ -223,6 +233,13 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                                     </Button>
                                 </div>
                             </>
+                        ) : selected.task_id ? (
+                            <Button
+                                className="mt-6"
+                                render={<Link href={tasksPage({ query: { task: selected.task_id } })} />}
+                            >
+                                Aufgabe öffnen
+                            </Button>
                         ) : (
                             selected.workspace && (
                                 <div className="mt-6">

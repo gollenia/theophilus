@@ -43,6 +43,7 @@ interface WorkspaceShellProps {
     articles?: ArticleTreeItem[];
     children: ReactNode;
     inspector?: ReactNode;
+    detailPanel?: { title: string; content: ReactNode; close: () => void };
     collectionNavigation?: { id: number; name: string } | null;
     inspectorOpenRequest?: number;
     onOpenPresentation?: () => void;
@@ -60,6 +61,7 @@ export function WorkspaceShell({
     articles = [],
     children,
     inspector,
+    detailPanel,
     collectionNavigation,
     inspectorOpenRequest,
     onOpenPresentation,
@@ -385,29 +387,33 @@ export function WorkspaceShell({
                     <main>{children}</main>
                 </div>
 
-                {inspector && inspectorOpen && (
+                {(detailPanel || (inspector && inspectorOpen)) && (
                     <>
                         <button
                             type="button"
-                            aria-label="Inspector schließen"
+                            aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
                             className="fixed inset-0 z-30 bg-black/30 md:hidden"
-                            onClick={() => setInspectorOpen(false)}
+                            onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
                         />
                         <aside
-                            aria-label="Inspector"
-                            className="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l border-neutral-300 bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none dark:border-neutral-700"
+                            aria-label={detailPanel?.title ?? 'Inspector'}
+                            className={
+                                detailPanel
+                                    ? 'fixed inset-y-0 right-0 z-40 w-full overflow-y-auto overscroll-contain border-l border-neutral-300 dark:border-neutral-700 bg-background p-5 motion-safe:animate-in motion-safe:slide-in-from-right-4 lg:sticky lg:top-0 lg:h-svh lg:w-96 lg:shrink-0'
+                                    : 'fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l border-neutral-300 bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none dark:border-neutral-700'
+                            }
                         >
                             <div className="mb-4 flex items-center justify-between">
-                                <h2 className="font-semibold">Inspector</h2>
+                                <h2 className="font-semibold">{detailPanel?.title ?? 'Inspector'}</h2>
                                 <button
                                     type="button"
-                                    aria-label="Inspector schließen"
-                                    onClick={() => setInspectorOpen(false)}
+                                    aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
+                                    onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
                                 >
                                     ✕
                                 </button>
                             </div>
-                            {inspector}
+                            {detailPanel?.content ?? inspector}
                         </aside>
                     </>
                 )}

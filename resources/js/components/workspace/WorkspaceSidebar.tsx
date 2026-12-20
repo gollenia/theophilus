@@ -8,6 +8,7 @@ import {
     FolderPlus,
     Image,
     Inbox,
+    ListChecks,
     PanelLeftClose,
     PanelLeftOpen,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { index as calendarIndex } from '@/routes/google-calendar';
 import { index as inboxIndex } from '@/routes/inbox';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
+import { page as tasksPage } from '@/routes/tasks';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
 import { FavoriteList } from './FavoriteList';
 import { FileSidebar } from './FileSidebar';
@@ -265,6 +267,20 @@ export function WorkspaceSidebar({
                             render={<Link href={calendarIndex()} />}
                         >
                             <CalendarDays aria-hidden="true" />
+                        </Button>
+                        <Button
+                            aria-label="Aufgaben"
+                            title="Aufgaben"
+                            size="icon-sm"
+                            variant={page.component === 'tasks/index' ? 'secondary' : 'ghost'}
+                            render={
+                                <Link
+                                    href={tasksPage()}
+                                    aria-current={page.component === 'tasks/index' ? 'page' : undefined}
+                                />
+                            }
+                        >
+                            <ListChecks aria-hidden="true" />
                         </Button>
                         <WorkspaceCreateMenu
                             hasWorkspace={isMember}

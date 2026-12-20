@@ -718,9 +718,10 @@ function KanbanColumnHandle({ className, render, cursor = true, ...props }: Kanb
 export interface KanbanItemProps extends useRender.ComponentProps<'div'> {
     value: string;
     disabled?: boolean;
+    dragFromItem?: boolean;
 }
 
-function KanbanItem({ value, className, render, disabled, ...props }: KanbanItemProps) {
+function KanbanItem({ value, className, render, disabled, dragFromItem, ...props }: KanbanItemProps) {
     const isOverlay = useContext(IsOverlayContext);
 
     const {
@@ -745,6 +746,15 @@ function KanbanItem({ value, className, render, disabled, ...props }: KanbanItem
         transform: CSS.Transform.toString(transform),
     } as CSSProperties;
 
+    function activate(event: React.MouseEvent | React.TouchEvent | React.KeyboardEvent) {
+        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+        if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (event.type === 'keydown' && event.target !== event.currentTarget) return;
+        if (event.type === 'mousedown') listeners?.onMouseDown?.(event);
+        if (event.type === 'touchstart') listeners?.onTouchStart?.(event);
+        if (event.type === 'keydown') listeners?.onKeyDown?.(event);
+    }
+
     const defaultProps = isOverlay
         ? {
               'data-slot': 'kanban-item',
@@ -761,6 +771,7 @@ function KanbanItem({ value, className, render, disabled, ...props }: KanbanItem
               ref: setNodeRef,
               style,
               ...attributes,
+              ...(dragFromItem && { onMouseDown: activate, onTouchStart: activate, onKeyDown: activate }),
               className: cn(isSortableDragging && 'opacity-50 z-50', disabled && 'opacity-50', className),
               children: props.children,
           };

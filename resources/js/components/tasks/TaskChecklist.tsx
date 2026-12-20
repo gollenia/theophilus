@@ -1,0 +1,124 @@
+import { CornerDownLeft, Plus, X } from 'lucide-react';
+import { type RefObject, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { TaskTitleInput } from './TaskTitleInput';
+import type { Change, Task } from './tasks';
+
+type ChecklistProps = {
+    task: Task;
+    expanded: boolean;
+    input: RefObject<HTMLInputElement | null>;
+    dismiss: () => void;
+    edit: (change: Change) => Promise<boolean>;
+};
+
+export function TaskChecklist({ task, expanded, input, dismiss, edit }: ChecklistProps) {
+    const [draft, setDraft] = useState('');
+    const [editing, setEditing] = useState<{ index: number; height: number } | null>(null);
+    const { subtasks } = task;
+    function update(index: number, change: Partial<Task['subtasks'][number]>) {
+        return edit({ subtasks: subtasks.map((item, i) => (index === i ? { ...item, ...change } : item)) });
+    }
+    async function add() {
+        const title = draft.trim();
+        if (!title) return;
+        setDraft('');
+        input.current?.focus();
+        const saved = await edit({ subtasks: [...subtasks, { id: crypto.randomUUID(), title, completed: false }] });
+        if (!saved) setDraft((current) => current || title);
+    }
+    return (
+        <div
+            id={`subtasks-${task.id}`}
+            inert={!expanded}
+            className={`grid transition-[grid-template-rows] motion-reduce:transition-none ${expanded ? 'mt-3 grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+        >
+            <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+                {subtasks.map((item, index) => (
+                    <div
+                        key={item.id}
+                        style={{ minHeight: editing?.index === index ? editing.height : undefined }}
+                        className="group/subtask flex items-start gap-2 py-0.5 text-sm"
+                    >
+                        <input
+                            type="checkbox"
+                            aria-label={item.title}
+                            checked={item.completed}
+                            className="mt-0.5 size-4 shrink-0 accent-foreground"
+                            onChange={() => update(index, { completed: !item.completed })}
+                        />
+                        {editing?.index === index ? (
+                            <TaskTitleInput
+                                title={item.title}
+                                label="Unteraufgabe bearbeiten"
+                                finish={(title) => {
+                                    setEditing(null);
+                                    if (title !== item.title) update(index, { title });
+                                }}
+                            />
+                        ) : (
+                            <button
+                                type="button"
+                                className={`min-w-0 wrap-anywhere text-left hover:underline ${item.completed ? 'text-muted-foreground line-through' : ''}`}
+                                onClick={(event) =>
+                                    setEditing({
+                                        index,
+                                        height: event.currentTarget.parentElement?.getBoundingClientRect().height ?? 0,
+                                    })
+                                }
+                            >
+                                {item.title}
+                            </button>
+                        )}
+                        <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost"
+                            aria-label={`Unteraufgabe entfernen: ${item.title}`}
+                            title="Unteraufgabe entfernen"
+                            className="-my-0.5 ml-auto shrink-0 text-muted-foreground hover:text-destructive pointer-fine:opacity-0 group-hover/subtask:opacity-100 focus-visible:opacity-100"
+                            onClick={() => edit({ subtasks: subtasks.filter((_, i) => i !== index) })}
+                        >
+                            <X />
+                        </Button>
+                    </div>
+                ))}
+                <form
+                    className="flex items-center gap-2 py-1 pr-1 text-sm"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        add();
+                    }}
+                >
+                    <Plus size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+                    <Input
+                        ref={input}
+                        value={draft}
+                        aria-label="Unteraufgabe hinzufügen"
+                        placeholder="Unteraufgabe hinzufügen"
+                        maxLength={255}
+                        className="flex-1"
+                        onChange={(event) => setDraft(event.target.value)}
+                        onBlur={() => {
+                            if (!draft.trim()) dismiss();
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                                event.stopPropagation();
+                                setDraft('');
+                                event.currentTarget.blur();
+                                dismiss();
+                            }
+                        }}
+                    />
+                    {draft.trim() && (
+                        <Button type="submit" size="icon" variant="ghost" aria-label="Unteraufgabe speichern">
+                            <CornerDownLeft />
+                        </Button>
+                    )}
+                </form>
+            </div>
+        </div>
+    );
+}
