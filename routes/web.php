@@ -11,6 +11,9 @@ use App\Http\Controllers\BibleController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\Settings\AboutController;
+use App\Http\Controllers\TaskAttachmentController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskTagController;
 use App\Http\Middleware\SharedPageHeaders;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +45,14 @@ Route::middleware('auth')->group(function () {
     Route::group([], base_path('routes/settings.php'));
 
     Route::get('bible', [BibleController::class, 'show'])->name('bible.show');
+    Route::get('my-tasks', [TaskController::class, 'page'])->name('tasks.page');
+    Route::get('tasks/articles/search', [TaskController::class, 'search'])->name('tasks.search');
+    Route::put('tasks/sorting', [TaskController::class, 'sorting'])->name('tasks.sorting');
+    Route::apiResource('tasks', TaskController::class);
+    Route::apiResource('task-tags', TaskTagController::class)->except(['show']);
+    Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])->name('tasks.attachments.store');
+    Route::get('tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'show'])->name('tasks.attachments.show');
+    Route::delete('tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->name('tasks.attachments.destroy');
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
     Route::post('inbox/{inboxItem}/open', [InboxController::class, 'open'])->name('inbox.open');
     Route::post('inbox/{inboxItem}/approve', [InboxController::class, 'approve'])->name('inbox.approve');

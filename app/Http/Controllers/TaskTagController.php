@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\TaskTag;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class TaskTagController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        return response()->json(['data' => TaskTag::query()->where('user_id', $request->user()->id)->orderBy('name')->get()]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $this->validated($request);
+        $data['user_id'] = $request->user()->id;
+
+        return response()->json(['data' => TaskTag::query()->create($data)], 201);
+    }
+
+    public function update(Request $request, TaskTag $taskTag): JsonResponse
+    {
+        abort_unless($taskTag->user_id === $request->user()->id, 404);
+        $taskTag->update($this->validated($request, $taskTag));
+
+        return response()->json(['data' => $taskTag]);
+    }
+
+    public function destroy(Request $request, TaskTag $taskTag): JsonResponse
+    {
+        abort_unless($taskTag->user_id === $request->user()->id, 404);
+        $taskTag->delete();
+
+        return response()->json(null, 204);
+    }
+
+    private function validated(Request $request, ?TaskTag $tag = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255', Rule::unique('task_tags')->where('user_id', $request->user()->id)->ignore($tag?->id)],
+            'color' => ['required', Rule::in(['slate', 'gray', 'zinc', 'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'])],
+        ]);
+    }
+}

@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Symfony\Component\Console\Command\Command;
 
+Schedule::command('tasks:send-reminders')->everyMinute()->withoutOverlapping();
+
 Schedule::call(function (): void {
     $disk = Storage::disk('local');
     foreach ($disk->files('pdf-exports') as $path) {

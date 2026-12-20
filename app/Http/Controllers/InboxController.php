@@ -8,6 +8,7 @@ use App\Models\Article;
 use App\Models\ArticleShare;
 use App\Models\InboxItem;
 use App\Models\NavigationNode;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AudioBlockReferences;
@@ -28,7 +29,7 @@ class InboxController extends Controller
         $user = $request->user();
         $items = InboxItem::query()->where('recipient_id', $user->id)
             ->with(['workspace:id,name,slug', 'article:id,workspace_id,title', 'actor:id,name'])
-            ->latest('id')->get(['id', 'recipient_id', 'actor_id', 'workspace_id', 'article_id', 'type', 'title', 'read_at', 'created_at']);
+            ->latest('id')->get(['id', 'recipient_id', 'actor_id', 'workspace_id', 'article_id', 'type', 'title', 'payload', 'read_at', 'created_at']);
         $roles = $user->workspaces()->pluck('workspace_user.role', 'workspaces.id');
         $shares = ArticleShare::query()->where('recipient_user_id', $user->id)->whereNotNull('accepted_at')
             ->whereIn('article_id', $items->pluck('article_id')->filter()->unique())->get(['article_id', 'permission'])->groupBy('article_id');
@@ -37,14 +38,19 @@ class InboxController extends Controller
         if ($selectedId && ! $selected) {
             abort(404);
         }
-        $present = function (InboxItem $item) use ($roles, $shares): array {
+        $taskIds = $items->where('type', 'task_reminder')->pluck('payload.task_id')->filter()->unique();
+        $availableTasks = Task::query()->where('user_id', $user->id)->whereIn('id', $taskIds)->pluck('id');
+        $present = function (InboxItem $item) use ($roles, $shares, $availableTasks): array {
             $memberRole = $roles->get($item->workspace_id);
             $articleShares = $shares->get($item->article_id, collect());
             $canViewArticle = $item->article !== null && ($memberRole !== null || $articleShares->isNotEmpty());
             $available = match ($item->type) {
                 'workspace_shared' => $memberRole !== null,
+                'article_reminder' => $canViewArticle && $item->article->workspace_id === $item->workspace_id,
                 'article_shared', 'mcp_edit' => $canViewArticle,
                 'mcp_create' => in_array($memberRole, ['owner', 'editor'], true),
+                'personal_notification' => $item->workspace_id === null,
+                'task_reminder' => $item->workspace_id === null && $availableTasks->contains($item->payload['task_id'] ?? null),
                 default => false,
             };
             $canApprove = $available && match ($item->type) {
@@ -57,9 +63,10 @@ class InboxController extends Controller
                 'id' => $item->id, 'type' => $item->type, 'read_at' => $item->read_at?->toJSON(),
                 'created_at' => $item->created_at?->toJSON(), 'actor' => $item->actor?->name,
                 'available' => $available, 'can_approve' => $canApprove,
-                'title' => $available ? ($item->article !== null ? $item->article->title : ($item->title ?? $item->workspace->name)) : null,
-                'workspace' => $available ? $item->workspace->only(['name', 'slug']) : null,
+                'title' => $available ? ($item->article !== null ? $item->article->title : ($item->title ?? $item->workspace?->name)) : null,
+                'workspace' => $available ? $item->workspace?->only(['name', 'slug']) : null,
                 'article_id' => $available ? $item->article_id : null,
+                'task_id' => $available && $item->type === 'task_reminder' ? ($item->payload['task_id'] ?? null) : null,
             ];
         };
         $itemData = $selected ? $present($selected) : null;
@@ -86,6 +93,11 @@ class InboxController extends Controller
         abort_unless($inboxItem->recipient_id === $request->user()->id, 404);
         if ($inboxItem->read_at === null) {
             $inboxItem->update(['read_at' => now()]);
+        }
+
+        if ($inboxItem->type === 'task_reminder' && $inboxItem->workspace_id === null && isset($inboxItem->payload['task_id'])
+            && Task::query()->where('user_id', $request->user()->id)->whereKey($inboxItem->payload['task_id'])->exists()) {
+            return redirect()->route('tasks.page', ['task' => $inboxItem->payload['task_id']]);
         }
 
         return redirect()->route('inbox.index', ['item' => $inboxItem->id]);
