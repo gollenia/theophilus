@@ -893,7 +893,7 @@ function EventCalendarMonthCell({
                 !isLast && 'border-e',
                 isOutside && !settings.showOutsideDays && 'invisible',
                 isOff && offClassName,
-                isToday && cn('bg-primary/3 border-b-primary/40 relative border-b-2', viewConfig.todayClassName),
+                isToday && cn('bg-primary/3 relative border-b-2', viewConfig.todayClassName),
                 viewConfig.dayClassName?.(day),
                 // No drop-target bg fill on move/resize - the dragged bar + not-allowed
                 // cursor carry the feedback; a cell-wide color wash is too distracting.

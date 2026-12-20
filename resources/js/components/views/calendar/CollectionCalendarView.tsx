@@ -100,7 +100,7 @@ export default function CollectionCalendarView({
                         <EventCalendarContent />
                     </EventCalendar>
                     {missing.length > 0 && (
-                        <section className="space-y-2 border-t pt-4">
+                        <section className="space-y-2 border-t border-neutral-300 pt-4 dark:border-neutral-700">
                             <h3 className="text-sm font-medium text-muted-foreground">Ohne Datum · {missing.length}</h3>
                             <ul className="space-y-2">
                                 {missing.map((entry) => (

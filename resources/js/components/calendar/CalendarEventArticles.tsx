@@ -96,7 +96,10 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
     }
 
     return (
-        <section className="space-y-3 border-t pt-4" aria-label="Verknüpfte Seiten">
+        <section
+            className="space-y-3 border-t border-neutral-300 pt-4 dark:border-neutral-700"
+            aria-label="Verknüpfte Seiten"
+        >
             <h3 className="flex items-center gap-2 text-sm font-medium">
                 <Link2 className="size-4" />
                 Verknüpfte Seiten

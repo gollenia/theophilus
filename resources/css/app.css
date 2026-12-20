@@ -180,6 +180,10 @@
     body {
         font-size: var(--text-base);
     }
+
+    [data-slot='event-calendar-content'] * {
+        border-color: var(--color-border);
+    }
 }
 
 @theme inline {
