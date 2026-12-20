@@ -4,6 +4,8 @@ namespace App\Actions;
 
 use App\Models\Collection;
 use App\Models\Workspace;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Validation\ValidationException;
 
 class ValidateDashboardWidgets
@@ -11,60 +13,96 @@ class ValidateDashboardWidgets
     /** @param array<int, array<string, mixed>> $widgets */
     public function handle(Workspace $workspace, array $widgets): void
     {
-        foreach ($widgets as $widget) {
-            $maxColumns = ($widget['grid_version'] ?? null) === 3 ? 512 : 12;
-            if ($maxColumns < $widget['x'] + $widget['w'] || ($widget['type'] === 'article' && empty($widget['article_id']))) {
-                throw ValidationException::withMessages(['widgets' => 'Ungültiges Widget oder ungültige Rasterposition.']);
+        $collections = $this->collections($workspace->collections()->getQuery(), $widgets);
+        $articleIds = array_filter(array_column($widgets, 'article_id'), fn ($id) => $id !== null);
+        $articles = $articleIds ? $workspace->articles()->whereKey($articleIds)->where('is_template', false)->pluck('id')->flip() : collect();
+
+        foreach ($widgets as $index => $widget) {
+            if (isset($widget['article_id']) && ! $articles->has($widget['article_id'])) {
+                throw ValidationException::withMessages(["widgets.$index.article_id" => 'Dokument nicht verfügbar.']);
             }
-            if ($widget['type'] === 'collection_table') {
-                $this->validateCollectionWidget($workspace, $widget);
+            $collection = $collections->get($widget['collection_id'] ?? null);
+            if (isset($widget['collection_id']) && ! $collection) {
+                throw ValidationException::withMessages(["widgets.$index.collection_id" => 'Sammlung nicht verfügbar.']);
             }
-            if ($widget['type'] === 'map') {
-                $collection = $workspace->collections()->with('properties')->whereKey($widget['collection_id'] ?? null)->first();
-                $property = $collection?->properties->firstWhere('id', $widget['map']['property_id'] ?? null);
-                if (! $property || $property->type !== 'location') {
-                    throw ValidationException::withMessages(['widgets' => 'Wähle ein Standortfeld aus der Sammlung.']);
-                }
-                $this->validateWidgetFilters($collection, $widget['map']['filters'] ?? []);
+            $this->validateWidget($collection, $widget);
+        }
+    }
+
+    /**
+     * @param  Builder<Collection>  $query
+     * @param  array<int, array<string, mixed>>  $widgets
+     * @return SupportCollection<int, Collection>
+     */
+    public function collections(Builder $query, array $widgets): SupportCollection
+    {
+        $ids = array_unique(array_filter(array_column($widgets, 'collection_id')));
+        if (! $ids) {
+            return collect();
+        }
+        $entries = collect($widgets)->pluck('countdown.entry_id')->filter()->unique()->all();
+        $query->with('properties');
+        if (collect($widgets)->whereIn('type', ['map', 'metric', 'chart'])->isNotEmpty()) {
+            $query->with('properties.options:id,property_id');
+        }
+        if ($entries) {
+            $query->with(['articles' => fn ($articles) => $articles->whereKey($entries)->where('is_template', false)
+                ->select('id', 'collection_id', 'workspace_id')]);
+        }
+
+        return $query->whereKey($ids)->get()->keyBy('id');
+    }
+
+    /** @param array<string, mixed> $widget */
+    public function validateWidget(?Collection $collection, array $widget): void
+    {
+        $maxColumns = ($widget['grid_version'] ?? null) === 3 ? 512 : 12;
+        if ($maxColumns < $widget['x'] + $widget['w'] || ($widget['type'] === 'article' && empty($widget['article_id']))) {
+            throw ValidationException::withMessages(['widgets' => 'Ungültiges Widget oder ungültige Rasterposition.']);
+        }
+        if ($widget['type'] === 'collection_table') {
+            $this->validateCollectionWidget($collection, $widget);
+        }
+        if ($widget['type'] === 'map') {
+            $property = $collection?->properties->firstWhere('id', $widget['map']['property_id'] ?? null);
+            if (! $property || $property->type !== 'location') {
+                throw ValidationException::withMessages(['widgets' => 'Wähle ein Standortfeld aus der Sammlung.']);
             }
-            if ($widget['type'] === 'metric') {
-                $collection = $workspace->collections()->with('properties')->whereKey($widget['collection_id'] ?? null)->first();
-                $metric = $widget['metric'];
-                if (! $collection) {
-                    throw ValidationException::withMessages(['widgets' => 'Wähle eine Sammlung für die Kennzahl.']);
-                }
-                $this->validateAggregation($collection, $metric);
-                $this->validateWidgetFilters($collection, $metric['filters'] ?? []);
+            $this->validateWidgetFilters($collection, $widget['map']['filters'] ?? []);
+        }
+        if ($widget['type'] === 'metric') {
+            $metric = $widget['metric'];
+            if (! $collection) {
+                throw ValidationException::withMessages(['widgets' => 'Wähle eine Sammlung für die Kennzahl.']);
             }
-            if ($widget['type'] === 'chart') {
-                $this->validateChartWidget($workspace, $widget);
-            }
-            if ($widget['type'] === 'countdown' && ($widget['countdown']['source'] ?? null) === 'collection' && ! empty($widget['collection_id'])) {
-                $collection = $workspace->collections()->whereKey($widget['collection_id'])->first();
-                $propertyId = $widget['countdown']['property_id'] ?? null;
-                $entryId = $widget['countdown']['entry_id'] ?? null;
-                if (! $collection || ($propertyId && ! $collection->properties()->whereKey($propertyId)->where('type', 'date')->exists())
-                    || ($entryId && ! $collection->articles()->whereKey($entryId)->where('workspace_id', $workspace->id)->where('is_template', false)->exists())) {
-                    throw ValidationException::withMessages(['widgets' => 'Der Countdown enthält eine ungültige Sammlung, Datumseigenschaft oder Seite.']);
-                }
+            $this->validateAggregation($collection, $metric);
+            $this->validateWidgetFilters($collection, $metric['filters'] ?? []);
+        }
+        if ($widget['type'] === 'chart') {
+            $this->validateChartWidget($collection, $widget);
+        }
+        if ($widget['type'] === 'countdown' && ($widget['countdown']['source'] ?? null) === 'collection' && ! empty($widget['collection_id'])) {
+            $propertyId = $widget['countdown']['property_id'] ?? null;
+            $entryId = $widget['countdown']['entry_id'] ?? null;
+            if (! $collection || ($propertyId && ! $collection->properties->where('type', 'date')->contains('id', $propertyId))
+                || ($entryId && ! $collection->articles->where('workspace_id', $collection->workspace_id)->contains('id', $entryId))) {
+                throw ValidationException::withMessages(['widgets' => 'Der Countdown enthält eine ungültige Sammlung, Datumseigenschaft oder Seite.']);
             }
         }
     }
 
     /** @param array<string, mixed> $widget */
-    private function validateCollectionWidget(Workspace $workspace, array $widget): void
+    private function validateCollectionWidget(?Collection $collection, array $widget): void
     {
         $ids = $widget['property_ids'] ?? [];
-        $collection = $workspace->collections()->whereKey($widget['collection_id'] ?? null)->first();
-        if (! $collection || $collection->properties()->whereIn('id', $ids)->count() !== count($ids)) {
+        if (! $collection || $collection->properties->whereIn('id', $ids)->count() !== count($ids)) {
             throw ValidationException::withMessages(['widgets' => 'Ungültige Collection oder Properties.']);
         }
     }
 
     /** @param array<string, mixed> $widget */
-    private function validateChartWidget(Workspace $workspace, array $widget): void
+    private function validateChartWidget(?Collection $collection, array $widget): void
     {
-        $collection = $workspace->collections()->with('properties')->whereKey($widget['collection_id'] ?? null)->first();
         $chart = $widget['chart'] ?? null;
         if (! $collection || ! $chart) {
             throw ValidationException::withMessages(['widgets' => 'Diagramm benötigt eine Collection und Einstellungen.']);
@@ -148,7 +186,7 @@ class ValidateDashboardWidgets
                 || (in_array($property->type, ['number', 'formula'], true) && ! is_numeric($filter['value']))
                 || ($property->type === 'date' && (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $filter['value'], $dateParts) || ! checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])))
                 || ($property->type === 'boolean' && ! in_array($filter['value'], ['true', 'false'], true))
-                || (in_array($property->type, ['select', 'status'], true) && ! $property->options()->whereKey($filter['value'])->exists())) {
+                || (in_array($property->type, ['select', 'status'], true) && ! $property->options->contains('id', $filter['value']))) {
                 throw ValidationException::withMessages(['widgets' => 'Ungültiger Widgetfilter.']);
             }
         }

@@ -19,6 +19,10 @@ class PersonalDashboardController extends Controller
         $widgets = $request->validated('widgets');
         $previous = collect($user->dashboard ?? [])->keyBy('id');
 
+        $collections = $validate->collections($data->collections($user), $widgets);
+        $articleIds = array_filter(array_column($widgets, 'article_id'));
+        $articles = $articleIds ? $data->accessibleArticles($user)->whereKey($articleIds)->pluck('id')->flip() : collect();
+
         foreach ($widgets as $widget) {
             $maxColumns = ($widget['grid_version'] ?? null) === 3 ? 512 : 12;
             if ($maxColumns < $widget['x'] + $widget['w']) {
@@ -28,7 +32,7 @@ class PersonalDashboardController extends Controller
             if ($widget['type'] === 'article') {
                 $id = $widget['article_id'] ?? null;
                 $unchanged = $old && $old['type'] === 'article' && ($old['article_id'] ?? null) === $id;
-                if (! $id || (! $data->accessibleArticles($user)->whereKey($id)->exists() && ! $unchanged)) {
+                if (! $id || (! $articles->has($id) && ! $unchanged)) {
                     throw ValidationException::withMessages(['widgets' => 'Dokument nicht verfügbar.']);
                 }
             }
@@ -40,7 +44,7 @@ class PersonalDashboardController extends Controller
                     && ($old['map'] ?? null) === ($widget['map'] ?? null)
                     && ($old['chart'] ?? null) === ($widget['chart'] ?? null);
                 $unchanged = $unchanged && ($old['countdown'] ?? null) === ($widget['countdown'] ?? null);
-                $collection = $data->collections($user)->whereKey($widget['collection_id'] ?? null)->first();
+                $collection = $collections->get($widget['collection_id'] ?? null);
                 if (! $collection) {
                     if (! $unchanged) {
                         throw ValidationException::withMessages(['widgets' => 'Sammlung nicht verfügbar.']);
@@ -49,7 +53,7 @@ class PersonalDashboardController extends Controller
                     continue;
                 }
                 try {
-                    $validate->handle($collection->workspace, [$widget]);
+                    $validate->validateWidget($collection, $widget);
                 } catch (ValidationException $exception) {
                     if (! $unchanged) {
                         throw $exception;
