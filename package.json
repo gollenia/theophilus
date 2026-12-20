@@ -6,9 +6,9 @@
         "build": "vite build",
         "build:landing": "vite build --config vite.landing.config.ts",
         "dev:landing": "vite --config vite.landing.config.ts",
-        "test:landing": "APP_URL=https://landing-test.invalid vite build --config vite.landing.config.ts && node --experimental-strip-types --test tests/Unit/landingBuild.test.ts tests/Unit/landingDev.test.ts tests/Unit/nagSelection.test.ts",
-        "test:pwa": "node --experimental-strip-types --test tests/Unit/pwaManifest.test.mjs tests/Unit/serviceWorker.test.mjs tests/Unit/faviconTheme.test.ts",
-        "test:interactive": "node --experimental-strip-types --test tests/Unit/interactiveSchemaContract.test.ts tests/Unit/interactivePreview.test.mjs",
+        "test:landing": "APP_URL=https://landing-test.invalid vite build --config vite.landing.config.ts && node --experimental-strip-types --test tests/Unit/landing/landingBuild.test.ts tests/Unit/landing/landingDev.test.ts tests/Unit/landing/nagSelection.test.ts",
+        "test:pwa": "node --experimental-strip-types --test tests/Unit/pwa/pwaManifest.test.mjs tests/Unit/pwa/serviceWorker.test.mjs tests/Unit/pwa/faviconTheme.test.ts",
+        "test:interactive": "node --experimental-strip-types --test tests/Unit/editor/interactiveSchemaContract.test.ts tests/Unit/editor/interactivePreview.test.mjs",
         "dev": "vite",
         "check": "biome check resources/js",
         "types:check": "tsc --noEmit"

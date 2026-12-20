@@ -1,7 +1,7 @@
 import { FileOutput, LoaderCircle } from 'lucide-react';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
-import { store } from '@/actions/App/Http/Controllers/TranscriptBlocksController';
+import { store } from '@/actions/App/Http/Controllers/Editor/TranscriptBlocksController';
 import {
     originalTranscriptBlocks,
     type TranscriptBlock,

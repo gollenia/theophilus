@@ -1,7 +1,7 @@
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { store as smoothText } from '@/actions/App/Http/Controllers/SmoothTextController';
+import { store as smoothText } from '@/actions/App/Http/Controllers/Editor/SmoothTextController';
 import {
     applySmoothedText,
     collectPlainParagraphs,

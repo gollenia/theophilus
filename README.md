@@ -67,7 +67,7 @@ pnpm run build               # Produktions-Build
 pnpm run types:check         # TypeScript
 pnpm run check               # Biome
 vendor/bin/pest              # PHP-Tests
-node --test tests/Unit/*.test.ts  # TypeScript-Unit-Tests
+node --experimental-strip-types --test tests/Unit/*/*.test.ts tests/Unit/*/*.test.mjs  # Frontend-Unit-Tests
 ```
 
 `composer ci:check` führt die im Projekt definierten CI-Prüfungen aus. Der vollständige Biome-Lauf kann derzeit bei den importierten Chart-Kit-Dateien Fehler und Warnungen melden.
