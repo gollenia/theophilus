@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Calendar;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\Calendar\CalendarEventSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Tag;
@@ -17,6 +18,8 @@ class CalendarEntryController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
         $data = $request->validate([
             'start' => ['required', 'date_format:Y-m-d'],
             'end' => ['required', 'date_format:Y-m-d', 'after:start'],
@@ -30,7 +33,7 @@ class CalendarEntryController extends Controller
 
         $entries = [];
         foreach ($this->sources as $source) {
-            foreach ($source->entries($request->user(), $start, $end) as $entry) {
+            foreach ($source->entries($user, $start, $end) as $entry) {
                 $entries[] = $entry;
             }
         }

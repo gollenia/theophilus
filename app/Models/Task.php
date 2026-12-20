@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property CarbonInterface|null $remind_at
  * @property Carbon|null $due_date
  * @property Carbon|null $recurrence_anchor_date
  * @property 'daily'|'weekly'|'monthly'|'yearly'|null $recurrence_interval

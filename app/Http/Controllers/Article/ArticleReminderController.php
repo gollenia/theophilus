@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Article;
 
 use App\Http\Controllers\Controller;
 use App\Models\Article;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\ArticleReminders;
 use Carbon\CarbonImmutable;
@@ -16,14 +17,14 @@ class ArticleReminderController extends Controller
 {
     public function show(Request $request, Workspace $workspace, Article $article, ArticleReminders $reminders): JsonResponse
     {
-        $this->authorizePage($workspace, $article);
+        $user = $this->authorizePage($request, $workspace, $article);
 
-        return response()->json(['date' => $reminders->date($request->user(), $article)])->header('Cache-Control', 'private, no-store');
+        return response()->json(['date' => $reminders->date($user, $article)])->header('Cache-Control', 'private, no-store');
     }
 
     public function update(Request $request, Workspace $workspace, Article $article, ArticleReminders $reminders): JsonResponse
     {
-        $this->authorizePage($workspace, $article);
+        $user = $this->authorizePage($request, $workspace, $article);
         $data = $request->validate([
             'date' => ['present', 'nullable', 'date_format:Y-m-d'],
             'timezone' => ['required_with:date', 'timezone'],
@@ -32,14 +33,18 @@ class ArticleReminderController extends Controller
         if ($date && $date->isBefore(CarbonImmutable::today($date->timezone))) {
             throw ValidationException::withMessages(['date' => 'Bitte wähle heute oder ein späteres Datum.']);
         }
-        $reminders->set($request->user(), $article, $date);
+        $reminders->set($user, $article, $date);
 
         return response()->json(['date' => $data['date']]);
     }
 
-    private function authorizePage(Workspace $workspace, Article $article): void
+    private function authorizePage(Request $request, Workspace $workspace, Article $article): User
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
         abort_unless($workspace->id === $article->workspace_id && ! $article->is_template && $article->collection_id === null, 404);
         Gate::authorize('view', $article);
+
+        return $user;
     }
 }

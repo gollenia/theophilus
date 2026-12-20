@@ -75,7 +75,7 @@ class ArticleReminders implements CalendarEventSource
             if (! $reminder) {
                 return;
             }
-            $article = $this->pages($reminder->user_id)->find($reminder->article_id);
+            $article = $this->pages($reminder->user_id)->whereKey($reminder->article_id)->first();
             if (! $article) {
                 DB::table('article_reminders')->where('id', $id)->delete();
 

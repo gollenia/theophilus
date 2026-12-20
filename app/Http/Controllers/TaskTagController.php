@@ -38,6 +38,7 @@ class TaskTagController extends Controller
         return response()->json(null, 204);
     }
 
+    /** @return array{name: string, color: string} */
     private function validated(Request $request, ?TaskTag $tag = null): array
     {
         return $request->validate([
