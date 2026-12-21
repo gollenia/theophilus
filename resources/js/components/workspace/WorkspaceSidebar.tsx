@@ -8,6 +8,7 @@ import {
     FolderPlus,
     Image,
     Inbox,
+    Lightbulb,
     ListChecks,
     PanelLeftClose,
     PanelLeftOpen,
@@ -20,6 +21,7 @@ import { TemplateTree, type TemplateTreeItem } from '@/components/tree/TemplateT
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { index as calendarIndex } from '@/routes/google-calendar';
+import { page as ideasPage } from '@/routes/ideas';
 import { index as inboxIndex } from '@/routes/inbox';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
@@ -282,12 +284,20 @@ export function WorkspaceSidebar({
                         >
                             <ListChecks aria-hidden="true" />
                         </Button>
-                        <WorkspaceCreateMenu
-                            hasWorkspace={isMember}
-                            onCreateArticle={onCreateArticle}
-                            onCreateCollection={onCreateCollection}
-                            onCreateWorkspace={onCreateWorkspace}
-                        />
+                        <Button
+                            aria-label="Ideen"
+                            title="Ideen"
+                            size="icon-sm"
+                            variant={page.component.startsWith('ideas/') ? 'secondary' : 'ghost'}
+                            render={
+                                <Link
+                                    href={ideasPage()}
+                                    aria-current={page.component.startsWith('ideas/') ? 'page' : undefined}
+                                />
+                            }
+                        >
+                            <Lightbulb aria-hidden="true" />
+                        </Button>
                     </div>
                 )}
             </div>
@@ -298,6 +308,14 @@ export function WorkspaceSidebar({
                     <WorkspaceList
                         activeWorkspace={activeWorkspace}
                         onDelete={onDeleteWorkspace}
+                        createMenu={
+                            <WorkspaceCreateMenu
+                                hasWorkspace={isMember}
+                                onCreateArticle={onCreateArticle}
+                                onCreateCollection={onCreateCollection}
+                                onCreateWorkspace={onCreateWorkspace}
+                            />
+                        }
                         onEdit={onEditWorkspace}
                         onEditIcon={onEditWorkspaceIcon}
                         workspaces={workspaces}

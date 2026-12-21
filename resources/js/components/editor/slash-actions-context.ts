@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 
 export const SlashActions = createContext<{
+    ideas?: boolean;
     canSearchPages: boolean;
     openReference: (linkSelection?: boolean) => void;
     openLink: () => void;

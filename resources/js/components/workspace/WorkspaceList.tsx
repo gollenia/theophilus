@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { MoreHorizontal, PencilLine, Settings2, Share2 } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -16,6 +16,7 @@ import { colorStyle } from '@/lib/color-palette';
 import { show as workspaceShow, index as workspacesIndex } from '@/routes/workspaces';
 
 interface WorkspaceListProps {
+    createMenu?: ReactNode;
     activeWorkspace?: WorkspaceSummary;
     onDelete: (workspace: WorkspaceSummary) => void;
     onEdit: (workspace: WorkspaceSummary) => void;
@@ -23,7 +24,14 @@ interface WorkspaceListProps {
     workspaces: WorkspaceSummary[];
 }
 
-export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, workspaces }: WorkspaceListProps) {
+export function WorkspaceList({
+    createMenu,
+    activeWorkspace,
+    onDelete,
+    onEdit,
+    onEditIcon,
+    workspaces,
+}: WorkspaceListProps) {
     const displayedWorkspaces = workspaces.slice(0, 4);
     const [sharing, setSharing] = useState<WorkspaceSummary | null>(null);
 
@@ -33,13 +41,16 @@ export function WorkspaceList({ activeWorkspace, onDelete, onEdit, onEditIcon, w
                 title="Workspaces"
                 sectionKey="workspaces"
                 action={
-                    <Link
-                        aria-label="Alle Workspaces anzeigen"
-                        className="px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                        href={workspacesIndex()}
-                    >
-                        Alle
-                    </Link>
+                    <div className="flex items-center">
+                        <Link
+                            aria-label="Alle Workspaces anzeigen"
+                            className="px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                            href={workspacesIndex()}
+                        >
+                            Alle
+                        </Link>
+                        {createMenu}
+                    </div>
                 }
             >
                 <nav className="mt-1 grid gap-0.5">

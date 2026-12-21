@@ -1,18 +1,15 @@
 import { Mic, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { type RecordingTarget, useAudioRecorder } from '@/components/editor/audio-recorder-provider';
+import { audioUploadUrl, type RecordingTarget, useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { store } from '@/routes/files';
 
 export type AudioSource = { file_id: number; name: string; size: number };
 export function AudioSourceDialog({
-    workspace,
     target,
     open,
     onOpenChange,
     onSelect,
 }: {
-    workspace: { slug: string };
     target: RecordingTarget;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -40,7 +37,7 @@ export function AudioSourceDialog({
         const data = new FormData();
         data.append('file', file);
         try {
-            const response = await fetch(store.url({ workspace }), {
+            const response = await fetch(audioUploadUrl(target), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',

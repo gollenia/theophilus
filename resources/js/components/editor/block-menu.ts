@@ -114,7 +114,7 @@ export function blockMenu(
             insertSlashBlock(editor, () =>
                 editor.tf.insertNodes({ type, ...props, children: [{ text: '' }] }, { select: true }),
             );
-    return [
+    const groups: { label: string; items: BlockCommand[] }[] = [
         {
             label: 'Text und Layout',
             items: [
@@ -302,4 +302,17 @@ export function blockMenu(
             ],
         },
     ];
+    if (!actions.ideas) return groups;
+    const allowed = new Set<string>([
+        ...blocks.map((block) => block.type).filter((type) => type !== KEYS.toggle),
+        'horizontal-rule',
+        'link',
+        'audio',
+        'inline-code',
+        'inline-superscript',
+        'inline-subscript',
+    ]);
+    return groups
+        .map((group) => ({ ...group, items: group.items.filter((item) => allowed.has(item.value)) }))
+        .filter((group) => group.items.length);
 }

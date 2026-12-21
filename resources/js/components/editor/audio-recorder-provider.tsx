@@ -4,13 +4,20 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState 
 import { Button } from '@/components/ui/button';
 import { registerUpdateGuard } from '@/lib/update-guards';
 import { store } from '@/routes/files';
+import { page as ideasPage } from '@/routes/ideas';
+import { store as uploadIdeaAudio } from '@/routes/ideas/audio';
 import { show } from '@/routes/public-articles';
 
-export type RecordingTarget = {
-    workspace: { slug: string };
-    article: { id: number; public_id: string; title: string };
-    blockId?: string;
-};
+export type RecordingTarget =
+    | { ideaId: string; title: string }
+    | {
+          workspace: { slug: string };
+          article: { id: number; public_id: string; title: string };
+          blockId?: string;
+      };
+export function audioUploadUrl(target: RecordingTarget) {
+    return 'ideaId' in target ? uploadIdeaAudio.url(target.ideaId) : store.url({ workspace: target.workspace });
+}
 export type FinishedRecording = { target: RecordingTarget; file: { file_id: number; name: string; size: number } };
 
 type RecorderContextValue = {
@@ -71,7 +78,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
         const data = new FormData();
         data.append('file', file);
         try {
-            const response = await fetch(store.url({ workspace: destination.workspace }), {
+            const response = await fetch(audioUploadUrl(destination), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -224,8 +231,8 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                             role={status === 'error' ? 'alert' : undefined}
                         >
                             {status === 'recording' || status === 'paused'
-                                ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${target?.article.title ?? 'Dokument'}`
-                                : error || target?.article.title}
+                                ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${(target && 'ideaId' in target ? target.title : target?.article.title) ?? 'Dokument'}`
+                                : error || (target && 'ideaId' in target ? target.title : target?.article.title)}
                         </p>
                     </div>
                     {(status === 'recording' || status === 'paused') && (
@@ -264,7 +271,13 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                         <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => router.visit(show(pending.target.article.public_id))}
+                            onClick={() =>
+                                router.visit(
+                                    'ideaId' in pending.target
+                                        ? ideasPage.url({ query: { idea: pending.target.ideaId } })
+                                        : show(pending.target.article.public_id),
+                                )
+                            }
                         >
                             Zum Dokument
                         </Button>

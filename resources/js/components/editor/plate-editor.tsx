@@ -337,6 +337,7 @@ export function PlateEditor({
     useEffect(() => {
         if (
             !pendingRecording ||
+            'ideaId' in pendingRecording.target ||
             !canEdit ||
             pendingRecording.target.article.id !== article.id ||
             pendingRecording.target.workspace.slug !== workspace.slug ||
@@ -416,8 +417,8 @@ export function PlateEditor({
                                             setDraftBlockId((current) => (current === blockId ? null : current));
                                             setDraftBody('');
                                         },
-                                        selectMarkerBlock: (element) => {
                                         convertList: canEdit ? setProjectSource : undefined,
+                                        selectMarkerBlock: (element) => {
                                             const path = editor.api.findPath(element);
                                             if (path)
                                                 reportSelectedBlock({
@@ -653,7 +654,6 @@ export function PlateEditor({
                                                     </PropertyBlockContext.Provider>
                                                 </ChartBlockContext.Provider>
                                             </MermaidContext.Provider>
-                                            {smoothingStatus && (
                                             {canEdit && projectSource && (
                                                 <ListProjectDialog
                                                     editor={editor}
@@ -663,6 +663,7 @@ export function PlateEditor({
                                                     close={() => setProjectSource(null)}
                                                 />
                                             )}
+                                            {smoothingStatus && (
                                                 <p className="mt-2 text-xs text-muted-foreground" role="status">
                                                     {smoothingStatus}
                                                 </p>
@@ -741,7 +742,6 @@ export function PlateEditor({
                                             }}
                                         />
                                         <AudioSourceDialog
-                                            workspace={workspace}
                                             target={{
                                                 workspace,
                                                 article,
