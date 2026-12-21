@@ -116,6 +116,17 @@ function ArticleContent({
     } | null>(null);
     const [inspectorTab, setInspectorTab] = useState('document');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
+    const [reminderRequest, setReminderRequest] = useState(0);
+    const reminderTarget = useRef<number | null>(null);
+    const focusReminder = useCallback(
+        (input: HTMLInputElement) => {
+            if (reminderTarget.current !== article.id) return;
+            reminderTarget.current = null;
+            input.focus();
+            input.scrollIntoView({ block: 'center' });
+        },
+        [article.id],
+    );
     const presentationRef = useRef<PresentationHandle>(null);
     const [statistics, setStatistics] = useState(() => ({
         articleId: article.id,
@@ -286,6 +297,8 @@ function ArticleContent({
                         tab={inspectorTab}
                         onTabChange={setInspectorTab}
                         document={{
+                            reminderRequest,
+                            focusReminder,
                             article,
                             workspace,
                             canEditDocument,
@@ -355,6 +368,26 @@ function ArticleContent({
                     />
                 }
                 inspectorOpenRequest={inspectorOpenRequest}
+                onSetReminder={
+                    article.is_template || article.collection_id != null
+                        ? undefined
+                        : () => {
+                              reminderTarget.current = article.id;
+                              setReminderRequest((value) => value + 1);
+                              setInspectorTab('document');
+                              setInspectorOpenRequest((value) => value + 1);
+                          }
+                }
+                onCopyPageLink={async () => {
+                    try {
+                        await navigator.clipboard.writeText(
+                            new URL(showPublicArticle.url(article.public_id), location.origin).href,
+                        );
+                        toast.success('Seitenlink kopiert.');
+                    } catch {
+                        toast.error('Seitenlink konnte nicht kopiert werden.');
+                    }
+                }}
                 onOpenPresentation={() => presentationRef.current?.openPresentation()}
                 onExportPdf={() => presentationRef.current?.exportPdf()}
                 activeCollectionId={article.collection_id ?? undefined}

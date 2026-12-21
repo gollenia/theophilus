@@ -1,13 +1,22 @@
 import { format } from 'date-fns';
 import { Bell, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import { show, update } from '@/routes/articles/reminder';
 
-export function ArticleReminder({ workspace, article }: { workspace: string; article: number }) {
+export function ArticleReminder({
+    workspace,
+    article,
+    focusReminder,
+}: {
+    workspace: string;
+    article: number;
+    focusReminder?: (input: HTMLInputElement) => void;
+}) {
+    const input = useRef<HTMLInputElement>(null);
     const [saved, setSaved] = useState<string>();
     const [date, setDate] = useState('');
     const [saving, setSaving] = useState(false);
@@ -34,6 +43,13 @@ export function ArticleReminder({ workspace, article }: { workspace: string; art
         return () => controller.abort();
     }, [workspace, article, attempt]);
 
+    useEffect(() => {
+        if (saved === undefined || !focusReminder) return;
+        const frame = requestAnimationFrame(() => {
+            if (input.current) focusReminder(input.current);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [saved, focusReminder]);
     async function save(value: string) {
         setSaving(true);
         setError('');
@@ -62,6 +78,7 @@ export function ArticleReminder({ workspace, article }: { workspace: string; art
             >
                 <div className="flex items-center gap-2">
                     <Input
+                        ref={input}
                         type="date"
                         aria-label="Erinnerungsdatum"
                         value={date}

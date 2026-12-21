@@ -36,6 +36,8 @@ export function DocumentInspector({
     updatedAt,
     onApplyTemplate,
     getTemplateSnapshot,
+    reminderRequest,
+    focusReminder,
 }: {
     article: {
         id: number;
@@ -69,6 +71,8 @@ export function DocumentInspector({
     updatedAt?: string | null;
     onApplyTemplate: (value: Value, signal?: AbortSignal, snapshot?: string) => Promise<void>;
     getTemplateSnapshot: () => string;
+    reminderRequest?: number;
+    focusReminder?: (input: HTMLInputElement) => void;
 }) {
     const fullWidthId = useId();
     return (
@@ -101,7 +105,12 @@ export function DocumentInspector({
                     )}
                 </DocumentInformation>
                 {!article.is_template && article.collection_id == null && (
-                    <ArticleReminder key={article.id} workspace={workspace.slug} article={article.id} />
+                    <ArticleReminder
+                        key={reminderRequest}
+                        focusReminder={focusReminder}
+                        workspace={workspace.slug}
+                        article={article.id}
+                    />
                 )}
                 <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
                 <InspectorSection title="Kurzfassung" icon={<FileText />}>

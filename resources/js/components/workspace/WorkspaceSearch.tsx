@@ -57,7 +57,7 @@ export function WorkspaceSearch({
 
     useEffect(() => {
         function openSearch(event: KeyboardEvent): void {
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+            if (!event.shiftKey && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
                 setIsSearchOpen(true);
             }

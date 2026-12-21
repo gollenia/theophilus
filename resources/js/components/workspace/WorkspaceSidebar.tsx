@@ -54,6 +54,7 @@ interface WorkspaceSidebarProps {
     onCreateChild: (article: ArticleTreeItem) => void;
     onCreateChildCollection: (article: ArticleTreeItem) => void;
     onImportChild: (article: ArticleTreeItem) => void;
+    openPanel: (panel: 'commands' | 'settings') => void;
     onCreateWorkspace: () => void;
     onDeleteWorkspace: (workspace: WorkspaceSummary) => void;
     onEditWorkspace: (workspace: WorkspaceSummary) => void;
@@ -78,6 +79,7 @@ export function WorkspaceSidebar({
     onCreateChild,
     onCreateChildCollection,
     onImportChild,
+    openPanel,
     onCreateWorkspace,
     onDeleteWorkspace,
     onEditWorkspace,
@@ -306,8 +308,6 @@ export function WorkspaceSidebar({
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     <WorkspaceSearch workspace={isMember ? workspace : undefined} workspaces={workspaces} />
                     <WorkspaceList
-                        activeWorkspace={activeWorkspace}
-                        onDelete={onDeleteWorkspace}
                         createMenu={
                             <WorkspaceCreateMenu
                                 hasWorkspace={isMember}
@@ -316,6 +316,8 @@ export function WorkspaceSidebar({
                                 onCreateWorkspace={onCreateWorkspace}
                             />
                         }
+                        activeWorkspace={activeWorkspace}
+                        onDelete={onDeleteWorkspace}
                         onEdit={onEditWorkspace}
                         onEditIcon={onEditWorkspaceIcon}
                         workspaces={workspaces}
@@ -445,7 +447,7 @@ export function WorkspaceSidebar({
                     )}
                 </div>
             )}
-            <SidebarAccount collapsed={isCollapsed} />
+            <SidebarAccount openPanel={openPanel} collapsed={isCollapsed} />
         </aside>
     );
 }

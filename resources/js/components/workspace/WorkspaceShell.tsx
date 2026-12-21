@@ -27,6 +27,9 @@ import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
 import { store as storeArticle } from '@/routes/articles';
 import { store as storeCollectionEntry } from '@/routes/collections/entries';
+import { CommandPalette } from './CommandPalette';
+import { isCommandShortcut } from './commands';
+import { SettingsDialog } from './SettingsDialog';
 
 export type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 
@@ -46,6 +49,8 @@ interface WorkspaceShellProps {
     detailPanel?: { title: string; content: ReactNode; close: () => void };
     collectionNavigation?: { id: number; name: string } | null;
     inspectorOpenRequest?: number;
+    onSetReminder?: () => void;
+    onCopyPageLink?: () => void;
     onOpenPresentation?: () => void;
     onExportPdf?: () => void;
     statusIndicator?: ReactNode;
@@ -64,6 +69,8 @@ export function WorkspaceShell({
     detailPanel,
     collectionNavigation,
     inspectorOpenRequest,
+    onSetReminder,
+    onCopyPageLink,
     onOpenPresentation,
     onExportPdf,
     statusIndicator,
@@ -215,6 +222,21 @@ export function WorkspaceShell({
         return () => window.removeEventListener('keydown', createCollection);
     }, [workspace, activeWorkspace?.role, activeArticleId, articles]);
 
+    const createAtTarget = useCallback(
+        (target: NonNullable<ReturnType<typeof findSiblingCreationTarget>>) => {
+            setShortcutError('');
+            if (target.type === 'collection') {
+                const defaultTemplate = findNavigationPath(articles, 'collection', target.id)?.at(
+                    -1,
+                )?.default_template_id;
+                createShortcutCollectionEntry(defaultTemplate ?? null, target.id);
+                return;
+            }
+            createArticle(target.parent);
+        },
+        [articles, createShortcutCollectionEntry, createArticle],
+    );
+
     useEffect(() => {
         function createSibling(event: KeyboardEvent) {
             if (
@@ -236,27 +258,11 @@ export function WorkspaceShell({
                 : findChildCreationTarget(articles, activeArticleId, activeCollectionId);
             if (!target) return;
             event.preventDefault();
-            setShortcutError('');
-            if (target.type === 'collection') {
-                const defaultTemplate = findNavigationPath(articles, 'collection', target.id)?.at(
-                    -1,
-                )?.default_template_id;
-                createShortcutCollectionEntry(defaultTemplate ?? null, target.id);
-                return;
-            }
-            createArticle(target.parent);
+            createAtTarget(target);
         }
         window.addEventListener('keydown', createSibling);
         return () => window.removeEventListener('keydown', createSibling);
-    }, [
-        workspace,
-        activeWorkspace?.role,
-        activeArticleId,
-        activeCollectionId,
-        articles,
-        createArticle,
-        createShortcutCollectionEntry,
-    ]);
+    }, [workspace, activeWorkspace?.role, activeArticleId, activeCollectionId, articles, createAtTarget]);
 
     function openWorkspaceDialog(setOpen: (open: boolean) => void): void {
         workspaceDialogOpenedAt.current = Date.now();
@@ -277,8 +283,28 @@ export function WorkspaceShell({
         openWorkspaceDialog(setOpen);
     }
 
+    const [paletteOpen, setPaletteOpen] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    useEffect(() => {
+        function handleCommand(event: KeyboardEvent) {
+            if (!isCommandShortcut(event)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) {
+                setMobileSidebarOpen(false);
+                setPaletteOpen(true);
+            }
+        }
+        window.addEventListener('keydown', handleCommand, true);
+        return () => window.removeEventListener('keydown', handleCommand, true);
+    }, []);
     const sidebar = (
         <WorkspaceSidebar
+            openPanel={(panel) => {
+                setMobileSidebarOpen(false);
+                if (panel === 'commands') setPaletteOpen(true);
+                else setSettingsOpen(true);
+            }}
             moveArticleRequest={moveArticleRequest}
             onMoveArticleRequestHandled={() => setMoveArticleRequest(null)}
             activeArticleId={activeArticleId}
@@ -465,6 +491,32 @@ export function WorkspaceShell({
                 )}
             </div>
             <GoogleCalendarEventDialog />
+            {settingsOpen && <SettingsDialog page="profile" onClose={() => setSettingsOpen(false)} />}
+            {paletteOpen && (
+                <CommandPalette
+                    close={() => setPaletteOpen(false)}
+                    pageTitle={activeArticleTitle ?? 'Ohne Titel'}
+                    pageActions={{
+                        presentation: onOpenPresentation,
+                        pdf: onExportPdf,
+                        reminder: onSetReminder,
+                        copy_link: onCopyPageLink,
+                    }}
+                    settings={() => setSettingsOpen(true)}
+                    workspace={activeWorkspace}
+                    workspaces={workspaces}
+                    parent={
+                        activeArticleId ? findNavigationPath(articles, 'article', activeArticleId)?.at(-1) : undefined
+                    }
+                    createPage={() =>
+                        createAtTarget(
+                            findSiblingCreationTarget(articles, activeArticleId, activeCollectionId) ?? {
+                                type: 'article',
+                            },
+                        )
+                    }
+                />
+            )}
         </GoogleCalendarProvider>
     );
 }
