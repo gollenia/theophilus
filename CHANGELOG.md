@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.7.1](https://github.com/gollenia/theophilus/releases/tag/v1.7.1) – 2026-12-21
+
+### Behoben
+
+- Timer und Fortschrittsbalken des Audioplayers folgen der Wiedergabeposition auch beim Spulen, Pausieren und erneuten Abspielen.
+
+### Geändert
+
+- Audiotranskripte sind zunächst eingeklappt und lassen sich pro Block ein- und ausblenden.
+- Die Tag-Übersicht gruppiert Tags nach Gültigkeitsbereich und Workspace. In der Einzelansicht zeigen die Fundstellen die Seiten-Icons. Über das Workspace-Icon rechts kannst du die Liste direkt filtern.
+- Die Breadcrumbs zeigen die Icons der Seiten und Sammlungen. Bei wenig Platz bleiben übergeordnete Seiten über ein Menü erreichbar.
+- Tags, Aufgaben und Suche nutzen die gemeinsame Workspace-Auswahl. Das Löschen von Tags und das Verwerfen von Aufnahmen werden im selben Dialogstil bestätigt.
+
 ## [v1.7.0](https://github.com/gollenia/theophilus/releases/tag/v1.7.0) – 2026-12-21
 
 ### Hinzugefügt
