@@ -9,7 +9,6 @@ import {
     Link,
     type LucideIcon,
     MessageSquarePlus,
-    Plus,
     Redo2,
     Strikethrough,
     Underline,
@@ -17,9 +16,10 @@ import {
 } from 'lucide-react';
 import { KEYS } from 'platejs';
 import { useEditorRef, useEditorSelector, useEventEditorValue, usePluginOption } from 'platejs/react';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { type BlockCommand, blockMenu } from './block-menu';
 import { mobileBlockMenus } from './insert-block-with-menu';
 import { MobileBlockSheet, type SheetMode } from './mobile-block-sheet';
@@ -27,7 +27,18 @@ import { BlockCommentContext } from './plugins/dnd-kit';
 import { SlashActions } from './slash-actions-context';
 import { useKeyboardEdge } from './use-keyboard-edge';
 
-const quickBlocks = [KEYS.h1, KEYS.h2, KEYS.h3, KEYS.ul, KEYS.ol, KEYS.listTodo, KEYS.blockquote, 'image'];
+const quickBlocks = [
+    KEYS.h1,
+    KEYS.h2,
+    KEYS.h3,
+    KEYS.ul,
+    KEYS.ol,
+    KEYS.listTodo,
+    KEYS.blockquote,
+    'image',
+    'code-block',
+    'bibelstelle',
+];
 const formats = [
     { label: 'Fett', key: KEYS.bold, icon: Bold },
     { label: 'Kursiv', key: KEYS.italic, icon: Italic },
@@ -54,7 +65,7 @@ function Tool({
             title={label}
             aria-label={label}
             aria-pressed={pressed}
-            className="size-11 shrink-0 rounded-lg bg-neutral-100 aria-pressed:bg-neutral-300 dark:bg-neutral-800 dark:aria-pressed:bg-neutral-600 [&_svg]:size-5"
+            className="h-[44px] grow basis-(--tool-width) snap-start rounded-none border-0 border-neutral-300 bg-neutral-100 transition-colors not-last:border-r last:sticky! last:right-0 last:z-20 last:shadow-[-1px_0_var(--color-neutral-300)] aria-pressed:bg-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:last:shadow-[-1px_0_var(--color-neutral-700)] dark:aria-pressed:bg-neutral-600 [&_svg]:size-5"
             onPointerDown={(event) => event.preventDefault()}
             onClick={run}
         >
@@ -65,12 +76,23 @@ function Tool({
 
 function KeyboardBar({ children }: { children: React.ReactNode }) {
     const ref = useKeyboardEdge();
+    useLayoutEffect(() => {
+        const bar = ref.current;
+        if (!bar) return;
+        // Fit whole touch targets between the screen edges, including the pinned menu.
+        const observer = new ResizeObserver(([entry]) => {
+            const slots = Math.max(1, Math.floor(entry.contentRect.width / 44));
+            bar.style.setProperty('--tool-width', `${100 / slots}%`);
+        });
+        observer.observe(bar);
+        return () => observer.disconnect();
+    }, [ref]);
     return (
         <div
             ref={ref}
             role="toolbar"
             aria-label="Editor-Werkzeuge"
-            className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 border-t border-neutral-300 bg-background p-1.5 pb-[calc(0.375rem+var(--editor-safe-bottom,0px))] dark:border-neutral-700"
+            className="fixed inset-x-0 bottom-0 z-40 bg-neutral-100 pb-(--editor-safe-bottom) dark:bg-neutral-800"
         >
             {children}
         </div>
@@ -137,10 +159,10 @@ export function MobileEditorToolbar() {
     const commands = groups.flatMap((group) => group.items);
     return createPortal(
         <KeyboardBar>
-            {!selected && <Tool label="Block einfügen" icon={Plus} run={() => show('blocks')} />}
-            <div
+            <ButtonGroup
                 key={selected ? 'format' : 'insert'}
-                className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+                aria-label={selected ? 'Text formatieren' : 'Blöcke einfügen'}
+                className="w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [--radius:0px] [scrollbar-width:none]"
             >
                 {selected ? (
                     <>
@@ -183,8 +205,8 @@ export function MobileEditorToolbar() {
                 )}
                 <Tool label="Rückgängig" icon={Undo2} run={() => editor.tf.undo()} />
                 <Tool label="Wiederholen" icon={Redo2} run={() => editor.tf.redo()} />
-            </div>
-            <Tool label="Alle Blöcke" icon={Ellipsis} run={() => show('blocks')} />
+                <Tool label="Alle Blöcke" icon={Ellipsis} run={() => show('blocks')} />
+            </ButtonGroup>
         </KeyboardBar>,
         document.body,
     );
