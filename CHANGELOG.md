@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.7.0](https://github.com/gollenia/theophilus/releases/tag/v1.7.0) – 2026-12-21
+
+### Hinzugefügt
+
+- Über das Tag-Symbol neben Aufgaben und Ideen verwaltest du persönliche, Workspace- und globale Tags mit Icon und Farbe. Die Einzelansicht zeigt alle Fundstellen, auf die du Zugriff hast.
+- Im Editor öffnet `#` die Suche nach gemeinsamen Tags. Du kannst auch ganze Blöcke oder markierte Textstellen mit Tags verknüpfen.
+- Persönliche Tags funktionieren auch mit Leserechten. Geht eine markierte Textstelle bei einer Überarbeitung verloren, bleibt der Auszug privat als „Verwaist“ erhalten. Du kannst ihn neu zuordnen oder entfernen.
+- Die neue Sammlungseigenschaft „Tags“ zeigt direkt die Tags des Artikels. Änderungen sind in beiden Ansichten sichtbar.
+
+### Geändert
+
+- Aufgaben verwenden dieselben persönlichen Tags wie Artikel. Bestehende Multi-Select-Felder und farbige Textmarkierungen bleiben erhalten.
+
+### Hinweise zum Update
+
+- Die Datenbankmigration übernimmt bestehende Aufgaben-Tags samt Farben und Zuordnungen. Bei getrennten PostgreSQL-Rollen benötigt die Webanwendung Lese- und Schreibrechte auf `tags`, `tag_task` und `tag_links` sowie Nutzungsrechte für die zugehörigen Sequenzen.
+- Vor einem Rollback die Datenbank sichern. Das alte Schema kann nur persönliche Aufgaben-Tags und ihre Aufgabenzuordnungen übernehmen.
+
 ## [v1.6.0](https://github.com/gollenia/theophilus/releases/tag/v1.6.0) – 2026-12-21
 
 ### Hinzugefügt
