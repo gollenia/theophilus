@@ -39,7 +39,7 @@ export function ConvertIdeaDialog({
         setItems([]);
         setParent('root');
         setError('');
-        request<typeof items>(parents(workspace), undefined, controller.signal)
+        request<typeof items>(parents(Number(workspace)), undefined, controller.signal)
             .then(setItems)
             .catch(() => {
                 if (!controller.signal.aborted) setError('Seiten konnten nicht geladen werden.');
