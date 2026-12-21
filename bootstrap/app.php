@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(TrustForwardedProto::class);
         $middleware->append(ValidateMcpResource::class);
         $isDocumentUpdate = fn (Request $request): bool => in_array($request->method(), ['PATCH', 'PUT'], true)
-            && $request->is('workspaces/*/articles/*')
+            && $request->is('workspaces/*/articles/*', 'ideas/items/*')
             && $request->exists('content');
         $isMcpRequest = fn (Request $request): bool => $request->is('mcp');
 

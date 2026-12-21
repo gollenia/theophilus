@@ -1,11 +1,16 @@
 <?php
 
+use App\Models\Idea;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Symfony\Component\Console\Command\Command;
+
+Schedule::call(function (): void {
+    Idea::query()->where('title', '')->where('updated_at', '<', now()->subWeek())->doesntHave('audios')->delete();
+})->daily()->name('clean-empty-ideas')->withoutOverlapping();
 
 Schedule::command('articles:send-reminders')->everyMinute()->withoutOverlapping();
 Schedule::command('tasks:send-reminders')->everyMinute()->withoutOverlapping();

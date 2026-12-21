@@ -8,6 +8,8 @@ use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\PasskeyNameController;
 use App\Http\Controllers\Auth\ProfileAvatarController;
 use App\Http\Controllers\BibleController;
+use App\Http\Controllers\IdeaAudioController;
+use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\Settings\AboutController;
@@ -46,6 +48,19 @@ Route::middleware('auth')->group(function () {
     Route::group([], base_path('routes/settings.php'));
 
     Route::get('bible', [BibleController::class, 'show'])->name('bible.show');
+    Route::prefix('ideas')->name('ideas.')->group(function (): void {
+        Route::get('/', [IdeaController::class, 'page'])->name('page');
+        Route::get('parents/{workspace}', [IdeaController::class, 'parents'])->name('parents');
+        Route::get('items', [IdeaController::class, 'index'])->name('index');
+        Route::post('items', [IdeaController::class, 'store'])->name('store');
+        Route::get('items/{idea}', [IdeaController::class, 'show'])->name('show');
+        Route::patch('items/{idea}', [IdeaController::class, 'update'])->name('update');
+        Route::delete('items/{idea}', [IdeaController::class, 'destroy'])->name('destroy');
+        Route::post('items/{idea}/convert', [IdeaController::class, 'convert'])->name('convert');
+        Route::post('items/{idea}/audio', [IdeaAudioController::class, 'store'])->name('audio.store');
+        Route::get('items/{idea}/audio/{audio}', [IdeaAudioController::class, 'show'])->name('audio.show');
+    });
+
     Route::get('my-tasks/{task}/project', [TaskController::class, 'project'])->name('tasks.project');
     Route::get('my-tasks', [TaskController::class, 'page'])->name('tasks.page');
     Route::get('tasks/articles/search', [TaskController::class, 'search'])->name('tasks.search');
