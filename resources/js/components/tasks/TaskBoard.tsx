@@ -27,8 +27,35 @@ interface Props {
 export function TaskBoard({ tasks, renderTask, renderCreate, store, listClassName }: Props) {
     const view = renderCreate ? 'kanban' : 'list';
     const manual = store.sorting[view] === 'manual';
-    const [preview, setPreview] = useState<Record<string, Task[]> | null>(null);
-    const original: Record<string, Task[]> = renderCreate
+    return (
+        <SortableTaskBoard
+            tasks={tasks}
+            renderTask={renderTask}
+            renderCreate={renderCreate}
+            listClassName={listClassName}
+            onMove={(task, status, target, index) => {
+                const order = manual ? moveOrder(view, task, target, index) : undefined;
+                if (status || order) store.edit(task.id, status ? { status } : {}, order);
+            }}
+        />
+    );
+}
+
+export function SortableTaskBoard<T extends { id: number | string; title: string; status: Status }>({
+    tasks,
+    renderTask,
+    renderCreate,
+    onMove,
+    listClassName,
+}: {
+    tasks: T[];
+    renderTask: (item: T) => ReactNode;
+    renderCreate?: Props['renderCreate'];
+    listClassName?: string;
+    onMove: (item: T, status: Status | undefined, target: T[], index: number) => void;
+}) {
+    const [preview, setPreview] = useState<Record<string, T[]> | null>(null);
+    const original: Record<string, T[]> = renderCreate
         ? { pending: [], in_progress: [], completed: [] }
         : { list: tasks };
     if (renderCreate) for (const task of tasks) original[task.status].push(task);
@@ -54,7 +81,7 @@ export function TaskBoard({ tasks, renderTask, renderCreate, store, listClassNam
     }
 
     return (
-        <Kanban<Task>
+        <Kanban<T>
             value={columns}
             getItemValue={(task) => String(task.id)}
             restoreOnCancel
@@ -70,8 +97,7 @@ export function TaskBoard({ tasks, renderTask, renderCreate, store, listClassNam
                 const task = previousValue[activeContainer][activeIndex];
                 if (!task || overIndex < 0) return;
                 const changed = activeContainer !== overContainer && Object.hasOwn(statuses, overContainer);
-                const order = manual ? moveOrder(view, task, previousValue[overContainer], overIndex) : undefined;
-                if (changed || order) store.edit(task.id, changed ? { status: overContainer as Status } : {}, order);
+                onMove(task, changed ? (overContainer as Status) : undefined, previousValue[overContainer], overIndex);
             }}
         >
             {renderCreate ? (

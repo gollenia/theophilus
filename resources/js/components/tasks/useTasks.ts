@@ -3,8 +3,10 @@ import { toast } from 'sonner';
 import * as tagsApi from '@/routes/task-tags';
 import * as api from '@/routes/tasks';
 import * as files from '@/routes/tasks/attachments';
+import * as checklist from '@/routes/tasks/subtasks';
+import { blockedMessage, blocksCompletion, previewSubtask } from './projectTasks';
 import { applyOrder, type Order, type Sorting, type TaskSort, type TaskView } from './taskSorting';
-import { type Attachment, type Change, request, type Tag, type Task, zone } from './tasks';
+import { type Attachment, type Change, request, type SubtaskChange, type Tag, type Task, zone } from './tasks';
 
 function serialize(change: Change) {
     const { tags, articles, subtasks, ...fields } = change;
@@ -12,10 +14,26 @@ function serialize(change: Change) {
         ...fields,
         tag_ids: tags?.map((t) => t.id),
         article_ids: articles?.map((a) => a.id),
-        subtasks: subtasks?.map(({ title, completed }) => ({ title, completed })),
+        subtasks: subtasks?.map(({ id, title, completed }) => ({
+            id: typeof id === 'number' ? id : undefined,
+            title,
+            completed,
+        })),
     };
 }
-export function useTasks({ filter, workspaceId }: { filter?: 'open' | 'all'; workspaceId?: number } = {}) {
+type TaskResponse = { data: Task; next?: Task | null; positions?: Record<number, number> };
+
+export function useTasks({
+    filter,
+    enabled = true,
+    workspaceId,
+    projectId,
+}: {
+    filter?: 'open' | 'all' | 'projects';
+    enabled?: boolean;
+    workspaceId?: number;
+    projectId?: number;
+} = {}) {
     const [sorting, setSorting] = useState<Sorting>({ list: 'due', kanban: 'due' });
     const [savingSort, setSavingSort] = useState(false);
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -31,23 +49,34 @@ export function useTasks({ filter, workspaceId }: { filter?: 'open' | 'all'; wor
         for (const { id, change, order } of pending.current) {
             if (order) applyOrder(list, order);
             const task = list.get(id);
-            if (task) list.set(id, { ...task, ...change });
+            if (task)
+                list.set(
+                    id,
+                    change.subtask
+                        ? { ...task, subtasks: previewSubtask(task.subtasks, change.subtask) }
+                        : { ...task, ...change },
+                );
         }
         setTasks([...list.values()]);
     }
     useEffect(() => {
-        if (!loading) return;
+        if (!loading || !enabled) return;
         const abort = new AbortController();
         const route = api.index({ query: { workspace_id: workspaceId, filter } });
         Promise.all([
-            request<{ data: Task[]; sorting: Sorting }>(route, undefined, abort.signal),
+            projectId
+                ? request<{ data: Task }>(api.show(projectId), undefined, abort.signal).then(({ data }) => ({
+                      data: [data],
+                      sorting: undefined,
+                  }))
+                : request<{ data: Task[]; sorting: Sorting }>(route, undefined, abort.signal),
             filter === undefined ? request<{ data: Tag[] }>(tagsApi.index(), undefined, abort.signal) : { data: [] },
         ])
             .then(([list, colors]) => {
                 if (abort.signal.aborted) return;
                 confirmed.current = new Map(list.data.map((t) => [t.id, t]));
                 setTasks(list.data);
-                setSorting(list.sorting);
+                if (list.sorting) setSorting(list.sorting);
                 setTags(colors.data);
                 setLoading(false);
             })
@@ -58,7 +87,7 @@ export function useTasks({ filter, workspaceId }: { filter?: 'open' | 'all'; wor
                 }
             });
         return () => abort.abort();
-    }, [workspaceId, filter, loading]);
+    }, [workspaceId, filter, loading, projectId, enabled]);
     function retry() {
         setLoading(true);
         setFailed(false);
@@ -89,20 +118,44 @@ export function useTasks({ filter, workspaceId }: { filter?: 'open' | 'all'; wor
         if (!ok) setSorting(sorting);
         setSavingSort(false);
     }
+    async function editSubtask(task: number, change: SubtaskChange) {
+        if (change.action === 'add') {
+            const response = await request<TaskResponse & { subtask_id: number }>(checklist.store(task), {
+                title: change.title,
+                status: change.status,
+            });
+            // Later actions may already reference the optimistic item while creation is in flight.
+            for (const patch of pending.current) {
+                const item = patch.change.subtask;
+                if (patch.id === task && item && item.action !== 'add' && item.id === change.id)
+                    item.id = response.subtask_id;
+            }
+            return response;
+        }
+        if (typeof change.id !== 'number') throw new Error('Unteraufgabe wurde nicht erstellt.');
+        const params = { task, subtask: change.id };
+        return change.action === 'delete'
+            ? request<TaskResponse>(checklist.destroy(params))
+            : request<TaskResponse>(checklist.update.patch(params), change.fields);
+    }
+
     function edit(id: number, change: Change, order?: Order) {
+        const task = tasks.find((task) => task.id === id);
+        if (task && blocksCompletion(task, change)) {
+            toast.error(blockedMessage);
+            return Promise.resolve(false);
+        }
         const patch = { id, change, order };
         pending.current.push(patch);
         render();
         return enqueue(async () => {
             try {
-                const { data, next, positions } = await request<{
-                    data: Task;
-                    next?: Task;
-                    positions: Record<number, number>;
-                }>(api.update.patch(id), { ...serialize(change), order });
+                const { data, next, positions } = change.subtask
+                    ? await editSubtask(id, change.subtask)
+                    : await request<TaskResponse>(api.update.patch(id), { ...serialize(change), order });
                 if (order) applyOrder(confirmed.current, order, positions);
                 confirmed.current.set(id, data);
-                if (next) confirmed.current.set(next.id, next);
+                if (next && !projectId) confirmed.current.set(next.id, next);
             } finally {
                 pending.current = pending.current.filter((item) => item !== patch);
             }
@@ -141,18 +194,21 @@ export function useTasks({ filter, workspaceId }: { filter?: 'open' | 'all'; wor
                     task.tags = task.tags.flatMap((t) => (t.id !== id ? [t] : updated ? [updated] : []));
         });
     }
-    function attachment(id: number, file: File | number) {
+    function attachment(id: number, file: File | number, subtaskId?: number | string) {
         return enqueue(async () => {
             const task = confirmed.current.get(id);
             if (!task) return;
+            const target = subtaskId === undefined ? task : task.subtasks.find((item) => item.id === subtaskId);
+            if (!target) return;
             if (typeof file === 'number') {
                 await request(files.destroy([id, file]));
-                task.attachments = task.attachments.filter((a) => a.id !== file);
+                target.attachments = (target.attachments ?? []).filter((a) => a.id !== file);
             } else {
                 const body = new FormData();
                 body.append('file', file);
+                if (subtaskId !== undefined) body.append('subtask_id', String(subtaskId));
                 const { data } = await request<{ data: Attachment }>(files.store(id), body);
-                task.attachments = [...task.attachments, data];
+                target.attachments = [...(target.attachments ?? []), data];
             }
         });
     }

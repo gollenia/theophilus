@@ -272,11 +272,11 @@ export function WorkspaceSidebar({
                             aria-label="Aufgaben"
                             title="Aufgaben"
                             size="icon-sm"
-                            variant={page.component === 'tasks/index' ? 'secondary' : 'ghost'}
+                            variant={page.component.startsWith('tasks/') ? 'secondary' : 'ghost'}
                             render={
                                 <Link
                                     href={tasksPage()}
-                                    aria-current={page.component === 'tasks/index' ? 'page' : undefined}
+                                    aria-current={page.component.startsWith('tasks/') ? 'page' : undefined}
                                 />
                             }
                         >

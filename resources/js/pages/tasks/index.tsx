@@ -11,16 +11,16 @@ import type { Task } from '@/components/tasks/tasks';
 import { useTasks } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
-import { page } from '@/routes/tasks';
+import { page, project } from '@/routes/tasks';
 
 export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }) {
     const store = useTasks();
 
     const [subtaskTarget, setSubtaskTarget] = useState<number | null>(null);
-    const [search, onSearch] = useState('');
+    const url = usePage().url;
+    const [search, onSearch] = useState(() => new URLSearchParams(url.split('?')[1]).get('q') ?? '');
     const term = search.trim().toLocaleLowerCase('de');
 
-    const url = usePage().url;
     const query = new URLSearchParams(url.split('?')[1]);
     const selection = query.get('task');
     const board = query.get('view') === 'kanban';
@@ -82,6 +82,9 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
         return (
             <TaskRow
                 key={t.id}
+                projectUrl={project.url(t.id, {
+                    query: { ...Object.fromEntries(query), task: null, q: search || null },
+                })}
                 board={board}
                 task={t}
                 workspace={workspaces.find((w) => w.id === t.workspace_id)}

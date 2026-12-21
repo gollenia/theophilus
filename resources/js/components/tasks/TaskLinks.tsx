@@ -5,9 +5,21 @@ import { PagePicker } from '@/components/workspace/PagePicker';
 import { show } from '@/routes/articles';
 import { search } from '@/routes/tasks';
 import * as files from '@/routes/tasks/attachments';
-import { type Article, request, type Task } from './tasks';
+import { type Article, request, type Subtask, type Task } from './tasks';
 import type { TaskStore } from './useTasks';
-export function TaskLinks({ task, store, set }: { task: Task; store: TaskStore; set: (articles: Article[]) => void }) {
+export function TaskLinks({
+    task,
+    store,
+    set,
+    subtask,
+}: {
+    task: Task;
+    subtask?: Subtask;
+    store: TaskStore;
+    set: (articles: Article[]) => void;
+}) {
+    const articles = subtask ? (subtask.article ? [subtask.article] : []) : task.articles;
+    const attachments = subtask ? (subtask.attachments ?? []) : task.attachments;
     const [query, change] = useState('');
     const [results, update] = useState<Article[]>([]);
     const [message, hint] = useState('Suchbegriff eingeben');
@@ -36,13 +48,13 @@ export function TaskLinks({ task, store, set }: { task: Task; store: TaskStore; 
         };
     }, [query]);
     function upload(list: FileList | null) {
-        for (const file of Array.from(list ?? [])) store.attachment(task.id, file);
+        for (const file of Array.from(list ?? [])) store.attachment(task.id, file, subtask?.id);
     }
     return (
         <>
             <section className="grid gap-2">
-                <h3 className="font-medium">Verknüpfte Seiten</h3>
-                {task.articles.map((a) => (
+                <h3 className="font-medium">{subtask ? 'Verknüpfte Seite' : 'Verknüpfte Seiten'}</h3>
+                {articles.map((a) => (
                     <div key={a.id} className="flex justify-between gap-2">
                         <Link className="truncate hover:underline" href={show([a.workspace.slug, a.id])}>
                             {a.title || 'Ohne Titel'}
@@ -50,35 +62,37 @@ export function TaskLinks({ task, store, set }: { task: Task; store: TaskStore; 
                         <button
                             type="button"
                             aria-label="Verknüpfung entfernen"
-                            onClick={() => set(task.articles.filter((x) => x.id !== a.id))}
+                            onClick={() => set(articles.filter((x) => x.id !== a.id))}
                         >
                             <X size={15} />
                         </button>
                     </div>
                 ))}
-                <PagePicker
-                    mode="add"
-                    label="Seite oder Collection-Eintrag suchen"
-                    query={query}
-                    onQueryChange={change}
-                    maxLength={100}
-                    message={message}
-                    options={results
-                        .filter((a) => !task.articles.some((x) => x.id === a.id))
-                        .map((a) => ({
-                            value: String(a.id),
-                            label: a.title,
-                            detail: a.workspace.name + (a.collection_id ? ' · Collection' : ''),
-                        }))}
-                    onSelect={(value) => {
-                        const a = results.find((a) => String(a.id) === value);
-                        if (a) set([...task.articles, a]);
-                    }}
-                />
+                {(!subtask || !articles.length) && (
+                    <PagePicker
+                        mode="add"
+                        label="Seite oder Collection-Eintrag suchen"
+                        query={query}
+                        onQueryChange={change}
+                        maxLength={100}
+                        message={message}
+                        options={results
+                            .filter((a) => !articles.some((x) => x.id === a.id))
+                            .map((a) => ({
+                                value: String(a.id),
+                                label: a.title,
+                                detail: a.workspace.name + (a.collection_id ? ' · Collection' : ''),
+                            }))}
+                        onSelect={(value) => {
+                            const a = results.find((a) => String(a.id) === value);
+                            if (a) set([...articles, a]);
+                        }}
+                    />
+                )}
             </section>
             <section className="grid gap-2">
                 <h3 className="font-medium">Anhänge</h3>
-                {task.attachments.map((a) => (
+                {attachments.map((a) => (
                     <div className="flex justify-between gap-2" key={a.id}>
                         <a className="truncate hover:underline" href={files.show.url([task.id, a.id])}>
                             {a.original_name}
@@ -86,7 +100,7 @@ export function TaskLinks({ task, store, set }: { task: Task; store: TaskStore; 
                         <button
                             type="button"
                             aria-label="Anhang entfernen"
-                            onClick={() => store.attachment(task.id, a.id)}
+                            onClick={() => store.attachment(task.id, a.id, subtask?.id)}
                         >
                             <X size={15} />
                         </button>

@@ -9,7 +9,45 @@ export type Article = {
     collection_id: number | null;
 };
 export type Attachment = { id: number; original_name: string };
+export type Subtask = {
+    color?: string | null;
+    id: number | string;
+    title: string;
+    completed: boolean;
+    status: keyof typeof statuses;
+    progress: number;
+    start_date?: string | null;
+    due_date?: string | null;
+    started_at?: string | null;
+    completed_at?: string | null;
+    estimated_minutes?: number | null;
+    article_id?: number | null;
+    article?: Article | null;
+    dependency_ids?: number[];
+    is_blocked?: boolean;
+    attachments?: Attachment[];
+};
+export type SubtaskFields = Partial<
+    Pick<
+        Subtask,
+        | 'color'
+        | 'title'
+        | 'completed'
+        | 'progress'
+        | 'status'
+        | 'start_date'
+        | 'due_date'
+        | 'article_id'
+        | 'dependency_ids'
+        | 'estimated_minutes'
+    >
+> & { order_ids?: number[] };
+export type SubtaskChange =
+    | { action: 'add'; id: string; title: string; status?: keyof typeof statuses }
+    | { action: 'update'; id: Subtask['id']; fields: SubtaskFields }
+    | { action: 'delete'; id: Subtask['id'] };
 export type Task = {
+    progress?: number;
     created_at?: string;
     completed_at?: string | null;
     list_position?: number | null;
@@ -26,12 +64,12 @@ export type Task = {
     recurrence_interval: keyof typeof intervals | null;
     recurrence_basis: 'completion' | 'schedule' | null;
     recurrence_anchor_date: string | null;
-    subtasks: { id: number | string; title: string; completed: boolean }[];
+    subtasks: Subtask[];
     tags: Tag[];
     articles: Article[];
     attachments: Attachment[];
 };
-export type Change = Partial<Omit<Task, 'id' | 'attachments'>>;
+export type Change = Partial<Omit<Task, 'id' | 'attachments'>> & { subtask?: SubtaskChange };
 export const today = () => format(new Date(), 'yyyy-MM-dd');
 export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function nextDue(task: Task) {
@@ -49,26 +87,5 @@ function clock(value: string | null): [number, number] {
     const [h, m] = (value || '09:00').split(':');
     return [Number(h), Number(m)];
 }
-export async function request<T>(
-    route: { url: string; method: string },
-    data?: unknown,
-    signal?: AbortSignal,
-): Promise<T> {
-    const multipart = data instanceof FormData;
-    const response = await fetch(route.url, {
-        signal,
-        method: route.method.toUpperCase(),
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
-            ...(!multipart && data ? { 'Content-Type': 'application/json' } : {}),
-        },
-        body: multipart ? data : JSON.stringify(data),
-    });
-    if (!response.ok) {
-        const message = await response.json().catch(() => null);
-        throw new Error(message?.message || 'Die Anfrage ist fehlgeschlagen.');
-    }
-    return response.status === 204 ? (undefined as T) : response.json();
-}
+
+export { request } from '@/lib/json-request';

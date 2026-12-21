@@ -1,5 +1,7 @@
 import { CornerDownLeft, Plus, X } from 'lucide-react';
 import { type RefObject, useState } from 'react';
+import { blockedMessage, completionLocked } from '@/components/tasks/projectTasks';
+import { SubtaskColor } from '@/components/tasks/SubtaskColor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TaskTitleInput } from './TaskTitleInput';
@@ -18,15 +20,12 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
     const [draft, setDraft] = useState('');
     const [editing, setEditing] = useState<{ index: number; height: number } | null>(null);
     const { subtasks } = task;
-    function update(index: number, change: Partial<Task['subtasks'][number]>) {
-        return edit({ subtasks: subtasks.map((item, i) => (index === i ? { ...item, ...change } : item)) });
-    }
     async function add() {
         const title = draft.trim();
         if (!title) return;
         setDraft('');
         input.current?.focus();
-        const saved = await edit({ subtasks: [...subtasks, { id: crypto.randomUUID(), title, completed: false }] });
+        const saved = await edit({ subtask: { action: 'add', id: crypto.randomUUID(), title } });
         if (!saved) setDraft((current) => current || title);
     }
     return (
@@ -45,17 +44,25 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                         <input
                             type="checkbox"
                             aria-label={item.title}
+                            disabled={completionLocked(item)}
+                            title={completionLocked(item) ? blockedMessage : undefined}
                             checked={item.completed}
-                            className="mt-0.5 size-4 shrink-0 accent-foreground"
-                            onChange={() => update(index, { completed: !item.completed })}
+                            className="mt-0.5 size-4 shrink-0 accent-foreground disabled:cursor-not-allowed"
+                            onChange={() =>
+                                edit({
+                                    subtask: { action: 'update', id: item.id, fields: { completed: !item.completed } },
+                                })
+                            }
                         />
+                        <SubtaskColor color={item.color} />
                         {editing?.index === index ? (
                             <TaskTitleInput
                                 title={item.title}
                                 label="Unteraufgabe bearbeiten"
                                 finish={(title) => {
                                     setEditing(null);
-                                    if (title !== item.title) update(index, { title });
+                                    if (title !== item.title)
+                                        edit({ subtask: { action: 'update', id: item.id, fields: { title } } });
                                 }}
                             />
                         ) : (
@@ -79,7 +86,7 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                             aria-label={`Unteraufgabe entfernen: ${item.title}`}
                             title="Unteraufgabe entfernen"
                             className="-my-0.5 ml-auto shrink-0 text-muted-foreground hover:text-destructive pointer-fine:opacity-0 group-hover/subtask:opacity-100 focus-visible:opacity-100"
-                            onClick={() => edit({ subtasks: subtasks.filter((_, i) => i !== index) })}
+                            onClick={() => edit({ subtask: { action: 'delete', id: item.id } })}
                         >
                             <X />
                         </Button>

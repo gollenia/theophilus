@@ -1,5 +1,7 @@
-import { Check, ChevronRight, Ellipsis, Globe, Plus, TextAlignStart } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { Check, ChevronRight, Ellipsis, Globe, Plus, SquareArrowOutUpRight, TextAlignStart } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { blockedMessage, projectLocked } from '@/components/tasks/projectTasks';
 import { Button } from '@/components/ui/button';
 import {
     ContextMenu,
@@ -30,6 +32,7 @@ export function TaskRow({
     workspace,
     workspaceSelected,
     onWorkspaceFilter,
+    projectUrl,
     active,
     setSubtaskTarget,
     open,
@@ -40,6 +43,7 @@ export function TaskRow({
     board: boolean;
     workspace?: WorkspaceSummary;
     workspaceSelected: boolean;
+    projectUrl: string;
     onWorkspaceFilter: () => void;
     active: boolean;
     setSubtaskTarget: (id: number | null) => void;
@@ -61,7 +65,9 @@ export function TaskRow({
         setExpanded(true);
     }
     const done = task.status === 'completed';
+    const locked = projectLocked(task);
     const count = task.subtasks.filter((s) => s.completed).length;
+    const progress = task.subtasks.reduce((sum, item) => sum + item.progress, 0);
     const workspaceLabel = workspace?.name ?? 'Allgemein';
     function restoreFocus() {
         if (!focusInput.current) return true;
@@ -96,10 +102,16 @@ export function TaskRow({
                         {task.description?.trim() ? 'Beschreibung bearbeiten' : 'Beschreibung hinzufügen'}
                     </Item>
                 )}
+                {!!task.subtasks.length && (
+                    <Item onClick={() => router.visit(projectUrl)}>
+                        <SquareArrowOutUpRight />
+                        Als Projekt öffnen
+                    </Item>
+                )}
                 <Item onClick={open}>Bearbeiten</Item>
                 <Separator />
                 {(Object.keys(statuses) as Task['status'][]).map((status) => (
-                    <Item key={status} onClick={() => edit({ status })}>
+                    <Item key={status} disabled={locked && status === 'completed'} onClick={() => edit({ status })}>
                         {statuses[status]}
                         {task.status === status && <Check />}
                     </Item>
@@ -138,8 +150,9 @@ export function TaskRow({
                     <button
                         type="button"
                         aria-label={done ? 'Wieder öffnen' : 'Erledigen'}
-                        title={statuses[task.status]}
-                        className={`mt-0.5 mr-1 grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors hover:border-foreground ${done ? 'bg-foreground text-background' : 'border-muted-foreground/50'}`}
+                        disabled={locked}
+                        title={locked ? blockedMessage : statuses[task.status]}
+                        className={`mt-0.5 mr-1 grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors disabled:cursor-not-allowed enabled:hover:border-foreground ${done ? 'bg-foreground text-background' : 'border-muted-foreground/50'}`}
                         onClick={() => edit({ status: done ? 'pending' : 'completed' })}
                     >
                         {done && <Check size={14} />}
@@ -208,13 +221,24 @@ export function TaskRow({
                                     <span className="h-0.5 w-10 overflow-hidden rounded-full bg-neutral-200 sm:w-16 dark:bg-neutral-700">
                                         <span
                                             className="block h-full rounded-full bg-black transition-[width] motion-reduce:transition-none dark:bg-white"
-                                            style={{ width: `${(100 * count) / task.subtasks.length}%` }}
+                                            style={{ width: `${progress / task.subtasks.length}%` }}
                                         />
                                     </span>
                                     {count}/{task.subtasks.length}
                                 </button>
                             )}
 
+                            {!!task.subtasks.length && (
+                                <Link
+                                    href={projectUrl}
+                                    draggable={false}
+                                    aria-label={`Als Projekt öffnen: ${task.title}`}
+                                    title="Als Projekt öffnen"
+                                    className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                    <SquareArrowOutUpRight size={16} />
+                                </Link>
+                            )}
                             <button
                                 type="button"
                                 aria-label={

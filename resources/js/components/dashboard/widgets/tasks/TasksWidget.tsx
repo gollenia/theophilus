@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Check } from 'lucide-react';
+import { blockedMessage, projectLocked } from '@/components/tasks/projectTasks';
 import { QuickTask } from '@/components/tasks/QuickTask';
 import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { TaskDueDate } from '@/components/tasks/TaskDueDate';
@@ -38,13 +39,16 @@ export function TasksWidget({ board }: { board: boolean }) {
 
     function renderTask(task: Task) {
         const done = task.status === 'completed';
+        const locked = projectLocked(task);
         return (
             <div
                 className={`flex items-center gap-1 ${board ? 'rounded-lg border border-neutral-300 bg-background p-2 shadow-xs dark:border-neutral-700' : ''}`}
             >
                 <button
                     type="button"
-                    className="group/check grid size-8 shrink-0 place-items-center"
+                    className="group/check grid size-8 shrink-0 place-items-center disabled:cursor-not-allowed"
+                    disabled={locked}
+                    title={locked ? blockedMessage : undefined}
                     aria-label={`${task.title} ${done ? 'wieder öffnen' : 'als erledigt markieren'}`}
                     onClick={() => store.edit(task.id, { status: done ? 'pending' : 'completed' })}
                 >
