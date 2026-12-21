@@ -43,6 +43,7 @@ export const propertyTypes: Record<PropertyType, { label: string; icon: LucideIc
     boolean: { label: 'Checkbox', icon: CheckSquare },
     select: { label: 'Select', icon: List },
     status: { label: 'Status', icon: CircleDot },
-    multi_select: { label: 'Multi-Select (Tags)', icon: Tags },
+    tags: { label: 'Tags', icon: Tags },
+    multi_select: { label: 'Multi-Select', icon: Tags },
     relation: { label: 'Verknüpfung', icon: Link2 },
 };

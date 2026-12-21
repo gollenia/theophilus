@@ -159,6 +159,9 @@ class CollectionPropertyController extends Controller
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
             $relativeTo = $request->validated('insert_relative_to');
             $properties = $collection->properties()->orderBy('position')->orderBy('id')->get();
+            if ($request->input('type') === 'tags' && $properties->contains('type', 'tags')) {
+                throw ValidationException::withMessages(['type' => 'Diese Sammlung hat bereits eine Tags-Spalte.']);
+            }
             $side = $request->validated('insert_side');
             if ($relativeTo !== null) {
                 if (((int) $relativeTo === 0 && $side === 'left') || ((int) $relativeTo !== 0 && ! $properties->contains('id', (int) $relativeTo))) {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\DocumentTags;
 use App\Actions\UpdateArticleSearchSegments;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ class ArticleDocument extends Model
     protected static function booted(): void
     {
         static::saved(function (self $document): void {
+            app(DocumentTags::class)->sync($document);
             app(UpdateArticleSearchSegments::class)->handle($document);
         });
     }

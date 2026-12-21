@@ -42,6 +42,7 @@ class SaveArticleDocument
             Article::query()->whereKey($article->getKey())->lockForUpdate()->firstOrFail();
             $document = $article->document()->lockForUpdate()->first();
             $existingContent = $document === null ? [] : ($document->content ?? []);
+            app(DocumentTags::class)->validateLabels($data['content'], $existingContent, $article->workspace_id, $user);
             if (! $user->workspaces()->whereKey($article->workspace_id)->exists()) {
                 $newAssetIds = array_diff($assetIds, $this->documentMediaIds($existingContent));
                 if ($newAssetIds !== [] && MediaAsset::query()->whereIn('id', $newAssetIds)->where('uploaded_by', $user->id)->count() !== count($newAssetIds)) {

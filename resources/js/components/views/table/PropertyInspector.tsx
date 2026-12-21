@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { AssignedTags } from '@/components/tags/TagSelector';
 import { Button } from '@/components/ui/button';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
@@ -235,7 +236,9 @@ export function PropertyInspector({ workspace, data }: Props) {
                 return (
                     <div key={property.id} className="grid gap-1 border-b pb-3">
                         <span className="text-sm text-muted-foreground">{property.name}</span>
-                        {property.type === 'rating' ? (
+                        {property.type === 'tags' ? (
+                            <AssignedTags articleId={data.entry.id} />
+                        ) : property.type === 'rating' ? (
                             <RatingCell
                                 value={value?.value_number}
                                 onChange={data.canEdit && !pending ? (next) => valueSave(property, next) : undefined}

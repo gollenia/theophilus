@@ -42,8 +42,9 @@ class TaskTagController extends Controller
     private function validated(Request $request, ?TaskTag $tag = null): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('task_tags')->where('user_id', $request->user()->id)->ignore($tag?->id)],
-            'color' => ['required', Rule::in(['slate', 'gray', 'zinc', 'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'])],
+            'name' => ['required', 'string', 'max:255', Rule::unique('tags')->where('user_id', $request->user()->id)->ignore($tag?->id)],
+            'icon' => ['sometimes', 'string', 'max:48'],
+            'color' => ['required', Rule::in(['default', 'slate', 'gray', 'zinc', 'neutral', 'stone', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'])],
         ]);
     }
 }

@@ -12,10 +12,17 @@ import {
     Plus,
     Scissors,
     Sparkles,
+    Tags,
     Trash2,
 } from 'lucide-react';
 import { KEYS, type TElement } from 'platejs';
-import { MemoizedChildren, type PlateEditor, type PlateElementProps, type RenderNodeWrapper } from 'platejs/react';
+import {
+    createPlatePlugin,
+    MemoizedChildren,
+    type PlateEditor,
+    type PlateElementProps,
+    type RenderNodeWrapper,
+} from 'platejs/react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -29,6 +36,7 @@ import { plainParagraphText } from '@/components/editor/text-smoothing';
 import { ToggleFrameBorders, toggleFrameClass, useToggleFrames } from '@/components/editor/toggle-frame';
 import { adjacentBlockGroup, blockGroupEnd, toggleContentIndent } from '@/components/editor/toggle-structure';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
+import { BlockTags, TagActions } from '@/components/tags/EditorTags';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -206,7 +214,11 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
     const { top } = useToolbarTop(editor, element);
     const marker = readBlockMarker(element);
     return (
-        <div data-editor-block className={`group/block relative flow-root ${toggleFrameClass(frames)}`}>
+        <div
+            data-editor-block
+            data-tag-block={String(element.id)}
+            className={`group/block relative flow-root ${toggleFrameClass(frames)}`}
+        >
             <ToggleFrameBorders frames={frames} />
             <CommentMarker element={element} top={top} />
             {marker && (
@@ -215,11 +227,13 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
                 </div>
             )}
             <MemoizedChildren>{children}</MemoizedChildren>
+            <BlockTags element={element} readOnly />
         </div>
     );
 }
 
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
+    const tagActions = useContext(TagActions);
     const modifier = useShortcutModifier();
     const frames = useToggleFrames(editor, element);
     const { addAnnotation, copyBlockLink, smoothBlock, selectMarkerBlock, convertList } =
@@ -348,6 +362,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         // biome-ignore lint/a11y/noStaticElementInteractions: The wrapper handles pointer alignment and context-menu events; controls remain independently keyboard accessible.
         <div
             data-editor-block
+            data-tag-block={String(element.id)}
             className={`group/block relative flow-root ${isDragging ? 'opacity-50' : ''} ${toggleFrameClass(frames)}`}
             onMouseEnter={alignToolbar}
             onFocus={alignToolbar}
@@ -497,6 +512,15 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                         >
                             <Link2 /> Blocklink kopieren
                         </DropdownMenuItem>
+                        <DropdownMenuItem
+                            disabled={typeof element.id !== 'string'}
+                            onClick={() => {
+                                if (typeof element.id === 'string') tagActions.block(element.id);
+                            }}
+                        >
+                            <Tags />
+                            Block-Tags
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => runBlockAction('duplicate')}>
                             <Copy /> Duplizieren
                             <DropdownMenuShortcut>{modifier}+Alt+⇧+D</DropdownMenuShortcut>
@@ -539,6 +563,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             )}
             <div ref={nodeRef} className="relative flow-root">
                 <MemoizedChildren>{children}</MemoizedChildren>
+                <BlockTags element={element} />
                 {dropLine && (
                     <div
                         className={`pointer-events-none absolute inset-x-0 h-0.5 bg-ring ${dropLine === 'top' ? 'top-0' : 'bottom-0'}`}
@@ -551,10 +576,11 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
 
 export const DndKit = [
     BlockShortcutKit,
+    // Keep block controls available to readers without enabling drag handlers.
+    createPlatePlugin({ key: 'blockFrame', render: { aboveNodes: BlockDraggable } }),
     DndPlugin.configure({
         options: { enableScroller: true },
         render: {
-            aboveNodes: BlockDraggable,
             aboveSlate: ({ children }) => <DndProvider backend={HTML5Backend}>{children}</DndProvider>,
         },
     }),

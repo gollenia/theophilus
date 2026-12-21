@@ -10,6 +10,7 @@ export type PropertyType =
     | 'boolean'
     | 'select'
     | 'status'
+    | 'tags'
     | 'multi_select'
     | 'relation'
     | 'email'

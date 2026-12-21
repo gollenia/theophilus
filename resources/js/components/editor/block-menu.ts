@@ -101,7 +101,6 @@ const marks = [
     { label: 'Tiefgestellt', mark: 'subscript', icon: Subscript, keywords: ['subscript'] },
     { label: 'Inline-Code', mark: 'code', icon: Code2, keywords: ['inline code'] },
     { label: 'Tastatur', mark: 'kbd', icon: Keyboard, keywords: ['keyboard', 'taste', 'kbd'] },
-    { label: 'Tag', mark: 'tagColor', icon: Tag, keywords: ['label', 'etikett'] },
 ];
 
 export function blockMenu(
@@ -126,6 +125,17 @@ export function blockMenu(
                     keywords: type === KEYS.blockquote ? ['Zitat', 'Quote', 'Blockquote'] : undefined,
                     run: () => applyBlock(editor, type),
                 })),
+                ...(actions.openTag
+                    ? [
+                          {
+                              label: 'Tag',
+                              value: 'tag-label',
+                              icon: Tag,
+                              keywords: ['label', 'etikett'],
+                              run: actions.openTag,
+                          },
+                      ]
+                    : []),
                 ...marks.map(({ label, mark, icon, keywords }) => ({
                     label,
                     icon,
@@ -134,7 +144,7 @@ export function blockMenu(
                     run: () => {
                         if (mark === 'superscript') editor.tf.removeMark('subscript');
                         if (mark === 'subscript') editor.tf.removeMark('superscript');
-                        editor.tf.addMarks({ [mark]: mark === 'tagColor' ? 'blue' : true });
+                        editor.tf.addMarks({ [mark]: true });
                     },
                 })),
                 {

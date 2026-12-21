@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Actions\DocumentTags;
 use App\Models\Article;
 use App\Models\MediaAsset;
 use App\Models\User;
@@ -66,7 +67,7 @@ class PdfBlockRenderer
         $this->documentHasMargins = $this->documentHasMargins || $this->documentHasNotes;
 
         try {
-            return $this->render($nodes, $article, $user);
+            return $this->render(app(DocumentTags::class)->resolveNames($nodes, $article->workspace_id), $article, $user);
         } finally {
             $this->documentHasMargins = false;
             $this->documentHasNotes = false;
@@ -123,6 +124,7 @@ class PdfBlockRenderer
             'blockquote' => '<blockquote>'.$children.$this->quoteAuthor($node).'</blockquote>',
             'hr' => '<hr>',
             'callout' => $this->callout($node, $children, is_array($node['blockMarker'] ?? null)),
+            'tag_label' => $this->escape(is_string($node['label'] ?? null) ? $node['label'] : ''),
             'bible_reference' => $this->bibleReference($node),
             'music' => $this->music($node),
             'code_block' => '<pre class="code">'.$this->escape($this->plainText($node)).'</pre>',

@@ -12,6 +12,7 @@ import {
     ListChecks,
     PanelLeftClose,
     PanelLeftOpen,
+    Tags,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GoogleCalendarSidebar } from '@/components/calendar/GoogleCalendarSidebar';
@@ -299,6 +300,20 @@ export function WorkspaceSidebar({
                             }
                         >
                             <Lightbulb aria-hidden="true" />
+                        </Button>
+                        <Button
+                            aria-label="Tags"
+                            title="Tags"
+                            size="icon-sm"
+                            variant={page.component.startsWith('tags/') ? 'secondary' : 'ghost'}
+                            render={
+                                <Link
+                                    href="/tags"
+                                    aria-current={page.component.startsWith('tags/') ? 'page' : undefined}
+                                />
+                            }
+                        >
+                            <Tags aria-hidden="true" />
                         </Button>
                     </div>
                 )}

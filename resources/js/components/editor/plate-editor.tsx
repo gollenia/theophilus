@@ -59,6 +59,13 @@ import { useImageUpload } from '@/components/editor/use-image-upload';
 import { useTextSmoothing } from '@/components/editor/use-text-smoothing';
 import { FilePicker } from '@/components/files/FilePicker';
 import { MediaPicker } from '@/components/media/MediaPicker';
+import {
+    LinkedTagPlugin,
+    SelectionTagButton,
+    TagActions,
+    TagLabelPlugin,
+    useEditorTags,
+} from '@/components/tags/EditorTags';
 import { Editor, EditorContainer } from '@/components/ui/editor';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -128,6 +135,8 @@ export function PlateEditor({
 }: Props) {
     const editor = usePlateEditor({
         plugins: [
+            TagLabelPlugin,
+            LinkedTagPlugin,
             ...BlockSelectionKit,
             ...BlockPlaceholderKit,
             ...ExitBreakKit,
@@ -290,6 +299,7 @@ export function PlateEditor({
         updatePresentationValue,
         onSavedAt,
     );
+    const tagUI = useEditorTags(editor, article.id, flushPending, currentVersion, canEdit);
     insertParagraphAfterTitleRef.current = () => {
         if (!canEdit || draftsLoading) return;
         insertParagraphAfterTitle(editor);
@@ -362,10 +372,24 @@ export function PlateEditor({
         function scrollToBlock() {
             if (!window.location.hash.startsWith('#b=')) return;
             try {
-                const id = decodeURIComponent(window.location.hash.slice(3));
-                requestAnimationFrame(() =>
-                    document.getElementById(`block-${id}`)?.scrollIntoView({ block: 'center' }),
-                );
+                const params = new URLSearchParams(window.location.hash.slice(1));
+                const id = params.get('b');
+                if (!id || (params.has('text') && !tagUI.linksReady)) return;
+                requestAnimationFrame(() => {
+                    const block = document.querySelector<HTMLElement>(`[data-tag-block="${CSS.escape(id)}"]`);
+                    const text = params.get('text');
+                    const label = params.get('label');
+                    const hit = text
+                        ? block?.querySelector(`[data-tag-text="${CSS.escape(text)}"]`)
+                        : label !== null
+                          ? block?.querySelectorAll('[data-tag-label]')[Number(label)]
+                          : null;
+                    (hit ?? document.getElementById(`block-${id}`) ?? block)?.scrollIntoView({ block: 'center' });
+                    hit?.animate(
+                        [{ backgroundColor: 'rgba(250, 204, 21, .5)' }, { backgroundColor: 'transparent' }],
+                        1800,
+                    );
+                });
             } catch {
                 /* Invalid fragment. */
             }
@@ -373,7 +397,7 @@ export function PlateEditor({
         scrollToBlock();
         window.addEventListener('hashchange', scrollToBlock);
         return () => window.removeEventListener('hashchange', scrollToBlock);
-    }, [article.id]);
+    }, [article.id, tagUI.linksReady]);
 
     return (
         <TooltipProvider>
@@ -463,6 +487,7 @@ export function PlateEditor({
                                     <SlashActions.Provider
                                         value={{
                                             canSearchPages: true,
+                                            openTag: tagUI.canWrite ? tagUI.label : undefined,
                                             openReference: (linkSelection = false) => {
                                                 savedSelection.current = editor.selection;
                                                 setReferenceForSelection(linkSelection);
@@ -626,29 +651,51 @@ export function PlateEditor({
                                                                     setAudioOpen(true);
                                                                 }}
                                                             >
-                                                                <ToggleFramesProvider>
-                                                                    <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                                                        {canEdit && !draftsLoading && <EditorToolbar />}
-                                                                        <BlockSettingsContext.Provider
-                                                                            value={(element) => {
-                                                                                const path =
-                                                                                    editor.api.findPath(element);
-                                                                                if (path)
-                                                                                    onOpenBlockSettings({
-                                                                                        editor,
-                                                                                        element,
-                                                                                        path,
-                                                                                        type: element.type,
-                                                                                    });
-                                                                            }}
-                                                                        >
-                                                                            <Editor
-                                                                                variant="none"
-                                                                                className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
-                                                                            />
-                                                                        </BlockSettingsContext.Provider>
-                                                                    </EditorContainer>
-                                                                </ToggleFramesProvider>
+                                                                <TagActions.Provider value={tagUI.actions}>
+                                                                    <ToggleFramesProvider>
+                                                                        {tagUI.selector}
+                                                                        {tagUI.orphan && (
+                                                                            <div className="rounded border p-2 text-sm">
+                                                                                Neue Stelle für „{tagUI.orphan.excerpt}“
+                                                                                markieren und das Tag-Symbol wählen.
+                                                                            </div>
+                                                                        )}
+                                                                        {!canEdit && (
+                                                                            <div className="sticky top-12 z-30 w-fit bg-background">
+                                                                                <SelectionTagButton reader />
+                                                                            </div>
+                                                                        )}
+                                                                        <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
+                                                                            {canEdit && !draftsLoading && (
+                                                                                <EditorToolbar />
+                                                                            )}
+                                                                            <BlockSettingsContext.Provider
+                                                                                value={(element) => {
+                                                                                    const path =
+                                                                                        editor.api.findPath(element);
+                                                                                    if (path)
+                                                                                        onOpenBlockSettings({
+                                                                                            editor,
+                                                                                            element,
+                                                                                            path,
+                                                                                            type: element.type,
+                                                                                        });
+                                                                                }}
+                                                                            >
+                                                                                <Editor
+                                                                                    decorate={tagUI.decorate}
+                                                                                    onKeyDown={
+                                                                                        canEdit && !draftsLoading
+                                                                                            ? tagUI.onKeyDown
+                                                                                            : undefined
+                                                                                    }
+                                                                                    variant="none"
+                                                                                    className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
+                                                                                />
+                                                                            </BlockSettingsContext.Provider>
+                                                                        </EditorContainer>
+                                                                    </ToggleFramesProvider>
+                                                                </TagActions.Provider>
                                                             </AudioBlockContext.Provider>
                                                         </FileBlockContext.Provider>
                                                     </PropertyBlockContext.Provider>

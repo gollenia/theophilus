@@ -13,6 +13,8 @@ use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\Settings\AboutController;
+use App\Http\Controllers\TagController;
+use App\Http\Controllers\TagLinkController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskSubtaskController;
@@ -38,6 +40,16 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('tags', [TagController::class, 'page'])->name('tags.index');
+    Route::get('tags/catalog', [TagController::class, 'catalog'])->name('tags.catalog');
+    Route::post('tags', [TagController::class, 'store'])->name('tags.store');
+    Route::get('tags/{tag}', [TagController::class, 'page'])->whereNumber('tag')->name('tags.show');
+    Route::patch('tags/{tag}', [TagController::class, 'update'])->name('tags.update');
+    Route::delete('tags/{tag}', [TagController::class, 'destroy'])->name('tags.destroy');
+    Route::post('tag-links/query', [TagLinkController::class, 'index'])->name('tag-links.index');
+    Route::post('tag-links/{article}', [TagLinkController::class, 'store'])->name('tag-links.store');
+    Route::delete('tag-links/{article}/{link}', [TagLinkController::class, 'destroy'])->name('tag-links.destroy');
+
     Route::get('search', [ArticleSearchController::class, 'global'])->name('global-search.index');
     Route::get('d/{publicId}', [PublicArticleController::class, 'show'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.show');
     Route::get('d/{publicId}/print', [PublicArticleController::class, 'printView'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.print');

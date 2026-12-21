@@ -3,6 +3,7 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
+import { TagProvider } from '@/components/tags/tags';
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
@@ -353,170 +354,178 @@ export function WorkspaceShell({
     );
 
     return (
-        <GoogleCalendarProvider>
-            <div className="flex min-h-svh bg-background text-foreground">
-                {isMobile ? (
-                    <Dialog open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-                        <DialogPortal>
-                            <DialogOverlay />
-                            <DialogPrimitive.Popup
-                                id="mobile-workspace-sidebar"
-                                className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
+        <TagProvider
+            active={['articles/show', 'collections/show', 'tags/index'].includes(page.component)}
+            workspaceId={workspace?.id}
+            articleId={page.component === 'articles/show' ? (page.props.article as { id: number })?.id : undefined}
+        >
+            <GoogleCalendarProvider>
+                <div className="flex min-h-svh bg-background text-foreground">
+                    {isMobile ? (
+                        <Dialog open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+                            <DialogPortal>
+                                <DialogOverlay />
+                                <DialogPrimitive.Popup
+                                    id="mobile-workspace-sidebar"
+                                    className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
+                                >
+                                    <DialogTitle className="sr-only">Seitenleiste</DialogTitle>
+                                    {sidebar}
+                                    <DialogClose className="sr-only">Seitenleiste schließen</DialogClose>
+                                </DialogPrimitive.Popup>
+                            </DialogPortal>
+                        </Dialog>
+                    ) : (
+                        sidebar
+                    )}
+
+                    {workspace && collectionNavigation && activeArticleId && (
+                        <CollectionNavigator
+                            workspace={workspace}
+                            collection={collectionNavigation}
+                            activeId={activeArticleId}
+                            open={collectionNavigationOpen}
+                            onClose={() => setCollectionNavigatorOpen(false)}
+                        />
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                        <WorkspaceTopbar
+                            activeArticleId={activeArticleId}
+                            navigationPath={navigationPath ?? []}
+                            isCollectionPage={!!activeCollectionId && !activeArticleId}
+                            articleTitle={activeArticleTitle}
+                            workspace={workspace}
+                            onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined}
+                            inspectorOpen={inspectorOpen}
+                            onToggleCollectionNavigation={
+                                collectionNavigation
+                                    ? () => setCollectionNavigatorOpen(!collectionNavigationOpen)
+                                    : undefined
+                            }
+                            collectionNavigationOpen={collectionNavigationOpen}
+                            onOpenPresentation={onOpenPresentation}
+                            onExportPdf={onExportPdf}
+                            statusIndicator={statusIndicator}
+                            mcpCreated={mcpCreated}
+                            onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+                            mobileSidebarOpen={mobileSidebarOpen}
+                        />
+                        {shortcutError && (
+                            <p role="alert" className="px-4 py-2 text-sm text-destructive">
+                                {shortcutError}
+                            </p>
+                        )}
+                        <main>{children}</main>
+                    </div>
+
+                    {(detailPanel || (inspector && inspectorOpen)) && (
+                        <>
+                            <button
+                                type="button"
+                                aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
+                                className="fixed inset-0 z-30 bg-black/30 md:hidden"
+                                onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
+                            />
+                            <aside
+                                aria-label={detailPanel?.title ?? 'Inspector'}
+                                className={
+                                    detailPanel
+                                        ? 'fixed inset-y-0 right-0 z-40 w-full overflow-y-auto overscroll-contain border-l border-neutral-300 dark:border-neutral-700 bg-background p-5 motion-safe:animate-in motion-safe:slide-in-from-right-4 lg:sticky lg:top-0 lg:h-svh lg:w-96 lg:shrink-0'
+                                        : 'fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l border-neutral-300 bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none dark:border-neutral-700'
+                                }
                             >
-                                <DialogTitle className="sr-only">Seitenleiste</DialogTitle>
-                                {sidebar}
-                                <DialogClose className="sr-only">Seitenleiste schließen</DialogClose>
-                            </DialogPrimitive.Popup>
-                        </DialogPortal>
-                    </Dialog>
-                ) : (
-                    sidebar
-                )}
+                                <div className="mb-4 flex items-center justify-between">
+                                    <h2 className="font-semibold">{detailPanel?.title ?? 'Inspector'}</h2>
+                                    <button
+                                        type="button"
+                                        aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
+                                        onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                                {detailPanel?.content ?? inspector}
+                            </aside>
+                        </>
+                    )}
 
-                {workspace && collectionNavigation && activeArticleId && (
-                    <CollectionNavigator
+                    <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />
+                    {workspace && importParent && (
+                        <ImportDocumentDialog
+                            key={`${workspace.id}-${importParent.id}`}
+                            parent={importParent}
+                            workspace={workspace}
+                            onClose={() => setImportParent(undefined)}
+                        />
+                    )}
+                    <CreateCollectionDialog
+                        onOpenChange={(open) => {
+                            setIsCreateCollectionOpen(open);
+                            if (!open) {
+                                setCollectionParent(undefined);
+                            }
+                        }}
+                        open={isCreateCollectionOpen}
+                        parentArticle={collectionParent}
                         workspace={workspace}
-                        collection={collectionNavigation}
-                        activeId={activeArticleId}
-                        open={collectionNavigationOpen}
-                        onClose={() => setCollectionNavigatorOpen(false)}
                     />
-                )}
-
-                <div className="min-w-0 flex-1">
-                    <WorkspaceTopbar
-                        activeArticleId={activeArticleId}
-                        navigationPath={navigationPath ?? []}
-                        isCollectionPage={!!activeCollectionId && !activeArticleId}
-                        articleTitle={activeArticleTitle}
-                        workspace={workspace}
-                        onToggleInspector={inspector ? () => setInspectorOpen((open) => !open) : undefined}
-                        inspectorOpen={inspectorOpen}
-                        onToggleCollectionNavigation={
-                            collectionNavigation
-                                ? () => setCollectionNavigatorOpen(!collectionNavigationOpen)
+                    {workspaceToManage && (
+                        <>
+                            <RenameWorkspaceDialog
+                                onOpenChange={(open) => handleWorkspaceDialogChange(open, setIsEditWorkspaceOpen)}
+                                open={isEditWorkspaceOpen}
+                                workspace={workspaceToManage}
+                            />
+                            <DeleteWorkspaceDialog
+                                onOpenChange={(open) => handleWorkspaceDialogChange(open, setIsDeleteWorkspaceOpen)}
+                                open={isDeleteWorkspaceOpen}
+                                workspace={workspaceToManage}
+                            />
+                            {isWorkspaceIconSelectorOpen && (
+                                <Suspense fallback={null}>
+                                    <WorkspaceIconSelector
+                                        onOpenChange={(open) =>
+                                            handleWorkspaceDialogChange(open, setIsWorkspaceIconSelectorOpen)
+                                        }
+                                        open={isWorkspaceIconSelectorOpen}
+                                        workspace={workspaceToManage}
+                                    />
+                                </Suspense>
+                            )}
+                        </>
+                    )}
+                </div>
+                <GoogleCalendarEventDialog />
+                {settingsOpen && <SettingsDialog page="profile" onClose={() => setSettingsOpen(false)} />}
+                {paletteOpen && (
+                    <CommandPalette
+                        close={() => setPaletteOpen(false)}
+                        pageTitle={activeArticleTitle ?? 'Ohne Titel'}
+                        pageActions={{
+                            presentation: onOpenPresentation,
+                            pdf: onExportPdf,
+                            reminder: onSetReminder,
+                            copy_link: onCopyPageLink,
+                        }}
+                        settings={() => setSettingsOpen(true)}
+                        workspace={activeWorkspace}
+                        workspaces={workspaces}
+                        parent={
+                            activeArticleId
+                                ? findNavigationPath(articles, 'article', activeArticleId)?.at(-1)
                                 : undefined
                         }
-                        collectionNavigationOpen={collectionNavigationOpen}
-                        onOpenPresentation={onOpenPresentation}
-                        onExportPdf={onExportPdf}
-                        statusIndicator={statusIndicator}
-                        mcpCreated={mcpCreated}
-                        onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-                        mobileSidebarOpen={mobileSidebarOpen}
-                    />
-                    {shortcutError && (
-                        <p role="alert" className="px-4 py-2 text-sm text-destructive">
-                            {shortcutError}
-                        </p>
-                    )}
-                    <main>{children}</main>
-                </div>
-
-                {(detailPanel || (inspector && inspectorOpen)) && (
-                    <>
-                        <button
-                            type="button"
-                            aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
-                            className="fixed inset-0 z-30 bg-black/30 md:hidden"
-                            onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
-                        />
-                        <aside
-                            aria-label={detailPanel?.title ?? 'Inspector'}
-                            className={
-                                detailPanel
-                                    ? 'fixed inset-y-0 right-0 z-40 w-full overflow-y-auto overscroll-contain border-l border-neutral-300 dark:border-neutral-700 bg-background p-5 motion-safe:animate-in motion-safe:slide-in-from-right-4 lg:sticky lg:top-0 lg:h-svh lg:w-96 lg:shrink-0'
-                                    : 'fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l border-neutral-300 bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none dark:border-neutral-700'
-                            }
-                        >
-                            <div className="mb-4 flex items-center justify-between">
-                                <h2 className="font-semibold">{detailPanel?.title ?? 'Inspector'}</h2>
-                                <button
-                                    type="button"
-                                    aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
-                                    onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
-                                >
-                                    ✕
-                                </button>
-                            </div>
-                            {detailPanel?.content ?? inspector}
-                        </aside>
-                    </>
-                )}
-
-                <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />
-                {workspace && importParent && (
-                    <ImportDocumentDialog
-                        key={`${workspace.id}-${importParent.id}`}
-                        parent={importParent}
-                        workspace={workspace}
-                        onClose={() => setImportParent(undefined)}
-                    />
-                )}
-                <CreateCollectionDialog
-                    onOpenChange={(open) => {
-                        setIsCreateCollectionOpen(open);
-                        if (!open) {
-                            setCollectionParent(undefined);
+                        createPage={() =>
+                            createAtTarget(
+                                findSiblingCreationTarget(articles, activeArticleId, activeCollectionId) ?? {
+                                    type: 'article',
+                                },
+                            )
                         }
-                    }}
-                    open={isCreateCollectionOpen}
-                    parentArticle={collectionParent}
-                    workspace={workspace}
-                />
-                {workspaceToManage && (
-                    <>
-                        <RenameWorkspaceDialog
-                            onOpenChange={(open) => handleWorkspaceDialogChange(open, setIsEditWorkspaceOpen)}
-                            open={isEditWorkspaceOpen}
-                            workspace={workspaceToManage}
-                        />
-                        <DeleteWorkspaceDialog
-                            onOpenChange={(open) => handleWorkspaceDialogChange(open, setIsDeleteWorkspaceOpen)}
-                            open={isDeleteWorkspaceOpen}
-                            workspace={workspaceToManage}
-                        />
-                        {isWorkspaceIconSelectorOpen && (
-                            <Suspense fallback={null}>
-                                <WorkspaceIconSelector
-                                    onOpenChange={(open) =>
-                                        handleWorkspaceDialogChange(open, setIsWorkspaceIconSelectorOpen)
-                                    }
-                                    open={isWorkspaceIconSelectorOpen}
-                                    workspace={workspaceToManage}
-                                />
-                            </Suspense>
-                        )}
-                    </>
+                    />
                 )}
-            </div>
-            <GoogleCalendarEventDialog />
-            {settingsOpen && <SettingsDialog page="profile" onClose={() => setSettingsOpen(false)} />}
-            {paletteOpen && (
-                <CommandPalette
-                    close={() => setPaletteOpen(false)}
-                    pageTitle={activeArticleTitle ?? 'Ohne Titel'}
-                    pageActions={{
-                        presentation: onOpenPresentation,
-                        pdf: onExportPdf,
-                        reminder: onSetReminder,
-                        copy_link: onCopyPageLink,
-                    }}
-                    settings={() => setSettingsOpen(true)}
-                    workspace={activeWorkspace}
-                    workspaces={workspaces}
-                    parent={
-                        activeArticleId ? findNavigationPath(articles, 'article', activeArticleId)?.at(-1) : undefined
-                    }
-                    createPage={() =>
-                        createAtTarget(
-                            findSiblingCreationTarget(articles, activeArticleId, activeCollectionId) ?? {
-                                type: 'article',
-                            },
-                        )
-                    }
-                />
-            )}
-        </GoogleCalendarProvider>
+            </GoogleCalendarProvider>
+        </TagProvider>
     );
 }

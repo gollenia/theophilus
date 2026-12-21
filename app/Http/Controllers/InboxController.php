@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DocumentTags;
 use App\Events\DocumentUpdated;
 use App\Mcp\Support\NativePlateBlocks;
 use App\Models\Article;
@@ -144,6 +145,7 @@ class InboxController extends Controller
                 $article = new Article(['title' => $payload['title'], ...isset($payload['icon']) ? ['icon' => $payload['icon'], 'icon_type' => 'lucide'] : []]);
                 $article->forceFill(['created_by' => $user->id, 'updated_by' => $user->id, 'mcp_created' => true]);
                 $workspace->articles()->save($article);
+                app(DocumentTags::class)->validateLabels($payload['content'], [], $workspace->id, $user);
                 $article->document()->create(['content' => $payload['content'], 'content_version' => 1]);
                 $workspace->navigationNodes()->create([
                     'navigable_type' => Article::class, 'navigable_id' => $article->id, 'parent_id' => $parentId,
@@ -167,6 +169,7 @@ class InboxController extends Controller
                         throw ValidationException::withMessages(['proposal' => $exception->getMessage()]);
                     }
                 }
+                app(DocumentTags::class)->validateLabels($payload['content'], $document->content ?? [], $workspace->id, $user);
                 if (isset($payload['icon']) && ($payload['before_icon'] ?? null) !== $article->only(['icon', 'icon_type', 'icon_path'])) {
                     throw ValidationException::withMessages(['proposal' => 'Das Dokument-Icon wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
                 }

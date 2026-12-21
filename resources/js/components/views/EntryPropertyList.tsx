@@ -1,3 +1,4 @@
+import { AssignedTags } from '@/components/tags/TagSelector';
 import { parseBibleReference } from './table/cells/BibleReferenceEditor';
 import { computedPropertyTypes, formatComputedProperty } from './table/computedProperty';
 import { formatHistoricalDate } from './table/historicalDate';
@@ -54,6 +55,15 @@ export function EntryPropertyList({
     return (
         <dl className={className ?? 'w-full space-y-1.5'}>
             {properties.map((property) => {
+                if (property.type === 'tags')
+                    return (
+                        <div key={property.id} className="flex flex-wrap gap-1">
+                            {showLabels && <dt className="text-muted-foreground">{property.name}</dt>}
+                            <dd>
+                                <AssignedTags articleId={entry.id} readOnly />
+                            </dd>
+                        </div>
+                    );
                 const value = displayValue(entry, property);
                 const options =
                     property.type === 'select' || property.type === 'multi_select' || property.type === 'status'

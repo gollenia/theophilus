@@ -120,6 +120,9 @@ export function AddPropertyDialog({
                                             ][]
                                         ).map(([propertyType, { label, icon: Icon }]) => (
                                             <CommandItem
+                                                disabled={
+                                                    propertyType === 'tags' && properties.some((p) => p.type === 'tags')
+                                                }
                                                 key={propertyType}
                                                 value={`${label} ${propertyType}`}
                                                 onSelect={() => {

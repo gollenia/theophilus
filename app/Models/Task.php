@@ -37,7 +37,7 @@ class Task extends Model
     /** @return BelongsToMany<TaskTag, $this> */
     public function tags(): BelongsToMany
     {
-        return $this->belongsToMany(TaskTag::class);
+        return $this->belongsToMany(TaskTag::class, 'tag_task', 'task_id', 'tag_id');
     }
 
     /** @return BelongsToMany<Article, $this> */

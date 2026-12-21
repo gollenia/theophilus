@@ -73,7 +73,7 @@ class TaskService
             ? CarbonImmutable::parse($nextDate->toDateString().' '.($next->due_time ?: '09:00:00'), $next->timezone)->subMinutes($next->reminder_minutes)->utc()
             : null;
         $next->save();
-        $next->tags()->attach($task->tags()->pluck('task_tags.id'));
+        $next->tags()->attach($task->tags()->pluck('tags.id'));
         $next->articles()->attach($task->articles()->pluck('articles.id'));
         $days = (int) $task->due_date->copy()->startOfDay()->diffInDays($next->due_date);
         $this->subtasks->copy($task, $next, $days);

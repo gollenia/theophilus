@@ -7,7 +7,7 @@ import { useEditorId, useEditorRef, useEditorSelector, useEventEditorValue, useP
 
 import { TextColorPicker } from '@/components/editor/text-color-picker';
 import { TextMarkerPicker } from '@/components/editor/text-marker-picker';
-import { TextTagPicker } from '@/components/editor/text-tag-picker';
+import { SelectionTagButton } from '@/components/tags/EditorTags';
 
 export function FloatingTextToolbar() {
     const editor = useEditorRef();
@@ -71,7 +71,7 @@ export function FloatingTextToolbar() {
                 ))}
                 <TextColorPicker />
                 <TextMarkerPicker />
-                <TextTagPicker />
+                <SelectionTagButton />
                 <button
                     type="button"
                     aria-label="Link"

@@ -1,7 +1,9 @@
 import { addDays, addMonths, addWeeks, addYears, format, parseISO } from 'date-fns';
 export const statuses = { pending: 'Anstehend', in_progress: 'In Arbeit', completed: 'Erledigt' };
 export const intervals = { daily: 'Täglich', weekly: 'Wöchentlich', monthly: 'Monatlich', yearly: 'Jährlich' };
-export type Tag = { id: number; name: string; color: string };
+export type { Tag } from '@/components/tags/tags';
+
+import type { Tag } from '@/components/tags/tags';
 export type Article = {
     id: number;
     title: string;

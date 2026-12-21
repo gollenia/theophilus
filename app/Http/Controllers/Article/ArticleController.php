@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Article;
 
 use App\Actions\BuildArticlePropertyInspector;
+use App\Actions\DocumentTags;
 use App\Actions\NormalizeDocumentText;
 use App\Actions\SaveArticleDocument;
 use App\Http\Controllers\Controller;
@@ -40,7 +41,7 @@ class ArticleController extends Controller
             'propertyInspector' => $inspector->handle($workspace, $article, $user),
             'childArticles' => fn () => $this->childArticles($workspace, $article),
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
-            'content' => $normalizeText->handle($article->document?->content ?? []),
+            'content' => app(DocumentTags::class)->resolveNames($normalizeText->handle($article->document?->content ?? []), $article->workspace_id),
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'fontFamily' => $article->document?->font_family ?? 'normal',
         ]);

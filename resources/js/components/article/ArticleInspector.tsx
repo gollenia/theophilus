@@ -7,6 +7,7 @@ import { ChildPagesInspector } from '@/components/editor/child-pages-inspector';
 import { MarginaliaInspector } from '@/components/editor/marginalia-inspector';
 import { ProjectBlockInspector } from '@/components/editor/project-block-inspector';
 import type { AnnotationsState } from '@/components/editor/use-annotations';
+import { AssignedTags } from '@/components/tags/TagSelector';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
 
@@ -35,6 +36,10 @@ export function ArticleInspector({ annotations, tab, onTabChange, document, bloc
                 {properties && <TabsTrigger value="properties">Properties</TabsTrigger>}
             </TabsList>
             <TabsContent value="document">
+                <div className="mb-4 grid gap-1">
+                    <span className="text-sm text-muted-foreground">Tags</span>
+                    <AssignedTags articleId={document.article.id} />
+                </div>
                 <DocumentInspector {...document} />
             </TabsContent>
             <TabsContent value="block">

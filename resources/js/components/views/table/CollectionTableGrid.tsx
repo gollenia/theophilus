@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
+import { AssignedTags } from '@/components/tags/TagSelector';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
@@ -216,7 +217,11 @@ export function CollectionTableGrid({
                 renderHeaderCell: () => (
                     <ColumnMenu
                         canEdit={canEdit}
-                        sortable={property.type !== 'formula' && !computedPropertyTypes.includes(property.type)}
+                        sortable={
+                            property.type !== 'tags' &&
+                            property.type !== 'formula' &&
+                            !computedPropertyTypes.includes(property.type)
+                        }
                         sorting={sorting}
                         titleColumn={false}
                         onEdit={() => onEditProperty(property)}
@@ -235,6 +240,7 @@ export function CollectionTableGrid({
                             disabled={
                                 !canEdit ||
                                 sorting ||
+                                property.type === 'tags' ||
                                 property.type === 'formula' ||
                                 computedPropertyTypes.includes(property.type)
                             }
@@ -252,6 +258,7 @@ export function CollectionTableGrid({
                 editorOptions: { commitOnOutsideClick: false, closeOnExternalRowChange: false },
                 renderCell: ({ row }) => {
                     if (row.id === 0) return null;
+                    if (property.type === 'tags') return <AssignedTags articleId={row.id} />;
                     const value = propertyValue(row, property.id);
                     if (property.type === 'bible_reference') {
                         const reference = parseBibleReference(value?.value_text);
@@ -348,6 +355,7 @@ export function CollectionTableGrid({
                     return value?.value_text ?? value?.value_number?.toString() ?? value?.value_date ?? '';
                 },
                 renderEditCell:
+                    property.type === 'tags' ||
                     property.type === 'formula' ||
                     property.type === 'rating' ||
                     computedPropertyTypes.includes(property.type)
