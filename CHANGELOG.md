@@ -2,6 +2,26 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.6.0](https://github.com/gollenia/theophilus/releases/tag/v1.6.0) – 2026-12-21
+
+### Hinzugefügt
+
+- Aufgaben mit Unteraufgaben lassen sich als Projekt in einer Liste, auf einem Kanban-Board oder im Gantt-Diagramm öffnen. Im Projekt kannst du die Zeiträume direkt im Gantt verschieben und anpassen.
+- Unteraufgaben unterstützen Beginn und Ende, Fortschritt, Farben, Abhängigkeiten, eine verknüpfte Seite und Anhänge. Offene Vorgänger verhindern das Abhaken. Die letzte erledigte Unteraufgabe schließt das Projekt ab und löst gegebenenfalls die nächste Wiederholung aus.
+- Der Projektblock zeigt eine Übersicht, eine Checkliste oder ein Gantt-Diagramm. Aufzählungen und Checklisten lassen sich in Projekte umwandeln.
+- In „Ideen“ kannst du persönliche Notizen und Sprachaufnahmen workspaceübergreifend erfassen, durchsuchen und später mit ihren Aufnahmen in eine Seite umwandeln.
+- Die Befehlspalette öffnet sich mit Strg+Shift+K oder über „Befehle“ im Benutzermenü. Sie zeigt zuletzt verwendete Befehle und Aktionen für die aktuelle Seite. Strg+K bleibt der Suche vorbehalten.
+
+### Geändert
+
+- Sammlungen und Projekte verwenden dieselbe Gantt-Ansicht. Wochenspalten zeigen den vollständigen Zeitraum.
+- Die mobile Editorleiste nutzt die gesamte Breite und bietet direkten Zugriff auf Codeblöcke und Bibelstellen.
+- Ein Dialog macht verfügbare Updates sichtbar. Vor dem Neuladen prüft die App unter anderem laufende Aufnahmen und ungespeicherte Änderungen.
+
+### Hinweise zum Update
+
+- Die Version enthält vier Datenbankmigrationen. Bei getrennten PostgreSQL-Rollen benötigt die Webanwendung Lese- und Schreibrechte auf den neuen Tabellen sowie Nutzungsrechte für die zugehörigen Sequenzen.
+
 ## [v1.5.1](https://github.com/gollenia/theophilus/releases/tag/v1.5.1) – 2026-12-20
 
 ### Behoben
