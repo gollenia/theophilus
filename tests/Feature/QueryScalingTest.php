@@ -6,6 +6,7 @@ use App\Models\FileFolder;
 use App\Models\MediaAsset;
 use App\Models\MediaFolder;
 use App\Models\Task;
+use App\Models\TaskSubtask;
 use App\Models\TaskTag;
 use App\Models\User;
 use App\Models\Workspace;
@@ -246,4 +247,22 @@ test('deleting a task checks attachment reuse in one batch', function () {
         $disk->assertMissing("task-attachments/$size-2.txt");
     }
     expect($counts[1])->toBe($counts[0]);
+});
+
+test('task details and compact lists load subtask data with a constant number of queries', function () {
+    $counts = [];
+    foreach ([2, 20] as $size) {
+        $task = Task::factory()->create(['user_id' => $this->user->id]);
+        $items = TaskSubtask::factory()->count($size)->create(['task_id' => $task->id]);
+        foreach ($items->skip(1) as $item) {
+            $item->dependencies()->attach($items->first()->id);
+        }
+        foreach (['show' => route('tasks.show', $task), 'index' => route('tasks.index')] as $name => $url) {
+            $this->getJson($url)->assertOk();
+            $counts[$name][] = measuredQueries(fn () => $this->getJson($url)->assertOk());
+        }
+    }
+    foreach ($counts as $measurements) {
+        expect($measurements[1])->toBe($measurements[0]);
+    }
 });

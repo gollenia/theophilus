@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class TaskService
 {
+    public function __construct(private TaskSubtaskService $subtasks) {}
+
     /** @param array<string, mixed> $data */
     public function update(Task $task, array $data): Task
     {
@@ -17,6 +19,9 @@ class TaskService
             $oldStatus = $task->status;
             $task->fill($data);
             if ($task->isDirty('status')) {
+                if ($task->status === 'completed') {
+                    $this->subtasks->completeAll($task);
+                }
                 $task->completed_at = $task->status === 'completed' ? now() : null;
             }
             if ($task->recurrence_basis === 'schedule' && $task->due_date) {
@@ -70,11 +75,7 @@ class TaskService
         $next->save();
         $next->tags()->attach($task->tags()->pluck('task_tags.id'));
         $next->articles()->attach($task->articles()->pluck('articles.id'));
-        foreach ($task->subtasks as $subtask) {
-            $next->subtasks()->create(['title' => $subtask->title, 'position' => $subtask->position, 'completed' => false]);
-        }
-        foreach ($task->attachments as $attachment) {
-            $next->attachments()->create($attachment->only(['path', 'original_name', 'mime_type', 'size']));
-        }
+        $days = (int) $task->due_date->copy()->startOfDay()->diffInDays($next->due_date);
+        $this->subtasks->copy($task, $next, $days);
     }
 }

@@ -6,10 +6,12 @@ use App\Models\Article;
 use App\Models\Task;
 use App\Models\TaskTag;
 use App\Models\User;
+use App\Services\TaskFiles;
 use App\Services\TaskOrdering;
+use App\Services\TaskPresentation;
 use App\Services\TaskService;
+use App\Services\TaskSubtaskService;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,10 +23,22 @@ use Inertia\Response;
 
 class TaskController extends Controller
 {
+    public function __construct(private TaskPresentation $view, private TaskFiles $files, private TaskSubtaskService $subtasks) {}
+
     public function page(Request $request): Response
     {
         return Inertia::render('tasks/index', [
             'workspaces' => $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
+        ]);
+    }
+
+    public function project(Request $request, Task $task): Response
+    {
+        $this->authorizeOwner($request, $task);
+
+        return Inertia::render('tasks/project', [
+            'projectId' => $task->id,
+            'workspaces' => $this->owner($request)->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
         ]);
     }
 
@@ -36,20 +50,11 @@ class TaskController extends Controller
         return $user;
     }
 
-    /** @param Builder<Article> $articles */
-    private function accessibleArticles(Builder $articles, User $user): void
-    {
-        $articles->where(function (Builder $query) use ($user): void {
-            $query->whereIn('workspace_id', $user->workspaces()->select('workspaces.id'))
-                ->orWhereHas('shares', fn (Builder $shares) => $shares->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
-        });
-    }
-
     public function search(Request $request): JsonResponse
     {
         $data = $request->validate(['q' => ['required', 'string', 'max:100']]);
         $query = Article::query()->where('is_template', false);
-        $this->accessibleArticles($query, $this->owner($request));
+        $this->view->accessibleArticles($query, $this->owner($request));
 
         return response()->json(['data' => $query->whereLike('title', '%'.addcslashes($data['q'], '%_\\').'%')
             ->orderBy('title')->limit(30)->with('workspace:id,name,slug')->get(['id', 'title', 'workspace_id', 'collection_id'])]);
@@ -57,7 +62,7 @@ class TaskController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $data = $request->validate(['filter' => ['nullable', Rule::in(['all', 'open', 'today', 'planned', 'completed'])], 'general' => ['boolean'], 'workspace_id' => ['nullable', 'integer'], 'timezone' => ['sometimes', 'timezone']]);
+        $data = $request->validate(['filter' => ['nullable', Rule::in(['all', 'open', 'today', 'planned', 'completed', 'projects'])], 'general' => ['boolean'], 'workspace_id' => ['nullable', 'integer'], 'timezone' => ['sometimes', 'timezone']]);
         $query = Task::query()->where('user_id', $request->user()->id);
         if (isset($data['workspace_id'])) {
             $query->where('workspace_id', $data['workspace_id']);
@@ -66,6 +71,7 @@ class TaskController extends Controller
             $query->whereNull('workspace_id');
         }
         match ($data['filter'] ?? 'all') {
+            'projects' => $query->whereHas('subtasks'),
             'open' => $query->where('status', '!=', 'completed'),
             'completed' => $query->where('status', 'completed'),
             'today' => $query->where('status', '!=', 'completed')->where('due_date', '<=', CarbonImmutable::now($data['timezone'] ?? 'UTC')->toDateString()),
@@ -78,8 +84,8 @@ class TaskController extends Controller
                 'list' => $request->user()->task_list_sort ?? 'due',
                 'kanban' => $request->user()->task_kanban_sort ?? 'due',
             ],
-            'data' => $query->with($this->relations($this->owner($request)))->orderBy('id')->get()
-                ->map(fn (Task $task) => $this->present($request, $task)),
+            'data' => $query->with($this->view->relations($this->owner($request), false))->orderBy('id')->get()
+                ->map(fn (Task $task) => $this->view->present($this->owner($request), $task, false)),
         ]);
     }
 
@@ -98,20 +104,20 @@ class TaskController extends Controller
     {
         $this->authorizeOwner($request, $task);
 
-        return response()->json(['data' => $this->present($request, $task)]);
+        return response()->json(['data' => $this->view->present($this->owner($request), $task)]);
     }
 
     public function store(Request $request, TaskService $service): JsonResponse
     {
         $data = $this->validateTask($request);
         $task = DB::transaction(function () use ($request, $data, $service): Task {
-            $task = Task::query()->create(['user_id' => $request->user()->id, 'title' => $data['title']]);
+            $task = Task::query()->create(['user_id' => $request->user()->id, 'title' => $data['title'], 'status' => 'pending']);
             $this->saveRelations($task, $data);
 
-            return $service->update($task, $this->attributes($data));
+            return $service->update($task, $this->attributes($task, $data));
         });
 
-        return response()->json(['data' => $this->present($request, $task)], 201);
+        return response()->json($this->view->result($this->owner($request), $task), 201);
     }
 
     public function update(Request $request, Task $task, TaskService $service): JsonResponse
@@ -132,17 +138,10 @@ class TaskController extends Controller
             }
             $this->saveRelations($task, $data);
 
-            return [$service->update($task, $this->attributes($data)), $positions];
+            return [$service->update($task, $this->attributes($task, $data)), $positions];
         });
 
-        $next = $task->status === 'completed' && $task->recurrence_interval
-            ? Task::query()->where('user_id', $task->user_id)->where('previous_task_id', $task->id)->first() : null;
-
-        return response()->json([
-            'data' => $this->present($request, $task),
-            'positions' => $positions,
-            'next' => $next ? $this->present($request, $next) : null,
-        ]);
+        return response()->json([...$this->view->result($this->owner($request), $task), 'positions' => $positions]);
     }
 
     public function destroy(Request $request, Task $task): JsonResponse
@@ -150,12 +149,12 @@ class TaskController extends Controller
         $this->authorizeOwner($request, $task);
         $paths = DB::transaction(function () use ($task): array {
             $task = Task::query()->whereKey($task->id)->lockForUpdate()->firstOrFail();
-            $paths = $task->attachments()->pluck('path')->all();
+            $paths = $task->allAttachments()->pluck('path')->all();
             $task->delete();
 
             return $paths;
         });
-        app(TaskAttachmentController::class)->deleteUnreferencedFiles($paths);
+        $this->files->cleanupAfterCommit($paths);
 
         return response()->json(null, 204);
     }
@@ -183,8 +182,9 @@ class TaskController extends Controller
             'tag_ids.*' => ['integer', 'distinct'],
             'article_ids' => ['sometimes', 'array', 'max:100'],
             'article_ids.*' => ['integer', 'distinct'],
-            'subtasks' => ['sometimes', 'array', 'max:100'],
-            'subtasks.*' => ['required', 'array:title,completed'],
+            'subtasks' => ['sometimes', 'list', 'array', 'max:100'],
+            'subtasks.*' => ['required', 'array:id,title,completed'],
+            'subtasks.*.id' => ['sometimes', 'integer:strict', 'distinct'],
             'subtasks.*.title' => ['required', 'string', 'max:255'],
             'subtasks.*.completed' => ['required', 'boolean'],
         ]);
@@ -202,7 +202,7 @@ class TaskController extends Controller
         }
         if (! empty($data['article_ids'])) {
             $articles = Article::query()->whereKey($data['article_ids']);
-            $this->accessibleArticles($articles, $this->owner($request));
+            $this->view->accessibleArticles($articles, $this->owner($request));
             if ($articles->count() !== count($data['article_ids'])) {
                 throw ValidationException::withMessages(['article_ids' => 'Eine Seite ist nicht verfügbar.']);
             }
@@ -215,8 +215,15 @@ class TaskController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function attributes(array $data): array
+    private function attributes(Task $task, array $data): array
     {
+        if (! empty($data['subtasks']) && ($data['status'] ?? null) !== 'completed') {
+            $status = $this->subtasks->status($task);
+            if ($status !== $task->status) {
+                $data['status'] = $status;
+            }
+        }
+
         return array_diff_key($data, array_flip(['tag_ids', 'article_ids', 'subtasks']));
     }
 
@@ -230,10 +237,7 @@ class TaskController extends Controller
             $this->syncLinks($task->articles(), $data['article_ids']);
         }
         if (array_key_exists('subtasks', $data)) {
-            $task->subtasks()->delete();
-            foreach ($data['subtasks'] as $position => $subtask) {
-                $task->subtasks()->create([...$subtask, 'position' => $position]);
-            }
+            $this->subtasks->syncChecklist($task, $data['subtasks']);
         }
     }
 
@@ -248,20 +252,5 @@ class TaskController extends Controller
         $current = $relation->allRelatedIds()->all();
         $relation->detach(array_diff($current, $ids));
         $relation->attach(array_diff($ids, $current));
-    }
-
-    /** @return array<int|string, string|\Closure> */
-    private function relations(User $user): array
-    {
-        return ['subtasks', 'tags', 'attachments', 'articles' => function ($relation) use ($user): void {
-            $this->accessibleArticles($relation->getQuery(), $user);
-            $relation->select(['articles.id', 'title', 'workspace_id', 'collection_id'])->with('workspace:id,name,slug');
-        }];
-    }
-
-    /** @return array<string, mixed> */
-    private function present(Request $request, Task $task): array
-    {
-        return $task->loadMissing($this->relations($this->owner($request)))->toArray();
     }
 }

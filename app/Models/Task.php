@@ -49,6 +49,12 @@ class Task extends Model
     /** @return HasMany<TaskAttachment, $this> */
     public function attachments(): HasMany
     {
+        return $this->allAttachments()->whereNull('subtask_id');
+    }
+
+    /** @return HasMany<TaskAttachment, $this> */
+    public function allAttachments(): HasMany
+    {
         return $this->hasMany(TaskAttachment::class);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Models\TaskAttachment;
+use App\Services\TaskFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,15 +13,26 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TaskAttachmentController extends Controller
 {
+    public function __construct(private TaskFiles $files) {}
+
     public function store(Request $request, Task $task): JsonResponse
     {
         abort_unless($task->user_id === $request->user()->id, 404);
-        $data = $request->validate(['file' => ['required', 'file', 'max:51200']]);
+        $data = $request->validate(['subtask_id' => ['sometimes', 'integer'], 'file' => ['required', 'file', 'max:51200']]);
         $file = $data['file'];
         $path = $file->store('task-attachments', 'local');
         abort_if($path === false, 500);
         try {
-            $attachment = $task->attachments()->create(['path' => $path, 'original_name' => $file->getClientOriginalName(), 'mime_type' => $file->getMimeType(), 'size' => $file->getSize()]);
+            $attachment = DB::transaction(function () use ($task, $data, $file, $path): TaskAttachment {
+                Task::query()->whereKey($task->id)->lockForUpdate()->firstOrFail();
+                $subtaskId = isset($data['subtask_id']) ? $task->subtasks()->findOrFail((int) $data['subtask_id'])->id : null;
+
+                return $task->allAttachments()->create([
+                    'subtask_id' => $subtaskId, 'path' => $path,
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+                ]);
+            });
         } catch (\Throwable $exception) {
             Storage::disk('local')->delete($path);
             throw $exception;
@@ -51,19 +63,7 @@ class TaskAttachmentController extends Controller
             Task::query()->whereKey($attachment->task_id)->lockForUpdate()->firstOrFail();
             TaskAttachment::query()->whereKey($attachment->id)->delete();
         });
-        $this->deleteUnreferencedFiles([$path]);
-    }
-
-    /** @param array<int, string> $paths */
-    public function deleteUnreferencedFiles(array $paths): void
-    {
-        foreach (array_chunk(array_unique($paths), 500) as $batch) {
-            $referenced = TaskAttachment::query()->whereIn('path', $batch)->pluck('path')->all();
-            $unused = array_diff($batch, $referenced);
-            if ($unused) {
-                Storage::disk('local')->delete(array_values($unused));
-            }
-        }
+        $this->files->cleanupAfterCommit([$path]);
     }
 
     private function authorizeAttachment(Request $request, Task $task, TaskAttachment $attachment): void
