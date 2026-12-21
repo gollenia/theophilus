@@ -10,7 +10,7 @@ import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { AudioSourceDialog } from '@/components/editor/audio-source-dialog';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { BlockReferenceContext, BlockReferenceKit } from '@/components/editor/block-reference';
-import { ChildPagesContext, ChildPagesKit } from '@/components/editor/child-pages';
+import { ChildPagesKit } from '@/components/editor/child-pages';
 import { DocumentDraftRecovery } from '@/components/editor/DocumentDraftRecovery';
 import { DocumentSaveFeedback } from '@/components/editor/DocumentSaveFeedback';
 import type { DocumentSaveIndicatorProps } from '@/components/editor/DocumentSaveIndicator';
@@ -64,6 +64,9 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSearch } from '@/components/workspace/WorkspaceSearch';
 import { show as showPublicArticle } from '@/routes/public-articles';
+import { BlockSettingsContext } from './block-settings-context';
+import { ListProjectDialog } from './list-project-dialog';
+import { ProjectBlockKit } from './project-block';
 
 type Document = { content: Value; content_version: number };
 export type PresentationHandle = {
@@ -92,7 +95,7 @@ type Props = {
     onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
     onSelectPropertyBlock: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: SelectedBlock | null) => void;
-    onSelectChildPages: (block: SelectedBlock) => void;
+    onOpenBlockSettings: (block: SelectedBlock) => void;
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
     onSavedAt: (updatedAt: string | null) => void;
@@ -109,7 +112,7 @@ export function PlateEditor({
     fontFamily,
     presentationRef,
     onBlockChange,
-    onSelectChildPages,
+    onOpenBlockSettings,
     onOutlineChange,
     onStatisticsChange,
     onSavedAt,
@@ -156,9 +159,11 @@ export function PlateEditor({
             ...BibleKit,
             ...BlockReferenceKit,
             ...ChildPagesKit,
+            ...ProjectBlockKit,
         ],
         value: initialDocument?.content?.length ? initialDocument.content : [{ type: 'p', children: [{ text: '' }] }],
     });
+    const [projectSource, setProjectSource] = useState<TElement | null>(null);
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [referenceOpenInModal, setReferenceOpenInModal] = useState(false);
     const [referenceForSelection, setReferenceForSelection] = useState(false);
@@ -412,6 +417,7 @@ export function PlateEditor({
                                             setDraftBody('');
                                         },
                                         selectMarkerBlock: (element) => {
+                                        convertList: canEdit ? setProjectSource : undefined,
                                             const path = editor.api.findPath(element);
                                             if (path)
                                                 reportSelectedBlock({
@@ -622,16 +628,16 @@ export function PlateEditor({
                                                                 <ToggleFramesProvider>
                                                                     <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
                                                                         {canEdit && !draftsLoading && <EditorToolbar />}
-                                                                        <ChildPagesContext.Provider
+                                                                        <BlockSettingsContext.Provider
                                                                             value={(element) => {
                                                                                 const path =
                                                                                     editor.api.findPath(element);
                                                                                 if (path)
-                                                                                    onSelectChildPages({
+                                                                                    onOpenBlockSettings({
                                                                                         editor,
                                                                                         element,
                                                                                         path,
-                                                                                        type: 'child_pages',
+                                                                                        type: element.type,
                                                                                     });
                                                                             }}
                                                                         >
@@ -639,7 +645,7 @@ export function PlateEditor({
                                                                                 variant="none"
                                                                                 className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
                                                                             />
-                                                                        </ChildPagesContext.Provider>
+                                                                        </BlockSettingsContext.Provider>
                                                                     </EditorContainer>
                                                                 </ToggleFramesProvider>
                                                             </AudioBlockContext.Provider>
@@ -648,6 +654,15 @@ export function PlateEditor({
                                                 </ChartBlockContext.Provider>
                                             </MermaidContext.Provider>
                                             {smoothingStatus && (
+                                            {canEdit && projectSource && (
+                                                <ListProjectDialog
+                                                    editor={editor}
+                                                    element={projectSource}
+                                                    workspace={workspace}
+                                                    pageTitle={article.title}
+                                                    close={() => setProjectSource(null)}
+                                                />
+                                            )}
                                                 <p className="mt-2 text-xs text-muted-foreground" role="status">
                                                     {smoothingStatus}
                                                 </p>

@@ -1,9 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Settings2 } from 'lucide-react';
-import { createSlatePlugin, type TElement } from 'platejs';
+import { createSlatePlugin } from 'platejs';
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -14,6 +14,7 @@ import { show as showArticle } from '@/routes/articles';
 import { index as listChildPages } from '@/routes/articles/child-pages';
 import { show as showCover } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
+import { BlockSettingsContext } from './block-settings-context';
 
 interface ChildArticle {
     id: number;
@@ -26,8 +27,6 @@ interface ChildArticle {
     cover_focus_y?: number | null;
     updated_at: string | null;
 }
-
-export const ChildPagesContext = createContext<(element: TElement) => void>(() => {});
 
 function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
     const { component, props } = usePage<{
@@ -130,7 +129,7 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
 
 function ChildPagesElement(props: PlateElementProps) {
     const readOnly = useReadOnly();
-    const selectBlock = useContext(ChildPagesContext);
+    const selectBlock = useContext(BlockSettingsContext);
     const cards = <ChildPageCards sourceArticleId={props.element.sourceArticleId} />;
     return (
         <PlateElement {...props} className="my-3">

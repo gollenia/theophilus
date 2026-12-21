@@ -97,15 +97,18 @@ test('editors can save and clear a summary while viewers cannot', function () {
     expect($article->fresh()->summary)->toBeNull();
 });
 
-test('stores a child page block as document content', function () {
+test('stores dynamic blocks as document content without making them embeddable', function (array $settings) {
     $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
     $editor = User::factory()->create();
     $workspace->members()->attach($editor, ['role' => 'editor']);
     $article = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Seite']);
     $article->document()->create(['content' => [], 'content_version' => 1]);
-    $content = [['id' => 'cards', 'type' => 'child_pages', 'sourceArticleId' => 123, 'children' => [['text' => '']]]];
+    $content = [['id' => 'cards', ...$settings, 'children' => [['text' => '']]]];
 
     $this->actingAs($editor)->patchJson(route('articles.update', [$workspace, $article]), ['content' => $content, 'content_version' => 1])->assertOk();
     expect($article->document->fresh()->content)->toBe($content);
     $this->getJson(route('articles.blocks.show', [$workspace, $article, 'cards']))->assertNotFound();
-});
+})->with([
+    'child pages' => [['type' => 'child_pages', 'sourceArticleId' => 123]],
+    'project' => [['type' => 'project_block', 'projectId' => 123, 'view' => 'gantt']],
+]);

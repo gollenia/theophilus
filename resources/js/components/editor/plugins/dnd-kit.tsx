@@ -5,6 +5,7 @@ import {
     Bookmark,
     Clipboard,
     Copy,
+    FolderKanban,
     GripVertical,
     Link2,
     MessageSquare,
@@ -22,6 +23,7 @@ import { AnnotationDraft } from '@/components/editor/annotation-draft';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
 import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
 import { performBlockAction } from '@/components/editor/blockActions';
+import { isProjectListItem } from '@/components/editor/list-project';
 import { BlockShortcutKit } from '@/components/editor/plugins/block-shortcut-kit';
 import { plainParagraphText } from '@/components/editor/text-smoothing';
 import { ToggleFrameBorders, toggleFrameClass, useToggleFrames } from '@/components/editor/toggle-frame';
@@ -57,6 +59,7 @@ export const BlockCommentContext = createContext<{
     saveAnnotation: (id: number, body: string, color: string) => Promise<void>;
     deleteAnnotation: (id: number) => Promise<void>;
     copyBlockLink: (blockId: string) => Promise<void>;
+    convertList?: (element: TElement) => void;
     smoothBlock: (element: TElement) => void;
     selectMarkerBlock: (element: TElement) => void;
 }>({
@@ -219,7 +222,8 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
     const modifier = useShortcutModifier();
     const frames = useToggleFrames(editor, element);
-    const { addAnnotation, copyBlockLink, smoothBlock, selectMarkerBlock } = useContext(BlockCommentContext);
+    const { addAnnotation, copyBlockLink, smoothBlock, selectMarkerBlock, convertList } =
+        useContext(BlockCommentContext);
     const { nodeRef, handleRef, isDragging } = useDraggable({ element });
     const { dropLine } = useDropLine();
     const { top: toolbarTop, align: alignToolbar } = useToolbarTop(editor, element);
@@ -440,6 +444,15 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                             {label}
                                         </DropdownMenuItem>
                                     ))}
+                                    {convertList && isProjectListItem(element) && (
+                                        <>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem onClick={() => convertList(element)}>
+                                                <FolderKanban />
+                                                Projekt
+                                            </DropdownMenuItem>
+                                        </>
+                                    )}
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
                         )}

@@ -141,6 +141,7 @@ class PdfBlockRenderer
             'inline_equation' => $this->escape($node['texExpression'] ?? ''),
             'chart' => $this->chart($node),
             'excalidraw' => '<p class="muted">Zeichnung ist im PDF noch nicht verfügbar.</p>',
+            'project_block' => '<p class="muted">Privates Projekt</p>',
             'property_block' => '<p class="muted">Property ist im PDF noch nicht verfügbar.</p>',
             'child_pages' => '<p class="muted">Unterseiten sind im PDF noch nicht verfügbar.</p>',
             default => $children,
@@ -353,7 +354,7 @@ class PdfBlockRenderer
                 }
                 $workspaceIds[] = $target->workspace_id;
                 foreach ($target->document->content ?? [] as $block) {
-                    if (! is_array($block) || ! isset($blocks[$block['id'] ?? '']) || in_array($block['type'] ?? null, ['block_embed', 'child_pages'], true)) {
+                    if (! is_array($block) || ! isset($blocks[$block['id'] ?? '']) || in_array($block['type'] ?? null, ['block_embed', 'child_pages', 'project_block'], true)) {
                         continue;
                     }
                     array_push($assetIds, ...$usage->ids([$block]));
@@ -439,7 +440,7 @@ class PdfBlockRenderer
         }
         $content = $target->document->content ?? [];
         foreach ($content as $block) {
-            if (is_array($block) && ($block['id'] ?? null) === $blockId && ! in_array($block['type'] ?? null, ['block_embed', 'child_pages'], true)) {
+            if (is_array($block) && ($block['id'] ?? null) === $blockId && ! in_array($block['type'] ?? null, ['block_embed', 'child_pages', 'project_block'], true)) {
                 $design = $node['referenceDesign'] ?? 'seamless';
                 if ($design === 'link') {
                     $href = route('public-articles.show', $target->public_id).'#b='.rawurlencode($blockId);

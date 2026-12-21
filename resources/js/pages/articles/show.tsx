@@ -13,6 +13,7 @@ import { DocumentSaveIndicator, type DocumentSaveIndicatorProps } from '@/compon
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
+import { ProjectBlocksProvider } from '@/components/editor/project-block-data';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
 import { useAnnotations } from '@/components/editor/use-annotations';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
@@ -69,7 +70,15 @@ interface ArticleShowProps {
     } | null;
 }
 
-export default function ArticleShow({
+export default function ArticleShow(props: ArticleShowProps) {
+    return (
+        <ProjectBlocksProvider>
+            <ArticleContent {...props} />
+        </ProjectBlocksProvider>
+    );
+}
+
+function ArticleContent({
     article,
     articles,
     workspace,
@@ -429,13 +438,14 @@ export default function ArticleShow({
                                     next.element.url &&
                                     (next.element.id !== block?.element.id || !block?.element.url)) ||
                                 next?.type === 'bible_reference' ||
-                                (next?.type === 'child_pages' && next.element.id !== block?.element.id)
+                                ((next?.type === 'child_pages' || next?.type === 'project_block') &&
+                                    next.element.id !== block?.element.id)
                             ) {
                                 setInspectorTab('block');
                                 setInspectorOpenRequest((value) => value + 1);
                             }
                         }}
-                        onSelectChildPages={(next) => {
+                        onOpenBlockSettings={(next) => {
                             setBlock(next);
                             setInspectorTab('block');
                             setInspectorOpenRequest((value) => value + 1);

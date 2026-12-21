@@ -5,6 +5,7 @@ import { BlockInspector } from '@/components/editor/block-inspector';
 import { BlockReferenceInspector } from '@/components/editor/block-reference-inspector';
 import { ChildPagesInspector } from '@/components/editor/child-pages-inspector';
 import { MarginaliaInspector } from '@/components/editor/marginalia-inspector';
+import { ProjectBlockInspector } from '@/components/editor/project-block-inspector';
 import type { AnnotationsState } from '@/components/editor/use-annotations';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
@@ -55,6 +56,13 @@ export function ArticleInspector({ annotations, tab, onTabChange, document, bloc
                         />
                     ) : block.block?.type === 'block_embed' ? (
                         <BlockReferenceInspector
+                            key={String(block.block.element.id ?? block.block.path)}
+                            block={block.block}
+                            canEdit={block.canEdit}
+                            onChange={onBlockChange}
+                        />
+                    ) : block.block?.type === 'project_block' ? (
+                        <ProjectBlockInspector
                             key={String(block.block.element.id ?? block.block.path)}
                             block={block.block}
                             canEdit={block.canEdit}

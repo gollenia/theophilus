@@ -16,6 +16,7 @@ import {
     Columns3,
     FileDown,
     FileText,
+    FolderKanban,
     Footprints,
     GitFork,
     Heading1,
@@ -283,6 +284,13 @@ export function blockMenu(
                     icon: ChartNoAxesColumn,
                     keywords: ['chart', 'diagramm', 'daten', 'balken'],
                     run: insert('chart', { source: 'manual' }),
+                },
+                {
+                    value: 'project_block',
+                    label: 'Projekt',
+                    icon: FolderKanban,
+                    keywords: ['project', 'aufgabe', 'tasks', 'unteraufgaben', 'gantt'],
+                    run: insert('project_block', { view: 'overview' }),
                 },
                 {
                     value: 'property_block',

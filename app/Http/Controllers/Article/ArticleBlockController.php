@@ -18,7 +18,7 @@ class ArticleBlockController extends Controller
         // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
         foreach ($article->document?->content ?? [] as $node) {
             if (is_array($node) && ($node['id'] ?? null) === $block) {
-                abort_if(in_array($node['type'] ?? null, ['block_embed', 'child_pages'], true), 404);
+                abort_if(in_array($node['type'] ?? null, ['block_embed', 'child_pages', 'project_block'], true), 404);
 
                 return response()->json(['block' => $node, 'title' => $article->title, 'workspace' => $workspace->slug, 'article' => $article->id]);
             }

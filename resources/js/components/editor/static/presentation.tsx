@@ -136,6 +136,9 @@ export function StaticContent({ value }: { value: Value }) {
                     BaseStaticToggle,
                     ...BaseBlockReferenceKit,
                     ...BaseChildPagesKit,
+                    createSlatePlugin({ key: 'project_block', node: { isElement: true, isVoid: true } }).withComponent(
+                        PrivateProject,
+                    ),
                     BaseStaticToggleVisibility,
                 ],
                 value,
@@ -270,5 +273,13 @@ export function Presentation({
                 </main>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function PrivateProject(props: SlateElementProps) {
+    return (
+        <SlateElement {...props} className="my-3 text-sm text-muted-foreground">
+            Privates Projekt{props.children}
+        </SlateElement>
     );
 }

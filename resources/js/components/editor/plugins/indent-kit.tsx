@@ -21,6 +21,7 @@ export const IndentKit = [
                 KEYS.toc,
                 KEYS.excalidraw,
                 'block_embed',
+                'project_block',
                 'mermaid',
                 'interactive',
                 'chart',
