@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { request } from '@/lib/json-request';
 export type Tag = {
     id: number;
@@ -9,7 +10,7 @@ export type Tag = {
     scope?: 'personal' | 'global' | 'workspace';
     workspace_id?: number | null;
 };
-export type Scope = { id: number; name: string; role: string };
+export type Scope = WorkspaceSummary;
 export type Target = { kind: 'article' | 'block' | 'text'; block_id?: string; position?: number; excerpt?: string };
 export type TagLink = Target & { id: number; article_id: number; tag_id: number; orphan: boolean };
 export type Catalog = { tags: Tag[]; workspaces: Scope[]; admin: boolean };

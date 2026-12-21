@@ -1,4 +1,4 @@
-import { Globe, Layers } from 'lucide-react';
+import { Globe, Layers, UserRound } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { WorkspaceSummary } from './types';
 import { WorkspaceIcon } from './WorkspaceIcon';
@@ -9,6 +9,10 @@ interface WorkspaceSelectProps {
     onChange: (value: string) => void;
     includeAll?: boolean;
     includeGeneral?: boolean;
+    includeGlobal?: boolean;
+    includePersonal?: boolean;
+    label?: string;
+    size?: 'sm' | 'default';
     className?: string;
 }
 
@@ -16,13 +20,27 @@ export function WorkspaceSelect({
     workspaces,
     value,
     onChange,
+    size,
     includeAll = false,
     includeGeneral = false,
+    includeGlobal = false,
+    includePersonal = false,
+    label = 'Workspace auswählen',
     className,
 }: WorkspaceSelectProps) {
     const options = [
-        ...(includeAll ? [{ value: 'all', name: 'Alle Workspaces', icon: <Layers aria-hidden="true" /> }] : []),
+        ...(includeAll
+            ? [
+                  {
+                      value: 'all',
+                      name: includeGlobal || includePersonal ? 'Alle Bereiche' : 'Alle Workspaces',
+                      icon: <Layers aria-hidden="true" />,
+                  },
+              ]
+            : []),
         ...(includeGeneral ? [{ value: 'general', name: 'Allgemein', icon: <Globe aria-hidden="true" /> }] : []),
+        ...(includeGlobal ? [{ value: 'global', name: 'Global', icon: <Globe aria-hidden="true" /> }] : []),
+        ...(includePersonal ? [{ value: 'personal', name: 'Persönlich', icon: <UserRound aria-hidden="true" /> }] : []),
         ...workspaces.map((workspace) => ({
             value: String(workspace.id),
             name: workspace.name,
@@ -39,7 +57,7 @@ export function WorkspaceSelect({
                 if (next !== null) onChange(next);
             }}
         >
-            <SelectTrigger aria-label="Workspace auswählen" className={className}>
+            <SelectTrigger size={size} aria-label={label} className={className}>
                 <SelectValue className="min-w-0">
                     {selected?.icon}
                     <span className="truncate">{selected?.name ?? 'Workspace auswählen'}</span>

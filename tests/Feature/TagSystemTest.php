@@ -49,7 +49,11 @@ test('tag scopes isolate equal names and enforce creation, assignment and deleti
     $this->postJson($this->url, ['tag_id' => $gid, 'kind' => 'article'])->assertForbidden();
     $this->actingAs($this->owner)->postJson($this->url, ['tag_id' => $gid, 'kind' => 'article'])->assertOk();
     $this->get('/tags')->assertOk();
-    $this->get('/tags/'.$gid)->assertInertia(fn ($page) => $page->has('hits', 1));
+    $this->article->forceFill(['icon_type' => 'emoji', 'icon' => '📖'])->save();
+    $this->get('/tags/'.$gid)->assertInertia(fn ($page) => $page->has('hits', 1)->where('hits.0.workspace_id', $this->space->id)
+        ->where('hits.0.icon_type', 'emoji')->where('hits.0.icon', '📖')->where('hits.0.icon_url', null));
+    $this->article->forceFill(['icon_type' => 'upload', 'icon' => null])->save();
+    $this->get('/tags/'.$gid)->assertInertia(fn ($page) => $page->where('hits.0.icon_url', fn ($url) => str_starts_with($url, route('articles.icon.show', [$this->space, $this->article], false).'?v=')));
     $this->actingAs($admin)->get('/tags/'.$gid)->assertInertia(fn ($page) => $page->has('hits', 0));
 });
 
@@ -133,7 +137,7 @@ test('one tag query resolves many visible entries without returning private link
     foreach ($rows as $article) {
         TagLink::create(['article_id' => $article->id, 'tag_id' => $tag->id, 'kind' => 'article']);
     }
-    $this->getJson('/tags/catalog')->assertJsonFragment(['role' => 'owner']);
+    $this->getJson('/tags/catalog')->assertJsonFragment(['role' => 'owner', 'slug' => $this->space->slug])->assertJsonStructure(['workspaces' => [['icon', 'icon_type']]]);
     DB::enableQueryLog();
     $this->postJson('/tag-links/query', ['articles' => [$rows->first()->id]])->assertJsonCount(1);
     $single = count(DB::getQueryLog());

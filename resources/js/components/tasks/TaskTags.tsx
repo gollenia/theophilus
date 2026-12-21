@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TagBadge } from '@/components/tags/TagBadge';
 import { TagSelector } from '@/components/tags/TagSelector';
+import { Button } from '@/components/ui/button';
 import type { Tag } from './tasks';
 import type { TaskStore } from './useTasks';
 export function TaskTags({ selected, set, store }: { selected: Tag[]; set: (value: Tag[]) => void; store: TaskStore }) {
@@ -12,13 +13,9 @@ export function TaskTags({ selected, set, store }: { selected: Tag[]; set: (valu
                 {selected.map((t) => (
                     <TagBadge key={t.id} tag={t} />
                 ))}
-                <button
-                    type="button"
-                    className="rounded-full border px-2 py-1 text-xs hover:bg-accent"
-                    onClick={() => show(true)}
-                >
+                <Button variant="outline" size="xs" type="button" className="rounded-full" onClick={() => show(true)}>
                     Tags auswählen
-                </button>
+                </Button>
             </div>
             {open && (
                 <TagSelector

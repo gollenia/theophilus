@@ -1,8 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { Check, Plus, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
 import { TagBadge } from './TagBadge';
 import { TagEditor } from './TagEditor';
 import { api, scopeName, type Tag, type Target, tagError, useTags } from './tags';
@@ -75,43 +77,39 @@ export function TagSelector({
                         }
                     }}
                 />
-                {literal && (
-                    <button
-                        type="button"
-                        className="text-left text-xs text-muted-foreground hover:underline"
-                        onClick={() => literal(filter)}
-                    >
-                        Als Text einfügen · #{filter}
-                    </button>
-                )}
                 <div className="max-h-[45svh] overflow-y-auto">
                     {visible.map((t) => (
-                        <button
+                        <Button
+                            variant="ghost"
                             type="button"
                             disabled={busy}
                             key={t.id}
                             aria-pressed={selected.includes(t.id)}
                             onClick={() => void choose(t)}
-                            className="flex w-full items-center gap-2 rounded-md p-2 text-sm hover:bg-accent"
+                            className="w-full justify-start gap-2 px-2"
                         >
                             <TagBadge tag={t} />
                             <span className="ml-auto truncate text-xs text-muted-foreground">
                                 {scopeName(t, spaces)}
                             </span>
                             {selected.includes(t.id) && <Check className="size-4 shrink-0" />}
-                        </button>
+                        </Button>
                     ))}
                     {!visible.length && <p className="p-2 text-sm text-muted-foreground">Keine passenden Tags</p>}
                 </div>
                 {(!sharedOnly || spaces.length > 0 || admin) && (
-                    <button
-                        type="button"
-                        className="flex items-center gap-2 border-t pt-3 text-sm"
-                        onClick={() => edit(true)}
-                    >
-                        <Plus className="size-4" />
-                        Neuer Tag
-                    </button>
+                    <div className="grid gap-2">
+                        <Separator className="bg-neutral-300 dark:bg-neutral-700" />
+                        <Button
+                            variant="ghost"
+                            type="button"
+                            className="justify-start gap-2"
+                            onClick={() => edit(true)}
+                        >
+                            <Plus className="size-4" />
+                            Neuer Tag
+                        </Button>
+                    </div>
                 )}
                 {editing && (
                     <TagEditor
@@ -180,18 +178,20 @@ export function AssignedTags({
                 );
             })}
             {!readOnly && (
-                <button
+                <Button
+                    variant="ghost"
                     title="Tags auswählen"
                     aria-label="Tags auswählen"
                     type="button"
-                    className="rounded-full p-1.5 text-muted-foreground hover:bg-accent"
+                    size="icon-sm"
+                    className="rounded-full text-muted-foreground"
                     onClick={(e) => {
                         e.stopPropagation();
                         show(true);
                     }}
                 >
                     <Tags className="size-4" />
-                </button>
+                </Button>
             )}
             {open && (
                 <TagSelector

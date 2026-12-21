@@ -1,6 +1,7 @@
 import { Mic, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { audioUploadUrl, type RecordingTarget, useAudioRecorder } from '@/components/editor/audio-recorder-provider';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export type AudioSource = { file_id: number; name: string; size: number };
@@ -80,19 +81,21 @@ export function AudioSourceDialog({
                             if (file) void upload(file);
                         }}
                     />
-                    <button
+                    <Button
+                        variant="outline"
                         type="button"
                         disabled={uploading}
-                        className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-neutral-300 p-4 text-sm font-medium hover:bg-accent disabled:opacity-50 dark:border-neutral-700"
+                        className="h-auto min-h-32 flex-col gap-2 rounded-lg whitespace-normal p-4"
                         onClick={() => input.current?.click()}
                     >
                         <Upload className="size-5 text-muted-foreground" />
                         {uploading ? 'Wird hochgeladen …' : 'Datei hochladen'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        variant="outline"
                         type="button"
                         disabled={uploading || busy}
-                        className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-lg border border-neutral-300 p-4 text-sm font-medium hover:bg-accent disabled:opacity-50 dark:border-neutral-700"
+                        className="h-auto min-h-32 flex-col gap-2 rounded-lg whitespace-normal p-4"
                         onClick={() => {
                             start(target);
                             onOpenChange(false);
@@ -100,7 +103,7 @@ export function AudioSourceDialog({
                     >
                         <Mic className="size-5 text-muted-foreground" />
                         {busy ? 'Recorder bereits aktiv' : 'Aufnahme starten'}
-                    </button>
+                    </Button>
                 </div>
                 {error && (
                     <p role="alert" className="text-sm text-destructive">

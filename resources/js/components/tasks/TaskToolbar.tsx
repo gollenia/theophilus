@@ -1,8 +1,8 @@
-import { ArrowDownWideNarrow, Columns3, List, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownWideNarrow, Columns3, List, Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { ListFilterPopover } from '@/components/ui/list-filter-popover';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
 import { sortLabels, type TaskSort } from './taskSorting';
@@ -120,69 +120,51 @@ export function TaskToolbar({
                         }}
                     />
                 </div>
-                <Popover>
-                    <PopoverTrigger
-                        render={
-                            <Button
-                                className="max-sm:ml-auto"
-                                size="sm"
-                                variant={filters.status || filters.tag || filters.workspace ? 'secondary' : 'ghost'}
-                            />
-                        }
-                    >
-                        <SlidersHorizontal />
-                        Filter
-                    </PopoverTrigger>
-                    <PopoverContent align="end">
-                        <PopoverTitle>Filter</PopoverTitle>
-                        <div className="grid gap-1">
-                            Workspace
-                            <WorkspaceSelect
-                                className="w-full"
-                                workspaces={workspaces}
-                                value={filters.workspace || 'all'}
-                                includeAll
-                                includeGeneral
-                                onChange={(workspace) =>
-                                    set({ ...filters, workspace: workspace === 'all' ? '' : workspace })
-                                }
-                            />
-                        </div>
-                        {(
-                            [
-                                ['tag', 'Tag', tags.map((t) => [String(t.id), t.name])],
-                                ['status', 'Status', Object.entries(statuses).filter(([key]) => key !== 'completed')],
-                            ] as const
-                        ).map(([field, label, options]) =>
-                            field === 'status' && filters.tab === 'Erledigt' ? null : (
-                                <label className="grid gap-1" key={field}>
-                                    {label}
-                                    <select
-                                        className="rounded-md border bg-background p-2"
-                                        value={filters[field]}
-                                        onChange={(e) => set({ ...filters, [field]: e.target.value })}
-                                    >
-                                        <option value="">Alle</option>
-                                        {options.map(([id, name]) => (
-                                            <option value={id} key={id}>
-                                                {name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                            ),
-                        )}
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                onSearch('');
-                                set({ ...defaults, view: filters.view, tab: filters.tab });
-                            }}
-                        >
-                            Filter zurücksetzen
-                        </Button>
-                    </PopoverContent>
-                </Popover>
+                <ListFilterPopover
+                    active={!!(filters.status || filters.tag || filters.workspace)}
+                    onReset={() => {
+                        onSearch('');
+                        set({ ...defaults, view: filters.view, tab: filters.tab });
+                    }}
+                >
+                    <div className="grid gap-1">
+                        Workspace
+                        <WorkspaceSelect
+                            className="w-full"
+                            workspaces={workspaces}
+                            value={filters.workspace || 'all'}
+                            includeAll
+                            includeGeneral
+                            onChange={(workspace) =>
+                                set({ ...filters, workspace: workspace === 'all' ? '' : workspace })
+                            }
+                        />
+                    </div>
+                    {(
+                        [
+                            ['tag', 'Tag', tags.map((t) => [String(t.id), t.name])],
+                            ['status', 'Status', Object.entries(statuses).filter(([key]) => key !== 'completed')],
+                        ] as const
+                    ).map(([field, label, options]) =>
+                        field === 'status' && filters.tab === 'Erledigt' ? null : (
+                            <label className="grid gap-1" key={field}>
+                                {label}
+                                <select
+                                    className="rounded-md border bg-background p-2"
+                                    value={filters[field]}
+                                    onChange={(e) => set({ ...filters, [field]: e.target.value })}
+                                >
+                                    <option value="">Alle</option>
+                                    {options.map(([id, name]) => (
+                                        <option value={id} key={id}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        ),
+                    )}
+                </ListFilterPopover>
             </div>
         </header>
     );

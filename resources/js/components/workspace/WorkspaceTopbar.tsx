@@ -1,6 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
-    ChevronRight,
     Ellipsis,
     FileDown,
     Menu,
@@ -21,14 +20,11 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
-import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
-import { colorStyle } from '@/lib/color-palette';
 import { isDarkMode, setDarkMode, subscribeToThemeChanges } from '@/lib/theme';
-import { print as printArticle, show as showArticle } from '@/routes/articles';
-import { show as showCollection } from '@/routes/collections';
-import { show as workspaceShow } from '@/routes/workspaces';
+import { print as printArticle } from '@/routes/articles';
+import { WorkspaceBreadcrumbs } from './WorkspaceBreadcrumbs';
 
 interface WorkspaceTopbarProps {
     articleTitle?: string;
@@ -48,8 +44,6 @@ interface WorkspaceTopbarProps {
     workspace?: WorkspaceSummary;
 }
 
-type PageProps = { workspace?: WorkspaceSummary };
-
 export function WorkspaceTopbar({
     articleTitle,
     activeArticleId,
@@ -67,11 +61,7 @@ export function WorkspaceTopbar({
     onOpenMobileSidebar,
     mobileSidebarOpen,
 }: WorkspaceTopbarProps) {
-    const {
-        component,
-        url,
-        props: { workspace: currentWorkspace },
-    } = usePage<PageProps>();
+    const { url } = usePage();
     const darkMode = useSyncExternalStore(subscribeToThemeChanges, isDarkMode, () => false);
     useEffect(() => {
         function toggleDarkMode(event: KeyboardEvent) {
@@ -85,7 +75,7 @@ export function WorkspaceTopbar({
 
     return (
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
-            <div className="flex min-w-0 items-center gap-1">
+            <div className="flex min-w-0 flex-1 items-center gap-1">
                 <Button
                     type="button"
                     variant="ghost"
@@ -112,75 +102,14 @@ export function WorkspaceTopbar({
                         <PanelLeft aria-hidden="true" />
                     </Button>
                 )}
-                <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1 text-sm md:flex">
-                    {workspace?.role && (
-                        <Link
-                            className="flex shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                            href={workspaceShow(workspace)}
-                        >
-                            {workspace.color && (
-                                <span
-                                    aria-hidden="true"
-                                    className={`size-2 shrink-0 rounded-full ${colorStyle(workspace.color).dot}`}
-                                />
-                            )}
-                            {workspace.name}
-                        </Link>
-                    )}
-                    {workspace && !workspace.role && <span className="text-muted-foreground">{workspace.name}</span>}
-                    {workspace &&
-                        navigationPath.map((node, index) => {
-                            const current =
-                                index === navigationPath.length - 1 && (node.type === 'article' || isCollectionPage);
-                            return (
-                                <span
-                                    key={`${node.type}-${node.resource_id}`}
-                                    className="flex min-w-0 items-center gap-1"
-                                >
-                                    <ChevronRight
-                                        aria-hidden="true"
-                                        className="size-3.5 shrink-0 text-muted-foreground"
-                                    />
-                                    {current ? (
-                                        <span aria-current="page" className="truncate font-medium">
-                                            {articleTitle || node.title || 'Unbenannt'}
-                                        </span>
-                                    ) : (
-                                        <Link
-                                            className="truncate text-muted-foreground hover:text-foreground"
-                                            only={
-                                                node.type === 'article'
-                                                    ? articleNavigationProps(
-                                                          component,
-                                                          currentWorkspace?.id,
-                                                          workspace.id,
-                                                      )
-                                                    : undefined
-                                            }
-                                            href={
-                                                node.type === 'article'
-                                                    ? showArticle({ workspace, article: node.resource_id })
-                                                    : showCollection({ workspace, collection: node.resource_id })
-                                            }
-                                        >
-                                            {node.title || 'Unbenannt'}
-                                        </Link>
-                                    )}
-                                </span>
-                            );
-                        })}
-                    {articleTitle !== undefined &&
-                        (navigationPath.length === 0 ||
-                            (!isCollectionPage &&
-                                navigationPath[navigationPath.length - 1]?.type === 'collection')) && (
-                            <>
-                                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-                                <span aria-current="page" className="min-w-0 truncate font-medium">
-                                    {articleTitle || 'Unbenannt'}
-                                </span>
-                            </>
-                        )}
-                </nav>
+                {workspace && (
+                    <WorkspaceBreadcrumbs
+                        workspace={workspace}
+                        navigationPath={navigationPath}
+                        isCollectionPage={isCollectionPage}
+                        articleTitle={articleTitle}
+                    />
+                )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
                 {statusIndicator}

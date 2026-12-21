@@ -1,6 +1,6 @@
-import { FileText, LoaderCircle, Pencil } from 'lucide-react';
+import { ChevronDown, FileText, LoaderCircle, Pencil } from 'lucide-react';
 import type { PlateEditor } from 'platejs/react';
-import { type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { DocumentNavigationContext } from '@/components/editor/document-navigation-context';
 import { TranscriptConvertMenu } from '@/components/editor/transcript-convert-menu';
@@ -14,10 +14,26 @@ type Result = {
     error: string | null;
 };
 export function AudioTranscriptText({ text }: { text: string }) {
+    const [expanded, setExpanded] = useState(false);
+    const transcriptId = useId();
     return (
-        <section aria-label="Transkript" className="border-t border-neutral-300 px-4 py-4 dark:border-neutral-700">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">Transkript</p>
-            <div className="max-h-96 overflow-auto text-sm leading-relaxed whitespace-pre-wrap">
+        <section aria-label="Transkript" className="border-t border-neutral-300 dark:border-neutral-700">
+            <Button
+                variant="ghost"
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={transcriptId}
+                onClick={() => setExpanded((open) => !open)}
+                className="h-auto w-full justify-start gap-2 rounded-b-xl px-4 py-3 text-xs text-muted-foreground print:hidden"
+            >
+                <ChevronDown aria-hidden className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                {expanded ? 'Transkript ausblenden' : 'Transkript einblenden'}
+            </Button>
+            <p className="hidden px-4 py-2 text-xs font-medium print:block">Transkript</p>
+            <div
+                id={transcriptId}
+                className={`max-h-96 overflow-auto px-4 pb-4 text-sm leading-relaxed whitespace-pre-wrap print:block print:max-h-none print:overflow-visible ${expanded ? '' : 'hidden'}`}
+            >
                 {text || 'Keine Sprache erkannt.'}
             </div>
         </section>

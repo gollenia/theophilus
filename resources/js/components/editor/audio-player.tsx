@@ -1,6 +1,7 @@
 import { AudioLines, Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import { audio as audioFile } from '@/routes/articles/files';
 
 function formatTime(seconds: number): string {
@@ -8,6 +9,15 @@ function formatTime(seconds: number): string {
     const value = Math.floor(seconds);
     return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
 }
+function playbackDuration(audio: HTMLAudioElement) {
+    if (Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+    // Some browser recordings have no duration in their WebM header.
+    if (audio.ended) return audio.currentTime;
+    const ranges = audio.seekable;
+    const end = ranges.length ? ranges.end(ranges.length - 1) : 0;
+    return Number.isFinite(end) && end > 0 ? end : 0;
+}
+
 export function AudioPlayer({
     workspace,
     article,
@@ -29,11 +39,38 @@ export function AudioPlayer({
     const [duration, setDuration] = useState(0);
     const [time, setTime] = useState(0);
     const [failed, setFailed] = useState(false);
-    if (!fileId || (!url && (!workspace || !article)))
-        return <p className="text-sm text-muted-foreground">Audio nicht verfügbar.</p>;
-    const source =
-        url ?? (workspace && article ? audioFile.url({ workspace, article, workspaceFile: fileId }) : undefined);
-    const validDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+    const source = fileId
+        ? (url ?? (workspace && article ? audioFile.url({ workspace, article, workspaceFile: fileId }) : undefined))
+        : undefined;
+
+    useEffect(() => {
+        const audio = player.current;
+        if (!audio || !source) return;
+        let timer: number | undefined;
+        const updateTime = () => setTime(audio.currentTime);
+        const sync = () => {
+            const active = !audio.paused && !audio.ended && !audio.error;
+            setPlaying(active);
+            setFailed(!!audio.error);
+            setDuration(playbackDuration(audio));
+            updateTime();
+            // Always sample the media clock so stalls and background playback cannot cause drift.
+            if (active && timer === undefined) timer = window.setInterval(updateTime, 50);
+            if (!active && timer !== undefined) {
+                window.clearInterval(timer);
+                timer = undefined;
+            }
+        };
+        const events = ['loadedmetadata', 'durationchange', 'progress', 'play', 'pause', 'seeked', 'ended', 'error'];
+        for (const event of events) audio.addEventListener(event, sync);
+        sync();
+        return () => {
+            window.clearInterval(timer);
+            for (const event of events) audio.removeEventListener(event, sync);
+        };
+    }, [source]);
+
+    if (!source) return <p className="text-sm text-muted-foreground">Audio nicht verfügbar.</p>;
     return (
         <div
             className={
@@ -46,10 +83,6 @@ export function AudioPlayer({
                 src={source}
                 preload="metadata"
                 onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-                onDurationChange={(event) => setDuration(event.currentTarget.duration)}
-                onPlay={() => setPlaying(true)}
-                onPause={() => setPlaying(false)}
-                onError={() => setFailed(true)}
             />
             <div className="flex items-center gap-3 pr-16">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
@@ -81,20 +114,25 @@ export function AudioPlayer({
                     <span className="min-w-9 text-right text-xs tabular-nums text-muted-foreground">
                         {formatTime(time)}
                     </span>
-                    <input
+                    <Slider
                         aria-label="Wiedergabeposition"
-                        type="range"
                         min={0}
-                        max={validDuration}
-                        step="0.1"
-                        value={Math.min(time, validDuration)}
-                        disabled={!validDuration}
-                        onChange={(event) => {
-                            if (player.current) player.current.currentTime = Number(event.target.value);
+                        max={duration || 1}
+                        step={0.01}
+                        value={Math.min(time, duration)}
+                        aria-valuetext={formatTime(time)}
+                        disabled={!duration}
+                        onValueChange={(value) => {
+                            const audio = player.current;
+                            if (!audio) return;
+                            audio.currentTime = typeof value === 'number' ? value : value[0];
+                            setTime(audio.currentTime);
                         }}
-                        className="h-1 w-full min-w-0 accent-foreground"
+                        className="min-w-0 flex-1"
                     />
-                    <span className="min-w-9 text-xs tabular-nums text-muted-foreground">{formatTime(duration)}</span>
+                    <span className="min-w-9 text-xs tabular-nums text-muted-foreground">
+                        {duration ? formatTime(duration) : '–:––'}
+                    </span>
                     <Button
                         type="button"
                         size="icon-sm"

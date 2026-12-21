@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SearchPageFilter } from './SearchPageFilter';
 import type { SearchFilters } from './searchTypes';
 import type { WorkspaceSummary } from './types';
+import { WorkspaceSelect } from './WorkspaceSelect';
 
 function localDate(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -29,26 +30,14 @@ export function SearchFiltersBar({
     }
     return (
         <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
-            <Select
+            <WorkspaceSelect
+                workspaces={workspaces}
+                size="sm"
+                className="max-w-full"
+                includeAll
                 value={filters.workspace}
-                onValueChange={(value) => onChange({ ...filters, workspace: value ?? 'all', parent: null })}
-            >
-                <SelectTrigger size="sm" aria-label="Workspace auswählen">
-                    <SelectValue>
-                        {filters.workspace === 'all'
-                            ? 'Alle Workspaces'
-                            : (workspaces.find((item) => String(item.id) === filters.workspace)?.name ?? 'Workspace')}
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">Alle Workspaces</SelectItem>
-                    {workspaces.map((item) => (
-                        <SelectItem key={item.id} value={String(item.id)}>
-                            {item.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+                onChange={(workspace) => onChange({ ...filters, workspace, parent: null })}
+            />
             <SearchPageFilter filters={filters} onChange={onChange} />
             <Popover>
                 <PopoverTrigger render={<Button type="button" size="sm" variant="outline" />}>

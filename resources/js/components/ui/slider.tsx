@@ -4,6 +4,8 @@ import { cn } from 'cn';
 export function Slider({
     className,
     id,
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
     'aria-valuetext': valueText,
     ...props
 }: SliderPrimitive.Root.Props & { id?: string }) {
@@ -15,6 +17,8 @@ export function Slider({
                 </SliderPrimitive.Track>
                 <SliderPrimitive.Thumb
                     id={id}
+                    aria-label={label}
+                    aria-labelledby={labelledBy}
                     aria-valuetext={valueText}
                     className="block size-4 rounded-full border border-primary bg-background shadow-sm ring-ring/50 hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden"
                 />

@@ -44,7 +44,7 @@ class TagController extends Controller
     {
         $links = TagLink::query()->where('tag_id', $tag->id)
             ->whereIn('article_id', ArticlePolicy::viewableBy($user)->select('articles.id'))->get();
-        $articles = Article::query()->with('workspace:id,name')->whereKey($links->pluck('article_id'))->get()->keyBy('id');
+        $articles = Article::query()->with('workspace:id,name,slug')->whereKey($links->pluck('article_id'))->get()->keyBy('id');
         $hits = [];
         foreach ($links as $link) {
             $article = $articles->get($link->article_id);
@@ -58,15 +58,19 @@ class TagController extends Controller
                 default => '',
             };
             $hits[] = [
-                'title' => $article->title, 'workspace' => $article->workspace?->name,
+                'title' => $article->title, 'workspace' => $article->workspace?->name, 'workspace_id' => $article->workspace_id,
+                'icon' => $article->icon, 'icon_type' => $article->icon_type,
+                'icon_url' => $article->icon_type === 'upload' && $article->workspace
+                    ? route('articles.icon.show', ['workspace' => $article->workspace->slug, 'article' => $article->id, 'v' => $article->updated_at?->getTimestamp()], false)
+                    : null,
                 'kind' => $link->kind, 'excerpt' => $link->kind === 'label' ? $tag->name : $link->excerpt,
                 'orphan' => $link->orphan, 'id' => $link->id, 'article_id' => $article->id,
                 'url' => route('public-articles.show', $article->public_id).($link->orphan ? '?reattach='.$link->id : $fragment),
             ];
         }
         if ($tag->user_id === $user->id) {
-            foreach (Task::query()->where('user_id', $user->id)->whereIn('id', DB::table('tag_task')->where('tag_id', $tag->id)->select('task_id'))->get(['id', 'title']) as $task) {
-                $hits[] = ['id' => $task->id, 'title' => $task->title, 'kind' => 'task', 'url' => route('tasks.page', ['task' => $task->id])];
+            foreach (Task::query()->where('user_id', $user->id)->whereIn('id', DB::table('tag_task')->where('tag_id', $tag->id)->select('task_id'))->get(['id', 'title', 'workspace_id']) as $task) {
+                $hits[] = ['id' => $task->id, 'title' => $task->title, 'kind' => 'task', 'workspace_id' => $task->workspace_id, 'url' => route('tasks.page', ['task' => $task->id])];
             }
         }
 
@@ -76,7 +80,7 @@ class TagController extends Controller
     public function catalog(Request $request): JsonResponse
     {
         $user = $this->member($request);
-        $workspaces = $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'workspace_user.role']);
+        $workspaces = $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'workspace_user.role']);
         $tags = Tag::visible($user)->orderBy('name')->get()->map(fn (Tag $tag) => [
             ...$tag->only('id', 'name', 'workspace_id', 'color', 'icon'), 'scope' => $tag->scopeName(),
         ]);

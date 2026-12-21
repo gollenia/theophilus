@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, ChevronRight, Ellipsis, Globe, Plus, SquareArrowOutUpRight, TextAlignStart } from 'lucide-react';
+import { Check, ChevronRight, Ellipsis, Plus, SquareArrowOutUpRight, TextAlignStart } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { blockedMessage, projectLocked } from '@/components/tasks/projectTasks';
 import { Button } from '@/components/ui/button';
@@ -18,8 +18,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
-import { colorStyle } from '@/lib/color-palette';
+import { WorkspaceFilterButton } from '@/components/workspace/WorkspaceFilterButton';
 import { TaskChecklist } from './TaskChecklist';
 import { TaskDescription } from './TaskDescription';
 import { TaskDueDate } from './TaskDueDate';
@@ -68,7 +67,6 @@ export function TaskRow({
     const locked = projectLocked(task);
     const count = task.subtasks.filter((s) => s.completed).length;
     const progress = task.subtasks.reduce((sum, item) => sum + item.progress, 0);
-    const workspaceLabel = workspace?.name ?? 'Allgemein';
     function restoreFocus() {
         if (!focusInput.current) return true;
         const target = focusInput.current === 'description' ? descriptionInput : input;
@@ -239,32 +237,11 @@ export function TaskRow({
                                     <SquareArrowOutUpRight size={16} />
                                 </Link>
                             )}
-                            <button
-                                type="button"
-                                aria-label={
-                                    workspace
-                                        ? `Nach Workspace ${workspace.name} filtern`
-                                        : 'Allgemeine Aufgaben filtern'
-                                }
-                                aria-pressed={workspaceSelected}
-                                title={
-                                    workspaceSelected
-                                        ? `Filter aufheben: ${workspaceLabel}`
-                                        : `Filtern: ${workspaceLabel}`
-                                }
+                            <WorkspaceFilterButton
+                                workspace={workspace}
+                                selected={workspaceSelected}
                                 onClick={onWorkspaceFilter}
-                                className={`flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md transition-shadow hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-ring ${colorStyle(workspace?.color).icon}`}
-                            >
-                                {workspace ? (
-                                    <WorkspaceIcon
-                                        workspace={workspace}
-                                        className="size-4 shrink-0 object-contain text-center leading-4"
-                                    />
-                                ) : (
-                                    <Globe aria-hidden="true" size={16} />
-                                )}
-                            </button>
-
+                            />
                             <DropdownMenu>
                                 <DropdownMenuTrigger
                                     render={

@@ -22,6 +22,7 @@ import {
     useState,
 } from 'react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { colorStyle } from '@/lib/color-palette';
 import { TagBadge } from './TagBadge';
 import { TagSelector } from './TagSelector';
@@ -84,14 +85,16 @@ export function BlockTags({ element, readOnly = false }: { element: TElement; re
     return (
         <div contentEditable={false} className="flex flex-wrap gap-1">
             {readOnly && (
-                <button
+                <Button
+                    variant="ghost"
                     type="button"
-                    className="absolute right-full top-0 mr-1 rounded p-1 [@media(hover:hover)]:opacity-0 hover:bg-accent focus:opacity-100 group-hover/block:opacity-100"
+                    size="icon-xs"
+                    className="absolute right-full top-0 mr-1 focus:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:opacity-0"
                     title="Block privat taggen"
                     onClick={() => actions.block(id)}
                 >
                     <Tags className="size-4" />
-                </button>
+                </Button>
             )}
             {links.map((l) => {
                 const t = store.tags.find((t) => t.id === l.tag_id);
@@ -133,17 +136,18 @@ export function SelectionTagButton({ reader = false }: { reader?: boolean }) {
     const selected = useEditorSelector((e) => !!e.selection && e.api.isExpanded(), []);
     if (reader && !selected) return null;
     return (
-        <button
+        <Button
+            variant="ghost"
             type="button"
             title="Text mit Tag verknüpfen"
             aria-label="Text mit Tag verknüpfen"
-            className="inline-flex items-center gap-2 rounded p-2 text-sm hover:bg-accent"
+            size={reader ? 'sm' : 'icon-sm'}
             onMouseDown={(e) => e.preventDefault()}
             onClick={actions.text}
         >
             <Tags className="size-4" />
             {reader && 'Privat markieren'}
-        </button>
+        </Button>
     );
 }
 

@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Mic, Pause, Play, Square, X } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { registerUpdateGuard } from '@/lib/update-guards';
 import { store } from '@/routes/files';
 import { page as ideasPage } from '@/routes/ideas';
@@ -39,6 +40,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
         'idle' | 'starting' | 'recording' | 'paused' | 'uploading' | 'ready' | 'error'
     >('idle');
     const [error, setError] = useState('');
+    const [confirmDiscard, setConfirmDiscard] = useState(false);
     const [seconds, setSeconds] = useState(0);
     const [pending, setPending] = useState<FinishedRecording | null>(null);
     const recorder = useRef<MediaRecorder | null>(null);
@@ -171,8 +173,14 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
         }
     }
     function close() {
-        if ((status === 'recording' || status === 'paused' || blob.current) && !window.confirm('Aufnahme verwerfen?'))
+        if (status === 'recording' || status === 'paused' || blob.current) {
+            setConfirmDiscard(true);
             return;
+        }
+        discard();
+    }
+    function discard() {
+        setConfirmDiscard(false);
         cancelled.current = true;
         generation.current += 1;
         if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
@@ -202,10 +210,20 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
             }}
         >
             {children}
+            {confirmDiscard && (
+                <ConfirmDialog
+                    title="Aufnahme verwerfen?"
+                    description="Die ungespeicherte Aufnahme geht verloren."
+                    confirmLabel="Verwerfen"
+                    onCancel={() => setConfirmDiscard(false)}
+                    onConfirm={discard}
+                />
+            )}
             {status !== 'idle' && (
                 <section
                     aria-label="Audiorecorder"
-                    className="fixed top-3 right-4 z-[80] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-neutral-300 bg-background p-3 shadow-lg dark:border-neutral-700"
+                    inert={confirmDiscard}
+                    className="fixed top-3 right-4 z-[80] inert:z-40 flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-neutral-300 bg-background p-3 shadow-lg dark:border-neutral-700"
                 >
                     <span
                         className={`flex size-10 shrink-0 items-center justify-center rounded-full ${status === 'recording' ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400' : 'bg-muted text-muted-foreground'}`}
