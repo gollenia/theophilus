@@ -1,4 +1,13 @@
-import type { GanttTask } from '@/components/ui/charts/gantt';
+export type GanttTask = {
+    id: string;
+    name: string;
+    color?: string;
+    start: Date;
+    end: Date;
+    milestone?: boolean;
+    progress?: number;
+    dependsOn?: string[];
+};
 
 export type GanttSettings = {
     start_property_id?: number;

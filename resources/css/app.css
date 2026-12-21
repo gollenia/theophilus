@@ -181,7 +181,8 @@
         font-size: var(--text-base);
     }
 
-    [data-slot='event-calendar-content'] * {
+    [data-slot='event-calendar-content'] *,
+    [data-slot='gantt'] * {
         border-color: var(--color-border);
     }
 }

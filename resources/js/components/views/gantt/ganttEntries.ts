@@ -1,4 +1,4 @@
-import type { GanttTask } from '@/components/ui/charts/gantt';
+import type { GanttTask } from '@/components/views/gantt/ganttRange';
 import type { CollectionEntry } from '../table/types';
 
 function parseDate(value: string | null | undefined): Date | null {
