@@ -72,7 +72,7 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
         return () => controller.abort();
     }, [open, slug, collectionId, retry]);
 
-    const visibleEntries = filterEntriesByTitle(entries, query);
+    const visibleEntries = filterEntriesByTitle(entries, query, t('unnamed'));
     useEffect(() => {
         if (open && lastScrolled.current !== activeId && visibleEntries.some((entry) => entry.id === activeId)) {
             activeRef.current?.scrollIntoView({ block: 'nearest' });

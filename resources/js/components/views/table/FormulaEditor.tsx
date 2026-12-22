@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import type { CollectionProperty } from './types';
@@ -14,6 +15,8 @@ export function FormulaEditor({
     properties: CollectionProperty[];
     error?: string | null;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const input = useRef<HTMLTextAreaElement>(null);
     function insert(text: string) {
         const start = input.current?.selectionStart ?? value.length;
@@ -27,7 +30,7 @@ export function FormulaEditor({
     return (
         <div className="grid gap-3">
             <Label className="text-sm font-medium" htmlFor="formula-expression">
-                Formel
+                {tView('formula')}
             </Label>
             <textarea
                 ref={input}
@@ -41,7 +44,7 @@ export function FormulaEditor({
                         event.currentTarget.form?.requestSubmit();
                     }
                 }}
-                placeholder="z. B. avg(prop(1), 10)"
+                placeholder={tView('formulaExample')}
                 aria-invalid={!!error}
                 aria-describedby={error ? 'formula-error' : undefined}
             />
@@ -51,7 +54,7 @@ export function FormulaEditor({
                 </p>
             )}
             <div>
-                <p className="mb-1 text-sm font-medium">Eigenschaft einfügen</p>
+                <p className="mb-1 text-sm font-medium">{tView('insertProperty')}</p>
                 <div className="flex max-h-28 flex-wrap gap-1 overflow-auto">
                     {properties.length ? (
                         properties.map((property) => (
@@ -66,23 +69,24 @@ export function FormulaEditor({
                             </Button>
                         ))
                     ) : (
-                        <p className="text-sm text-muted-foreground">Keine Eigenschaften verfügbar.</p>
+                        <p className="text-sm text-muted-foreground">{tView('noPropertiesAvailable')}</p>
                     )}
                 </div>
             </div>
             <div className="space-y-1 text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">Funktionen und Operatoren</p>
+                <p className="font-medium text-foreground">{tView('formulaHelp')}</p>
                 <p>
-                    <code>avg(a, b)</code> Durchschnitt · <code>median(a, b)</code> Median · <code>min(a, b)</code> /{' '}
-                    <code>max(a, b)</code>
+                    <code>avg(a, b)</code> {tView('average')} <code>median(a, b)</code> {tView('median')}{' '}
+                    <code>min(a, b)</code> / <code>max(a, b)</code>
                 </p>
                 <p>
-                    <code>has_value(ID)</code> prüft, ob eine Eigenschaft gefüllt ist. Beispiel:{' '}
-                    <code>has_value(1) ? prop(1) : 0</code>
+                    <code>has_value(ID)</code> {tView('hasValue')} <code>has_value(1) ? prop(1) : 0</code>
                 </p>
                 <p>
-                    <code>+ - * / %</code>, Vergleiche wie <code>&gt;=</code>, <code>and</code>, <code>or</code>, Text
-                    verbinden mit <code>~</code>. Texte in Anführungszeichen setzen.
+                    <code>+ - * / %</code>
+                    {tView('comparisons')} <code>&gt;=</code>, <code>and</code>, <code>or</code>
+                    {tView('concat')} <code>~</code>
+                    {tView('quoteText')}
                 </p>
             </div>
         </div>

@@ -1,23 +1,27 @@
 import { AssignedTags } from '@/components/tags/TagSelector';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { parseBibleReference } from './table/cells/BibleReferenceEditor';
-import { computedPropertyTypes, formatComputedProperty } from './table/computedProperty';
-import { formatHistoricalDate } from './table/historicalDate';
+import { computedPropertyTypes } from './table/computedProperty';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
-import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './table/propertyFormatting';
+import { formatDuration, safeWebUrl } from './table/propertyFormatting';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
-export function displayValue(entry: CollectionEntry, property: CollectionProperty): string {
-    if (computedPropertyTypes.includes(property.type)) return formatComputedProperty(entry, property.type);
+export function displayValue(
+    entry: CollectionEntry,
+    property: CollectionProperty,
+    formats: ReturnType<typeof usePropertyFormatters>,
+): string {
+    if (computedPropertyTypes.includes(property.type)) return formats.formatComputedProperty(entry, property.type);
     const value = entry.property_values.find((item) => item.property_id === property.id);
     if (property.type === 'formula') {
         const result = entry.formula_results?.[property.id];
         if (result?.error || result?.value == null) return '';
-        return formatFormulaValue(result.value, property.configuration?.unit);
+        return formats.formatFormulaValue(result.value, property.configuration?.unit);
     }
     if (property.type === 'relation')
         return entry.outgoing_relations
             .filter((relation) => relation.property_id === property.id && relation.target_article)
-            .map((relation) => relation.target_article?.title || 'Unbenannt')
+            .map((relation) => relation.target_article?.title || formats.unnamed)
             .join(', ');
     if (!value) return '';
     if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
@@ -27,15 +31,15 @@ export function displayValue(entry: CollectionEntry, property: CollectionPropert
         const rating = Number(value.value_number);
         return value.value_number == null ? '' : `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`;
     }
-    if (property.type === 'historical_date') return formatHistoricalDate(value.value_text);
+    if (property.type === 'historical_date') return formats.formatHistoricalDate(value.value_text);
     if (property.type === 'number')
-        return formatNumber(
+        return formats.formatNumber(
             value.value_number,
             property.configuration?.decimal_places ?? 0,
             property.configuration?.unit,
         );
-    if (property.type === 'date') return formatDate(value.value_date);
-    if (property.type === 'boolean') return value.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
+    if (property.type === 'date') return formats.formatDate(value.value_date);
+    if (property.type === 'boolean') return value.value_boolean == null ? '' : formats.boolean(value.value_boolean);
     if (property.type === 'select' || property.type === 'multi_select' || property.type === 'status')
         return value.options.map((option) => option.label).join(', ');
     return value.value_text ?? '';
@@ -52,6 +56,7 @@ export function EntryPropertyList({
     className?: string;
     showLabels?: boolean;
 }) {
+    const formats = usePropertyFormatters();
     return (
         <dl className={className ?? 'w-full space-y-1.5'}>
             {properties.map((property) => {
@@ -64,7 +69,7 @@ export function EntryPropertyList({
                             </dd>
                         </div>
                     );
-                const value = displayValue(entry, property);
+                const value = displayValue(entry, property, formats);
                 const options =
                     property.type === 'select' || property.type === 'multi_select' || property.type === 'status'
                         ? entry.property_values.find((item) => item.property_id === property.id)?.options

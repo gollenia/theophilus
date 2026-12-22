@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useBibleTranslations } from '@/components/editor/bible-translations';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,6 +19,7 @@ export function BibleDialog({
     onClose: () => void;
     onClear?: () => void;
 }) {
+    const { t } = useTranslation('bible');
     const uid = useId();
     const translations = useBibleTranslations();
     const [translation, setTranslation] = useState(initial?.translation ?? 'sch_esword');
@@ -27,12 +29,14 @@ export function BibleDialog({
     const [start, setStart] = useState(initial?.start ?? 1);
     const [end, setEnd] = useState(initial?.end ?? 1);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<'booksFailed' | 'invalidRange' | 'insertFailed' | { message: string } | null>(
+        null,
+    );
     const [saving, setSaving] = useState(false);
     useEffect(() => {
         let active = true;
         setLoading(true);
-        setError('');
+        setError(null);
         fetchBibleSchema(translation)
             .then((list) => {
                 if (active) {
@@ -41,7 +45,7 @@ export function BibleDialog({
                 }
             })
             .catch(() => {
-                if (active) setError('Bibelbücher konnten nicht geladen werden.');
+                if (active) setError('booksFailed');
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -60,11 +64,11 @@ export function BibleDialog({
     async function submit(event: React.FormEvent) {
         event.preventDefault();
         if (!selected || !chapterAvailable || start < 1 || end < start || end > 200) {
-            setError('Bitte einen gültigen Versbereich wählen.');
+            setError('invalidRange');
             return;
         }
         setSaving(true);
-        setError('');
+        setError(null);
         try {
             const label = `${selected.name} ${chapter},${start}${end === start ? '' : `–${end}`}`;
             const values = { translation, book, chapter, start, end, label };
@@ -72,11 +76,7 @@ export function BibleDialog({
             onSelect(values, verses);
             onClose();
         } catch (error) {
-            setError(
-                error instanceof Error && error.message
-                    ? error.message
-                    : 'Die Bibelstelle konnte nicht geladen oder eingefügt werden.',
-            );
+            setError(error instanceof Error && error.message ? { message: error.message } : 'insertFailed');
         } finally {
             setSaving(false);
         }
@@ -90,12 +90,12 @@ export function BibleDialog({
         >
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Bibelstelle</DialogTitle>
-                    <DialogDescription>Wähle die gewünschte Stelle aus.</DialogDescription>
+                    <DialogTitle>{t('title')}</DialogTitle>
+                    <DialogDescription>{t('hint')}</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
                     <Field className="gap-2">
-                        <FieldLabel htmlFor={`${uid}-translation`}>Übersetzung</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-translation`}>{t('translation')}</FieldLabel>
                         <Select
                             items={Object.fromEntries(translations.map((item) => [item.translation, item.name]))}
                             value={translation}
@@ -121,7 +121,7 @@ export function BibleDialog({
                         </Select>
                     </Field>
                     <Field className="gap-2">
-                        <FieldLabel htmlFor={`${uid}-book`}>Buch</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-book`}>{t('book')}</FieldLabel>
                         <Select
                             items={Object.fromEntries(schema.map((item) => [item.id, item.name]))}
                             value={book || null}
@@ -136,7 +136,7 @@ export function BibleDialog({
                             }}
                         >
                             <SelectTrigger id={`${uid}-book`} className="w-full">
-                                <SelectValue placeholder="Buch auswählen" />
+                                <SelectValue placeholder={t('chooseBook')} />
                             </SelectTrigger>
                             <SelectContent>
                                 {schema.map((item) => (
@@ -148,7 +148,7 @@ export function BibleDialog({
                         </Select>
                     </Field>
                     <Field className="gap-2">
-                        <FieldLabel htmlFor={`${uid}-chapter`}>Kapitel</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-chapter`}>{t('chapter')}</FieldLabel>
                         <Select
                             items={Object.fromEntries(chapters.map((n) => [String(n), String(n)]))}
                             value={String(chapter)}
@@ -175,7 +175,7 @@ export function BibleDialog({
                     </Field>
                     <div className="flex gap-3">
                         <Field className="gap-2">
-                            <FieldLabel htmlFor={`${uid}-start`}>Vers von</FieldLabel>
+                            <FieldLabel htmlFor={`${uid}-start`}>{t('from')}</FieldLabel>
                             <Input
                                 id={`${uid}-start`}
                                 type="number"
@@ -190,7 +190,7 @@ export function BibleDialog({
                             />
                         </Field>
                         <Field className="gap-2">
-                            <FieldLabel htmlFor={`${uid}-end`}>Vers bis</FieldLabel>
+                            <FieldLabel htmlFor={`${uid}-end`}>{t('to')}</FieldLabel>
                             <Input
                                 id={`${uid}-end`}
                                 type="number"
@@ -203,15 +203,15 @@ export function BibleDialog({
                     </div>
                     {error && (
                         <p role="alert" className="text-sm text-destructive">
-                            {error}
+                            {typeof error === 'string' ? t(error) : error.message}
                         </p>
                     )}
                     <Button type="submit" disabled={saving || loading || !book}>
-                        {initial ? 'Übernehmen' : 'Einfügen'}
+                        {initial ? t('apply') : t('insert')}
                     </Button>
                     {onClear && initial && (
                         <Button type="button" variant="ghost" onClick={onClear}>
-                            Bibelstelle entfernen
+                            {t('remove')}
                         </Button>
                     )}
                 </form>

@@ -1,5 +1,6 @@
 import { Image, icons, type LucideIcon, Pencil, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
@@ -39,6 +40,8 @@ export function CollectionViewTab({
     onIconChange,
     onDelete,
 }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null);
     const [newName, setNewName] = useState(name);
     const [pending, setPending] = useState(false);
@@ -62,11 +65,7 @@ export function CollectionViewTab({
             else await onDelete();
             setDialog(null);
         } catch {
-            setError(
-                dialog === 'rename'
-                    ? 'Die Ansicht konnte nicht umbenannt werden.'
-                    : 'Die Ansicht konnte nicht gelöscht werden.',
-            );
+            setError(dialog === 'rename' ? tView('viewRenameFailed') : tView('viewDeleteFailed'));
         } finally {
             setPending(false);
         }
@@ -79,7 +78,7 @@ export function CollectionViewTab({
             await onIconChange(iconType, icon);
             setIconOpen(false);
         } catch {
-            setIconError('Das Icon konnte nicht gespeichert werden.');
+            setIconError(tView('iconFailed'));
         } finally {
             setSavingIcon(false);
         }
@@ -113,7 +112,7 @@ export function CollectionViewTab({
                     <ContextMenuContent>
                         <ContextMenuItem onClick={() => openDialog('rename')}>
                             <Pencil aria-hidden="true" className="size-4" />
-                            Umbenennen
+                            {tView('rename')}
                         </ContextMenuItem>
                         <ContextMenuItem
                             onClick={() => {
@@ -122,12 +121,12 @@ export function CollectionViewTab({
                             }}
                         >
                             <Image aria-hidden="true" className="size-4" />
-                            Icon ändern
+                            {tView('changeIcon')}
                         </ContextMenuItem>
                         {presentation !== 'table' && (
                             <ContextMenuItem variant="destructive" onClick={() => openDialog('delete')}>
                                 <Trash2 aria-hidden="true" className="size-4" />
-                                Löschen
+                                {tView('delete')}
                             </ContextMenuItem>
                         )}
                     </ContextMenuContent>
@@ -141,8 +140,8 @@ export function CollectionViewTab({
                     if (!savingIcon) setIconOpen(open);
                 }}
                 onSelectIcon={(type, icon) => void selectIcon(type, icon)}
-                title="Ansichts-Icon"
-                description="Wähle ein Emoji oder ein Lucide-Icon für diese Ansicht."
+                title={tView('viewIcon')}
+                description={tView('viewIconHint')}
                 error={iconError}
             />
             <Dialog
@@ -153,18 +152,18 @@ export function CollectionViewTab({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{dialog === 'rename' ? 'Ansicht umbenennen' : 'Ansicht löschen?'}</DialogTitle>
+                        <DialogTitle>
+                            {dialog === 'rename' ? tView('renameView') : tView('deleteViewTitle')}
+                        </DialogTitle>
                         <DialogDescription>
-                            {dialog === 'rename'
-                                ? 'Gib einen neuen Namen für die Ansicht ein.'
-                                : `„${name}“ wird aus dieser Sammlung entfernt. Einträge und Properties bleiben erhalten. Du kannst die Ansicht später wieder hinzufügen.`}
+                            {dialog === 'rename' ? tView('renameHint') : tView('viewDeleteHint', { name })}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submit} className="grid gap-4">
                         {dialog === 'rename' && (
                             <Input
                                 autoFocus
-                                aria-label="Name der Ansicht"
+                                aria-label={tView('viewName')}
                                 maxLength={255}
                                 value={newName}
                                 onChange={(event) => setNewName(event.target.value)}
@@ -177,7 +176,7 @@ export function CollectionViewTab({
                         )}
                         <DialogFooter>
                             <Button type="button" variant="outline" disabled={pending} onClick={() => setDialog(null)}>
-                                Abbrechen
+                                {tView('cancel')}
                             </Button>
                             <Button
                                 type="submit"
@@ -185,10 +184,10 @@ export function CollectionViewTab({
                                 disabled={pending || (dialog === 'rename' && !newName.trim())}
                             >
                                 {pending
-                                    ? 'Wird gespeichert …'
+                                    ? tView('saving')
                                     : dialog === 'rename'
-                                      ? 'Umbenennen'
-                                      : 'Ansicht löschen'}
+                                      ? tView('rename')
+                                      : tView('deleteView')}
                             </Button>
                         </DialogFooter>
                     </form>

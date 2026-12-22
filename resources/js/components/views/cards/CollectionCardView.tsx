@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -28,6 +29,8 @@ interface Props {
 }
 
 export function CollectionCardView({ toolbarTarget, searchQuery, workspace, collection, entries, properties }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const [filters, setFilters] = useCollectionFilters(`collection-filters:${workspace.slug}:${collection.id}:cards`);
     const storageKey = `collection-card-hidden-properties:${workspace.slug}:${collection.id}`;
     const [hiddenIds, setHiddenIds] = useState<number[]>(() => {
@@ -89,7 +92,7 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
         }
     }
     const sortedEntries = sortCardEntries(
-        filterEntriesByTitle(filterCollectionEntries(entries, properties, filters), searchQuery),
+        filterEntriesByTitle(filterCollectionEntries(entries, properties, filters), searchQuery, tView('unnamed')),
         sortableProperties,
         activeSorts,
     );
@@ -109,9 +112,7 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
             </ViewToolbarSlot>
             {sortedEntries.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-                    {entries.length === 0
-                        ? 'Noch keine Einträge vorhanden.'
-                        : 'Keine Einträge entsprechen der Suche oder den Filtern.'}
+                    {entries.length === 0 ? tView('noEntries') : tView('noMatches')}
                 </p>
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -147,7 +148,7 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
                                                 uploadUrl={showIcon.url({ workspace, article: entry })}
                                             />
                                             <h2 className="min-w-0 truncate text-lg font-semibold">
-                                                {entry.title || 'Unbenannt'}
+                                                {entry.title || tView('unnamed')}
                                             </h2>
                                         </div>
                                         <EntryPropertyList entry={entry} properties={visibleProperties} />

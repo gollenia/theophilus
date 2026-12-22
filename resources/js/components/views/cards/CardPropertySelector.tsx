@@ -1,4 +1,5 @@
 import { Settings2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -11,7 +12,7 @@ export function CardPropertySelector({
     showCover,
     onChange,
     onCoverChange,
-    heading = 'Karten anpassen',
+    heading,
 }: {
     properties: CollectionProperty[];
     hiddenIds: number[];
@@ -20,6 +21,8 @@ export function CardPropertySelector({
     onCoverChange?: (show: boolean) => void;
     heading?: string;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     return (
         <Popover>
             <PopoverTrigger
@@ -28,8 +31,8 @@ export function CardPropertySelector({
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="Properties auswählen"
-                        title="Properties auswählen"
+                        aria-label={tView('chooseProperties')}
+                        title={tView('chooseProperties')}
                     >
                         <Settings2 />
                     </Button>
@@ -37,13 +40,13 @@ export function CardPropertySelector({
             />
             <PopoverContent align="start" className="w-72 space-y-3">
                 <div>
-                    <p className="text-sm font-semibold">{heading}</p>
-                    <p className="text-xs text-muted-foreground">Wähle, welche Inhalte angezeigt werden.</p>
+                    <p className="text-sm font-semibold">{heading ?? tView('cardOptions')}</p>
+                    <p className="text-xs text-muted-foreground">{tView('chooseContent')}</p>
                 </div>
                 {onCoverChange && (
                     <Label className="flex cursor-pointer items-center gap-2 text-sm">
                         <Checkbox checked={showCover} onCheckedChange={(checked) => onCoverChange(checked === true)} />
-                        <span>Titelbild</span>
+                        <span>{tView('cover')}</span>
                     </Label>
                 )}
                 {properties.length ? (
@@ -65,7 +68,7 @@ export function CardPropertySelector({
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">Keine Properties vorhanden.</p>
+                    <p className="text-sm text-muted-foreground">{tView('noProperties')}</p>
                 )}
                 <div className="flex gap-2 border-t pt-3">
                     <Button
@@ -77,7 +80,7 @@ export function CardPropertySelector({
                             onCoverChange?.(true);
                         }}
                     >
-                        Alle anzeigen
+                        {tView('showAll')}
                     </Button>
                     <Button
                         type="button"
@@ -88,7 +91,7 @@ export function CardPropertySelector({
                             onCoverChange?.(false);
                         }}
                     >
-                        Alle ausblenden
+                        {tView('hideAll')}
                     </Button>
                 </div>
             </PopoverContent>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -16,6 +17,8 @@ export function LocationEditor({
     onSave: (location: import('../types').LocationValue | null) => void;
     onClose: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [latitude, setLatitude] = useState(value?.latitude?.toString() ?? '');
     const [longitude, setLongitude] = useState(value?.longitude?.toString() ?? '');
     const [label, setLabel] = useState(value?.value_text ?? '');
@@ -52,7 +55,7 @@ export function LocationEditor({
             );
             setSearched(true);
         } catch {
-            setError('Die Ortssuche ist momentan nicht verfügbar. Bitte versuche es erneut.');
+            setError(tView('locationSearchFailed'));
         } finally {
             setPending(false);
         }
@@ -64,7 +67,7 @@ export function LocationEditor({
                 if (!open) onClose();
             }}
         >
-            <PopoverTrigger render={<Button variant="ghost">Ort wählen</Button>} />
+            <PopoverTrigger render={<Button variant="ghost">{tView('choosePlace')}</Button>} />
             <PopoverContent align="start" className="space-y-2">
                 <form
                     className="flex gap-2"
@@ -75,12 +78,12 @@ export function LocationEditor({
                 >
                     <Input
                         autoFocus
-                        placeholder="Ort oder Adresse"
+                        placeholder={tView('address')}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                     />
                     <Button disabled={pending || query.trim().length < 2} type="submit">
-                        Suchen
+                        {tView('search')}
                     </Button>
                 </form>
                 <div className="max-h-48 overflow-auto">
@@ -98,34 +101,34 @@ export function LocationEditor({
                         </Button>
                     ))}
                 </div>
-                {searched && results.length === 0 && <p>Keine Orte gefunden.</p>}
+                {searched && results.length === 0 && <p>{tView('noLocations')}</p>}
                 {error && <p role="alert">{error}</p>}
                 <div className="grid gap-2 border-t pt-2">
-                    <p className="text-sm font-medium">Koordinaten manuell eingeben</p>
+                    <p className="text-sm font-medium">{tView('manualLocation')}</p>
                     <Input
-                        aria-label="Name des Ortes (optional)"
-                        placeholder="Name (optional)"
+                        aria-label={tView('locationName')}
+                        placeholder={tView('optionalName')}
                         value={label}
                         onChange={(event) => setLabel(event.target.value)}
                     />
                     <div className="flex gap-2">
                         <Input
-                            aria-label="Breitengrad"
+                            aria-label={tView('latitude')}
                             type="number"
                             min={-90}
                             max={90}
                             step="any"
-                            placeholder="Breitengrad"
+                            placeholder={tView('latitude')}
                             value={latitude}
                             onChange={(event) => setLatitude(event.target.value)}
                         />
                         <Input
-                            aria-label="Längengrad"
+                            aria-label={tView('longitude')}
                             type="number"
                             min={-180}
                             max={180}
                             step="any"
-                            placeholder="Längengrad"
+                            placeholder={tView('longitude')}
                             value={longitude}
                             onChange={(event) => setLongitude(event.target.value)}
                         />
@@ -143,7 +146,7 @@ export function LocationEditor({
                             onClose();
                         }}
                     >
-                        Koordinaten speichern
+                        {tView('saveCoordinates')}
                     </Button>
                 </div>
                 <Button
@@ -154,17 +157,17 @@ export function LocationEditor({
                         onClose();
                     }}
                 >
-                    Ort entfernen
+                    {tView('removeLocation')}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                    Suche:{' '}
+                    {tView('searchLabel')}{' '}
                     <a
                         className="underline"
                         href="https://www.openstreetmap.org/copyright"
                         target="_blank"
                         rel="noreferrer"
                     >
-                        © OpenStreetMap-Mitwirkende
+                        {tView('attribution')}
                     </a>{' '}
                     / Nominatim
                 </p>

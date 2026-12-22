@@ -1,4 +1,7 @@
+import de from '../../locales/de/collections.json' with { type: 'json' };
+import en from '../../locales/en/collections.json' with { type: 'json' };
 import { computedPropertyTypes, computedPropertyValue } from './table/computedProperty.ts';
+import { formatHistoricalDate } from './table/historicalDate.ts';
 import type { CollectionEntry, CollectionProperty, PropertyType } from './table/types';
 
 export type FilterOperator =
@@ -83,13 +86,10 @@ export function filterOperators(type: PropertyType): FilterOperator[] {
 
 function textValue(value: string | null, type: PropertyType): string | null {
     if (!value) return null;
-    if (type !== 'bible_reference' && type !== 'historical_date') return value;
+    if (type !== 'bible_reference') return value;
     try {
         const parsed = JSON.parse(value);
-        if (type === 'bible_reference') return typeof parsed?.label === 'string' ? parsed.label : null;
-        return Number.isInteger(parsed?.year) && ['bce', 'ce'].includes(parsed?.era)
-            ? `${parsed.approximate ? 'ca. ' : ''}${parsed.year} ${parsed.era === 'bce' ? 'v. Chr.' : 'n. Chr.'}`
-            : null;
+        return typeof parsed?.label === 'string' ? parsed.label : null;
     } catch {
         return null;
     }
@@ -109,7 +109,7 @@ function values(entry: CollectionEntry, property: CollectionProperty): (string |
     if (property.type === 'relation')
         return entry.outgoing_relations
             .filter((item) => item.property_id === property.id && item.target_article)
-            .map((item) => item.target_article?.title || 'Unbenannt');
+            .flatMap((item) => (item.target_article?.title ? [item.target_article.title] : [de.unnamed, en.unnamed]));
     if (property.type === 'formula') {
         const result = entry.formula_results?.[property.id];
         if (!result || result.error || result.value == null || String(result.value).trim() === '') return [];
@@ -128,6 +128,14 @@ function values(entry: CollectionEntry, property: CollectionProperty): (string |
         return Number.isFinite(number) ? [number] : [];
     }
     if (property.type === 'date') return stored.value_date ? [stored.value_date.slice(0, 10)] : [];
+    // Keep saved text searches valid when the user changes language.
+    if (property.type === 'historical_date') {
+        return [de, en]
+            .map((labels) =>
+                formatHistoricalDate(stored.value_text, labels, (date) => labels.approx.replace('{{date}}', date)),
+            )
+            .filter(Boolean);
+    }
     const text = textValue(stored.value_text, property.type);
     return text ? [text] : [];
 }
@@ -172,7 +180,7 @@ export function filterCollectionEntries(
     properties: CollectionProperty[],
     filters: CollectionFilters,
 ): CollectionEntry[] {
-    const fields = [{ id: 0, name: 'Titel', type: 'text' as const, options: [] }, ...properties];
+    const fields = [{ id: 0, name: '', type: 'text' as const, options: [] }, ...properties];
     const valid = filters.rules.flatMap((rule) => {
         const property = fields.find((item) => item.id === rule.property_id);
         return property &&

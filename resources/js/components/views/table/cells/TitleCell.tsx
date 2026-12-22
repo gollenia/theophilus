@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Copy, ExternalLink, Link2, Pencil, PencilLine, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShareArticleDialog } from '@/components/article/ShareArticleDialog';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
@@ -36,6 +37,8 @@ export function TitleCell({
     workspace: { slug: string };
     onFavoriteError: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [shareOpen, setShareOpen] = useState(false);
     return (
         <>
@@ -47,42 +50,42 @@ export function TitleCell({
                         className="min-w-0 flex-1 truncate hover:underline"
                         onClick={(event) => event.stopPropagation()}
                     >
-                        {entry.title || 'Unbenannt'}
+                        {entry.title || tView('unnamed')}
                     </Link>
                 </ContextMenuTrigger>
                 <ContextMenuContent>
                     <FavoriteMenuItem workspace={workspace} article={entry} onError={onFavoriteError} />
                     <ContextMenuSeparator />
                     <ContextMenuItem render={<Link href={articleUrl} />}>
-                        <ExternalLink /> Öffnen
+                        <ExternalLink /> {tView('open')}
                     </ContextMenuItem>
                     {onEdit && (
                         <ContextMenuItem onClick={() => window.setTimeout(onEdit, 0)}>
-                            <Pencil /> Umbenennen
+                            <Pencil /> {tView('rename')}
                         </ContextMenuItem>
                     )}
                     {onIcon && (
                         <ContextMenuItem onClick={() => window.setTimeout(onIcon, 0)}>
-                            <PencilLine /> Icon ändern
+                            <PencilLine /> {tView('changeIcon')}
                         </ContextMenuItem>
                     )}
                     <ContextMenuItem onClick={onCopy}>
-                        <Link2 /> Link kopieren
+                        <Link2 /> {tView('copyLink')}
                     </ContextMenuItem>
                     {onEdit && (
                         <ContextMenuItem onClick={() => window.setTimeout(() => setShareOpen(true), 0)}>
-                            <Share2 /> Teilen
+                            <Share2 /> {tView('share')}
                         </ContextMenuItem>
                     )}
                     {(onDuplicate || onDelete) && <ContextMenuSeparator />}
                     {onDuplicate && (
                         <ContextMenuItem onClick={onDuplicate}>
-                            <Copy /> Duplizieren
+                            <Copy /> {tView('duplicate')}
                         </ContextMenuItem>
                     )}
                     {onDelete && (
                         <ContextMenuItem variant="destructive" onClick={() => window.setTimeout(onDelete, 0)}>
-                            <Trash2 /> Löschen
+                            <Trash2 /> {tView('delete')}
                         </ContextMenuItem>
                     )}
                 </ContextMenuContent>

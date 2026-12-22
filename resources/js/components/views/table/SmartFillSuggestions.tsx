@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 
@@ -24,7 +25,9 @@ export function SmartFillSuggestions({
     busy: boolean;
     onChange: (id: number, checked: boolean) => void;
 }) {
-    if (!results.length) return <p className="text-sm text-muted-foreground">Keine passenden Vorschläge gefunden.</p>;
+    const { t: tView } = useTranslation('collections');
+
+    if (!results.length) return <p className="text-sm text-muted-foreground">{tView('noSuggestions')}</p>;
     return (
         <div className="space-y-2">
             {results.map((item) => {
@@ -49,7 +52,7 @@ export function SmartFillSuggestions({
                         />
                         <span className="min-w-0 text-sm">
                             <span className="block font-medium">
-                                {entries.find((entry) => entry.id === item.article_id)?.title || 'Unbenannt'}
+                                {entries.find((entry) => entry.id === item.article_id)?.title || tView('unnamed')}
                             </span>
                             <span className="mt-1 block break-words">{value}</span>
                             {item.reason && (

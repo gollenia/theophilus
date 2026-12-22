@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { LngLatBounds, type Map as MapLibreMap } from 'maplibre-gl';
 import { type RefObject, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapMarker } from '@/components/map/MapMarker';
 import { show as showArticle } from '@/routes/articles';
 import type { MapLocation } from './mapLocations';
@@ -14,6 +15,8 @@ type Props = {
 };
 
 export function CollectionMapMarkers({ map, locations, workspace, placing, skipNextFit }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     useEffect(() => {
         if (skipNextFit.current) {
             skipNextFit.current = false;
@@ -37,15 +40,15 @@ export function CollectionMapMarkers({ map, locations, workspace, placing, skipN
             placing={placing}
             title={
                 location.entries.length === 1
-                    ? location.entries[0].entry.title || 'Unbenannt'
-                    : `${location.entries.length} Einträge`
+                    ? location.entries[0].entry.title || tView('unnamed')
+                    : tView('entryCount', { count: location.entries.length })
             }
         >
             <div className="space-y-2">
                 {location.entries.map(({ entry, label }) => (
                     <div key={entry.id}>
                         <Link className="font-medium underline" href={showArticle.url({ workspace, article: entry })}>
-                            {entry.title || 'Unbenannt'}
+                            {entry.title || tView('unnamed')}
                         </Link>
                         {label && <div className="text-xs">{label}</div>}
                     </div>

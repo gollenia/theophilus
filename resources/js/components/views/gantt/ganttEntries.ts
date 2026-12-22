@@ -1,4 +1,5 @@
 import type { GanttTask } from '@/components/views/gantt/ganttRange';
+import de from '../../../locales/de/collections.json' with { type: 'json' };
 import type { CollectionEntry } from '../table/types';
 
 function parseDate(value: string | null | undefined): Date | null {
@@ -17,6 +18,7 @@ export function getGanttEntries(
     endPropertyId: number,
     historicalDate?: (value: string | null) => Date | null,
     historicalLabel?: (value: string | null) => string,
+    unnamed = de.unnamed,
 ): {
     tasks: GanttTask[];
     missing: CollectionEntry[];
@@ -38,7 +40,7 @@ export function getGanttEntries(
             startLabel && endLabel && startLabel !== endLabel ? `${startLabel} – ${endLabel}` : startLabel || endLabel;
         tasks.push({
             id: String(entry.id),
-            name: `${entry.title || 'Unbenannt'}${label ? ` (${label})` : ''}`,
+            name: `${entry.title || unnamed}${label ? ` (${label})` : ''}`,
             start,
             end,
             milestone: start.getTime() === end.getTime(),

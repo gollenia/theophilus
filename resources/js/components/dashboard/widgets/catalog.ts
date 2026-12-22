@@ -24,7 +24,7 @@ import { textPreview } from './text/preview';
 import { weatherPreview } from './weather/preview';
 import { workspacesPreview } from './workspaces/preview';
 
-export function widgetCatalog(t: TFunction<'planning'>) {
+export function widgetCatalog(t: TFunction<'planning'>, collections: TFunction<'collections'>) {
     return {
         workspaces: workspacesPreview,
         text: textPreview,
@@ -39,7 +39,7 @@ export function widgetCatalog(t: TFunction<'planning'>) {
         recent: recentPreview,
         newest: newestPreview,
         countdown: countdownPreview,
-        collection_table: collectionTablePreview,
+        collection_table: collectionTablePreview(collections),
         metric: metricPreview,
         map: mapPreview,
         chart: chartPreview,

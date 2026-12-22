@@ -1,4 +1,5 @@
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import type { Widget } from '../../dashboardTypes';
 
 type Collection = { id: number; name: string; properties: CollectionProperty[] };
@@ -20,6 +21,7 @@ export function ChartWidget({
     dashboardTables: Record<string, Table>;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const formats = usePropertyFormatters();
     return (
         <>
             {editing ? (
@@ -37,6 +39,7 @@ export function ChartWidget({
                         dashboardTables[String(widget.collection_id)].entries,
                         dashboardTables[String(widget.collection_id)].properties,
                         widget.chart,
+                        formats,
                     )}
                 />
             ) : (

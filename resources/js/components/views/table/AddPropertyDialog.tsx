@@ -1,5 +1,6 @@
 import { ChevronsUpDown, Plus, X } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -36,6 +37,8 @@ export function AddPropertyDialog({
         unit?: string | null;
     }) => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
@@ -80,11 +83,11 @@ export function AddPropertyDialog({
                 align="start"
                 className="w-80 max-h-[min(80vh,var(--available-height))] overflow-y-auto"
             >
-                <PopoverTitle>Property hinzufügen</PopoverTitle>
+                <PopoverTitle>{tView('addProperty')}</PopoverTitle>
                 <form className="grid gap-4" onSubmit={submit}>
                     <Input
                         autoFocus
-                        placeholder="Name"
+                        placeholder={tView('name')}
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                     />
@@ -95,13 +98,13 @@ export function AddPropertyDialog({
                                     type="button"
                                     variant="outline"
                                     role="combobox"
-                                    aria-label="Property-Typ"
+                                    aria-label={tView('propertyType')}
                                     aria-expanded={typeOpen}
                                     className="w-full justify-between"
                                 >
                                     <span className="flex items-center gap-2">
                                         <TypeIcon aria-hidden="true" className="size-4" />
-                                        {propertyTypes[type].label}
+                                        {tView(`types.${type}`)}
                                     </span>
                                     <ChevronsUpDown aria-hidden="true" className="size-4 opacity-50" />
                                 </Button>
@@ -109,22 +112,25 @@ export function AddPropertyDialog({
                         />
                         <PopoverContent align="start" className="w-72 gap-0 p-0">
                             <Command>
-                                <CommandInput placeholder="Property-Typ suchen …" aria-label="Property-Typ suchen" />
+                                <CommandInput
+                                    placeholder={tView('typePlaceholder')}
+                                    aria-label={tView('searchTypes')}
+                                />
                                 <CommandList>
-                                    <CommandEmpty>Kein Property-Typ gefunden.</CommandEmpty>
+                                    <CommandEmpty>{tView('noType')}</CommandEmpty>
                                     <CommandGroup>
                                         {(
                                             Object.entries(propertyTypes) as [
                                                 PropertyType,
                                                 (typeof propertyTypes)[PropertyType],
                                             ][]
-                                        ).map(([propertyType, { label, icon: Icon }]) => (
+                                        ).map(([propertyType, { icon: Icon }]) => (
                                             <CommandItem
                                                 disabled={
                                                     propertyType === 'tags' && properties.some((p) => p.type === 'tags')
                                                 }
                                                 key={propertyType}
-                                                value={`${label} ${propertyType}`}
+                                                value={`${tView(`types.${propertyType}`)} ${propertyType}`}
                                                 onSelect={() => {
                                                     setType(propertyType);
                                                     setTypeOpen(false);
@@ -132,7 +138,7 @@ export function AddPropertyDialog({
                                                 data-checked={type === propertyType}
                                             >
                                                 <Icon aria-hidden="true" className="size-4" />
-                                                {label}
+                                                {tView(`types.${propertyType}`)}
                                             </CommandItem>
                                         ))}
                                     </CommandGroup>
@@ -158,7 +164,7 @@ export function AddPropertyDialog({
                             {options.map((option, index) => (
                                 <div className="flex gap-2" key={option.id}>
                                     <ColorPicker
-                                        label={`Farbe für ${option.label || 'Option'}`}
+                                        label={tView('optionColor', { name: option.label || tView('option') })}
                                         value={option.color}
                                         onChange={(color) =>
                                             setOptions(
@@ -169,7 +175,7 @@ export function AddPropertyDialog({
                                         }
                                     />
                                     <Input
-                                        placeholder="Option"
+                                        placeholder={tView('option')}
                                         value={option.label}
                                         onChange={(event) =>
                                             setOptions(
@@ -202,7 +208,7 @@ export function AddPropertyDialog({
                                 }
                             >
                                 <Plus />
-                                Option
+                                {tView('option')}
                             </Button>
                         </div>
                     )}
@@ -212,7 +218,7 @@ export function AddPropertyDialog({
                         </p>
                     )}
                     <div className="flex justify-end">
-                        <Button type="submit">Hinzufügen</Button>
+                        <Button type="submit">{tView('add')}</Button>
                     </div>
                 </form>
             </PopoverContent>

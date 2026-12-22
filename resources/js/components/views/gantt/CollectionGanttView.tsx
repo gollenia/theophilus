@@ -1,9 +1,11 @@
 import { Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
-import { formatHistoricalDate, historicalYearDate, parseHistoricalDate } from '@/components/views/table/historicalDate';
+import { historicalYearDate, parseHistoricalDate } from '@/components/views/table/historicalDate';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { ViewToolbarSlot } from '@/components/views/ViewToolbarSlot';
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
@@ -30,6 +32,9 @@ export default function CollectionGanttView({
     properties,
     ganttView,
 }: Props) {
+    const formats = usePropertyFormatters();
+    const { t: tView } = useTranslation('collections');
+
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const dateProperties = properties.filter(
         (property) => property.type === 'date' || property.type === 'historical_date',
@@ -53,10 +58,11 @@ export default function CollectionGanttView({
                           const date = parseHistoricalDate(value);
                           return date ? historicalYearDate(date) : null;
                       },
-                      formatHistoricalDate,
+                      formats.formatHistoricalDate,
+                      formats.unnamed,
                   )
                 : null,
-        [entries, startProperty, endProperty],
+        [entries, startProperty, endProperty, formats],
     );
 
     async function configureSettings(settings: Settings) {
@@ -66,7 +72,7 @@ export default function CollectionGanttView({
             await jsonRequest(configure.url({ workspace, collection }), settings);
             router.reload({ only: ['ganttView'], onFinish: () => setPending(false) });
         } catch {
-            setError('Die Gantt-Einstellung konnte nicht gespeichert werden.');
+            setError(tView('ganttFailed'));
             setPending(false);
         }
     }
@@ -91,10 +97,10 @@ export default function CollectionGanttView({
             {!result ? (
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
                     {dateProperties.length === 0
-                        ? 'Für das Gantt-Diagramm werden Datums-Properties benötigt. Erstelle sie in der Tabellenansicht.'
+                        ? tView('ganttMissing')
                         : canEdit
-                          ? 'Wähle Start- und Enddatum für das Gantt-Diagramm in den Ansichtseinstellungen.'
-                          : 'Für das Gantt-Diagramm wurden noch keine Datums-Properties ausgewählt.'}
+                          ? tView('ganttSetup')
+                          : tView('ganttEmpty')}
                 </p>
             ) : (
                 <>
@@ -107,11 +113,11 @@ export default function CollectionGanttView({
                             }
                         />
                     ) : (
-                        <p className="text-sm text-muted-foreground">Keine Einträge mit gültigem Zeitraum vorhanden.</p>
+                        <p className="text-sm text-muted-foreground">{tView('noValidDates')}</p>
                     )}
                     {entries.length > 0 && (
                         <section className="space-y-2 border-t pt-4">
-                            <h3 className="text-sm font-medium text-muted-foreground">Einträge</h3>
+                            <h3 className="text-sm font-medium text-muted-foreground">{tView('entries')}</h3>
                             <ul className="space-y-2">
                                 {entries.map((entry) => (
                                     <li key={entry.id} className="flex items-center gap-2">
@@ -123,11 +129,11 @@ export default function CollectionGanttView({
                                                 article={entry}
                                                 uploadUrl={showIcon.url({ workspace, article: entry })}
                                             />
-                                            {entry.title || 'Unbenannt'}
+                                            {entry.title || tView('unnamed')}
                                         </Link>
                                         {result.missing.includes(entry) && (
                                             <span className="text-xs text-muted-foreground">
-                                                Zeitraum fehlt oder ist ungültig
+                                                {tView('invalidRange')}
                                             </span>
                                         )}
                                     </li>

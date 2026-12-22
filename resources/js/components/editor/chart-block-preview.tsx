@@ -3,6 +3,7 @@ import { type ChartSettings, chartData } from '@/components/dashboard/widgets/ch
 import { DashboardChart } from '@/components/dashboard/widgets/chart/DashboardChart';
 import { type ManualChartData, manualChartData } from '@/components/editor/chart-block-data';
 import { useChartCollection } from '@/components/editor/chart-collection';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 
 export function ChartBlockPreview({
     workspace,
@@ -17,6 +18,7 @@ export function ChartBlockPreview({
     settings: ChartSettings;
     manual: ManualChartData;
 }) {
+    const formats = usePropertyFormatters();
     const { t: tEditor } = useTranslation('editor');
 
     const collection = useChartCollection(workspace, source === 'collection' ? collectionId : null);
@@ -36,7 +38,7 @@ export function ChartBlockPreview({
         );
     const chart =
         source === 'collection' && collection.data
-            ? { data: chartData(collection.data.entries, collection.data.properties, settings), settings }
+            ? { data: chartData(collection.data.entries, collection.data.properties, settings, formats), settings }
             : manualChartData(manual, settings);
     return (
         <div className="flex h-80 w-full min-w-0 flex-col">

@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -94,6 +95,8 @@ function CollectionShowContent({
     workspace,
     workspaces,
 }: CollectionShowProps) {
+    const { t: tView } = useTranslation('collections');
+
     useDocumentFavicon(collection, showCollectionIcon.url({ workspace, collection }), 'collection');
     const { hasRemoteChanges, disconnected } = useCollectionRealtime(collection.id);
     const storageKey = `collection-presentation:${workspace.slug}:${collection.id}`;
@@ -114,7 +117,10 @@ function CollectionShowContent({
     }
     const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const searchedEntries = useMemo(() => filterEntriesByTitle(entries, searchQuery), [entries, searchQuery]);
+    const searchedEntries = useMemo(
+        () => filterEntriesByTitle(entries, searchQuery, tView('unnamed')),
+        [entries, searchQuery, tView],
+    );
     const creatingEntry = useRef(false);
     const [creating, setCreating] = useState(false);
     const [entryError, setEntryError] = useState('');
@@ -131,7 +137,7 @@ function CollectionShowContent({
             { default_template_id: value === 'none' ? null : Number(value) },
             {
                 preserveScroll: true,
-                onError: () => setTemplateError('Die Standardvorlage konnte nicht gespeichert werden.'),
+                onError: () => setTemplateError(tView('templateFailed')),
                 onFinish: () => setSavingTemplate(false),
             },
         );
@@ -145,7 +151,7 @@ function CollectionShowContent({
             storeEntry.url({ workspace, collection }),
             { open_after_create: true, template_id: collection.default_template_id ?? null },
             {
-                onError: () => setEntryError('Der Eintrag konnte nicht erstellt werden.'),
+                onError: () => setEntryError(tView('createEntryFailed')),
                 onFinish: () => {
                     creatingEntry.current = false;
                     setCreating(false);
@@ -183,7 +189,7 @@ function CollectionShowContent({
                 onSuccess: () => setPresentation(type),
             });
         } catch {
-            setViewError('Die Ansicht konnte nicht hinzugefügt werden.');
+            setViewError(tView('addViewFailed'));
         } finally {
             setAddingView(false);
         }
@@ -219,50 +225,45 @@ function CollectionShowContent({
     }
     const canEditViews = workspace.role === 'owner' || workspace.role === 'editor';
     const tabs = [
-        { type: 'table', icon: Table2, fallback: 'Tabelle' },
-        { type: 'cards', icon: LayoutGrid, fallback: 'Karten' },
-        { type: 'board', icon: Columns3, fallback: 'Board' },
-        { type: 'timeline', icon: ListTree, fallback: 'Timeline' },
-        { type: 'map', icon: MapIcon, fallback: 'Karte' },
-        { type: 'calendar', icon: CalendarDays, fallback: 'Kalender' },
-        { type: 'gantt', icon: ChartGantt, fallback: 'Gantt' },
+        { type: 'table', icon: Table2, fallback: tView('table') },
+        { type: 'cards', icon: LayoutGrid, fallback: tView('cards') },
+        { type: 'board', icon: Columns3, fallback: tView('board') },
+        { type: 'timeline', icon: ListTree, fallback: tView('timeline') },
+        { type: 'map', icon: MapIcon, fallback: tView('map') },
+        { type: 'calendar', icon: CalendarDays, fallback: tView('calendar') },
+        { type: 'gantt', icon: ChartGantt, fallback: tView('gantt') },
     ] as const;
     return (
         <>
             <Head title={collection.name} />
-            {hasRemoteChanges && (
-                <p role="status">
-                    Diese Sammlung wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen gespeichert
-                    hast.
-                </p>
-            )}
+            {hasRemoteChanges && <p role="status">{tView('conflict')}</p>}
             <WorkspaceShell
                 statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
                 inspector={
-                    <InspectorSection title="Sammlung" icon={<ListTree />}>
+                    <InspectorSection title={tView('collection')} icon={<ListTree />}>
                         <p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>
                         {collection.description && <p className="mt-2 text-sm">{collection.description}</p>}
                         {canEditViews && (
                             <div className="mt-5 space-y-2">
                                 <label htmlFor="collection-template" className="text-sm font-medium">
-                                    Standardvorlage
+                                    {tView('defaultTemplate')}
                                 </label>
                                 <PagePicker
                                     id="collection-template"
-                                    label="Standardvorlage"
-                                    searchPlaceholder="Vorlagen suchen …"
+                                    label={tView('defaultTemplate')}
+                                    searchPlaceholder={tView('findTemplates')}
                                     value={collection.default_template_id?.toString() ?? 'none'}
                                     options={[
-                                        { value: 'none', label: 'Keine Standardvorlage' },
+                                        { value: 'none', label: tView('noTemplate') },
                                         ...templates.map((template) => ({
                                             value: String(template.id),
-                                            label: template.title || 'Unbenannt',
+                                            label: template.title || tView('unnamed'),
                                         })),
                                     ]}
                                     onChange={updateDefaultTemplate}
                                     disabled={savingTemplate}
                                 />
-                                <p className="text-xs text-muted-foreground">Gilt für neue Einträge.</p>
+                                <p className="text-xs text-muted-foreground">{tView('templateHint')}</p>
                                 {templateError && (
                                     <p role="alert" className="text-sm text-destructive">
                                         {templateError}
@@ -280,7 +281,7 @@ function CollectionShowContent({
             >
                 <section className="w-full px-10 py-12">
                     <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
-                    <p className="text-sm text-muted-foreground">Sammlung</p>
+                    <p className="text-sm text-muted-foreground">{tView('collection')}</p>
                     <h1 className="mt-1 text-3xl font-semibold tracking-tight">{collection.name}</h1>
                     {collection.description && <p className="mt-3 text-muted-foreground">{collection.description}</p>}
                     <div className="mt-8 space-y-4">
@@ -289,7 +290,7 @@ function CollectionShowContent({
                             <div
                                 className="flex flex-wrap items-center gap-1"
                                 role="group"
-                                aria-label="Ansicht auswählen"
+                                aria-label={tView('chooseView')}
                             >
                                 {tabs
                                     .filter(({ type }) => type === 'table' || availableViews.includes(type))
@@ -332,7 +333,7 @@ function CollectionShowContent({
                                     ref={setToolbarTarget}
                                     className="flex items-center gap-1"
                                     role="group"
-                                    aria-label="Ansichtseinstellungen"
+                                    aria-label={tView('viewSettings')}
                                 />
                                 <CollectionTitleSearch value={searchQuery} onChange={setSearchQuery} />
                                 {canEditViews && activePresentation === 'table' && (
@@ -355,7 +356,7 @@ function CollectionShowContent({
                                         disabled={creating}
                                     >
                                         <Plus />
-                                        Neu
+                                        {tView('new')}
                                     </Button>
                                 )}
                             </div>
@@ -404,7 +405,7 @@ function CollectionShowContent({
                             />
                         ) : activePresentation === 'gantt' ? (
                             <Suspense
-                                fallback={<p className="text-sm text-muted-foreground">Gantt-Ansicht wird geladen …</p>}
+                                fallback={<p className="text-sm text-muted-foreground">{tView('loadingGantt')}</p>}
                             >
                                 <CollectionGanttView
                                     toolbarTarget={toolbarTarget}
@@ -417,7 +418,7 @@ function CollectionShowContent({
                             </Suspense>
                         ) : activePresentation === 'calendar' ? (
                             <Suspense
-                                fallback={<p className="text-sm text-muted-foreground">Kalender wird geladen …</p>}
+                                fallback={<p className="text-sm text-muted-foreground">{tView('loadingCalendar')}</p>}
                             >
                                 <CollectionCalendarView
                                     toolbarTarget={toolbarTarget}
@@ -429,7 +430,7 @@ function CollectionShowContent({
                                 />
                             </Suspense>
                         ) : activePresentation === 'map' ? (
-                            <Suspense fallback={<p className="text-sm text-muted-foreground">Karte wird geladen …</p>}>
+                            <Suspense fallback={<p className="text-sm text-muted-foreground">{tView('loadingMap')}</p>}>
                                 <CollectionMapView
                                     toolbarTarget={toolbarTarget}
                                     workspace={workspace}

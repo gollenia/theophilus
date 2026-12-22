@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { CalendarDays } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalendarNavigation } from '@/components/calendar/CalendarNavigation';
 import { useCalendarLocalization } from '@/components/calendar/useCalendarLocalization';
 import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
@@ -32,13 +33,18 @@ export default function CollectionCalendarView({
     properties,
     calendarView,
 }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const { locale, i18n } = useCalendarLocalization();
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const dateProperties = properties.filter((property) => property.type === 'date');
     const property = dateProperties.find((item) => item.id === calendarView?.settings?.property_id);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
-    const { events, missing } = useMemo(() => getCalendarEntries(entries, property?.id), [entries, property?.id]);
+    const { events, missing } = useMemo(
+        () => getCalendarEntries(entries, property?.id, tView('unnamed')),
+        [entries, property?.id, tView],
+    );
 
     async function configureProperty(id: string) {
         setPending(true);
@@ -47,7 +53,7 @@ export default function CollectionCalendarView({
             await jsonRequest(configure.url({ workspace, collection }), { property_id: Number(id) });
             router.reload({ only: ['calendarView'], onFinish: () => setPending(false) });
         } catch {
-            setError('Die Kalender-Einstellung konnte nicht gespeichert werden.');
+            setError(tView('calendarFailed'));
             setPending(false);
         }
     }
@@ -58,9 +64,9 @@ export default function CollectionCalendarView({
                 <ViewToolbarSlot target={toolbarTarget}>
                     <PropertyChoicePopover
                         icon={CalendarDays}
-                        label="Datum aus Property"
-                        placeholder="Datums-Property auswählen"
-                        emptyMessage="Keine Datums-Property vorhanden."
+                        label={tView('dateFrom')}
+                        placeholder={tView('chooseDateProperty')}
+                        emptyMessage={tView('noDateProperty')}
                         properties={dateProperties}
                         selectedId={property?.id}
                         pending={pending}
@@ -77,9 +83,9 @@ export default function CollectionCalendarView({
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
                     {dateProperties.length
                         ? canEdit
-                            ? 'Wähle eine Datums-Property für den Kalender.'
-                            : 'Für den Kalender wurde noch keine Datums-Property ausgewählt.'
-                        : 'Für den Kalender wird eine Datums-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                            ? tView('calendarSetup')
+                            : tView('calendarEmpty')
+                        : tView('calendarMissing')}
                 </p>
             ) : (
                 <>
@@ -101,7 +107,9 @@ export default function CollectionCalendarView({
                     </EventCalendar>
                     {missing.length > 0 && (
                         <section className="space-y-2 border-t border-neutral-300 pt-4 dark:border-neutral-700">
-                            <h3 className="text-sm font-medium text-muted-foreground">Ohne Datum · {missing.length}</h3>
+                            <h3 className="text-sm font-medium text-muted-foreground">
+                                {tView('noDates', { count: missing.length })}
+                            </h3>
                             <ul className="space-y-2">
                                 {missing.map((entry) => (
                                     <li key={entry.id}>
@@ -113,7 +121,7 @@ export default function CollectionCalendarView({
                                                 article={entry}
                                                 uploadUrl={showIcon.url({ workspace, article: entry })}
                                             />
-                                            {entry.title || 'Unbenannt'}
+                                            {entry.title || tView('unnamed')}
                                         </Link>
                                     </li>
                                 ))}

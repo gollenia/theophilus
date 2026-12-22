@@ -1,3 +1,4 @@
+import de from '../../../locales/de/collections.json' with { type: 'json' };
 import { localCalendarDate } from '../../calendar/calendarDate.ts';
 import type { CalendarEvent } from '../../reui/event-calendar/event-calendar-types';
 import type { CollectionEntry } from '../table/types';
@@ -5,6 +6,7 @@ import type { CollectionEntry } from '../table/types';
 export function getCalendarEntries(
     entries: CollectionEntry[],
     propertyId: number | undefined,
+    unnamed = de.unnamed,
 ): {
     events: CalendarEvent[];
     missing: CollectionEntry[];
@@ -20,7 +22,7 @@ export function getCalendarEntries(
             end.setDate(end.getDate() + 1);
             events.push({
                 id: String(entry.id),
-                title: entry.title || 'Unbenannt',
+                title: entry.title || unnamed,
                 start,
                 end,
                 allDay: true,

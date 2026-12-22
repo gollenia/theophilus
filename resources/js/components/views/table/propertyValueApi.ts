@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { socketHeaders, trackRealtimeWrite } from '@/lib/realtime';
 import { update as updateCell } from '@/routes/collections/cells';
 import { store as storeOption } from '@/routes/collections/properties/options';
@@ -31,7 +32,7 @@ export async function jsonRequest(url: string, data: unknown, method = 'PUT'): P
         if (!response.ok) {
             const body = await response.json().catch(() => null);
             throw new RequestError(
-                body?.errors?.expression?.[0] ?? body?.message ?? 'Die Änderung konnte nicht gespeichert werden.',
+                body?.errors?.expression?.[0] ?? body?.message ?? i18n.t('collections:changeFailed'),
                 response.status,
             );
         }

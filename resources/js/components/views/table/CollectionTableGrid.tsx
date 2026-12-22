@@ -2,7 +2,9 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
+import { useTranslation } from 'react-i18next';
 import { AssignedTags } from '@/components/tags/TagSelector';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
@@ -24,11 +26,10 @@ import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
 import { TitleEditor } from './cells/TitleEditor';
-import { computedPropertyTypes, formatComputedProperty } from './computedProperty';
-import { formatHistoricalDate } from './historicalDate';
+import { computedPropertyTypes } from './computedProperty';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
-import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './propertyFormatting';
+import { formatDuration, safeWebUrl } from './propertyFormatting';
 import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } from './types';
 
 interface Props {
@@ -122,6 +123,15 @@ export function CollectionTableGrid({
     onRelationsSave,
     onLocationSave,
 }: Props) {
+    const formats = usePropertyFormatters();
+    const { t: tView } = useTranslation('collections');
+    function sortLabel(propertyId: number, name: string) {
+        const direction = sorts.find((sort) => sort.property_id === propertyId)?.direction;
+        return tView(direction === 'desc' ? 'sortColumnDesc' : direction === 'asc' ? 'sortColumnAsc' : 'sortColumn', {
+            name,
+        });
+    }
+
     const grid = useRef<DataGridHandle>(null);
     const [selectedRows, setSelectedRows] = useState<ReadonlySet<number>>(new Set());
     useEffect(() => {
@@ -143,7 +153,7 @@ export function CollectionTableGrid({
         { ...SelectColumn, frozen: true },
         {
             key: 'title',
-            name: 'Titel',
+            name: tView('title'),
             frozen: true,
             width: columnWidths.title ?? 300,
             minWidth: 40,
@@ -161,12 +171,12 @@ export function CollectionTableGrid({
                 >
                     <button
                         type="button"
-                        aria-label={`Titel sortieren${sorts.some((sort) => sort.property_id === 0) ? (sorts.find((sort) => sort.property_id === 0)?.direction === 'desc' ? ', absteigend' : ', aufsteigend') : ''}`}
+                        aria-label={sortLabel(0, tView('title'))}
                         className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
                         disabled={!canEdit || sorting}
                         onClick={() => onSort(0)}
                     >
-                        <span className="flex-1 truncate">Titel</span>
+                        <span className="flex-1 truncate">{tView('title')}</span>
                         {sorts.find((sort) => sort.property_id === 0)?.direction === 'desc' ? (
                             <ArrowDown className="size-4" />
                         ) : sorts.some((sort) => sort.property_id === 0) ? (
@@ -178,7 +188,7 @@ export function CollectionTableGrid({
             editorOptions: { commitOnOutsideClick: false },
             renderCell: ({ row, rowIdx }) =>
                 row.id === 0 ? (
-                    <span className="text-muted-foreground">+ Neuer Eintrag</span>
+                    <span className="text-muted-foreground">{tView('newEntry')}</span>
                 ) : (
                     <TitleCell
                         entry={row}
@@ -235,7 +245,7 @@ export function CollectionTableGrid({
                         />
                         <button
                             type="button"
-                            aria-label={`${property.name} sortieren${sorts.some((sort) => sort.property_id === property.id) ? (sorts.find((sort) => sort.property_id === property.id)?.direction === 'desc' ? ', absteigend' : ', aufsteigend') : ''}`}
+                            aria-label={sortLabel(property.id, property.name)}
                             className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
                             disabled={
                                 !canEdit ||
@@ -274,10 +284,12 @@ export function CollectionTableGrid({
                         );
                     }
                     if (computedPropertyTypes.includes(property.type))
-                        return formatComputedProperty(row, property.type);
+                        return formats.formatComputedProperty(row, property.type);
                     if (property.type === 'formula') {
                         const result = row.formula_results?.[property.id];
-                        return result?.error ? '' : formatFormulaValue(result?.value, property.configuration?.unit);
+                        return result?.error
+                            ? ''
+                            : formats.formatFormulaValue(result?.value, property.configuration?.unit);
                     }
                     if (property.type === 'rating')
                         return (
@@ -322,17 +334,17 @@ export function CollectionTableGrid({
                                             href={showArticle.url({ workspace, article: relation.target_article_id })}
                                             onClick={(event) => event.stopPropagation()}
                                         >
-                                            {relation.target_article?.title || 'Ohne Titel'}
+                                            {relation.target_article?.title || tView('untitled')}
                                         </Link>
                                     ))}
                             </div>
                         );
-                    if (property.type === 'historical_date') return formatHistoricalDate(value?.value_text);
+                    if (property.type === 'historical_date') return formats.formatHistoricalDate(value?.value_text);
                     if (property.type === 'person') return value?.person?.name ?? '';
                     if (property.type === 'duration') return formatDuration(value?.value_number);
-                    if (property.type === 'date') return formatDate(value?.value_date);
+                    if (property.type === 'date') return formats.formatDate(value?.value_date);
                     if (property.type === 'number')
-                        return formatNumber(
+                        return formats.formatNumber(
                             value?.value_number,
                             property.configuration?.decimal_places ?? 0,
                             property.configuration?.unit,

@@ -1,3 +1,5 @@
+import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import type { Widget } from '../../dashboardTypes';
 
@@ -25,14 +27,16 @@ export function CollectionTableWidget({
     change: (id: string, updates: Partial<Widget>) => void;
     workspace?: WorkspaceSummary;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     return (
         <>
             {editing ? (
                 <div className="space-y-2">
                     <div className="space-y-1 text-sm">
-                        <span>Sammlung</span>
+                        <span>{tView('collection')}</span>
                         <WidgetSelect
-                            label="Sammlung auswählen"
+                            label={tView('selectCollection')}
                             value={String(widget.collection_id ?? '')}
                             options={dashboardCollections.map((collection) => ({
                                 value: String(collection.id),
@@ -48,7 +52,7 @@ export function CollectionTableWidget({
                             }
                         />
                     </div>
-                    <p className="text-sm font-medium">Properties</p>
+                    <p className="text-sm font-medium">{tView('properties')}</p>
                     {dashboardCollections
                         .find((collection) => collection.id === widget.collection_id)
                         ?.properties.map((property) => (
@@ -74,7 +78,7 @@ export function CollectionTableWidget({
                         ))}
                     {(widget.property_ids?.length ?? 0) > 0 && (
                         <div className="space-y-1 pt-2">
-                            <p className="text-sm font-medium">Reihenfolge der Spalten</p>
+                            <p className="text-sm font-medium">{tView('columnOrder')}</p>
                             {widget.property_ids?.map((id, index, ids) => {
                                 const property = dashboardCollections
                                     .find((collection) => collection.id === widget.collection_id)
@@ -94,7 +98,7 @@ export function CollectionTableWidget({
                                             type="button"
                                             variant="ghost"
                                             size="icon-sm"
-                                            aria-label={`${property.name} nach oben`}
+                                            aria-label={tView('moveUp', { name: property.name })}
                                             disabled={index === 0}
                                             onClick={() => move(-1)}
                                         >
@@ -104,7 +108,7 @@ export function CollectionTableWidget({
                                             type="button"
                                             variant="ghost"
                                             size="icon-sm"
-                                            aria-label={`${property.name} nach unten`}
+                                            aria-label={tView('moveDown', { name: property.name })}
                                             disabled={index === ids.length - 1}
                                             onClick={() => move(1)}
                                         >
@@ -129,14 +133,16 @@ export function CollectionTableWidget({
                         .filter((property): property is CollectionProperty => Boolean(property))}
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Sammlung nicht verfügbar.</p>
+                <p className="text-sm text-muted-foreground">{tView('unavailable')}</p>
             )}
         </>
     );
 }
 
 export const collectionTableWidgetHeader = {
-    defaultTitle: 'Sammlungstabelle',
+    get defaultTitle() {
+        return i18n.t('collections:tableWidget');
+    },
     divider: false,
-    getTitle: (name?: string) => name ?? 'Sammlung nicht verfügbar',
+    getTitle: (name?: string) => name ?? i18n.t('collections:missing'),
 };

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Settings2, SquareArrowLeftExit, SquareArrowRightExit, Trash2 } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 
 export function ColumnMenu({
@@ -23,32 +24,34 @@ export function ColumnMenu({
     onDelete?: () => void;
     children: ReactNode;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const anchorRef = useRef<HTMLDivElement>(null);
     const insert = (side: 'left' | 'right') => {
         if (anchorRef.current) onInsert(side, anchorRef.current);
     };
     const actions = [
-        { label: 'Bearbeiten', icon: Settings2, disabled: !canEdit, run: onEdit },
+        { label: 'edit' as const, icon: Settings2, disabled: !canEdit, run: onEdit },
         {
-            label: 'Aufsteigend sortieren',
+            label: 'sortAscending' as const,
             icon: ArrowUp,
             disabled: !canEdit || !sortable || sorting,
             run: () => onSort('asc'),
         },
         {
-            label: 'Absteigend sortieren',
+            label: 'sortDescending' as const,
             icon: ArrowDown,
             disabled: !canEdit || !sortable || sorting,
             run: () => onSort('desc'),
         },
         {
-            label: 'Property links einfügen',
+            label: 'insertLeft' as const,
             icon: SquareArrowLeftExit,
             disabled: !canEdit || titleColumn,
             run: () => insert('left'),
         },
         {
-            label: 'Property rechts einfügen',
+            label: 'insertRight' as const,
             icon: SquareArrowRightExit,
             disabled: !canEdit,
             run: () => insert('right'),
@@ -63,7 +66,7 @@ export function ColumnMenu({
                 {actions.map(({ label, icon: Icon, disabled, run }) => (
                     <ContextMenuItem key={label} disabled={disabled} onClick={() => window.setTimeout(run, 0)}>
                         <Icon />
-                        {label}
+                        {tView(label)}
                     </ContextMenuItem>
                 ))}
                 {onDelete && (
@@ -73,7 +76,7 @@ export function ColumnMenu({
                         onClick={() => window.setTimeout(onDelete, 0)}
                     >
                         <Trash2 />
-                        Löschen
+                        {tView('delete')}
                     </ContextMenuItem>
                 )}
             </ContextMenuContent>

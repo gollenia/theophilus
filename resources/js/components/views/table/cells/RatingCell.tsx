@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export function RatingCell({
     value,
@@ -7,12 +8,14 @@ export function RatingCell({
     value: number | string | null | undefined;
     onChange?: (value: number | null) => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const rating = value == null ? 0 : Number(value);
     if (!onChange) {
         return (
             <span
                 role="img"
-                aria-label={rating ? `${rating} von 5 Sternen` : 'Keine Bewertung'}
+                aria-label={rating ? tView('stars', { count: rating }) : tView('noRating')}
                 className="inline-flex text-amber-500"
             >
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -22,12 +25,12 @@ export function RatingCell({
         );
     }
     return (
-        <fieldset className="inline-flex items-center text-amber-500" aria-label="Bewertung">
+        <fieldset className="inline-flex items-center text-amber-500" aria-label={tView('rating')}>
             {[1, 2, 3, 4, 5].map((star) => (
                 <button
                     key={star}
                     type="button"
-                    aria-label={`${star} von 5 Sternen${star === rating ? ' – Bewertung entfernen' : ''}`}
+                    aria-label={tView(star === rating ? 'clearStars' : 'stars', { count: star })}
                     aria-pressed={star === rating}
                     className="rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={(event) => {

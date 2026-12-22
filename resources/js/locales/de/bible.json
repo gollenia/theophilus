@@ -1,0 +1,19 @@
+{
+    "title": "Bibelstelle",
+    "hint": "Wähle die gewünschte Stelle aus.",
+    "translation": "Übersetzung",
+    "book": "Buch",
+    "chooseBook": "Buch auswählen",
+    "chapter": "Kapitel",
+    "from": "Vers von",
+    "to": "Vers bis",
+    "apply": "Übernehmen",
+    "insert": "Einfügen",
+    "remove": "Bibelstelle entfernen",
+    "booksFailed": "Bibelbücher konnten nicht geladen werden.",
+    "invalidRange": "Bitte einen gültigen Versbereich wählen.",
+    "insertFailed": "Die Bibelstelle konnte nicht geladen oder eingefügt werden.",
+    "loadFailed": "Bibelstelle konnte nicht geladen werden.",
+    "dailyFailed": "Der Tagesvers konnte nicht vollständig geladen werden.",
+    "missingVerses": "Der gewählte Versbereich ist in dieser Übersetzung nicht vollständig verfügbar."
+}

@@ -1,3 +1,4 @@
+import de from '../../../locales/de/collections.json' with { type: 'json' };
 export type HistoricalDate = { year: number; era: 'bce' | 'ce'; approximate: boolean };
 
 export function parseHistoricalDate(value: string | null | undefined): HistoricalDate | null {
@@ -18,9 +19,15 @@ export function parseHistoricalDate(value: string | null | undefined): Historica
     }
 }
 
-export function formatHistoricalDate(value: string | null | undefined): string {
+export function formatHistoricalDate(
+    value: string | null | undefined,
+    labels: Pick<typeof de, 'bce' | 'ce'> = de,
+    approximate: (date: string) => string = (date) => de.approx.replace('{{date}}', date),
+): string {
     const date = parseHistoricalDate(value);
-    return date ? `${date.approximate ? 'ca. ' : ''}${date.year} ${date.era === 'bce' ? 'v. Chr.' : 'n. Chr.'}` : '';
+    if (!date) return '';
+    const label = `${date.year} ${date.era === 'bce' ? labels.bce : labels.ce}`;
+    return date.approximate ? approximate(label) : label;
 }
 
 export function historicalYearDate(date: HistoricalDate): Date {

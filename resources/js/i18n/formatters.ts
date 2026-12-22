@@ -20,6 +20,7 @@ export function createFormatters(region: RegionalFormat) {
         clockTime: (time?: string | null) => (time ? times.format(new Date(`2000-01-01T${time}`)) : ''),
         numericDate: (date: Date) =>
             date.toLocaleDateString(region, { day: '2-digit', month: '2-digit', year: 'numeric' }),
+        region,
         calendarLocale: calendars[region],
         date: dates.format,
         time: times.format,

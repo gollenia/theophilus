@@ -36,7 +36,8 @@ export function AddWidget({
     onAdd: (type: WidgetType) => void;
 }) {
     const { t } = useTranslation('planning');
-    const catalog = widgetCatalog(t);
+    const { t: collections } = useTranslation('collections');
+    const catalog = widgetCatalog(t, collections);
     const types = Object.keys(catalog) as WidgetType[];
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');

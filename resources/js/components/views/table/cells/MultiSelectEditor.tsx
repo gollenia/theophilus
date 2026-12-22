@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +20,8 @@ export function MultiSelectEditor({
     onSave: (ids: number[]) => void;
     onClose: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [selected, setSelected] = useState(selectedIds);
     const [label, setLabel] = useState('');
     const [pending, setPending] = useState(false);
@@ -33,7 +36,7 @@ export function MultiSelectEditor({
             setSelected((ids) => [...ids, option.id]);
             setLabel('');
         } catch {
-            setError('Tag konnte nicht angelegt werden. Möglicherweise existiert er bereits.');
+            setError(tView('tagFailed'));
         } finally {
             setPending(false);
         }
@@ -45,7 +48,7 @@ export function MultiSelectEditor({
                 if (!open && !pending) onClose();
             }}
         >
-            <PopoverTrigger render={<Button variant="ghost">Tags auswählen</Button>} />
+            <PopoverTrigger render={<Button variant="ghost">{tView('selectTags')}</Button>} />
             <PopoverContent align="start" className="space-y-2">
                 {options.map((option) => (
                     <Label className="flex items-center gap-2" key={option.id}>
@@ -65,8 +68,8 @@ export function MultiSelectEditor({
                 ))}
                 <div className="flex gap-2">
                     <Input
-                        aria-label="Neuer Tag"
-                        placeholder="Neuer Tag"
+                        aria-label={tView('newTag')}
+                        placeholder={tView('newTag')}
                         value={label}
                         onChange={(event) => setLabel(event.target.value)}
                         onKeyDown={(event) => {
@@ -77,7 +80,7 @@ export function MultiSelectEditor({
                         }}
                     />
                     <Button type="button" size="sm" disabled={pending || !label.trim()} onClick={() => void create()}>
-                        Hinzufügen
+                        {tView('add')}
                     </Button>
                 </div>
                 {error && (
@@ -93,7 +96,7 @@ export function MultiSelectEditor({
                         onClose();
                     }}
                 >
-                    Speichern
+                    {tView('save')}
                 </Button>
             </PopoverContent>
         </Popover>

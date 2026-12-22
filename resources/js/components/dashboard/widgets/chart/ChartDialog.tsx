@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { ChartFilterEditor } from './ChartFilterEditor';
 import { ChartSettingsEditor } from './ChartSettingsEditor';
 import { type ChartSettings, chartData, defaultChartSettings } from './chartData';
@@ -34,6 +35,7 @@ export function ChartDialog({
     tables: Record<string, Table>;
     onSave: (collectionId: number, settings: ChartSettings) => void;
 }) {
+    const formats = usePropertyFormatters();
     const [open, setOpen] = useState(false);
     const [collectionId, setCollectionId] = useState(initialCollectionId);
     const [settings, setSettings] = useState(initialSettings);
@@ -154,7 +156,7 @@ export function ChartDialog({
                                 ) : (
                                     <DashboardChart
                                         settings={settings}
-                                        data={chartData(table.entries, table.properties, settings)}
+                                        data={chartData(table.entries, table.properties, settings, formats)}
                                     />
                                 )}
                             </div>

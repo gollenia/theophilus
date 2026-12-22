@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     Select,
     SelectContent,
@@ -23,10 +24,12 @@ export function SelectEditor({
     onClose: (save?: boolean) => void;
     status?: boolean;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     return (
         <Select
             items={{
-                none: 'Keine Auswahl',
+                none: tView('noSelection'),
                 ...Object.fromEntries(options.map((option) => [String(option.id), option.label])),
             }}
             defaultOpen
@@ -38,19 +41,19 @@ export function SelectEditor({
             }}
         >
             <SelectTrigger className="h-full w-full rounded-none border-0 shadow-none">
-                <SelectValue placeholder="Auswählen" />
+                <SelectValue placeholder={tView('choose')} />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="none">Keine Auswahl</SelectItem>
+                <SelectItem value="none">{tView('noSelection')}</SelectItem>
                 {status
                     ? (['todo', 'in_progress', 'done'] as const).map((group) => (
                           <SelectGroup key={group}>
                               <SelectLabel>
                                   {group === 'todo'
-                                      ? 'To-do'
+                                      ? tView('todo')
                                       : group === 'in_progress'
-                                        ? 'In Bearbeitung'
-                                        : 'Abgeschlossen'}
+                                        ? tView('inProgress')
+                                        : tView('completed')}
                               </SelectLabel>
                               {options
                                   .filter((option) => option.status_group === group)

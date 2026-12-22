@@ -1,5 +1,6 @@
 import { Filter, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -11,19 +12,6 @@ import {
     filterOperators,
 } from './collectionFilters';
 import type { CollectionProperty } from './table/types';
-
-const labels: Record<FilterOperator, string> = {
-    contains: 'enthält',
-    not_contains: 'enthält nicht',
-    is: 'ist',
-    is_not: 'ist nicht',
-    gt: 'größer als',
-    gte: 'mindestens',
-    lt: 'kleiner als',
-    lte: 'höchstens',
-    empty: 'ist leer',
-    not_empty: 'ist nicht leer',
-};
 
 let nextRuleId = 0;
 function prepareDraft(filters: CollectionFilters): CollectionFilters {
@@ -42,9 +30,24 @@ export function CollectionFilterPopover({
     filters: CollectionFilters;
     onChange: (filters: CollectionFilters) => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
+    const labels: Record<FilterOperator, string> = {
+        contains: tView('contains'),
+        not_contains: tView('notContains'),
+        is: tView('is'),
+        is_not: tView('isNot'),
+        gt: tView('gt'),
+        gte: tView('gte'),
+        lt: tView('lt'),
+        lte: tView('lte'),
+        empty: tView('isEmpty'),
+        not_empty: tView('notEmpty'),
+    };
+
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(() => prepareDraft(filters));
-    const fields: CollectionProperty[] = [{ id: 0, name: 'Titel', type: 'text', options: [] }, ...properties];
+    const fields: CollectionProperty[] = [{ id: 0, name: tView('title'), type: 'text', options: [] }, ...properties];
     const fieldLabels = Object.fromEntries(fields.map((field) => [String(field.id), field.name]));
     const incomplete = draft.rules.some(
         (rule) =>
@@ -71,8 +74,12 @@ export function CollectionFilterPopover({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        title="Filter"
-                        aria-label={filters.rules.length ? `Filter (${filters.rules.length})` : 'Filter'}
+                        title={tView('filter')}
+                        aria-label={
+                            filters.rules.length
+                                ? tView('filtersCount', { count: filters.rules.length })
+                                : tView('filter')
+                        }
                     >
                         <Filter />
                         {filters.rules.length > 0 && (
@@ -82,22 +89,22 @@ export function CollectionFilterPopover({
                 }
             />
             <PopoverContent align="end" className="w-[min(42rem,calc(100vw-2rem))] space-y-3">
-                <p className="text-sm font-semibold">Filter</p>
+                <p className="text-sm font-semibold">{tView('filter')}</p>
                 {draft.rules.length > 1 && (
                     <Select
-                        items={{ and: 'Alle Bedingungen', or: 'Mindestens eine Bedingung' }}
+                        items={{ and: tView('allConditions'), or: tView('anyCondition') }}
                         value={draft.combinator}
                         onValueChange={(value) => {
                             if (value === 'and' || value === 'or')
                                 setDraft((current) => ({ ...current, combinator: value }));
                         }}
                     >
-                        <SelectTrigger className="w-full" aria-label="Bedingungen verknüpfen">
+                        <SelectTrigger className="w-full" aria-label={tView('combine')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="and">Alle Bedingungen</SelectItem>
-                            <SelectItem value="or">Mindestens eine Bedingung</SelectItem>
+                            <SelectItem value="and">{tView('allConditions')}</SelectItem>
+                            <SelectItem value="or">{tView('anyCondition')}</SelectItem>
                         </SelectContent>
                     </Select>
                 )}
@@ -113,8 +120,8 @@ export function CollectionFilterPopover({
                         const options =
                             field?.type === 'boolean'
                                 ? [
-                                      { id: 'true', label: 'Ja' },
-                                      { id: 'false', label: 'Nein' },
+                                      { id: 'true', label: tView('yes') },
+                                      { id: 'false', label: tView('no') },
                                   ]
                                 : choices;
                         const needsValue = !['empty', 'not_empty'].includes(rule.operator);
@@ -136,8 +143,8 @@ export function CollectionFilterPopover({
                                             });
                                     }}
                                 >
-                                    <SelectTrigger className="w-full" aria-label="Property">
-                                        <SelectValue placeholder="Property auswählen" />
+                                    <SelectTrigger className="w-full" aria-label={tView('property')}>
+                                        <SelectValue placeholder={tView('selectProperty')} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {fields.map((item) => (
@@ -159,7 +166,7 @@ export function CollectionFilterPopover({
                                             update(index, { operator: value as FilterOperator, value: '' });
                                     }}
                                 >
-                                    <SelectTrigger className="w-full" aria-label="Bedingung">
+                                    <SelectTrigger className="w-full" aria-label={tView('condition')}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -178,8 +185,8 @@ export function CollectionFilterPopover({
                                         value={rule.value || null}
                                         onValueChange={(value) => update(index, { value: value ?? '' })}
                                     >
-                                        <SelectTrigger className="w-full" aria-label="Filterwert">
-                                            <SelectValue placeholder="Wert auswählen" />
+                                        <SelectTrigger className="w-full" aria-label={tView('filterValue')}>
+                                            <SelectValue placeholder={tView('chooseValue')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {options.map((item) => (
@@ -191,7 +198,9 @@ export function CollectionFilterPopover({
                                     </Select>
                                 ) : (
                                     <Input
-                                        aria-label={field?.type === 'duration' ? 'Filterwert in Minuten' : 'Filterwert'}
+                                        aria-label={
+                                            field?.type === 'duration' ? tView('filterMinutes') : tView('filterValue')
+                                        }
                                         type={
                                             field && ['date', 'created_time', 'last_edited_time'].includes(field.type)
                                                 ? 'date'
@@ -209,14 +218,14 @@ export function CollectionFilterPopover({
                                         step="any"
                                         value={rule.value}
                                         onChange={(event) => update(index, { value: event.target.value })}
-                                        placeholder={field?.type === 'duration' ? 'Minuten' : 'Wert'}
+                                        placeholder={field?.type === 'duration' ? tView('minutes') : tView('value')}
                                     />
                                 )}
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    aria-label="Bedingung entfernen"
+                                    aria-label={tView('removeCondition')}
                                     onClick={() =>
                                         setDraft((current) => ({
                                             ...current,
@@ -243,7 +252,7 @@ export function CollectionFilterPopover({
                             }));
                         }}
                     >
-                        <Plus /> Bedingung hinzufügen
+                        <Plus /> {tView('addCondition')}
                     </Button>
                     <div className="flex gap-2">
                         <Button
@@ -252,7 +261,7 @@ export function CollectionFilterPopover({
                             size="sm"
                             onClick={() => setDraft({ combinator: 'and', rules: [] })}
                         >
-                            Zurücksetzen
+                            {tView('reset')}
                         </Button>
                         <Button
                             type="button"
@@ -263,7 +272,7 @@ export function CollectionFilterPopover({
                                 setOpen(false);
                             }}
                         >
-                            Anwenden
+                            {tView('apply')}
                         </Button>
                     </div>
                 </div>

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { LoaderCircle, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -30,6 +31,8 @@ type Props = {
 const supported = new Set(['text', 'number', 'date', 'select', 'status', 'multi_select']);
 
 export function CollectionSmartFill({ workspace, collection, entries, properties }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const available = properties.filter((property) => supported.has(property.type));
     const [open, setOpen] = useState(false);
     const [propertyId, setPropertyId] = useState('');
@@ -79,18 +82,14 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
             });
             if (!response.ok) {
                 const result = await response.json().catch(() => null);
-                throw new Error(result?.message ?? 'Vorschläge konnten nicht erstellt werden.');
+                throw new Error(result?.message ?? tView('suggestFailed'));
             }
             const data = (await response.json()) as { suggestions: Suggestion[]; skipped: number };
             setResults(data.suggestions);
             setApproved(data.suggestions.map((item) => item.article_id));
-            setMessage(
-                data.skipped
-                    ? `${data.skipped} Einträge ohne Dokumenttext oder mit bereits gefüllter Zelle wurden übersprungen.`
-                    : '',
-            );
+            setMessage(data.skipped ? tView('skipped', { count: data.skipped }) : '');
         } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Vorschläge konnten nicht erstellt werden.');
+            setMessage(error instanceof Error ? error.message : tView('suggestFailed'));
         } finally {
             setBusy(false);
         }
@@ -120,9 +119,7 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                     current?.filter((item) => !approved.includes(item.article_id) || failed.includes(item)) ?? [],
             );
             setApproved(failed.map((item) => item.article_id));
-            setMessage(
-                `${chosen.length - failed.length} Werte gespeichert. ${failed.length} konnten nicht gespeichert werden; möglicherweise wurden sie zwischenzeitlich geändert. Bitte Tabelle aktualisieren.`,
-            );
+            setMessage(tView('partialSave', { saved: chosen.length - failed.length, failed: failed.length }));
             router.reload({ only: ['entries'] });
         } else {
             setOpen(false);
@@ -152,8 +149,8 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        title="Tabelle smart füllen"
-                        aria-label="Tabelle smart füllen"
+                        title={tView('smartFill')}
+                        aria-label={tView('smartFill')}
                         disabled={!available.length}
                     />
                 }
@@ -162,16 +159,13 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
             </DialogTrigger>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Tabelle smart füllen</DialogTitle>
-                    <DialogDescription>
-                        Schlage Werte aus den Dokumenten vor und prüfe sie vor dem Übernehmen. Bereits gefüllte Zellen
-                        bleiben erhalten.
-                    </DialogDescription>
+                    <DialogTitle>{tView('smartFill')}</DialogTitle>
+                    <DialogDescription>{tView('smartHint')}</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
                     <div>
                         <label htmlFor="smart-property" className="mb-2 block text-sm font-medium">
-                            Property
+                            {tView('property')}
                         </label>
                         <Select
                             value={propertyId || null}
@@ -180,7 +174,7 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                             disabled={busy || results !== null}
                         >
                             <SelectTrigger id="smart-property" className="w-full">
-                                <SelectValue placeholder="Property auswählen" />
+                                <SelectValue placeholder={tView('selectProperty')} />
                             </SelectTrigger>
                             <SelectContent>
                                 {available.map((item) => (
@@ -195,7 +189,7 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                         <>
                             <div className="flex items-center justify-between gap-2">
                                 <p className="text-sm font-medium">
-                                    Einträge auswählen{' '}
+                                    {tView('selectEntries')}{' '}
                                     <span className="text-muted-foreground">({selected.length}/20)</span>
                                 </p>
                                 <Button
@@ -205,7 +199,7 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                                     disabled={busy || !eligible.length}
                                     onClick={() => setSelected(eligible.slice(0, 20).map((item) => item.id))}
                                 >
-                                    Erste 20 auswählen
+                                    {tView('firstTwenty')}
                                 </Button>
                             </div>
                             <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-neutral-300 p-2 dark:border-neutral-700">
@@ -224,19 +218,17 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                                                 }
                                                 onCheckedChange={(checked) => changeSelection(entry.id, checked)}
                                             />
-                                            <span className="truncate">{entry.title || 'Unbenannt'}</span>
+                                            <span className="truncate">{entry.title || tView('unnamed')}</span>
                                         </label>
                                     ))
                                 ) : (
-                                    <p className="p-2 text-sm text-muted-foreground">Keine leeren Zellen vorhanden.</p>
+                                    <p className="p-2 text-sm text-muted-foreground">{tView('noEmptyCells')}</p>
                                 )}
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                                Die Dokumenttexte werden an OpenAI gesendet; dabei können API-Kosten anfallen. Pro
-                                Dokument werden höchstens die ersten 8.000 Zeichen berücksichtigt.
-                            </p>
+                            <p className="text-xs text-muted-foreground">{tView('privacy')}</p>
                             <Button type="button" disabled={busy || !selected.length} onClick={() => void generate()}>
-                                {busy && <LoaderCircle className="animate-spin" />}Vorschläge erstellen
+                                {busy && <LoaderCircle className="animate-spin" />}
+                                {tView('suggest')}
                             </Button>
                         </>
                     )}
@@ -257,7 +249,7 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                             <div className="flex gap-2">
                                 <Button type="button" disabled={busy || !approved.length} onClick={() => void apply()}>
                                     {busy && <LoaderCircle className="animate-spin" />}
-                                    {approved.length} übernehmen
+                                    {tView('accept', { count: approved.length })}
                                 </Button>
                                 <Button
                                     type="button"
@@ -268,7 +260,7 @@ export function CollectionSmartFill({ workspace, collection, entries, properties
                                         setMessage('');
                                     }}
                                 >
-                                    Zurück
+                                    {tView('back')}
                                 </Button>
                             </div>
                         </>

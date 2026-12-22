@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { show } from '@/routes/bible';
 export type BibleReference = {
     translation: string;
@@ -15,7 +16,7 @@ export async function request(query: Record<string, string | number>) {
     const response = await fetch(show.url({ query }), { headers: { Accept: 'application/json' } });
     if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(typeof data?.message === 'string' ? data.message : 'Bibelstelle konnte nicht geladen werden.');
+        throw new Error(typeof data?.message === 'string' ? data.message : i18n.t('bible:loadFailed'));
     }
     return response.json();
 }
@@ -23,7 +24,7 @@ export async function request(query: Record<string, string | number>) {
 export async function fetchDailyVerse(translation: string, date: string, original: boolean): Promise<DailyVerse> {
     const data: DailyVerse = await request({ kind: 'verse-of-the-day', translation, date, original: original ? 1 : 0 });
     if (!data.passage?.verses?.length || (original && !data.original?.verses?.length)) {
-        throw new Error('Der Tagesvers konnte nicht vollständig geladen werden.');
+        throw new Error(i18n.t('bible:dailyFailed'));
     }
     return data;
 }
@@ -39,7 +40,7 @@ export async function fetchBibleVerses(reference: BibleReference): Promise<Bible
     });
     const verses: BibleVerse[] = data.verses ?? [];
     if (!verses.length || verses[0].verse !== reference.start || verses.at(-1)?.verse !== reference.end) {
-        throw new Error('Der gewählte Versbereich ist in dieser Übersetzung nicht vollständig verfügbar.');
+        throw new Error(i18n.t('bible:missingVerses'));
     }
     return verses;
 }

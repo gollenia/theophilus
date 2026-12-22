@@ -1,0 +1,19 @@
+{
+    "title": "Bible passage",
+    "hint": "Choose a passage.",
+    "translation": "Translation",
+    "book": "Book",
+    "chooseBook": "Select a book",
+    "chapter": "Chapter",
+    "from": "First verse",
+    "to": "Last verse",
+    "apply": "Apply",
+    "insert": "Insert",
+    "remove": "Remove passage",
+    "booksFailed": "Could not load the books of the Bible.",
+    "invalidRange": "Choose a valid verse range.",
+    "insertFailed": "Could not load or insert the passage.",
+    "loadFailed": "Could not load the passage.",
+    "dailyFailed": "Could not load the complete verse of the day.",
+    "missingVerses": "Some of the selected verses are unavailable in this translation."
+}

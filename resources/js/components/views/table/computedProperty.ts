@@ -1,3 +1,4 @@
+import de from '../../../locales/de/collections.json' with { type: 'json' };
 import { getDocumentStatistics } from '../../editor/document-statistics.ts';
 import type { CollectionEntry, PropertyType } from './types';
 
@@ -20,18 +21,26 @@ export function computedPropertyValue(entry: CollectionEntry, type: PropertyType
     return null;
 }
 
-export function formatComputedProperty(entry: CollectionEntry, type: PropertyType): string {
+export function formatComputedProperty(
+    entry: CollectionEntry,
+    type: PropertyType,
+    region?: string,
+    readingTime?: (value: number) => string,
+): string {
     const value = computedPropertyValue(entry, type);
     if (value === null) return '';
     if (typeof value === 'string') {
         const date = new Date(value);
         return Number.isNaN(date.getTime())
             ? ''
-            : new Intl.DateTimeFormat(undefined, {
+            : new Intl.DateTimeFormat(region, {
                   dateStyle: 'short',
                   timeStyle: 'short',
               }).format(date);
     }
-    if (type === 'reading_time') return `${value} ${value === 1 ? 'Minute' : 'Minuten'}`;
-    return new Intl.NumberFormat(undefined).format(value);
+    if (type === 'reading_time')
+        return readingTime
+            ? readingTime(value)
+            : (value === 1 ? de.reading_one : de.reading_other).replace('{{count}}', String(value));
+    return new Intl.NumberFormat(region).format(value);
 }

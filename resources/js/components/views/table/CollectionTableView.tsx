@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
 import { update as updateArticle } from '@/routes/articles';
@@ -70,6 +71,8 @@ export function CollectionTableView({
     properties: initialProperties,
     view,
 }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const [propertyToDelete, setPropertyToDelete] = useState<CollectionProperty | null>(null);
     const [dependentFormulas, setDependentFormulas] = useState<{ id: number; name: string }[] | null>(null);
     const [deletePropertyError, setDeletePropertyError] = useState('');
@@ -101,7 +104,7 @@ export function CollectionTableView({
         workspace,
         collection,
         workspace.role === 'owner' || workspace.role === 'editor',
-        () => setError('Die Spaltenbreite konnte nicht gespeichert werden.'),
+        () => setError(tView('widthFailed')),
     );
     useEffect(() => setEntries(initialEntries), [initialEntries]);
     useEffect(() => setProperties(initialProperties), [initialProperties]);
@@ -146,7 +149,7 @@ export function CollectionTableView({
             { template_id: collection.default_template_id ?? null },
             {
                 preserveScroll: true,
-                onError: () => setError('Der Eintrag konnte nicht erstellt werden.'),
+                onError: () => setError(tView('createEntryFailed')),
                 onSuccess: (page) => {
                     const newEntry = (page.props.entries as CollectionEntry[] | undefined)?.find(
                         (entry) => !existingIds.has(entry.id),
@@ -169,7 +172,7 @@ export function CollectionTableView({
             const url = new URL(showPublicArticle.url(entry.public_id), window.location.origin);
             await navigator.clipboard.writeText(url.href);
         } catch {
-            setError('Der Link konnte nicht kopiert werden.');
+            setError(tView('linkFailed'));
         }
     }
     function duplicateCollectionEntry(entry: CollectionEntry): void {
@@ -181,7 +184,7 @@ export function CollectionTableView({
             {},
             {
                 preserveScroll: true,
-                onError: (errors) => setError(errors.duplicate ?? 'Der Eintrag konnte nicht dupliziert werden.'),
+                onError: (errors) => setError(errors.duplicate ?? tView('duplicateFailed')),
                 onFinish: () => {
                     duplicatingEntry.current = false;
                 },
@@ -202,7 +205,7 @@ export function CollectionTableView({
             router.reload({ only: ['entries', 'articles'] });
         } catch {
             setEntryToDelete(null);
-            setError('Der Eintrag konnte nicht gelöscht werden.');
+            setError(tView('entryDeleteFailed'));
         } finally {
             setIsDeleting(false);
         }
@@ -220,7 +223,7 @@ export function CollectionTableView({
             const data = await response.json();
             setDependentFormulas(data.formulas);
         } catch {
-            setDeletePropertyError('Die abhängigen Formeln konnten nicht geladen werden.');
+            setDeletePropertyError(tView('loadDependenciesFailed'));
         }
     }
     async function deleteProperty(): Promise<void> {
@@ -235,14 +238,14 @@ export function CollectionTableView({
             });
             if (response.status === 409) {
                 await preparePropertyDeletion(propertyToDelete);
-                setDeletePropertyError('Die Abhängigkeiten haben sich geändert. Bitte überprüfe die Löschung erneut.');
+                setDeletePropertyError(tView('dependenciesChanged'));
                 return;
             }
             if (!response.ok) throw new Error();
             setPropertyToDelete(null);
             router.reload({ only: ['entries', 'properties', 'formulaProperties', 'view'] });
         } catch {
-            setDeletePropertyError('Die Property konnte nicht gelöscht werden.');
+            setDeletePropertyError(tView('propertyDeleteFailed'));
         } finally {
             setDeletingProperty(false);
         }
@@ -271,7 +274,7 @@ export function CollectionTableView({
                             errors.options ??
                             errors.insert_relative_to ??
                             errors.insert_side ??
-                            'Die Property konnte nicht erstellt werden.',
+                            tView('createPropertyFailed'),
                     ),
                 onSuccess: () => {
                     setFormulaError(null);
@@ -292,7 +295,7 @@ export function CollectionTableView({
             setPinnedEntryId(null);
         } catch {
             setEntries(previous);
-            setError('Der Titel konnte nicht gespeichert werden.');
+            setError(tView('titleFailed'));
         }
     }
     async function saveValue(
@@ -350,12 +353,10 @@ export function CollectionTableView({
         } catch (error) {
             if (error instanceof RequestError && error.status === 409) {
                 markCollectionDirty(collection.id);
-                setError(
-                    'Diese Zelle wurde anderswo geändert. Dein Wert bleibt hier sichtbar; kopiere ihn vor dem Neuladen.',
-                );
+                setError(tView('cellConflict'));
             } else {
                 setEntries(previous);
-                setError('Der Zellwert konnte nicht gespeichert werden.');
+                setError(tView('cellFailed'));
             }
         }
     }
@@ -391,7 +392,7 @@ export function CollectionTableView({
                                           ?.target_article ??
                                       (items.find((candidate) => candidate.id === id)
                                           ? { id, title: items.find((candidate) => candidate.id === id)?.title ?? '' }
-                                          : { id, title: `Seite ${id}` }),
+                                          : { id, title: tView('page', { id }) }),
                               })),
                           ],
                       },
@@ -401,11 +402,7 @@ export function CollectionTableView({
             await saveAndRefresh(() => savePropertyRelations({ workspace, collection }, entry, property, articleIds));
         } catch (error) {
             if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
-            setError(
-                error instanceof RequestError && error.status === 409
-                    ? error.message
-                    : 'Die Verknüpfungen konnten nicht gespeichert werden.',
-            );
+            setError(error instanceof RequestError && error.status === 409 ? error.message : tView('linksFailed'));
         }
     }
     async function saveLocation(
@@ -443,11 +440,7 @@ export function CollectionTableView({
             await saveAndRefresh(() => savePropertyLocation({ workspace, collection }, entry, property, location));
         } catch (error) {
             if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
-            setError(
-                error instanceof RequestError && error.status === 409
-                    ? error.message
-                    : 'Der Ort konnte nicht gespeichert werden.',
-            );
+            setError(error instanceof RequestError && error.status === 409 ? error.message : tView('placeFailed'));
         }
     }
     async function saveSorts(nextSorts: SortRule[]): Promise<void> {
@@ -467,7 +460,7 @@ export function CollectionTableView({
             });
         } catch {
             setSorts(previous);
-            setError('Die Sortierung konnte nicht gespeichert werden.');
+            setError(tView('sortFailed'));
             sortingRef.current = false;
             setSorting(false);
         }
@@ -501,7 +494,7 @@ export function CollectionTableView({
             });
         } catch {
             setProperties(previous);
-            setError('Die Spaltenreihenfolge konnte nicht gespeichert werden.');
+            setError(tView('orderFailed'));
         }
     }
     async function savePropertyIcon(
@@ -524,7 +517,7 @@ export function CollectionTableView({
             });
         } catch {
             setProperties(previous);
-            setError('Das Property-Icon konnte nicht gespeichert werden.');
+            setError(tView('propertyIconFailed'));
         }
     }
     async function saveProperty(property: CollectionProperty, changes: PropertyUpdate): Promise<void> {
@@ -543,13 +536,15 @@ export function CollectionTableView({
             router.reload({ only: ['entries', 'properties', 'formulaProperties'] });
         } catch (exception) {
             setProperties(previous);
-            setFormulaError(
-                exception instanceof Error ? exception.message : 'Die Property konnte nicht gespeichert werden.',
-            );
+            setFormulaError(exception instanceof Error ? exception.message : tView('propertyFailed'));
         }
     }
 
-    const matchedEntries = filterEntriesByTitle(filterCollectionEntries(entries, properties, filters), searchQuery);
+    const matchedEntries = filterEntriesByTitle(
+        filterCollectionEntries(entries, properties, filters),
+        searchQuery,
+        tView('unnamed'),
+    );
     const matchedIds = new Set(matchedEntries.map((entry) => entry.id));
     const visibleEntries =
         pinnedEntryId === null || searchQuery.trim() !== ''
@@ -561,7 +556,7 @@ export function CollectionTableView({
             <ViewToolbarSlot target={toolbarTarget}>
                 <SortRulesPopover
                     properties={[
-                        { id: 0, name: 'Titel', type: 'text', options: [] },
+                        { id: 0, name: tView('title'), type: 'text', options: [] },
                         ...properties.filter(
                             (property) => property.type !== 'formula' && !computedPropertyTypes.includes(property.type),
                         ),
@@ -593,7 +588,7 @@ export function CollectionTableView({
                 onSort={sortColumn}
                 onSortDirection={sortColumnDirection}
                 onDeleteEntry={workspace.role === 'owner' ? setEntryToDelete : undefined}
-                onFavoriteError={() => setError('Angepinntes konnte nicht aktualisiert werden.')}
+                onFavoriteError={() => setError(tView('pinsFailed'))}
                 onIconEntry={setIconEntry}
                 onCopyEntry={(entry) => void copyEntryLink(entry)}
                 onDuplicateEntry={duplicateCollectionEntry}
@@ -609,7 +604,9 @@ export function CollectionTableView({
                 onColumnResize={resizeColumn}
                 onEditProperty={setEditingProperty}
                 onDeleteProperty={(property) => void preparePropertyDeletion(property)}
-                onEditTitleProperty={() => setEditingProperty({ id: 0, name: 'Titel', type: 'text', options: [] })}
+                onEditTitleProperty={() =>
+                    setEditingProperty({ id: 0, name: tView('title'), type: 'text', options: [] })
+                }
                 onIconChange={savePropertyIcon}
                 onTitleSave={saveTitle}
                 onValueSave={saveValue}
@@ -619,9 +616,8 @@ export function CollectionTableView({
             />
             <p className="text-sm text-muted-foreground">
                 {filters.rules.length || searchQuery.trim()
-                    ? `${visibleEntries.length} von ${entries.length}`
-                    : entries.length}{' '}
-                {entries.length === 1 ? 'Eintrag' : 'Einträge'}
+                    ? tView('filtered', { visible: visibleEntries.length, count: entries.length })
+                    : tView('entryCount', { count: entries.length })}
             </p>
             <DeletePropertyDialog
                 property={propertyToDelete}

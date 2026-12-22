@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -20,6 +21,8 @@ export function DeleteEntryDialog({
     onClose: () => void;
     onDelete: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     return (
         <Dialog
             open={entry !== null}
@@ -29,17 +32,17 @@ export function DeleteEntryDialog({
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Eintrag löschen?</DialogTitle>
+                    <DialogTitle>{tView('deleteEntry')}</DialogTitle>
                     <DialogDescription>
-                        „{entry?.title || 'Unbenannt'}“ und seine zugehörige Seite werden gelöscht.
+                        {tView('deleteEntryHint', { name: entry?.title || tView('unnamed') })}
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <Button type="button" variant="outline" disabled={isDeleting} onClick={() => onClose()}>
-                        Abbrechen
+                        {tView('cancel')}
                     </Button>
                     <Button type="button" variant="destructive" disabled={isDeleting} onClick={() => onDelete()}>
-                        {isDeleting ? 'Wird gelöscht …' : 'Löschen'}
+                        {isDeleting ? tView('deleting') : tView('delete')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

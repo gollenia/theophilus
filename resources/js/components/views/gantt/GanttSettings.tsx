@@ -1,5 +1,6 @@
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +17,8 @@ type Props = {
 };
 
 export function GanttSettings({ settings, properties, pending, onSave }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState<Settings>(settings);
     const invalidRange = Boolean(draft.range_start && draft.range_end && draft.range_start > draft.range_end);
@@ -34,20 +37,18 @@ export function GanttSettings({ settings, properties, pending, onSave }: Props) 
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="Gantt-Einstellungen"
-                        title="Gantt-Einstellungen"
+                        aria-label={tView('ganttSettings')}
+                        title={tView('ganttSettings')}
                     >
                         <Settings2 />
                     </Button>
                 }
             />
             <PopoverContent align="end" className="w-80 max-h-[80vh] overflow-y-auto">
-                <PopoverTitle>Gantt-Einstellungen</PopoverTitle>
+                <PopoverTitle>{tView('ganttSettings')}</PopoverTitle>
                 {(['start_property_id', 'end_property_id'] as const).map((field) => (
                     <div className="grid gap-2" key={field}>
-                        <Label>
-                            {field === 'start_property_id' ? 'Startdatum der Einträge' : 'Enddatum der Einträge'}
-                        </Label>
+                        <Label>{field === 'start_property_id' ? tView('startProperty') : tView('endProperty')}</Label>
                         <Select
                             items={propertyItems}
                             value={draft[field]?.toString() ?? null}
@@ -58,10 +59,10 @@ export function GanttSettings({ settings, properties, pending, onSave }: Props) 
                             <SelectTrigger
                                 className="w-full"
                                 aria-label={
-                                    field === 'start_property_id' ? 'Startdatum der Einträge' : 'Enddatum der Einträge'
+                                    field === 'start_property_id' ? tView('startProperty') : tView('endProperty')
                                 }
                             >
-                                <SelectValue placeholder="Datums-Property auswählen" />
+                                <SelectValue placeholder={tView('chooseDateProperty')} />
                             </SelectTrigger>
                             <SelectContent>
                                 {properties.map((property) => (
@@ -75,7 +76,7 @@ export function GanttSettings({ settings, properties, pending, onSave }: Props) 
                 ))}
                 <div className="grid gap-2">
                     <Label htmlFor="gantt-range-start">
-                        Zeitraum von <span className="text-muted-foreground">(leer = automatisch)</span>
+                        {tView('rangeStart')} <span className="text-muted-foreground">{tView('autoHint')}</span>
                     </Label>
                     <Input
                         id="gantt-range-start"
@@ -86,7 +87,7 @@ export function GanttSettings({ settings, properties, pending, onSave }: Props) 
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="gantt-range-end">
-                        Zeitraum bis <span className="text-muted-foreground">(leer = automatisch)</span>
+                        {tView('rangeEnd')} <span className="text-muted-foreground">{tView('autoHint')}</span>
                     </Label>
                     <Input
                         id="gantt-range-end"
@@ -94,56 +95,56 @@ export function GanttSettings({ settings, properties, pending, onSave }: Props) 
                         value={draft.range_end ?? ''}
                         onChange={(event) => setDraft({ ...draft, range_end: event.target.value || null })}
                     />
-                    {invalidRange && <p className="text-sm text-destructive">Das Ende muss nach dem Beginn liegen.</p>}
+                    {invalidRange && <p className="text-sm text-destructive">{tView('endAfterStart')}</p>}
                 </div>
                 <div className="grid gap-2">
-                    <Label>Sichtbarer Zeitraum</Label>
+                    <Label>{tView('visibleRange')}</Label>
                     <Select
                         value={String(draft.visible_months ?? 'auto')}
                         items={{
-                            auto: 'Automatisch',
-                            '1': '1 Monat',
-                            '3': '3 Monate',
-                            '6': '6 Monate',
-                            '12': '1 Jahr',
-                            '120': '10 Jahre',
-                            '1200': '100 Jahre',
-                            '12000': '1000 Jahre',
+                            auto: tView('automatic'),
+                            '1': tView('month'),
+                            '3': tView('threeMonths'),
+                            '6': tView('sixMonths'),
+                            '12': tView('yearRange'),
+                            '120': tView('decade'),
+                            '1200': tView('century'),
+                            '12000': tView('millennium'),
                         }}
                         onValueChange={(value) => {
                             if (value) setDraft({ ...draft, visible_months: value === 'auto' ? null : Number(value) });
                         }}
                     >
-                        <SelectTrigger aria-label="Sichtbarer Zeitraum" className="w-full">
+                        <SelectTrigger aria-label={tView('visibleRange')} className="w-full">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="auto">Automatisch</SelectItem>
-                            <SelectItem value="1">1 Monat</SelectItem>
-                            <SelectItem value="3">3 Monate</SelectItem>
-                            <SelectItem value="6">6 Monate</SelectItem>
-                            <SelectItem value="12">1 Jahr</SelectItem>
-                            <SelectItem value="120">10 Jahre</SelectItem>
-                            <SelectItem value="1200">100 Jahre</SelectItem>
-                            <SelectItem value="12000">1000 Jahre</SelectItem>
+                            <SelectItem value="auto">{tView('automatic')}</SelectItem>
+                            <SelectItem value="1">{tView('month')}</SelectItem>
+                            <SelectItem value="3">{tView('threeMonths')}</SelectItem>
+                            <SelectItem value="6">{tView('sixMonths')}</SelectItem>
+                            <SelectItem value="12">{tView('yearRange')}</SelectItem>
+                            <SelectItem value="120">{tView('decade')}</SelectItem>
+                            <SelectItem value="1200">{tView('century')}</SelectItem>
+                            <SelectItem value="12000">{tView('millennium')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                 <div className="grid gap-2">
-                    <Label>Position beim Öffnen</Label>
+                    <Label>{tView('initialPosition')}</Label>
                     <Select
                         value={draft.initial_position ?? 'start'}
-                        items={{ start: 'Anfang', today: 'Heute' }}
+                        items={{ start: tView('start'), today: tView('today') }}
                         onValueChange={(value) => {
                             if (value === 'start' || value === 'today') setDraft({ ...draft, initial_position: value });
                         }}
                     >
-                        <SelectTrigger aria-label="Position beim Öffnen" className="w-full">
+                        <SelectTrigger aria-label={tView('initialPosition')} className="w-full">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="start">Anfang</SelectItem>
-                            <SelectItem value="today">Heute</SelectItem>
+                            <SelectItem value="start">{tView('start')}</SelectItem>
+                            <SelectItem value="today">{tView('today')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -161,7 +162,7 @@ export function GanttSettings({ settings, properties, pending, onSave }: Props) 
                         setOpen(false);
                     }}
                 >
-                    Speichern
+                    {tView('save')}
                 </Button>
             </PopoverContent>
         </Popover>

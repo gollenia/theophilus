@@ -1,9 +1,12 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 export function CollectionTitleSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+    const { t: tView } = useTranslation('collections');
+
     const [open, setOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -17,8 +20,8 @@ export function CollectionTitleSearch({ value, onChange }: { value: string; onCh
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                title="Titel suchen"
-                aria-label="Titel suchen"
+                title={tView('searchTitle')}
+                aria-label={tView('searchTitle')}
                 aria-expanded={open}
                 onClick={() => (open ? inputRef.current?.focus() : setOpen(true))}
             >
@@ -30,8 +33,8 @@ export function CollectionTitleSearch({ value, onChange }: { value: string; onCh
                 <Input
                     ref={inputRef}
                     type="text"
-                    aria-label="Titel suchen"
-                    placeholder="Titel suchen …"
+                    aria-label={tView('searchTitle')}
+                    placeholder={tView('searchPlaceholder')}
                     value={value}
                     tabIndex={open ? 0 : -1}
                     onChange={(event) => onChange(event.target.value)}
@@ -51,7 +54,7 @@ export function CollectionTitleSearch({ value, onChange }: { value: string; onCh
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="Suche löschen"
+                        aria-label={tView('clearSearch')}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => {
                             onChange('');

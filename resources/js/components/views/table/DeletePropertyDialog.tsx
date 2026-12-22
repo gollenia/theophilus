@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -26,6 +27,8 @@ export function DeletePropertyDialog({
     onConfirm: () => void;
     onRetry: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     return (
         <Dialog
             open={property !== null}
@@ -35,21 +38,16 @@ export function DeletePropertyDialog({
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Property löschen?</DialogTitle>
-                    <DialogDescription>
-                        „{property?.name}“ und alle zugehörigen Werte in dieser Sammlung werden dauerhaft gelöscht.
-                    </DialogDescription>
+                    <DialogTitle>{tView('deletePropertyTitle')}</DialogTitle>
+                    <DialogDescription>{tView('deletePropertyHint', { name: property?.name })}</DialogDescription>
                 </DialogHeader>
                 {formulas === null ? (
                     <p className="text-sm text-muted-foreground">
-                        {error ? 'Abhängigkeiten nicht verfügbar.' : 'Abhängigkeiten werden geprüft …'}
+                        {error ? tView('dependenciesFailed') : tView('dependenciesLoading')}
                     </p>
                 ) : formulas.length > 0 ? (
                     <div className="space-y-2 text-sm">
-                        <p>
-                            Diese Formeln verwenden die Property und können danach nicht mehr berechnet werden, bis sie
-                            angepasst werden:
-                        </p>
+                        <p>{tView('dependenciesWarning')}</p>
                         <ul className="list-disc pl-5">
                             {formulas.map((formula) => (
                                 <li key={formula.id}>{formula.name}</li>
@@ -57,7 +55,7 @@ export function DeletePropertyDialog({
                         </ul>
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">Keine Formeln sind von dieser Property abhängig.</p>
+                    <p className="text-sm text-muted-foreground">{tView('noDependencies')}</p>
                 )}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -67,11 +65,11 @@ export function DeletePropertyDialog({
                 <DialogFooter>
                     {formulas === null && error && (
                         <Button type="button" variant="outline" onClick={onRetry}>
-                            Erneut versuchen
+                            {tView('retry')}
                         </Button>
                     )}
                     <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
-                        Abbrechen
+                        {tView('cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -79,7 +77,7 @@ export function DeletePropertyDialog({
                         disabled={pending || formulas === null}
                         onClick={onConfirm}
                     >
-                        {pending ? 'Wird gelöscht …' : 'Property löschen'}
+                        {pending ? tView('deleting') : tView('deleteProperty')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

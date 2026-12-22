@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { formatDuration, parseDuration } from '../propertyFormatting';
 
@@ -11,6 +12,8 @@ export function DurationEditor({
     onSave: (value: number | null) => void;
     onClose: (save?: boolean) => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [draft, setDraft] = useState(formatDuration(value));
     const input = useRef<HTMLInputElement>(null);
     const saved = useRef(false);
@@ -18,7 +21,7 @@ export function DurationEditor({
     function commit(): boolean {
         const parsed = parseDuration(draft);
         if (parsed === undefined) {
-            input.current?.setCustomValidity('Bitte Stunden und Minuten als H:MM eingeben.');
+            input.current?.setCustomValidity(tView('durationInvalid'));
             input.current?.reportValidity();
             return false;
         }
@@ -29,8 +32,8 @@ export function DurationEditor({
     return (
         <Input
             ref={input}
-            aria-label="Dauer in Stunden und Minuten"
-            placeholder="H:MM"
+            aria-label={tView('durationHint')}
+            placeholder={tView('durationPlaceholder')}
             className="h-full w-full rounded-none border-0 shadow-none"
             value={draft}
             onChange={(event) => {

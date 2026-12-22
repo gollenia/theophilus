@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { MapPin, MapPinPlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapCanvas } from '@/components/map/MapCanvas';
 import { MapStyleSelect } from '@/components/map/MapStyleSelect';
 import { type MapStyle, resolveMapStyle } from '@/components/map/mapStyles';
@@ -34,6 +35,8 @@ export default function CollectionMapView({
     properties,
     mapView,
 }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const locationProperties = properties.filter((property) => property.type === 'location');
     const property = locationProperties.find((item) => item.id === mapView?.settings?.property_id);
@@ -79,7 +82,7 @@ export default function CollectionMapView({
                 },
             });
         } catch {
-            setError('Der Eintrag konnte nicht erstellt werden. Bitte versuche es erneut.');
+            setError(tView('mapCreateFailed'));
             creatingRef.current = false;
             setCreating(false);
         }
@@ -113,7 +116,7 @@ export default function CollectionMapView({
             await jsonRequest(configure.url({ workspace, collection }), { property_id: Number(id) });
             router.reload({ only: ['mapView'], onFinish: () => setPending(false) });
         } catch {
-            setError('Die Karteneinstellung konnte nicht gespeichert werden.');
+            setError(tView('mapFailed'));
             setPending(false);
         }
     }
@@ -123,9 +126,9 @@ export default function CollectionMapView({
                 <ViewToolbarSlot target={toolbarTarget}>
                     <PropertyChoicePopover
                         icon={MapPin}
-                        label="Orte aus Property"
-                        placeholder="Location-Property auswählen"
-                        emptyMessage="Keine Location-Property vorhanden."
+                        label={tView('placesFrom')}
+                        placeholder={tView('chooseLocation')}
+                        emptyMessage={tView('noLocationProperty')}
                         properties={locationProperties}
                         selectedId={property?.id}
                         pending={pending}
@@ -142,9 +145,9 @@ export default function CollectionMapView({
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
                     {locationProperties.length
                         ? canEdit
-                            ? 'Wähle eine Location-Property für die Karte.'
-                            : 'Für die Karte wurde noch keine Location-Property ausgewählt.'
-                        : 'Für die Karte wird eine Location-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                            ? tView('mapSetup')
+                            : tView('mapEmpty')
+                        : tView('mapMissing')}
                 </p>
             ) : (
                 <>
@@ -159,8 +162,8 @@ export default function CollectionMapView({
                                     className="shadow-sm"
                                     disabled={creating}
                                     aria-pressed={placing}
-                                    aria-label={placing ? 'Platzieren abbrechen' : 'Eintrag auf Karte hinzufügen'}
-                                    title={placing ? 'Platzieren abbrechen' : 'Eintrag auf Karte hinzufügen'}
+                                    aria-label={placing ? tView('cancelPlacement') : tView('addToMap')}
+                                    title={placing ? tView('cancelPlacement') : tView('addToMap')}
                                     onClick={() => {
                                         setError('');
                                         setPlacing((value) => !value);
@@ -171,7 +174,7 @@ export default function CollectionMapView({
                             )}
                         </div>
                         <MapCanvas
-                            label={`Karte: ${property.name}`}
+                            label={tView('mapLabel', { name: property.name })}
                             style={layer}
                             placing={placing}
                             onPlace={(position) => void createAtPosition(position)}
@@ -190,18 +193,18 @@ export default function CollectionMapView({
                     </div>
                     {placing && (
                         <p className="text-sm text-muted-foreground" role="status">
-                            Klicke auf die Karte, um den Eintrag zu platzieren. Mit Escape kannst du abbrechen.
+                            {tView('placeHint')}
                         </p>
                     )}
                     {grouped.locations.length === 0 && (
                         <p className="text-sm text-muted-foreground">
-                            Keine Einträge mit gültigen Koordinaten für „{property.name}“ vorhanden.
+                            {tView('noCoordinates', { name: property.name })}
                         </p>
                     )}
                     {!!grouped.missing.length && (
                         <section className="space-y-2 border-t pt-4">
                             <h3 className="text-sm font-medium text-muted-foreground">
-                                Ohne Ort · {grouped.missing.length}
+                                {tView('noPlaces', { count: grouped.missing.length })}
                             </h3>
                             <ul className="space-y-2">
                                 {grouped.missing.map((entry) => (
@@ -214,7 +217,7 @@ export default function CollectionMapView({
                                                 article={entry}
                                                 uploadUrl={showIcon.url({ workspace, article: entry })}
                                             />
-                                            {entry.title || 'Unbenannt'}
+                                            {entry.title || tView('unnamed')}
                                         </Link>
                                     </li>
                                 ))}

@@ -43,6 +43,7 @@ export function chartData(
     entries: CollectionEntry[],
     properties: CollectionProperty[],
     settings: ChartSettings,
+    formats: Parameters<typeof displayValue>[2],
 ): Record<string, string | number>[] {
     if (settings.chart_type === 'pie' && settings.pie && settings.pie.mode !== 'property') {
         return chartPieData(entries, properties, settings.pie, settings.filters ?? []);
@@ -52,7 +53,12 @@ export function chartData(
     const categorySortKeys = new Map<string, string>();
     for (const entry of entries) {
         if (!matchesChartFilters(entry, properties, settings.filters ?? [])) continue;
-        let name = settings.chart_type === 'gauge' ? 'Gesamt' : category ? displayValue(entry, category) : entry.title;
+        let name =
+            settings.chart_type === 'gauge'
+                ? 'Gesamt'
+                : category
+                  ? displayValue(entry, category, formats)
+                  : entry.title;
         if (
             settings.chart_type !== 'gauge' &&
             category?.type === 'date' &&

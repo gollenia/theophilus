@@ -1,9 +1,11 @@
 import { router } from '@inertiajs/react';
 import { ListTree } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
@@ -16,10 +18,9 @@ import { RatingCell } from './cells/RatingCell';
 import { RelationEditor } from './cells/RelationEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
-import { computedPropertyTypes, formatComputedProperty } from './computedProperty';
-import { formatHistoricalDate } from './historicalDate';
+import { computedPropertyTypes } from './computedProperty';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
-import { formatDate, formatDuration, formatFormulaValue, formatNumber, safeWebUrl } from './propertyFormatting';
+import { formatDuration, safeWebUrl } from './propertyFormatting';
 import {
     createPropertyOption,
     savePropertyLocation,
@@ -39,6 +40,9 @@ interface Props {
 }
 
 export function PropertyInspector({ workspace, data }: Props) {
+    const formats = usePropertyFormatters();
+    const { t: tView } = useTranslation('collections');
+
     const [editing, setEditing] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
@@ -54,7 +58,7 @@ export function PropertyInspector({ workspace, data }: Props) {
             setEditing(null);
             router.reload({ only: ['propertyInspector'] });
         } catch {
-            setError('Die Änderung konnte nicht gespeichert werden.');
+            setError(tView('changeFailed'));
         } finally {
             setPending(false);
         }
@@ -75,32 +79,31 @@ export function PropertyInspector({ workspace, data }: Props) {
                         {error}
                     </p>
                 )}
-                {properties.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Keine Properties vorhanden.</p>
-                )}
+                {properties.length === 0 && <p className="text-sm text-muted-foreground">{tView('noProperties')}</p>}
                 {properties.map((property) => {
                     const value = data.entry.property_values.find((item) => item.property_id === property.id);
                     const relations = data.entry.outgoing_relations.filter((item) => item.property_id === property.id);
                     const formula = data.entry.formula_results?.[property.id];
                     let display: string = '';
                     if (computedPropertyTypes.includes(property.type))
-                        display = formatComputedProperty(data.entry, property.type);
+                        display = formats.formatComputedProperty(data.entry, property.type);
                     else if (property.type === 'formula')
                         display = formula?.error
                             ? ''
-                            : formatFormulaValue(formula?.value, property.configuration?.unit);
+                            : formats.formatFormulaValue(formula?.value, property.configuration?.unit);
                     else if (property.type === 'number')
-                        display = formatNumber(
+                        display = formats.formatNumber(
                             value?.value_number,
                             property.configuration?.decimal_places ?? 0,
                             property.configuration?.unit,
                         );
-                    else if (property.type === 'historical_date') display = formatHistoricalDate(value?.value_text);
+                    else if (property.type === 'historical_date')
+                        display = formats.formatHistoricalDate(value?.value_text);
                     else if (property.type === 'person') display = value?.person?.name ?? '';
                     else if (property.type === 'duration') display = formatDuration(value?.value_number);
-                    else if (property.type === 'date') display = formatDate(value?.value_date);
+                    else if (property.type === 'date') display = formats.formatDate(value?.value_date);
                     else if (property.type === 'boolean')
-                        display = value?.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
+                        display = value?.value_boolean == null ? '' : value.value_boolean ? tView('yes') : tView('no');
                     else if (
                         property.type === 'select' ||
                         property.type === 'multi_select' ||
@@ -274,7 +277,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                                         disabled={pending}
                                         onClick={() => setEditing(property.id)}
                                     >
-                                        {displayContent || 'Leer'}
+                                        {displayContent || tView('empty')}
                                     </Button>
                                 ) : (
                                     <span className="min-h-8 px-2 py-1 text-sm">
@@ -289,7 +292,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                                     rel="noopener noreferrer"
                                     className="w-fit px-2 text-sm underline"
                                 >
-                                    Link öffnen
+                                    {tView('openLink')}
                                 </a>
                             )}
                         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -43,6 +44,8 @@ export function EditPropertyDialog({
     onOpenChange: (open: boolean) => void;
     onSave: (property: CollectionProperty, changes: PropertyUpdate) => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
@@ -72,7 +75,7 @@ export function EditPropertyDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Eigenschaft bearbeiten</DialogTitle>
+                    <DialogTitle>{tView('editProperty')}</DialogTitle>
                 </DialogHeader>
                 <form
                     id="edit-property-form"
@@ -93,9 +96,11 @@ export function EditPropertyDialog({
                         });
                     }}
                 >
-                    <Label htmlFor="property-name">Name</Label>
+                    <Label htmlFor="property-name">{tView('name')}</Label>
                     <Input id="property-name" value={name} onChange={(event) => setName(event.target.value)} />
-                    <p className="text-sm text-muted-foreground">Typ: {property.type}</p>
+                    <p className="text-sm text-muted-foreground">
+                        {tView('type')} {tView(`types.${property.type}`)}
+                    </p>
                     {property.type === 'date' && (
                         <CalendarPropertySwitch checked={showInCalendar} onChange={setShowInCalendar} />
                     )}
@@ -115,7 +120,7 @@ export function EditPropertyDialog({
                     )}
                     {hasOptions && (
                         <>
-                            <p className="text-sm">Optionen (gelöschte Optionen werden aus allen Einträgen entfernt)</p>
+                            <p className="text-sm">{tView('optionsHint')}</p>
                             {property.type === 'status' && (
                                 <label className="flex items-center gap-2 text-sm">
                                     <input
@@ -126,14 +131,14 @@ export function EditPropertyDialog({
                                             setOptions(options.map((option) => ({ ...option, is_default: false })))
                                         }
                                     />
-                                    Kein Standard
+                                    {tView('noDefault')}
                                 </label>
                             )}
                             {options.map((option, index) => (
                                 <div className="grid gap-2" key={option.id ?? `new-${index}`}>
                                     <div className="flex gap-2">
                                         <ColorPicker
-                                            label={`Farbe für ${option.label || 'Option'}`}
+                                            label={tView('optionColor', { name: option.label || tView('option') })}
                                             value={option.color}
                                             onChange={(color) =>
                                                 setOptions(
@@ -142,7 +147,7 @@ export function EditPropertyDialog({
                                             }
                                         />
                                         <Input
-                                            aria-label="Optionsname"
+                                            aria-label={tView('optionName')}
                                             value={option.label}
                                             onChange={(event) =>
                                                 setOptions(
@@ -157,13 +162,15 @@ export function EditPropertyDialog({
                                             variant="ghost"
                                             onClick={() => setOptions(options.filter((_, i) => i !== index))}
                                         >
-                                            Löschen
+                                            {tView('delete')}
                                         </Button>
                                     </div>
                                     {property.type === 'status' && (
                                         <div className="flex items-center gap-3 text-sm">
                                             <select
-                                                aria-label={`Gruppe für ${option.label || 'Status'}`}
+                                                aria-label={tView('optionGroup', {
+                                                    name: option.label || tView('status'),
+                                                })}
                                                 value={option.status_group ?? 'todo'}
                                                 className="rounded-md border bg-background px-2 py-1"
                                                 onChange={(event) =>
@@ -182,9 +189,9 @@ export function EditPropertyDialog({
                                                     )
                                                 }
                                             >
-                                                <option value="todo">To-do</option>
-                                                <option value="in_progress">In Bearbeitung</option>
-                                                <option value="done">Abgeschlossen</option>
+                                                <option value="todo">{tView('todo')}</option>
+                                                <option value="in_progress">{tView('inProgress')}</option>
+                                                <option value="done">{tView('completed')}</option>
                                             </select>
                                             <label className="flex items-center gap-1">
                                                 <input
@@ -200,7 +207,7 @@ export function EditPropertyDialog({
                                                         )
                                                     }
                                                 />{' '}
-                                                Standard
+                                                {tView('default')}
                                             </label>
                                         </div>
                                     )}
@@ -222,7 +229,7 @@ export function EditPropertyDialog({
                                     ])
                                 }
                             >
-                                Option hinzufügen
+                                {tView('addOption')}
                             </Button>
                         </>
                     )}
@@ -235,7 +242,7 @@ export function EditPropertyDialog({
                 <DialogFooter>
                     {property.id !== 0 && (
                         <Button type="button" variant="destructive" onClick={() => onDelete(property)}>
-                            Property löschen
+                            {tView('deleteProperty')}
                         </Button>
                     )}
                     <Button
@@ -243,7 +250,7 @@ export function EditPropertyDialog({
                         form="edit-property-form"
                         disabled={!name.trim() || (hasOptions && options.some((option) => !option.label.trim()))}
                     >
-                        Speichern
+                        {tView('save')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

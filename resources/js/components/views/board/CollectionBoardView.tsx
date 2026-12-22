@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { GripVertical, Group } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +48,8 @@ export function CollectionBoardView({
     properties,
     board,
 }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const canMove = canEdit && !searchActive;
     const selectProperties = properties.filter((property) => property.type === 'select' || property.type === 'status');
@@ -120,7 +123,7 @@ export function CollectionBoardView({
             await jsonRequest(configure.url({ workspace, collection }), { property_id: Number(id) });
             router.reload({ only: ['boardView', 'entries'], onFinish: () => setPending(false) });
         } catch {
-            setError('Die Board-Einstellung konnte nicht gespeichert werden.');
+            setError(tView('boardSettingsFailed'));
             setPending(false);
         }
     }
@@ -143,7 +146,7 @@ export function CollectionBoardView({
             });
             router.reload({ only: ['boardView', 'entries'], onFinish: () => setPending(false) });
         } catch {
-            setError('Die Änderung konnte nicht gespeichert werden. Das Board wird aktualisiert.');
+            setError(tView('boardFailed'));
             router.reload({ only: ['boardView', 'entries'], onFinish: () => setPending(false) });
         }
     }
@@ -153,9 +156,9 @@ export function CollectionBoardView({
                 {canEdit && (
                     <PropertyChoicePopover
                         icon={Group}
-                        label="Gruppieren nach"
-                        placeholder="Status oder Select auswählen"
-                        emptyMessage="Keine Status- oder Select-Property vorhanden."
+                        label={tView('groupBy')}
+                        placeholder={tView('statusOrSelect')}
+                        emptyMessage={tView('noBoardProperty')}
                         properties={selectProperties}
                         selectedId={property?.id}
                         pending={pending}
@@ -163,7 +166,7 @@ export function CollectionBoardView({
                     />
                 )}
                 <CardPropertySelector
-                    heading="Board-Karten anpassen"
+                    heading={tView('boardOptions')}
                     properties={properties}
                     hiddenIds={hiddenIds}
                     showCover={showCoverImage}
@@ -177,13 +180,11 @@ export function CollectionBoardView({
                 </p>
             )}
             {canEdit && searchActive && property && (
-                <p className="text-sm text-muted-foreground">Zum Verschieben von Einträgen bitte die Suche leeren.</p>
+                <p className="text-sm text-muted-foreground">{tView('clearToMove')}</p>
             )}
             {!property ? (
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                    {selectProperties.length
-                        ? 'Wähle eine Status- oder Select-Property für die Spalten.'
-                        : 'Für das Board wird eine Status- oder Select-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                    {selectProperties.length ? tView('boardSetup') : tView('boardMissing')}
                 </p>
             ) : (
                 <Kanban
@@ -212,7 +213,7 @@ export function CollectionBoardView({
                                 .catch(() => {
                                     setColumns(meta.previousValue);
                                     setPending(false);
-                                    setError('Die Gruppenreihenfolge konnte nicht gespeichert werden.');
+                                    setError(tView('groupOrderFailed'));
                                 });
                             return;
                         }
@@ -236,20 +237,24 @@ export function CollectionBoardView({
                                         <FrameHeader className="flex flex-row items-center justify-between gap-2">
                                             <div className="flex items-center gap-2">
                                                 <FrameTitle className="min-w-0">
-                                                    {option ? <PropertyOptionBadge option={option} /> : 'Ohne Auswahl'}
+                                                    {option ? (
+                                                        <PropertyOptionBadge option={option} />
+                                                    ) : (
+                                                        tView('unassigned')
+                                                    )}
                                                 </FrameTitle>
                                                 <Badge
                                                     variant="secondary"
                                                     radius="full"
                                                     className="ml-auto"
-                                                    aria-label={`${items.length} Einträge`}
+                                                    aria-label={tView('entryCount', { count: items.length })}
                                                 >
                                                     {items.length}
                                                 </Badge>
                                             </div>
                                             {canMove && (
                                                 <KanbanColumnHandle
-                                                    aria-label={`${option?.label ?? 'Ohne Auswahl'} verschieben`}
+                                                    aria-label={`${option?.label ?? tView('unassigned')} verschieben`}
                                                 >
                                                     <GripVertical
                                                         aria-hidden="true"
@@ -310,7 +315,7 @@ export function CollectionBoardView({
                                                                         article: entry,
                                                                     })}
                                                                 >
-                                                                    {entry.title || 'Unbenannt'}
+                                                                    {entry.title || tView('unnamed')}
                                                                 </Link>
                                                             </div>
                                                             <EntryPropertyList
@@ -336,7 +341,7 @@ export function CollectionBoardView({
                                 <div className="w-72 rounded-md border bg-popover p-3 text-sm shadow-lg">
                                     {Object.values(columns)
                                         .flat()
-                                        .find((entry) => String(entry.id) === String(value))?.title || 'Unbenannt'}
+                                        .find((entry) => String(entry.id) === String(value))?.title || tView('unnamed')}
                                 </div>
                             )
                         }

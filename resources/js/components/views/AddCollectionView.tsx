@@ -10,6 +10,7 @@ import {
     Table2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -42,65 +43,67 @@ export function AddCollectionView({
     onAddCalendar: () => void;
     onAddGantt: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [open, setOpen] = useState(false);
     const choices = [
-        { label: 'Tabelle', icon: Table2, disabled: true, reason: 'Bereits vorhanden' },
+        { label: 'table' as const, icon: Table2, disabled: true, reason: tView('exists') },
         {
-            label: 'Board',
+            label: 'board' as const,
             icon: Columns3,
             disabled: hasBoard || pending,
-            reason: hasBoard ? 'Bereits vorhanden' : undefined,
+            reason: hasBoard ? tView('exists') : undefined,
             action: onAddBoard,
         },
         {
-            label: 'Karten',
+            label: 'cards' as const,
             icon: LayoutGrid,
             disabled: hasCards || pending,
-            reason: hasCards ? 'Bereits vorhanden' : undefined,
+            reason: hasCards ? tView('exists') : undefined,
             action: onAddCards,
         },
         {
-            label: 'Timeline',
+            label: 'timeline' as const,
             icon: ListTree,
             disabled: hasTimeline || pending,
-            reason: hasTimeline ? 'Bereits vorhanden' : undefined,
+            reason: hasTimeline ? tView('exists') : undefined,
             action: onAddTimeline,
             onAddMap,
         },
         {
-            label: 'Gantt',
+            label: 'gantt' as const,
             icon: ChartGantt,
             disabled: hasGantt || pending,
-            reason: hasGantt ? 'Bereits vorhanden' : undefined,
+            reason: hasGantt ? tView('exists') : undefined,
             action: onAddGantt,
         },
         {
-            label: 'Kalender',
+            label: 'calendar' as const,
             icon: CalendarDays,
             disabled: hasCalendar || pending,
-            reason: hasCalendar ? 'Bereits vorhanden' : undefined,
+            reason: hasCalendar ? tView('exists') : undefined,
             action: onAddCalendar,
         },
         {
-            label: 'Karte',
+            label: 'map' as const,
             icon: MapIcon,
             disabled: hasMap || pending,
-            reason: hasMap ? 'Bereits vorhanden' : undefined,
+            reason: hasMap ? tView('exists') : undefined,
             action: onAddMap,
         },
-        { label: 'Liste', icon: List, disabled: true, reason: 'Noch nicht verfügbar' },
+        { label: 'list' as const, icon: List, disabled: true, reason: tView('notAvailable') },
     ];
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label="Ansicht hinzufügen">
+                    <Button type="button" size="icon-sm" variant="ghost" aria-label={tView('addView')}>
                         <Plus />
                     </Button>
                 }
             />
             <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] space-y-3">
-                <p className="text-sm font-medium">Neue Ansicht hinzufügen</p>
+                <p className="text-sm font-medium">{tView('addNewView')}</p>
                 <div className="grid grid-cols-4 gap-1">
                     {choices.map(({ label, icon: Icon, disabled, reason, action }) => (
                         <button
@@ -115,7 +118,7 @@ export function AddCollectionView({
                             className="flex h-16 w-18 flex-col items-center justify-center gap-1 rounded-md text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <Icon aria-hidden="true" className="size-5" />
-                            <span>{label}</span>
+                            <span>{tView(label)}</span>
                         </button>
                     ))}
                 </div>

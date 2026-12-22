@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowDownUp } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import {
     Timeline,
@@ -11,13 +12,13 @@ import {
     TimelineSeparator,
     TimelineTitle,
 } from '@/components/ui/timeline';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { show as showArticle } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
 import { configure } from '@/routes/collections/timeline';
 import { CardPropertySelector } from '../cards/CardPropertySelector';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { PropertyChoicePopover } from '../PropertyChoicePopover';
-import { formatDate, formatNumber } from '../table/propertyFormatting';
 import { jsonRequest } from '../table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '../table/types';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
@@ -33,6 +34,9 @@ type Props = {
 };
 
 export function CollectionTimelineView({ toolbarTarget, workspace, collection, entries, properties, timeline }: Props) {
+    const formats = usePropertyFormatters();
+    const { t: tView } = useTranslation('collections');
+
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const sortableProperties = properties.filter((property) => property.type === 'date' || property.type === 'number');
     const property = sortableProperties.find((item) => item.id === timeline?.settings?.property_id);
@@ -63,7 +67,7 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
             await jsonRequest(configure.url({ workspace, collection }), { property_id: Number(id) });
             router.reload({ only: ['timelineView'], onFinish: () => setPending(false) });
         } catch {
-            setError('Die Timeline-Einstellung konnte nicht gespeichert werden.');
+            setError(tView('timelineFailed'));
             setPending(false);
         }
     }
@@ -74,9 +78,9 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                 {canEdit && (
                     <PropertyChoicePopover
                         icon={ArrowDownUp}
-                        label="Sortieren nach"
-                        placeholder="Datum oder Zahl auswählen"
-                        emptyMessage="Keine Datums- oder Zahlen-Property vorhanden."
+                        label={tView('sortBy')}
+                        placeholder={tView('chooseDateNumber')}
+                        emptyMessage={tView('noTimelineProperty')}
                         properties={sortableProperties}
                         selectedId={property?.id}
                         pending={pending}
@@ -84,7 +88,7 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                     />
                 )}
                 <CardPropertySelector
-                    heading="Timeline anpassen"
+                    heading={tView('timelineOptions')}
                     properties={properties}
                     hiddenIds={hiddenIds}
                     onChange={updateHiddenIds}
@@ -97,9 +101,7 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
             )}
             {!property ? (
                 <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                    {sortableProperties.length
-                        ? 'Wähle eine Datums- oder Zahlen-Property für die Timeline.'
-                        : 'Für die Timeline wird eine Datums- oder Zahlen-Property benötigt. Erstelle sie in der Tabellenansicht.'}
+                    {sortableProperties.length ? tView('timelineSetup') : tView('timelineMissing')}
                 </p>
             ) : (
                 <>
@@ -112,8 +114,8 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                                     <TimelineHeader>
                                         <TimelineDate dateTime={property.type === 'date' ? String(value) : undefined}>
                                             {property.type === 'date'
-                                                ? formatDate(String(value))
-                                                : formatNumber(
+                                                ? formats.formatDate(String(value))
+                                                : formats.formatNumber(
                                                       value,
                                                       property.configuration?.decimal_places ?? 0,
                                                       property.configuration?.unit,
@@ -128,7 +130,7 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                                                     article={entry}
                                                     uploadUrl={showIcon.url({ workspace, article: entry })}
                                                 />
-                                                {entry.title || 'Unbenannt'}
+                                                {entry.title || tView('unnamed')}
                                             </Link>
                                         </TimelineTitle>
                                     </TimelineHeader>
@@ -142,14 +144,12 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                             ))}
                         </Timeline>
                     ) : (
-                        <p className="text-sm text-muted-foreground">
-                            Keine Einträge mit einem Wert für „{property.name}“ vorhanden.
-                        </p>
+                        <p className="text-sm text-muted-foreground">{tView('noValue', { name: property.name })}</p>
                     )}
                     {!!ordered?.missing.length && (
                         <section className="max-w-3xl space-y-2 border-t pt-4">
                             <h3 className="text-sm font-medium text-muted-foreground">
-                                Ohne Wert · {ordered.missing.length}
+                                {tView('noValues', { count: ordered.missing.length })}
                             </h3>
                             <ul className="space-y-2">
                                 {ordered.missing.map((entry) => (
@@ -162,7 +162,7 @@ export function CollectionTimelineView({ toolbarTarget, workspace, collection, e
                                                 article={entry}
                                                 uploadUrl={showIcon.url({ workspace, article: entry })}
                                             />
-                                            {entry.title || 'Unbenannt'}
+                                            {entry.title || tView('unnamed')}
                                         </Link>
                                         <EntryPropertyList
                                             entry={entry}

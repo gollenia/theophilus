@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
 import { show, update } from '@/routes/collections/icon';
@@ -12,6 +13,8 @@ type Props = {
 };
 
 export function CollectionIconSelector({ workspace, collection, canEdit }: Props) {
+    const { t: tView } = useTranslation('collections');
+
     const [open, setOpen] = useState(false);
     const [error, setError] = useState('');
     const icon = (
@@ -32,8 +35,7 @@ export function CollectionIconSelector({ workspace, collection, canEdit }: Props
                 forceFormData: data.icon_type === 'upload',
                 preserveScroll: true,
                 onSuccess: () => setOpen(false),
-                onError: (errors) =>
-                    setError(errors.icon_file ?? errors.icon ?? 'Das Icon konnte nicht gespeichert werden.'),
+                onError: (errors) => setError(errors.icon_file ?? errors.icon ?? tView('iconFailed')),
             },
         );
     }
@@ -41,15 +43,15 @@ export function CollectionIconSelector({ workspace, collection, canEdit }: Props
         <IconSelectorDialog
             open={open}
             onOpenChange={setOpen}
-            title="Sammlungs-Icon"
-            description="Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch."
+            title={tView('collectionIcon')}
+            description={tView('iconHelp')}
             error={error}
             onSelectIcon={(iconType, value) => save({ icon_type: iconType, icon: value })}
             onUploadIcon={(file) => save({ icon_type: 'upload', icon_file: file })}
             trigger={
                 <Button
                     type="button"
-                    aria-label="Sammlungs-Icon bearbeiten"
+                    aria-label={tView('editIcon')}
                     className="size-16 rounded-xl"
                     size="icon"
                     variant="ghost"

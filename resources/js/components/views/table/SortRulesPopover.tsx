@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowDownUp, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -13,6 +14,8 @@ export function SortRulesPopover({
     sorts: SortRule[];
     onChange: (sorts: SortRule[]) => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     function update(index: number, rule: SortRule): void {
         onChange(sorts.map((item, itemIndex) => (itemIndex === index ? rule : item)));
     }
@@ -31,8 +34,8 @@ export function SortRulesPopover({
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="Sortierung"
-                        title={sorts.length ? `Sortierung (${sorts.length})` : 'Sortierung'}
+                        aria-label={tView('sorting')}
+                        title={sorts.length ? tView('sortCount', { count: sorts.length }) : tView('sorting')}
                     >
                         <ArrowDownUp />
                     </Button>
@@ -40,7 +43,7 @@ export function SortRulesPopover({
             />
             <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)]">
                 <div className="space-y-2">
-                    <p className="font-medium">Sortierung</p>
+                    <p className="font-medium">{tView('sorting')}</p>
                     {sorts.map((rule, index) => (
                         // biome-ignore lint/a11y/noStaticElementInteractions: Drag and drop supplements the accessible reorder buttons.
                         <div
@@ -61,7 +64,7 @@ export function SortRulesPopover({
                             <GripVertical className="size-4 text-muted-foreground" />
                             <Button
                                 type="button"
-                                aria-label="Sortierregel nach oben verschieben"
+                                aria-label={tView('sortUp')}
                                 size="icon-xs"
                                 variant="ghost"
                                 disabled={index === 0}
@@ -71,7 +74,7 @@ export function SortRulesPopover({
                             </Button>
                             <Button
                                 type="button"
-                                aria-label="Sortierregel nach unten verschieben"
+                                aria-label={tView('sortDown')}
                                 size="icon-xs"
                                 variant="ghost"
                                 disabled={index === sorts.length - 1}
@@ -100,7 +103,7 @@ export function SortRulesPopover({
                                 </SelectContent>
                             </Select>
                             <Button
-                                aria-label={rule.direction === 'asc' ? 'Aufsteigend sortiert' : 'Absteigend sortiert'}
+                                aria-label={rule.direction === 'asc' ? tView('ascending') : tView('descending')}
                                 size="icon-xs"
                                 variant="ghost"
                                 onClick={() =>
@@ -110,7 +113,7 @@ export function SortRulesPopover({
                                 {rule.direction === 'asc' ? <ArrowUp /> : <ArrowDown />}
                             </Button>
                             <Button
-                                aria-label="Regel entfernen"
+                                aria-label={tView('removeRule')}
                                 size="icon-xs"
                                 variant="ghost"
                                 onClick={() => onChange(sorts.filter((_, itemIndex) => itemIndex !== index))}
@@ -131,7 +134,7 @@ export function SortRulesPopover({
                         }}
                     >
                         <Plus />
-                        Sortierregel
+                        {tView('sortRule')}
                     </Button>
                 </div>
             </PopoverContent>

@@ -5,6 +5,7 @@ import { displayValue } from '@/components/views/EntryPropertyList';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
 import { safeWebUrl } from '@/components/views/table/propertyFormatting';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 
 export type PropertyBlockData = { entry: CollectionEntry; properties: CollectionProperty[] } | null;
 export const PropertyBlockDataContext = createContext<PropertyBlockData>(null);
@@ -12,6 +13,7 @@ export const PropertyBlockDataContext = createContext<PropertyBlockData>(null);
 export function PropertyBlockContent({ element, editing = false }: { element: TElement; editing?: boolean }) {
     const { t: tEditor } = useTranslation('editor');
 
+    const formats = usePropertyFormatters();
     const data = useContext(PropertyBlockDataContext);
     const property = data?.properties.find((item) => item.id === element.propertyId);
     if (!data || !property) {
@@ -25,7 +27,7 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
             </p>
         ) : null;
     }
-    const value = displayValue(data.entry, property);
+    const value = displayValue(data.entry, property, formats);
     const options = ['select', 'multi_select', 'status'].includes(property.type)
         ? data.entry.property_values.find((item) => item.property_id === property.id)?.options
         : undefined;

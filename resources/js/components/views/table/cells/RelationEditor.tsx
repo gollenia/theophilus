@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PagePicker } from '@/components/workspace/PagePicker';
@@ -15,6 +16,8 @@ export function RelationEditor({
     onSave: (ids: number[]) => void;
     onClose: () => void;
 }) {
+    const { t: tView } = useTranslation('collections');
+
     const [selected, setSelected] = useState(
         relations.flatMap((relation) =>
             relation.target_article
@@ -73,7 +76,7 @@ export function RelationEditor({
                 if (!open) onClose();
             }}
         >
-            <PopoverTrigger render={<Button variant="ghost">Seiten auswählen</Button>} />
+            <PopoverTrigger render={<Button variant="ghost">{tView('selectPages')}</Button>} />
             <PopoverContent align="start" className="space-y-2">
                 {selected.map((item) => (
                     <Button
@@ -82,29 +85,21 @@ export function RelationEditor({
                         size="sm"
                         onClick={() => setSelected(selected.filter((entry) => entry.article_id !== item.article_id))}
                     >
-                        {item.title || 'Ohne Titel'} ×
+                        {item.title || tView('untitled')} ×
                     </Button>
                 ))}
-                {error && <p role="alert">Suche fehlgeschlagen.</p>}
-                {semanticSearchFailed && (
-                    <p role="alert">Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.</p>
-                )}
+                {error && <p role="alert">{tView('searchFailed')}</p>}
+                {semanticSearchFailed && <p role="alert">{tView('semanticFailed')}</p>}
                 <PagePicker
                     mode="add"
-                    label="Seiten hinzufügen"
+                    label={tView('addPages')}
                     query={query}
                     onQueryChange={setQuery}
                     autoFocus
                     options={results
                         .filter((item) => !selected.some((entry) => entry.article_id === item.article_id))
-                        .map((item) => ({ value: String(item.article_id), label: item.title || 'Ohne Titel' }))}
-                    message={
-                        query.trim().length < 2
-                            ? 'Mindestens zwei Zeichen eingeben.'
-                            : searching
-                              ? 'Suche läuft …'
-                              : undefined
-                    }
+                        .map((item) => ({ value: String(item.article_id), label: item.title || tView('untitled') }))}
+                    message={query.trim().length < 2 ? tView('minQuery') : searching ? tView('searching') : undefined}
                     onSelect={(value) => {
                         const item = results.find((result) => result.article_id === Number(value));
                         if (item) setSelected((current) => [...current, item]);
@@ -117,7 +112,7 @@ export function RelationEditor({
                         onClose();
                     }}
                 >
-                    Speichern
+                    {tView('save')}
                 </Button>
             </PopoverContent>
         </Popover>

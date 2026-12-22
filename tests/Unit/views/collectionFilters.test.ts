@@ -113,6 +113,7 @@ test('matches options, people, formulas, relations and formatted special propert
         rule(7, 'gte', '12'),
         rule(8, 'contains', 'Johannes'),
         rule(9, 'contains', 'v. Chr.'),
+        rule(9, 'contains', 'BC'),
         rule(10, 'contains', 'Wien'),
     ];
     assert.deepEqual(

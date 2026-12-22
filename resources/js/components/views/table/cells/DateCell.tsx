@@ -1,9 +1,11 @@
 import { format } from 'date-fns';
 import { CalendarIcon, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Calendar8 } from '@/components/ui/calendar-8';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { formatDate, parseDate } from '../propertyFormatting';
+import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
+import { parseDate } from '../propertyFormatting';
 
 export function DateEditor({
     value,
@@ -14,6 +16,9 @@ export function DateEditor({
     onSave: (value: string | null) => void;
     onClose: (save?: boolean) => void;
 }) {
+    const formats = usePropertyFormatters();
+    const { t: tView } = useTranslation('collections');
+
     const date = parseDate(value);
     const currentYear = new Date().getFullYear();
     const startMonth = date && date.getFullYear() < currentYear - 100 ? new Date(date) : new Date(currentYear - 100, 0);
@@ -35,7 +40,7 @@ export function DateEditor({
                 render={
                     <Button className="h-full w-full justify-start rounded-none border-0 font-normal" variant="ghost">
                         <CalendarIcon />
-                        {date ? formatDate(value) : 'Datum wählen'}
+                        {date ? formats.formatDate(value) : tView('chooseDate')}
                     </Button>
                 }
             />
@@ -62,7 +67,7 @@ export function DateEditor({
                         }}
                     >
                         <X />
-                        Datum löschen
+                        {tView('clearDate')}
                     </Button>
                 )}
             </PopoverContent>
