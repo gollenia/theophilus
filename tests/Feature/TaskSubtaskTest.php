@@ -236,3 +236,17 @@ test('open predecessors prevent every completion path until all are done', funct
     $this->patchJson($url, ['completed' => false])->assertOk();
     $this->patchJson($url, ['completed' => true])->assertUnprocessable();
 });
+
+test('blocked subtasks keep the same validation field in both languages', function (string $locale, string $message) {
+    $this->user->forceFill(['locale' => $locale])->save();
+    [$first, $last] = TaskSubtask::factory()->count(2)->create(['task_id' => $this->task->id]);
+    $last->dependencies()->attach($first->id);
+
+    $this->patchJson(route('tasks.subtasks.update', [$this->task, $last]), ['status' => 'completed'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.completed.0', $message);
+    expect($last->refresh()->status)->not->toBe('completed');
+})->with([
+    ['de', 'Schließe zuerst alle offenen Vorgänger ab.'],
+    ['en', 'Complete all unfinished predecessors first.'],
+]);

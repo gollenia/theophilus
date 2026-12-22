@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'page_missing' => 'A page is unavailable.',
+    'subtask_limit' => 'A task can have up to 100 subtasks.',
+    'connect' => 'Connect your Google account first.',
+    'unreachable' => 'Google Calendar is unreachable. Try again or reconnect your account.',
+    'calendar' => 'Calendar',
+    'timezone' => 'The calendar time zone is unavailable.',
+    'unconfirmed' => 'The event could not be confirmed. Check Google Calendar before trying again.',
+    'blocked' => 'Complete all unfinished predecessors first.',
+    'date_order' => 'The end date precedes the start date.',
+    'progress' => 'Progress must be between 0 and 100.',
+    'subtasks_changed' => 'The subtasks have changed. Please reload.',
+    'dependency' => 'Invalid or circular dependency.',
+    'reload' => 'Please reload the tasks.',
+    'subtask_missing' => 'Unknown subtask.',
+    'sorting' => 'This selection cannot be sorted.',
+    'tags' => 'Invalid tags.',
+    'schedule' => 'The due date and recurrence settings are incomplete.',
+    'range' => 'The date range cannot exceed 400 days.',
+    'event_missing' => 'The event is unavailable.',
+    'event' => 'Event',
+    'invalid_range' => 'Enter a valid time range in your time zone.',
+];

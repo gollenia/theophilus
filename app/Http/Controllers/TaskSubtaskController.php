@@ -61,7 +61,7 @@ class TaskSubtaskController extends Controller
             $articles = Article::query()->whereKey($data['article_id'])->where('is_template', false);
             $this->view->accessibleArticles($articles, $user);
             if (! $articles->exists()) {
-                throw ValidationException::withMessages(['article_id' => 'Eine Seite ist nicht verfügbar.']);
+                throw ValidationException::withMessages(['article_id' => __('planning.page_missing')]);
             }
         }
 
@@ -73,7 +73,7 @@ class TaskSubtaskController extends Controller
             } else {
                 if (! $subtask) {
                     if ($locked->subtasks()->count() >= 100) {
-                        throw ValidationException::withMessages(['subtasks' => 'Maximal 100 Unteraufgaben möglich.']);
+                        throw ValidationException::withMessages(['subtasks' => __('planning.subtask_limit')]);
                     }
                     $data['position'] = ($locked->subtasks()->max('position') ?? -1) + 1;
                 }

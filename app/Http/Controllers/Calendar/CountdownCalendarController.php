@@ -21,7 +21,7 @@ class CountdownCalendarController extends Controller
         abort_unless($user instanceof User, 403);
         $event = $google->countdownEvent($user, $data['calendar_id'], $data['event_id']);
         if (($event['status'] ?? '') === 'cancelled' || ! is_string($event['id'] ?? null) || ! is_array($event['start'] ?? null)) {
-            throw ValidationException::withMessages(['event_id' => 'Der Termin ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['event_id' => __('planning.event_missing')]);
         }
         $series = $event['recurringEventId'] ?? null;
         $reference = Crypt::encryptString(json_encode([
@@ -39,11 +39,11 @@ class CountdownCalendarController extends Controller
         try {
             $reference = json_decode(Crypt::decryptString($data['reference']), true, flags: JSON_THROW_ON_ERROR);
         } catch (Throwable) {
-            throw ValidationException::withMessages(['reference' => 'Der Termin ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['reference' => __('planning.event_missing')]);
         }
         if (! is_array($reference) || ! is_string($reference['calendar_id'] ?? null) || ! is_string($reference['event_id'] ?? null)
             || ! is_bool($reference['recurring'] ?? null) || strlen($reference['calendar_id']) > 1024 || strlen($reference['event_id']) > 1024) {
-            throw ValidationException::withMessages(['reference' => 'Der Termin ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['reference' => __('planning.event_missing')]);
         }
         $user = $request->user();
         abort_unless($user instanceof User, 403);
@@ -57,17 +57,17 @@ class CountdownCalendarController extends Controller
         }
         $start = $event['start']['dateTime'] ?? $event['start']['date'] ?? null;
         if (($event['status'] ?? '') === 'cancelled' || ! is_string($start)) {
-            throw ValidationException::withMessages(['reference' => 'Der Termin ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['reference' => __('planning.event_missing')]);
         }
         try {
             $target = CarbonImmutable::parse($start, $timezone)->utc()->toIso8601String();
         } catch (Throwable) {
-            throw ValidationException::withMessages(['reference' => 'Der Termin ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['reference' => __('planning.event_missing')]);
         }
 
         return response()->json([
             'state' => 'available',
-            'title' => is_string($event['summary'] ?? null) ? $event['summary'] : 'Termin',
+            'title' => is_string($event['summary'] ?? null) ? $event['summary'] : __('planning.event'),
             'start' => $target,
             'all_day_date' => isset($event['start']['dateTime']) ? null : ($event['start']['date'] ?? null),
             'recurring' => $reference['recurring'],

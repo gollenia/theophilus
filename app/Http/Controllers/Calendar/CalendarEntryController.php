@@ -28,7 +28,7 @@ class CalendarEntryController extends Controller
         $start = CarbonImmutable::parse($data['start'], $data['timezone'] ?? 'UTC');
         $end = CarbonImmutable::parse($data['end'], $start->timezone);
         if ($start->diffInDays($end) > 400) {
-            throw ValidationException::withMessages(['end' => 'Der Zeitraum darf höchstens 400 Tage umfassen.']);
+            throw ValidationException::withMessages(['end' => __('planning.range')]);
         }
 
         $entries = [];

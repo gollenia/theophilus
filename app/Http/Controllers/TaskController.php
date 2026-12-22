@@ -190,7 +190,7 @@ class TaskController extends Controller
         ]);
         if (! empty($data['tag_ids']) && TaskTag::query()->where('user_id', $request->user()->id)
             ->whereKey($data['tag_ids'])->count() !== count($data['tag_ids'])) {
-            throw ValidationException::withMessages(['tag_ids' => 'Ungültige Tags.']);
+            throw ValidationException::withMessages(['tag_ids' => __('planning.tags')]);
         }
         $date = array_key_exists('due_date', $data) ? $data['due_date'] : $task?->due_date?->format('Y-m-d');
         $time = array_key_exists('due_time', $data) ? $data['due_time'] : $task?->due_time;
@@ -198,13 +198,13 @@ class TaskController extends Controller
         $interval = array_key_exists('recurrence_interval', $data) ? $data['recurrence_interval'] : $task?->recurrence_interval;
         $basis = array_key_exists('recurrence_basis', $data) ? $data['recurrence_basis'] : $task?->recurrence_basis;
         if ((! $date && ($time || $reminder !== null || $interval)) || (bool) $interval !== (bool) $basis) {
-            throw ValidationException::withMessages(['due_date' => 'Zieldatum und Wiederholungseinstellungen sind unvollständig.']);
+            throw ValidationException::withMessages(['due_date' => __('planning.schedule')]);
         }
         if (! empty($data['article_ids'])) {
             $articles = Article::query()->whereKey($data['article_ids']);
             $this->view->accessibleArticles($articles, $this->owner($request));
             if ($articles->count() !== count($data['article_ids'])) {
-                throw ValidationException::withMessages(['article_ids' => 'Eine Seite ist nicht verfügbar.']);
+                throw ValidationException::withMessages(['article_ids' => __('planning.page_missing')]);
             }
         }
 

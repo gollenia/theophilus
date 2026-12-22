@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'page_missing' => 'Eine Seite ist nicht verfügbar.',
+    'subtask_limit' => 'Maximal 100 Unteraufgaben möglich.',
+    'connect' => 'Bitte verbinde zuerst dein Google-Konto.',
+    'unreachable' => 'Google Kalender ist nicht erreichbar. Bitte versuche es erneut oder verbinde dein Konto erneut.',
+    'calendar' => 'Kalender',
+    'timezone' => 'Die Zeitzone des Kalenders ist nicht verfügbar.',
+    'unconfirmed' => 'Der Termin konnte nicht bestätigt werden. Bitte prüfe deinen Google Kalender, bevor du es erneut versuchst.',
+    'blocked' => 'Schließe zuerst alle offenen Vorgänger ab.',
+    'date_order' => 'Das Ende liegt vor dem Beginn.',
+    'progress' => 'Der Fortschritt muss zwischen 0 und 100 liegen.',
+    'subtasks_changed' => 'Die Unteraufgaben haben sich geändert. Bitte neu laden.',
+    'dependency' => 'Ungültige oder zyklische Abhängigkeit.',
+    'reload' => 'Bitte die Aufgaben neu laden.',
+    'subtask_missing' => 'Unbekannte Unteraufgabe.',
+    'sorting' => 'Diese Auswahl kann nicht sortiert werden.',
+    'tags' => 'Ungültige Tags.',
+    'schedule' => 'Zieldatum und Wiederholungseinstellungen sind unvollständig.',
+    'range' => 'Der Zeitraum darf höchstens 400 Tage umfassen.',
+    'event_missing' => 'Der Termin ist nicht verfügbar.',
+    'event' => 'Termin',
+    'invalid_range' => 'Bitte gib einen gültigen Zeitraum in deiner Zeitzone an.',
+];

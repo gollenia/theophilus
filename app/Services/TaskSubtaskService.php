@@ -35,7 +35,7 @@ class TaskSubtaskService
             $items->whereKey($ids);
         }
         if ($items->whereHas('dependencies', fn ($query) => $query->where('completed', false))->exists()) {
-            throw ValidationException::withMessages(['completed' => 'Schließe zuerst alle offenen Vorgänger ab.']);
+            throw ValidationException::withMessages(['completed' => __('planning.blocked')]);
         }
     }
 
@@ -44,7 +44,7 @@ class TaskSubtaskService
     {
         $item->fill(Arr::only($data, ['title', 'color', 'position', 'start_date', 'due_date', 'estimated_minutes', 'article_id']));
         if ($item->start_date && $item->due_date && $item->start_date->gt($item->due_date)) {
-            throw ValidationException::withMessages(['due_date' => 'Das Ende liegt vor dem Beginn.']);
+            throw ValidationException::withMessages(['due_date' => __('planning.date_order')]);
         }
 
         $this->applyStatus($item, $data);
@@ -69,7 +69,7 @@ class TaskSubtaskService
             }
         }
         if ($progress < 0 || $progress > 100) {
-            throw ValidationException::withMessages(['progress' => 'Der Fortschritt muss zwischen 0 und 100 liegen.']);
+            throw ValidationException::withMessages(['progress' => __('planning.progress')]);
         }
         $status ??= match (true) {
             $progress === 100 => 'completed',
@@ -97,7 +97,7 @@ class TaskSubtaskService
     {
         $current = $task->subtasks()->pluck('id')->all();
         if (count($current) !== count($ids) || array_diff($current, $ids)) {
-            throw ValidationException::withMessages(['order_ids' => 'Die Unteraufgaben haben sich geändert. Bitte neu laden.']);
+            throw ValidationException::withMessages(['order_ids' => __('planning.subtasks_changed')]);
         }
         UpdatePositions::apply(DB::table('task_subtasks')->where('task_id', $task->id), array_flip($ids));
     }
@@ -112,7 +112,7 @@ class TaskSubtaskService
             $id = array_pop($pending);
             $node = $graph->get($id);
             if (! $node || $id === $item->id) {
-                throw ValidationException::withMessages(['dependency_ids' => 'Ungültige oder zyklische Abhängigkeit.']);
+                throw ValidationException::withMessages(['dependency_ids' => __('planning.dependency')]);
             }
             if (! isset($visited[$id])) {
                 $visited[$id] = true;
@@ -127,7 +127,7 @@ class TaskSubtaskService
     {
         $existing = $task->subtasks()->get()->keyBy('id');
         if ($rows && $existing->isNotEmpty() && ! array_column($rows, 'id')) {
-            throw ValidationException::withMessages(['subtasks' => 'Bitte die Aufgaben neu laden.']);
+            throw ValidationException::withMessages(['subtasks' => __('planning.reload')]);
         }
         $completing = [];
         foreach ($rows as $row) {
@@ -139,7 +139,7 @@ class TaskSubtaskService
         foreach ($rows as $position => $row) {
             $item = isset($row['id']) ? $existing->pull($row['id']) : new TaskSubtask;
             if (! $item) {
-                throw ValidationException::withMessages(['subtasks' => 'Unbekannte Unteraufgabe.']);
+                throw ValidationException::withMessages(['subtasks' => __('planning.subtask_missing')]);
             }
             $this->persist($task, $item, ['position' => $position, ...$row]);
         }

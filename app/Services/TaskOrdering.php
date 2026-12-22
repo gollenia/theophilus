@@ -22,7 +22,7 @@ class TaskOrdering
             ->orderBy('id')->lockForUpdate()->get(['id', $column])->keyBy('id');
 
         if (! $tasks->has($task->id) || $tasks->count() !== count($ids)) {
-            throw ValidationException::withMessages(['order.ids' => 'Diese Auswahl kann nicht sortiert werden.']);
+            throw ValidationException::withMessages(['order.ids' => __('planning.sorting')]);
         }
 
         $slots = $tasks->map(fn (Task $item): int => $item->{$column} ?? $item->id)->sort()->values()->all();

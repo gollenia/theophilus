@@ -115,7 +115,7 @@ class GoogleCalendarController extends Controller
         $start = CarbonImmutable::parse($data['start']);
         $end = CarbonImmutable::parse($data['end']);
         if ($start->diffInDays($end) > 400) {
-            throw ValidationException::withMessages(['end' => 'Der Zeitraum darf höchstens 400 Tage umfassen.']);
+            throw ValidationException::withMessages(['end' => __('planning.range')]);
         }
 
         return response()->json(['events' => $google->events($user, $data['calendar_id'], $start->toIso8601String(), $end->toIso8601String())]);
@@ -142,7 +142,7 @@ class GoogleCalendarController extends Controller
         $start = CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['start'], $data['timezone']);
         $end = CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['end'], $data['timezone']);
         if (! $start || ! $end || $start->format('Y-m-d\\TH:i') !== $data['start'] || $end->format('Y-m-d\\TH:i') !== $data['end'] || ! $end->greaterThan($start)) {
-            throw ValidationException::withMessages(['start' => 'Bitte gib einen gültigen Zeitraum in deiner Zeitzone an.']);
+            throw ValidationException::withMessages(['start' => __('planning.invalid_range')]);
         }
         $calendars = collect($google->calendars($user));
         abort_unless($calendars->contains(fn (array $calendar): bool => $calendar['id'] === $data['calendar_id'] && $calendar['writable']), 403);

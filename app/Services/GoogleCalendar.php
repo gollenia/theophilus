@@ -51,7 +51,7 @@ class GoogleCalendar
         return DB::transaction(function () use ($user): string {
             $connection = GoogleCalendarConnection::query()->where('user_id', $user->id)->lockForUpdate()->first();
             if (! $connection) {
-                throw ValidationException::withMessages(['google_calendar' => 'Bitte verbinde zuerst dein Google-Konto.']);
+                throw ValidationException::withMessages(['google_calendar' => __('planning.connect')]);
             }
             if ($connection->expires_at->lte(now()->addMinute())) {
                 $tokens = $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $connection->refresh_token]);
@@ -79,7 +79,7 @@ class GoogleCalendar
             // Return a generic message without exposing credentials or upstream responses.
         }
 
-        throw ValidationException::withMessages(['google_calendar' => 'Google Kalender ist nicht erreichbar. Bitte versuche es erneut oder verbinde dein Konto erneut.']);
+        throw ValidationException::withMessages(['google_calendar' => __('planning.unreachable')]);
     }
 
     /** @return list<array{id: string, name: string, primary: bool, writable: bool, color: string|null}> */
@@ -98,7 +98,7 @@ class GoogleCalendar
                     continue;
                 }
                 $calendars[] = [
-                    'id' => $item['id'], 'name' => (string) ($item['summaryOverride'] ?? $item['summary'] ?? 'Kalender'),
+                    'id' => $item['id'], 'name' => (string) ($item['summaryOverride'] ?? $item['summary'] ?? __('planning.calendar')),
                     'primary' => (bool) ($item['primary'] ?? false),
                     'writable' => in_array($item['accessRole'] ?? '', ['owner', 'writer', 'writerWithoutPrivateAccess'], true),
                     'color' => is_string($item['backgroundColor'] ?? null) && preg_match('/^#[a-fA-F0-9]{6}$/', $item['backgroundColor']) ? $item['backgroundColor'] : null,
@@ -203,12 +203,12 @@ class GoogleCalendar
         $calendar = $this->get($user, 'https://www.googleapis.com/calendar/v3/calendars/'.rawurlencode($calendarId));
         $timezone = $calendar['timeZone'] ?? null;
         if (! is_string($timezone)) {
-            throw ValidationException::withMessages(['google_calendar' => 'Die Zeitzone des Kalenders ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['google_calendar' => __('planning.timezone')]);
         }
         try {
             new \DateTimeZone($timezone);
         } catch (\Exception) {
-            throw ValidationException::withMessages(['google_calendar' => 'Die Zeitzone des Kalenders ist nicht verfügbar.']);
+            throw ValidationException::withMessages(['google_calendar' => __('planning.timezone')]);
         }
 
         return $timezone;
@@ -232,6 +232,6 @@ class GoogleCalendar
             // Do not retry event creation: Google may already have accepted the request.
         }
 
-        throw ValidationException::withMessages(['google_calendar' => 'Der Termin konnte nicht bestätigt werden. Bitte prüfe deinen Google Kalender, bevor du es erneut versuchst.']);
+        throw ValidationException::withMessages(['google_calendar' => __('planning.unconfirmed')]);
     }
 }
