@@ -26,14 +26,14 @@ class PersonalDashboardController extends Controller
         foreach ($widgets as $widget) {
             $maxColumns = ($widget['grid_version'] ?? null) === 3 ? 512 : 12;
             if ($maxColumns < $widget['x'] + $widget['w']) {
-                throw ValidationException::withMessages(['widgets' => 'Ungültige Rasterposition.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.position')]);
             }
             $old = $previous->get($widget['id']);
             if ($widget['type'] === 'article') {
                 $id = $widget['article_id'] ?? null;
                 $unchanged = $old && $old['type'] === 'article' && ($old['article_id'] ?? null) === $id;
                 if (! $id || (! $articles->has($id) && ! $unchanged)) {
-                    throw ValidationException::withMessages(['widgets' => 'Dokument nicht verfügbar.']);
+                    throw ValidationException::withMessages(['widgets' => __('dashboard.document')]);
                 }
             }
             if (in_array($widget['type'], ['collection_table', 'map', 'metric', 'chart'], true) || ($widget['type'] === 'countdown' && ($widget['countdown']['source'] ?? null) === 'collection' && ! empty($widget['collection_id']))) {
@@ -47,7 +47,7 @@ class PersonalDashboardController extends Controller
                 $collection = $collections->get($widget['collection_id'] ?? null);
                 if (! $collection) {
                     if (! $unchanged) {
-                        throw ValidationException::withMessages(['widgets' => 'Sammlung nicht verfügbar.']);
+                        throw ValidationException::withMessages(['widgets' => __('dashboard.collection')]);
                     }
 
                     continue;

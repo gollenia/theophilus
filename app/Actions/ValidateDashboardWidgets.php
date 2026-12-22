@@ -19,11 +19,11 @@ class ValidateDashboardWidgets
 
         foreach ($widgets as $index => $widget) {
             if (isset($widget['article_id']) && ! $articles->has($widget['article_id'])) {
-                throw ValidationException::withMessages(["widgets.$index.article_id" => 'Dokument nicht verfügbar.']);
+                throw ValidationException::withMessages(["widgets.$index.article_id" => __('dashboard.document')]);
             }
             $collection = $collections->get($widget['collection_id'] ?? null);
             if (isset($widget['collection_id']) && ! $collection) {
-                throw ValidationException::withMessages(["widgets.$index.collection_id" => 'Sammlung nicht verfügbar.']);
+                throw ValidationException::withMessages(["widgets.$index.collection_id" => __('dashboard.collection')]);
             }
             $this->validateWidget($collection, $widget);
         }
@@ -58,7 +58,7 @@ class ValidateDashboardWidgets
     {
         $maxColumns = ($widget['grid_version'] ?? null) === 3 ? 512 : 12;
         if ($maxColumns < $widget['x'] + $widget['w'] || ($widget['type'] === 'article' && empty($widget['article_id']))) {
-            throw ValidationException::withMessages(['widgets' => 'Ungültiges Widget oder ungültige Rasterposition.']);
+            throw ValidationException::withMessages(['widgets' => __('dashboard.widget')]);
         }
         if ($widget['type'] === 'collection_table') {
             $this->validateCollectionWidget($collection, $widget);
@@ -66,14 +66,14 @@ class ValidateDashboardWidgets
         if ($widget['type'] === 'map') {
             $property = $collection?->properties->firstWhere('id', $widget['map']['property_id'] ?? null);
             if (! $property || $property->type !== 'location') {
-                throw ValidationException::withMessages(['widgets' => 'Wähle ein Standortfeld aus der Sammlung.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.location')]);
             }
             $this->validateWidgetFilters($collection, $widget['map']['filters'] ?? []);
         }
         if ($widget['type'] === 'metric') {
             $metric = $widget['metric'];
             if (! $collection) {
-                throw ValidationException::withMessages(['widgets' => 'Wähle eine Sammlung für die Kennzahl.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.metric')]);
             }
             $this->validateAggregation($collection, $metric);
             $this->validateWidgetFilters($collection, $metric['filters'] ?? []);
@@ -86,7 +86,7 @@ class ValidateDashboardWidgets
             $entryId = $widget['countdown']['entry_id'] ?? null;
             if (! $collection || ($propertyId && ! $collection->properties->where('type', 'date')->contains('id', $propertyId))
                 || ($entryId && ! $collection->articles->where('workspace_id', $collection->workspace_id)->contains('id', $entryId))) {
-                throw ValidationException::withMessages(['widgets' => 'Der Countdown enthält eine ungültige Sammlung, Datumseigenschaft oder Seite.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.countdown')]);
             }
         }
     }
@@ -96,7 +96,7 @@ class ValidateDashboardWidgets
     {
         $ids = $widget['property_ids'] ?? [];
         if (! $collection || $collection->properties->whereIn('id', $ids)->count() !== count($ids)) {
-            throw ValidationException::withMessages(['widgets' => 'Ungültige Collection oder Properties.']);
+            throw ValidationException::withMessages(['widgets' => __('dashboard.properties')]);
         }
     }
 
@@ -105,17 +105,17 @@ class ValidateDashboardWidgets
     {
         $chart = $widget['chart'] ?? null;
         if (! $collection || ! $chart) {
-            throw ValidationException::withMessages(['widgets' => 'Diagramm benötigt eine Collection und Einstellungen.']);
+            throw ValidationException::withMessages(['widgets' => __('dashboard.chart')]);
         }
         $categoryId = $chart['category']['property_id'] ?? null;
         $category = $collection->properties->firstWhere('id', $categoryId);
         if (($categoryId !== null && (! $category || ! in_array($category->type, ['text', 'select', 'boolean', 'date', 'number'], true))) || (($chart['category']['date_interval'] ?? null) !== null && $category?->type !== 'date')) {
-            throw ValidationException::withMessages(['widgets' => 'Ungültige Kategorie.']);
+            throw ValidationException::withMessages(['widgets' => __('dashboard.category')]);
         }
         foreach ($chart['series'] as $series) {
             $this->validateAggregation($collection, $series);
             if ($series['aggregation'] !== 'count' && ! empty($series['filters'])) {
-                throw ValidationException::withMessages(['widgets' => 'Bedingungen sind nur für Anzahl verfügbar.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.conditions')]);
             }
         }
         $filters = $chart['filters'] ?? [];
@@ -123,22 +123,22 @@ class ValidateDashboardWidgets
         if ($pie) {
             $rangeProperty = $collection->properties->firstWhere('id', $pie['range_property_id'] ?? null);
             if (($pie['range_property_id'] ?? null) !== null && (! $rangeProperty || ! in_array($rangeProperty->type, ['number', 'formula'], true))) {
-                throw ValidationException::withMessages(['widgets' => 'Wertebereiche benötigen eine Zahlen- oder Formel-Property.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.range_property')]);
             }
             if ($pie['mode'] === 'ranges' && (! $rangeProperty || empty($pie['ranges']))) {
-                throw ValidationException::withMessages(['widgets' => 'Wähle eine Zahlen-Property und mindestens einen Wertebereich.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.ranges')]);
             }
             if ($pie['mode'] === 'custom' && empty($pie['slices'])) {
-                throw ValidationException::withMessages(['widgets' => 'Erstelle mindestens ein Tortenstück.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.slices')]);
             }
             foreach ($pie['ranges'] as $range) {
                 if (($range['min'] === null && $range['max'] === null) || ($range['min'] !== null && $range['max'] !== null && $range['min'] >= $range['max'])) {
-                    throw ValidationException::withMessages(['widgets' => 'Ungültiger Wertebereich.']);
+                    throw ValidationException::withMessages(['widgets' => __('dashboard.range')]);
                 }
             }
             foreach ($pie['slices'] as $slice) {
                 if (empty($slice['filters'])) {
-                    throw ValidationException::withMessages(['widgets' => 'Jedes Tortenstück benötigt eine Bedingung.']);
+                    throw ValidationException::withMessages(['widgets' => __('dashboard.slice_condition')]);
                 }
                 array_push($filters, ...$slice['filters']);
             }
@@ -148,7 +148,7 @@ class ValidateDashboardWidgets
                 default => [],
             }, 'label');
             if (count($labels) !== count(array_unique($labels))) {
-                throw ValidationException::withMessages(['widgets' => 'Tortenstücke benötigen unterschiedliche Namen.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.slice_names')]);
             }
         }
         foreach ($chart['series'] as $series) {
@@ -164,10 +164,10 @@ class ValidateDashboardWidgets
     {
         $property = $collection->properties->firstWhere('id', $series['property_id'] ?? null);
         if ($series['aggregation'] === 'count' && ($series['property_id'] ?? null) !== null) {
-            throw ValidationException::withMessages(['widgets' => 'Anzahl benötigt keine Zahlen-Property.']);
+            throw ValidationException::withMessages(['widgets' => __('dashboard.count_property')]);
         }
         if ($series['aggregation'] !== 'count' && (! $property || ! in_array($property->type, ['number', 'formula'], true))) {
-            throw ValidationException::withMessages(['widgets' => 'Wähle ein Zahlen- oder Formelfeld aus der Sammlung.']);
+            throw ValidationException::withMessages(['widgets' => __('dashboard.numeric')]);
         }
     }
 
@@ -187,7 +187,7 @@ class ValidateDashboardWidgets
                 || ($property->type === 'date' && (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $filter['value'], $dateParts) || ! checkdate((int) $dateParts[2], (int) $dateParts[3], (int) $dateParts[1])))
                 || ($property->type === 'boolean' && ! in_array($filter['value'], ['true', 'false'], true))
                 || (in_array($property->type, ['select', 'status'], true) && ! $property->options->contains('id', $filter['value']))) {
-                throw ValidationException::withMessages(['widgets' => 'Ungültiger Widgetfilter.']);
+                throw ValidationException::withMessages(['widgets' => __('dashboard.filter')]);
             }
         }
     }
