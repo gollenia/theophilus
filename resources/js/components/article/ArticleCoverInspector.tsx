@@ -126,7 +126,7 @@ export function ArticleCoverInspector({
         else updateFocus(next);
     }
     return (
-        <div className="space-y-3 pt-2">
+        <div className="space-y-3">
             {article.cover_image_path ? (
                 <>
                     <button

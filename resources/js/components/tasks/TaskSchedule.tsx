@@ -1,7 +1,8 @@
 import { Bell, CalendarDays, Repeat2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { InspectorSection } from '@/components/ui/inspector-section';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type Change, intervals, nextDue, type Task } from './tasks';
 
 const presets = new Map([
@@ -13,20 +14,21 @@ const presets = new Map([
     [1440, '1 Tag vorher'],
     [10080, '1 Woche vorher'],
 ]);
+const reminderOptions = [
+    { value: 'none', label: 'Keine' },
+    ...Array.from(presets, ([value, label]) => ({ value: String(value), label })),
+    { value: 'custom', label: 'Benutzerdefiniert' },
+];
+const intervalOptions = { none: 'Keine', ...intervals };
+const basisOptions = { schedule: 'Fester Zeitplan', completion: 'Ab Erledigung' };
 export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change) => void }) {
     const { due_date: date, due_time: time, recurrence_interval: interval, reminder_minutes: minutes } = task;
     const next = nextDue(task);
     return (
-        <div className="grid gap-1">
-            <Popover>
-                <PopoverTrigger render={<Button variant="ghost" className="justify-start" />}>
-                    <CalendarDays />{' '}
-                    {date ? new Date(`${date}T12:00`).toLocaleDateString('de-AT') : 'Zieldatum hinzufügen'}{' '}
-                    {time?.slice(0, 5)}
-                </PopoverTrigger>
-                <PopoverContent>
-                    <PopoverTitle>Zieldatum</PopoverTitle>
-                    <label htmlFor="task-date">
+        <div className="grid gap-3">
+            <InspectorSection title="Zieldatum" icon={<CalendarDays />}>
+                <div className="grid min-w-0 gap-3">
+                    <label className="grid min-w-0 gap-1" htmlFor="task-date">
                         Datum
                         <Input
                             id="task-date"
@@ -38,7 +40,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                             }}
                         />
                     </label>
-                    <label htmlFor="task-time">
+                    <label className="grid min-w-0 gap-1" htmlFor="task-time">
                         Uhrzeit
                         <Input
                             id="task-time"
@@ -67,42 +69,34 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                             Termin und Regeln entfernen
                         </Button>
                     )}
-                </PopoverContent>
-            </Popover>
+                </div>
+            </InspectorSection>
             {date && (
                 <>
-                    <Popover>
-                        <PopoverTrigger render={<Button variant="ghost" className="justify-start" />}>
-                            <Bell />
-                            {minutes === null
-                                ? 'Erinnerung hinzufügen'
-                                : (presets.get(minutes) ?? `${minutes} Min. vorher`)}
-                        </PopoverTrigger>
-                        <PopoverContent>
-                            <PopoverTitle>Postbox-Erinnerung</PopoverTitle>
-                            <select
-                                aria-label="Erinnerung"
-                                className="rounded border bg-background p-2"
-                                value={minutes === null ? '' : presets.has(minutes) ? minutes : 'custom'}
-                                onChange={(e) =>
+                    <InspectorSection title="Erinnerung" icon={<Bell />}>
+                        <div className="grid min-w-0 gap-3">
+                            <Select<string>
+                                items={reminderOptions}
+                                value={minutes === null ? 'none' : presets.has(minutes) ? String(minutes) : 'custom'}
+                                onValueChange={(value) =>
+                                    value !== null &&
                                     edit({
                                         reminder_minutes:
-                                            e.target.value === 'custom'
-                                                ? 10
-                                                : e.target.value === ''
-                                                  ? null
-                                                  : Number(e.target.value),
+                                            value === 'custom' ? 10 : value === 'none' ? null : Number(value),
                                     })
                                 }
                             >
-                                <option value="">Keine</option>
-                                {[...presets].map(([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
-                                <option value="custom">Benutzerdefiniert</option>
-                            </select>
+                                <SelectTrigger className="w-full" aria-label="Erinnerung">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {reminderOptions.map(({ value, label }) => (
+                                        <SelectItem key={value} value={value}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             {minutes !== null && (
                                 <form
                                     className="flex items-end gap-2"
@@ -113,7 +107,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                         });
                                     }}
                                 >
-                                    <label htmlFor="task-number">
+                                    <label className="grid min-w-0 gap-1" htmlFor="task-number">
                                         Minuten vorher
                                         <Input
                                             name="minutes"
@@ -129,47 +123,57 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                     <Button type="submit">OK</Button>
                                 </form>
                             )}
-                        </PopoverContent>
-                    </Popover>
-                    <Popover>
-                        <PopoverTrigger render={<Button variant="ghost" className="justify-start" />}>
-                            <Repeat2 />
-                            {interval ? intervals[interval] : 'Wiederholen'}
-                        </PopoverTrigger>
-                        <PopoverContent>
-                            <PopoverTitle>Wiederholung</PopoverTitle>
-                            <select
-                                aria-label="Intervall"
-                                className="rounded border bg-background p-2"
-                                value={interval ?? ''}
-                                onChange={(e) =>
+                        </div>
+                    </InspectorSection>
+                    <InspectorSection title="Wiederholung" icon={<Repeat2 />}>
+                        <div className="grid min-w-0 gap-3">
+                            <Select<string>
+                                items={intervalOptions}
+                                value={interval ?? 'none'}
+                                onValueChange={(value) =>
+                                    value !== null &&
                                     edit({
-                                        recurrence_interval: (e.target.value || null) as Task['recurrence_interval'],
-                                        recurrence_basis: e.target.value ? (task.recurrence_basis ?? 'schedule') : null,
+                                        recurrence_interval: (value === 'none'
+                                            ? null
+                                            : value) as Task['recurrence_interval'],
+                                        recurrence_basis:
+                                            value !== 'none' ? (task.recurrence_basis ?? 'schedule') : null,
                                         recurrence_anchor_date: date,
                                     })
                                 }
                             >
-                                <option value="">Keine</option>
-                                {Object.entries(intervals).map(([v, label]) => (
-                                    <option key={v} value={v}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger className="w-full" aria-label="Intervall">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {Object.entries(intervalOptions).map(([value, label]) => (
+                                        <SelectItem key={value} value={value}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             {interval && (
                                 <>
-                                    <select
-                                        aria-label="Berechnung"
-                                        className="rounded border bg-background p-2"
-                                        value={task.recurrence_basis ?? ''}
-                                        onChange={(e) =>
-                                            edit({ recurrence_basis: e.target.value as Task['recurrence_basis'] })
+                                    <Select<string>
+                                        items={basisOptions}
+                                        value={task.recurrence_basis ?? 'schedule'}
+                                        onValueChange={(value) =>
+                                            value !== null &&
+                                            edit({ recurrence_basis: value as Task['recurrence_basis'] })
                                         }
                                     >
-                                        <option value="schedule">Fester Zeitplan</option>
-                                        <option value="completion">Ab Erledigung</option>
-                                    </select>
+                                        <SelectTrigger className="w-full" aria-label="Berechnung">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {Object.entries(basisOptions).map(([value, label]) => (
+                                                <SelectItem key={value} value={value}>
+                                                    {label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                     <p className="text-muted-foreground">
                                         {next
                                             ? `Nächster Termin bei Erledigung heute: ${next}`
@@ -177,8 +181,8 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                     </p>
                                 </>
                             )}
-                        </PopoverContent>
-                    </Popover>
+                        </div>
+                    </InspectorSection>
                 </>
             )}
         </div>

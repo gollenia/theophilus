@@ -1,9 +1,11 @@
-import { format } from 'date-fns';
-import { Bell, X } from 'lucide-react';
+import { format, parseISO, startOfDay } from 'date-fns';
+import { de } from 'date-fns/locale';
+import { Bell, CalendarDays, ChevronDown, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Calendar } from '@/components/ui/calendar';
 import { InspectorSection } from '@/components/ui/inspector-section';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
 import { show, update } from '@/routes/articles/reminder';
 
@@ -14,11 +16,13 @@ export function ArticleReminder({
 }: {
     workspace: string;
     article: number;
-    focusReminder?: (input: HTMLInputElement) => void;
+    focusReminder?: (input: HTMLButtonElement) => void;
 }) {
-    const input = useRef<HTMLInputElement>(null);
+    const input = useRef<HTMLButtonElement>(null);
     const [saved, setSaved] = useState<string>();
     const [date, setDate] = useState('');
+    const [open, setOpen] = useState(false);
+    const selected = date ? parseISO(date) : undefined;
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [attempt, retry] = useState(0);
@@ -70,22 +74,47 @@ export function ArticleReminder({
     return (
         <InspectorSection title="Erinnerung" icon={<Bell />}>
             <form
-                className="grid gap-2 pt-3"
+                className="grid gap-2"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (saved !== undefined && date !== saved && !saving) void save(date);
                 }}
             >
                 <div className="flex items-center gap-2">
-                    <Input
-                        ref={input}
-                        type="date"
-                        aria-label="Erinnerungsdatum"
-                        value={date}
-                        min={format(new Date(), 'yyyy-MM-dd')}
-                        disabled={saving || saved === undefined}
-                        onChange={(event) => setDate(event.target.value)}
-                    />
+                    <Popover open={open} onOpenChange={setOpen}>
+                        <PopoverTrigger
+                            render={
+                                <Button
+                                    type="button"
+                                    ref={input}
+                                    variant="outline"
+                                    aria-label="Erinnerungsdatum"
+                                    disabled={saving || saved === undefined}
+                                    className="h-10 min-w-0 flex-1 justify-start rounded-full px-3 text-muted-foreground"
+                                />
+                            }
+                        >
+                            <CalendarDays />
+                            <span className="truncate">
+                                {selected ? format(selected, 'd. MMMM yyyy', { locale: de }) : 'Datum auswählen'}
+                            </span>
+                            <ChevronDown className="ml-auto" />
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="w-fit p-0">
+                            <Calendar
+                                mode="single"
+                                autoFocus
+                                locale={de}
+                                defaultMonth={selected}
+                                selected={selected}
+                                disabled={{ before: startOfDay(new Date()) }}
+                                onSelect={(day) => {
+                                    setDate(day ? format(day, 'yyyy-MM-dd') : '');
+                                    setOpen(false);
+                                }}
+                            />
+                        </PopoverContent>
+                    </Popover>
                     {saved && (
                         <Button
                             type="button"
@@ -100,7 +129,7 @@ export function ArticleReminder({
                         </Button>
                     )}
                 </div>
-                <p className="text-xs text-muted-foreground">Nur für dich in der Postbox und im Kalender.</p>
+                <p className="text-xs text-muted-foreground">Nur für dich sichtbar.</p>
                 {saved !== undefined && date !== saved && (
                     <Button type="submit" size="sm" disabled={saving}>
                         {date ? 'Erinnerung speichern' : 'Erinnerung entfernen'}

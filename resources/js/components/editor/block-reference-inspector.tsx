@@ -1,4 +1,4 @@
-import { Blocks, Check, Link2, PanelsTopLeft } from 'lucide-react';
+import { Blocks, Check, Link2, Paintbrush, PanelsTopLeft } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useId, useRef, useState } from 'react';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
@@ -41,7 +41,7 @@ export function BlockReferenceInspector({
     }
     return (
         <>
-            <InspectorSection title="Blocklink">
+            <InspectorSection title="Blocklink" icon={<Link2 />}>
                 <form
                     className="flex gap-2 pt-2"
                     onSubmit={(event) => {
@@ -81,7 +81,7 @@ export function BlockReferenceInspector({
                     </p>
                 )}
             </InspectorSection>
-            <InspectorSection title="Design">
+            <InspectorSection title="Design" icon={<Paintbrush />}>
                 <fieldset className="grid grid-cols-3 gap-2 pt-2" aria-label="Darstellung des Blockverweises">
                     {options.map(({ value, label, icon: Icon }) => (
                         <Button

@@ -1,7 +1,8 @@
-import { Trash2 } from 'lucide-react';
+import { AlignLeft, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { Textarea } from '@/components/ui/textarea';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
@@ -95,35 +96,37 @@ export function TaskDetails({
         );
     }
     return (
-        <div className="flex flex-col gap-5 text-sm">
-            <Input
-                ref={title}
-                aria-label="Titel"
-                placeholder="Aufgabentitel"
-                maxLength={255}
-                defaultValue={task.title}
-                onChange={(e) => {
-                    if (id && !e.target.value.trim()) {
-                        delete buffer.current.title;
-                        return;
-                    }
-                    text({ title: e.target.value });
-                }}
-                onBlur={(e) => {
-                    if (id && !e.target.value.trim()) {
-                        e.target.value = task.title;
-                        delete buffer.current.title;
-                    }
-                    flush();
-                }}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                        if (!id && draft.title.trim() && !store.busy) save();
-                        else e.currentTarget.blur();
-                    }
-                }}
-            />
-            <div className="grid gap-3">
+        <div className="flex h-full flex-col gap-3 text-sm">
+            <div className="-mx-3 flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 py-1 [&>*]:shrink-0">
+                <Input
+                    ref={title}
+                    className="h-11 bg-card font-semibold"
+                    aria-label="Titel"
+                    placeholder="Aufgabentitel"
+                    maxLength={255}
+                    defaultValue={task.title}
+                    onChange={(e) => {
+                        if (id && !e.target.value.trim()) {
+                            delete buffer.current.title;
+                            return;
+                        }
+                        text({ title: e.target.value });
+                    }}
+                    onBlur={(e) => {
+                        if (id && !e.target.value.trim()) {
+                            e.target.value = task.title;
+                            delete buffer.current.title;
+                        }
+                        flush();
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            if (!id && draft.title.trim() && !store.busy) save();
+                            else e.currentTarget.blur();
+                        }
+                    }}
+                />
+
                 <div className="flex items-center justify-between gap-2">
                     Workspace
                     <WorkspaceSelect
@@ -134,35 +137,36 @@ export function TaskDetails({
                         onChange={(value) => edit({ workspace_id: value === 'general' ? null : Number(value) })}
                     />
                 </div>
+                <TaskTags store={store} selected={task.tags} set={(tags) => edit({ tags })} />
                 <TaskSchedule task={task} edit={edit} />
+                <InspectorSection title="Beschreibung" icon={<AlignLeft />} defaultOpen={!!task.description || !id}>
+                    <Textarea
+                        ref={description}
+                        aria-label="Beschreibung"
+                        id="task-description"
+                        maxLength={20000}
+                        placeholder="Notizen hinzufügen …"
+                        defaultValue={task.description ?? ''}
+                        onChange={(e) => text({ description: e.target.value })}
+                        onBlur={flush}
+                    />
+                </InspectorSection>
+                {id ? (
+                    <TaskLinks task={task} store={store} set={(articles) => edit({ articles })} />
+                ) : (
+                    <p className="text-muted-foreground">
+                        Nach dem Erstellen kannst du Seiten verknüpfen und Dateien anhängen.
+                    </p>
+                )}
+                {!!id && (
+                    <Button variant="ghost" onClick={() => store.remove(id, close)}>
+                        <Trash2 />
+                        Aufgabe löschen
+                    </Button>
+                )}
             </div>
-            <TaskTags store={store} selected={task.tags} set={(tags) => edit({ tags })} />
-            <label htmlFor="task-description" className="grid gap-2 font-medium">
-                Beschreibung
-                <Textarea
-                    ref={description}
-                    id="task-description"
-                    maxLength={20000}
-                    placeholder="Notizen hinzufügen …"
-                    defaultValue={task.description ?? ''}
-                    onChange={(e) => text({ description: e.target.value })}
-                    onBlur={flush}
-                />
-            </label>
-            {id ? (
-                <TaskLinks task={task} store={store} set={(articles) => edit({ articles })} />
-            ) : (
-                <p className="text-muted-foreground">
-                    Nach dem Erstellen kannst du Seiten verknüpfen und Dateien anhängen.
-                </p>
-            )}
-            {id ? (
-                <Button variant="ghost" onClick={() => store.remove(id, close)}>
-                    <Trash2 />
-                    Aufgabe löschen
-                </Button>
-            ) : (
-                <Button className="sticky bottom-0" disabled={!draft.title.trim() || !!store.busy} onClick={save}>
+            {!id && (
+                <Button className="shrink-0" disabled={!draft.title.trim() || !!store.busy} onClick={save}>
                     Aufgabe erstellen
                 </Button>
             )}

@@ -3,6 +3,7 @@ import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIco
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import { Button } from '@/components/ui/button';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
@@ -238,8 +239,7 @@ function CollectionShowContent({
             <WorkspaceShell
                 statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
                 inspector={
-                    <section>
-                        <h3 className="text-sm font-semibold">Sammlung</h3>
+                    <InspectorSection title="Sammlung" icon={<ListTree />}>
                         <p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>
                         {collection.description && <p className="mt-2 text-sm">{collection.description}</p>}
                         {canEditViews && (
@@ -270,7 +270,7 @@ function CollectionShowContent({
                                 )}
                             </div>
                         )}
-                    </section>
+                    </InspectorSection>
                 }
                 activeCollectionId={collection.id}
                 activeArticleTitle={collection.name}

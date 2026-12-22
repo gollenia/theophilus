@@ -44,7 +44,7 @@ export function TableInspector({
     }
 
     return (
-        <div className="[&>section+section]:-mt-px">
+        <div className="grid min-w-0 gap-3">
             <InspectorSection title="Tabelle" icon={<Table2 />}>
                 <div className="space-y-4 pt-3">
                     <Field className="gap-2">

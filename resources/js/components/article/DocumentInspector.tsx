@@ -9,6 +9,7 @@ import { DocumentTemplatePicker } from '@/components/article/DocumentTemplatePic
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import type { HeaderLayout } from '@/components/article/useArticleLayout';
 import type { OutlineHeading } from '@/components/editor/document-outline';
+import { AssignedTags } from '@/components/tags/TagSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { FieldLabel } from '@/components/ui/field';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -72,28 +73,40 @@ export function DocumentInspector({
     onApplyTemplate: (value: Value, signal?: AbortSignal, snapshot?: string) => Promise<void>;
     getTemplateSnapshot: () => string;
     reminderRequest?: number;
-    focusReminder?: (input: HTMLInputElement) => void;
+    focusReminder?: (input: HTMLButtonElement) => void;
 }) {
     const fullWidthId = useId();
     return (
         <>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2 px-1">
                 <ArticleIcon
                     article={article}
-                    className="size-6 shrink-0 object-contain text-2xl"
+                    className="size-4 shrink-0 object-contain text-base"
                     uploadUrl={showArticleIcon.url({ workspace, article })}
                 />
-                <p className="min-w-0 font-bold">{article.title || 'Unbenannt'}</p>
+                <p className="min-w-0 wrap-anywhere font-semibold">{article.title || 'Unbenannt'}</p>
             </div>
-            <div className="mt-5 [&>section+section]:-mt-px">
-                <InspectorSection title="Beitragsbild" icon={<Image />}>
-                    <ArticleCoverInspector
+            <div className="my-3 px-1">
+                <AssignedTags articleId={article.id} showEmptyLabel />
+            </div>
+            <div className="grid min-w-0 gap-3">
+                <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
+                <InspectorSection defaultOpen={false} title="Kurzfassung" icon={<FileText />}>
+                    <ArticleSummaryEditor
                         key={article.id}
                         article={article}
                         workspace={workspace}
-                        canEdit={canEditCoverImage}
+                        canEdit={canEditDocument}
                     />
                 </InspectorSection>
+                {!article.is_template && article.collection_id == null && (
+                    <ArticleReminder
+                        key={reminderRequest}
+                        focusReminder={focusReminder}
+                        workspace={workspace.slug}
+                        article={article.id}
+                    />
+                )}
                 <DocumentInformation createdAt={article.created_at} updatedAt={updatedAt} {...statistics}>
                     {canEditDocument && !article.is_template && (
                         <DocumentTemplatePicker
@@ -104,25 +117,16 @@ export function DocumentInspector({
                         />
                     )}
                 </DocumentInformation>
-                {!article.is_template && article.collection_id == null && (
-                    <ArticleReminder
-                        key={reminderRequest}
-                        focusReminder={focusReminder}
-                        workspace={workspace.slug}
-                        article={article.id}
-                    />
-                )}
-                <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
-                <InspectorSection title="Kurzfassung" icon={<FileText />}>
-                    <ArticleSummaryEditor
+                <InspectorSection defaultOpen={false} title="Beitragsbild" icon={<Image />}>
+                    <ArticleCoverInspector
                         key={article.id}
                         article={article}
                         workspace={workspace}
-                        canEdit={canEditDocument}
+                        canEdit={canEditCoverImage}
                     />
                 </InspectorSection>
-                <InspectorSection title="Layout" icon={<Settings2 />}>
-                    <fieldset className="mt-2" disabled={!canEditDocument || savingLayout}>
+                <InspectorSection defaultOpen={false} title="Layout" icon={<Settings2 />}>
+                    <fieldset disabled={!canEditDocument || savingLayout}>
                         <legend className="text-sm font-medium">Header-Layout</legend>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                             {(

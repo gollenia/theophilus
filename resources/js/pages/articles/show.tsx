@@ -119,7 +119,7 @@ function ArticleContent({
     const [reminderRequest, setReminderRequest] = useState(0);
     const reminderTarget = useRef<number | null>(null);
     const focusReminder = useCallback(
-        (input: HTMLInputElement) => {
+        (input: HTMLButtonElement) => {
             if (reminderTarget.current !== article.id) return;
             reminderTarget.current = null;
             input.focus();

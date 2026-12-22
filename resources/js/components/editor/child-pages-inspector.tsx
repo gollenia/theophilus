@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { FileText } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useMemo } from 'react';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
@@ -41,7 +42,7 @@ export function ChildPagesInspector({
     const value = typeof source === 'number' && source > 0 && source !== articleId ? String(source) : 'current';
 
     return (
-        <InspectorSection title="Ausgangsseite">
+        <InspectorSection title="Ausgangsseite" icon={<FileText />}>
             <div className="space-y-2 pt-2">
                 <PagePicker
                     label="Ausgangsseite der Unterseiten"

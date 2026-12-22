@@ -1,4 +1,4 @@
-import { ChartGantt, Check, FolderKanban, ListChecks } from 'lucide-react';
+import { ChartGantt, Check, FolderKanban, ListChecks, PanelsTopLeft } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -42,7 +42,7 @@ export function ProjectBlockInspector({
             .sort((a, b) => a.label.localeCompare(b.label, 'de')) ?? [];
     return (
         <>
-            <InspectorSection title="Projekt">
+            <InspectorSection title="Projekt" icon={<FolderKanban />}>
                 <div className="space-y-2 pt-2">
                     <PagePicker
                         label="Projekt auswählen"
@@ -67,7 +67,7 @@ export function ProjectBlockInspector({
                     </p>
                 </div>
             </InspectorSection>
-            <InspectorSection title="Ansicht">
+            <InspectorSection title="Ansicht" icon={<PanelsTopLeft />}>
                 {views.map(({ value, label, icon: Icon }) => {
                     const active = (element.view ?? 'overview') === value;
                     return (

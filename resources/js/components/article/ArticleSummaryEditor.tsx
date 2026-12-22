@@ -50,7 +50,7 @@ export function ArticleSummaryEditor({
     );
 
     return (
-        <div className="space-y-2 pt-4">
+        <div className="space-y-2">
             <FieldLabel htmlFor={id} className="sr-only">
                 Kurzfassung
             </FieldLabel>

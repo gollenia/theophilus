@@ -1,5 +1,5 @@
 import { showCaption } from '@platejs/caption/react';
-import { AlignCenter, AlignLeft, AlignRight } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Image as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useId, useRef, useState } from 'react';
@@ -15,6 +15,7 @@ import { MediaPicker } from '@/components/media/MediaPicker';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { show as showMedia, store as storeMedia } from '@/routes/articles/media';
@@ -165,156 +166,163 @@ export function BlockInspector({
         }
     }
     return (
-        <section className="space-y-4">
-            <h3 className="text-sm font-semibold">Bild</h3>
-            {Number.isInteger(assetId) && assetId > 0 && (
-                <img
-                    src={showMedia.url({ workspace, article, mediaAsset: assetId }, { query: { size: 'thumb' } })}
-                    alt={String(element.alt ?? '')}
-                    className="max-h-48 w-full rounded-md bg-muted object-contain"
-                />
-            )}
-            {canEdit && (
-                <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant="outline" disabled={uploading} onClick={() => setMediaOpen(true)}>
-                        {uploading ? 'Wird hochgeladen …' : 'Bild ersetzen'}
-                    </Button>
-                    <Button type="button" variant="destructive" disabled={uploading} onClick={removeImage}>
-                        Bild entfernen
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={uploading}
-                        onClick={() => {
-                            const entry = currentImageEntry();
-                            if (entry) showCaption(editor, entry[0]);
-                        }}
-                    >
-                        Bildunterschrift bearbeiten
-                    </Button>
-                    <input
-                        ref={input}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        aria-label="Ersatzbild auswählen"
-                        onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            event.target.value = '';
-                            if (file) void replaceImage(file);
-                        }}
+        <InspectorSection title="Bild" icon={<SectionIcon />}>
+            <div className="grid min-w-0 gap-3">
+                {Number.isInteger(assetId) && assetId > 0 && (
+                    <img
+                        src={showMedia.url({ workspace, article, mediaAsset: assetId }, { query: { size: 'thumb' } })}
+                        alt={String(element.alt ?? '')}
+                        className="max-h-48 w-full rounded-md bg-muted object-contain"
                     />
-                    <MediaPicker
-                        workspace={workspace}
-                        open={mediaOpen}
-                        onOpenChange={setMediaOpen}
-                        onUpload={() => {
-                            setMediaOpen(false);
-                            input.current?.click();
-                        }}
-                        onSelect={(asset) => {
-                            setMediaOpen(false);
-                            updateImage({ asset_id: asset.id, url: '' });
-                        }}
-                    />
-                </div>
-            )}
-            {error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            )}
-            <FieldSet className="gap-2">
-                <FieldLegend variant="label" className="mb-0">
-                    Ausrichtung
-                </FieldLegend>
-                <div className="inline-flex w-fit gap-1 rounded-md border p-1">
-                    {(
-                        [
-                            { value: 'left', label: 'Links ausrichten', Icon: AlignLeft },
-                            { value: 'center', label: 'Zentrieren', Icon: AlignCenter },
-                            { value: 'right', label: 'Rechts ausrichten', Icon: AlignRight },
-                        ] as const
-                    ).map(({ value, label, Icon }) => (
-                        <Button
-                            key={value}
-                            type="button"
-                            size="icon-sm"
-                            variant={align === value ? 'secondary' : 'ghost'}
-                            aria-label={label}
-                            aria-pressed={align === value}
-                            disabled={!canEdit || uploading}
-                            onClick={() => updateImage({ align: value })}
-                        >
-                            <Icon />
+                )}
+                {canEdit && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" disabled={uploading} onClick={() => setMediaOpen(true)}>
+                            {uploading ? 'Wird hochgeladen …' : 'Bild ersetzen'}
                         </Button>
-                    ))}
-                </div>
-            </FieldSet>
-            <Field className="gap-2">
-                <FieldLabel htmlFor={borderId}>Rahmen</FieldLabel>
-                <Select
-                    items={{ '0': 'Keiner', '1': 'Dünn', '2': 'Mittel', '4': 'Breit' }}
-                    value={String([0, 1, 2, 4].includes(Number(element.borderWidth)) ? Number(element.borderWidth) : 0)}
-                    disabled={!canEdit || uploading}
-                    onValueChange={(value) => {
-                        if (value !== null) updateImage({ borderWidth: Number(value) });
-                    }}
-                >
-                    <SelectTrigger id={borderId} className="w-full">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="0">Keiner</SelectItem>
-                        <SelectItem value="1">Dünn</SelectItem>
-                        <SelectItem value="2">Mittel</SelectItem>
-                        <SelectItem value="4">Breit</SelectItem>
-                    </SelectContent>
-                </Select>
-            </Field>
-            <Field className="gap-2">
-                <FieldLabel htmlFor={radiusId}>Eckenradius</FieldLabel>
-                <Slider
-                    id={radiusId}
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={radius}
-                    disabled={!canEdit || uploading}
-                    aria-valuetext={radius === 100 ? 'Vollständig rund' : `${radius} Pixel`}
-                    onValueChange={(value) => updateImage({ borderRadius: Array.isArray(value) ? value[0] : value })}
-                />
-                <p className="text-xs text-muted-foreground">{radius === 100 ? 'Vollständig rund' : `${radius} px`}</p>
-            </Field>
-            <Field className="gap-2">
-                <FieldLabel htmlFor={altId}>Alternativtext</FieldLabel>
-                <Input
-                    id={altId}
-                    value={String(element.alt ?? '')}
-                    disabled={!canEdit || uploading}
-                    onChange={(event) => updateAlt(event.target.value)}
-                />
-            </Field>
-            <Field className="gap-2">
-                <FieldLabel htmlFor={linkId}>Linkziel</FieldLabel>
-                <Input
-                    id={linkId}
-                    type="text"
-                    inputMode="url"
-                    placeholder="https://…"
-                    value={link}
-                    disabled={!canEdit || uploading}
-                    aria-invalid={invalidLink}
-                    aria-describedby={invalidLink ? linkErrorId : undefined}
-                    onChange={(event) => updateImage({ linkUrl: event.target.value })}
-                />
-                {invalidLink && (
-                    <p id={linkErrorId} className="text-xs text-destructive">
-                        Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.
+                        <Button type="button" variant="destructive" disabled={uploading} onClick={removeImage}>
+                            Bild entfernen
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={uploading}
+                            onClick={() => {
+                                const entry = currentImageEntry();
+                                if (entry) showCaption(editor, entry[0]);
+                            }}
+                        >
+                            Bildunterschrift bearbeiten
+                        </Button>
+                        <input
+                            ref={input}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            aria-label="Ersatzbild auswählen"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = '';
+                                if (file) void replaceImage(file);
+                            }}
+                        />
+                        <MediaPicker
+                            workspace={workspace}
+                            open={mediaOpen}
+                            onOpenChange={setMediaOpen}
+                            onUpload={() => {
+                                setMediaOpen(false);
+                                input.current?.click();
+                            }}
+                            onSelect={(asset) => {
+                                setMediaOpen(false);
+                                updateImage({ asset_id: asset.id, url: '' });
+                            }}
+                        />
+                    </div>
+                )}
+                {error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {error}
                     </p>
                 )}
-            </Field>
-        </section>
+                <FieldSet className="gap-2">
+                    <FieldLegend variant="label" className="mb-0">
+                        Ausrichtung
+                    </FieldLegend>
+                    <div className="inline-flex w-fit gap-1 rounded-md border p-1">
+                        {(
+                            [
+                                { value: 'left', label: 'Links ausrichten', Icon: AlignLeft },
+                                { value: 'center', label: 'Zentrieren', Icon: AlignCenter },
+                                { value: 'right', label: 'Rechts ausrichten', Icon: AlignRight },
+                            ] as const
+                        ).map(({ value, label, Icon }) => (
+                            <Button
+                                key={value}
+                                type="button"
+                                size="icon-sm"
+                                variant={align === value ? 'secondary' : 'ghost'}
+                                aria-label={label}
+                                aria-pressed={align === value}
+                                disabled={!canEdit || uploading}
+                                onClick={() => updateImage({ align: value })}
+                            >
+                                <Icon />
+                            </Button>
+                        ))}
+                    </div>
+                </FieldSet>
+                <Field className="gap-2">
+                    <FieldLabel htmlFor={borderId}>Rahmen</FieldLabel>
+                    <Select
+                        items={{ '0': 'Keiner', '1': 'Dünn', '2': 'Mittel', '4': 'Breit' }}
+                        value={String(
+                            [0, 1, 2, 4].includes(Number(element.borderWidth)) ? Number(element.borderWidth) : 0,
+                        )}
+                        disabled={!canEdit || uploading}
+                        onValueChange={(value) => {
+                            if (value !== null) updateImage({ borderWidth: Number(value) });
+                        }}
+                    >
+                        <SelectTrigger id={borderId} className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="0">Keiner</SelectItem>
+                            <SelectItem value="1">Dünn</SelectItem>
+                            <SelectItem value="2">Mittel</SelectItem>
+                            <SelectItem value="4">Breit</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <Field className="gap-2">
+                    <FieldLabel htmlFor={radiusId}>Eckenradius</FieldLabel>
+                    <Slider
+                        id={radiusId}
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={radius}
+                        disabled={!canEdit || uploading}
+                        aria-valuetext={radius === 100 ? 'Vollständig rund' : `${radius} Pixel`}
+                        onValueChange={(value) =>
+                            updateImage({ borderRadius: Array.isArray(value) ? value[0] : value })
+                        }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        {radius === 100 ? 'Vollständig rund' : `${radius} px`}
+                    </p>
+                </Field>
+                <Field className="gap-2">
+                    <FieldLabel htmlFor={altId}>Alternativtext</FieldLabel>
+                    <Input
+                        id={altId}
+                        value={String(element.alt ?? '')}
+                        disabled={!canEdit || uploading}
+                        onChange={(event) => updateAlt(event.target.value)}
+                    />
+                </Field>
+                <Field className="gap-2">
+                    <FieldLabel htmlFor={linkId}>Linkziel</FieldLabel>
+                    <Input
+                        id={linkId}
+                        type="text"
+                        inputMode="url"
+                        placeholder="https://…"
+                        value={link}
+                        disabled={!canEdit || uploading}
+                        aria-invalid={invalidLink}
+                        aria-describedby={invalidLink ? linkErrorId : undefined}
+                        onChange={(event) => updateImage({ linkUrl: event.target.value })}
+                    />
+                    {invalidLink && (
+                        <p id={linkErrorId} className="text-xs text-destructive">
+                            Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.
+                        </p>
+                    )}
+                </Field>
+            </div>
+        </InspectorSection>
     );
 }

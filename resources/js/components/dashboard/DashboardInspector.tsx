@@ -60,7 +60,7 @@ export function DashboardInspector({
                 if (typeof value === 'string') onTabChange(value);
             }}
         >
-            <TabsList variant="line" className="mb-3.5 w-full">
+            <TabsList variant="inspector">
                 <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
                 <TabsTrigger value="widget">Widget</TabsTrigger>
             </TabsList>
@@ -104,7 +104,7 @@ export function DashboardInspector({
                     )}
                 </InspectorSection>
             </TabsContent>
-            <TabsContent value="widget">
+            <TabsContent className="min-w-0 space-y-3" value="widget">
                 {!editing || !widget ? (
                     <p className="text-sm text-muted-foreground">
                         {editing

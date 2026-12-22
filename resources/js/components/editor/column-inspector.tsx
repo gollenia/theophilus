@@ -1,9 +1,10 @@
 import { setColumns } from '@platejs/layout';
+import { Columns2 as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
-
 import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Button } from '@/components/ui/button';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { InspectorSection } from '@/components/ui/inspector-section';
 
 export function ColumnInspector({
     columns,
@@ -27,31 +28,32 @@ export function ColumnInspector({
         if (updated) onChange({ editor, element: updated[0] });
     }
     return (
-        <section className="space-y-4">
-            <h3 className="text-sm font-semibold">Spalten</h3>
-            <FieldSet className="gap-2">
-                <FieldLegend variant="label" className="mb-0">
-                    Anzahl
-                </FieldLegend>
-                <div className="inline-flex w-fit gap-1 rounded-md border p-1">
-                    {[2, 3].map((count) => (
-                        <Button
-                            key={count}
-                            type="button"
-                            size="sm"
-                            variant={element.children.length === count ? 'secondary' : 'ghost'}
-                            aria-pressed={element.children.length === count}
-                            disabled={!canEdit}
-                            onClick={() => changeCount(count)}
-                        >
-                            {count} Spalten
-                        </Button>
-                    ))}
-                </div>
-            </FieldSet>
-            <p className="text-xs text-muted-foreground">
-                Die Breite lässt sich an den Trennlinien zwischen den Spalten ändern.
-            </p>
-        </section>
+        <InspectorSection title="Spalten" icon={<SectionIcon />}>
+            <div className="grid min-w-0 gap-3">
+                <FieldSet className="gap-2">
+                    <FieldLegend variant="label" className="mb-0">
+                        Anzahl
+                    </FieldLegend>
+                    <div className="inline-flex w-fit gap-1 rounded-md border p-1">
+                        {[2, 3].map((count) => (
+                            <Button
+                                key={count}
+                                type="button"
+                                size="sm"
+                                variant={element.children.length === count ? 'secondary' : 'ghost'}
+                                aria-pressed={element.children.length === count}
+                                disabled={!canEdit}
+                                onClick={() => changeCount(count)}
+                            >
+                                {count} Spalten
+                            </Button>
+                        ))}
+                    </div>
+                </FieldSet>
+                <p className="text-xs text-muted-foreground">
+                    Die Breite lässt sich an den Trennlinien zwischen den Spalten ändern.
+                </p>
+            </div>
+        </InspectorSection>
     );
 }

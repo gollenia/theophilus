@@ -30,7 +30,7 @@ export function DocumentInformation({
         ['Lesezeit', `${readingMinutes} ${readingMinutes === 1 ? 'Minute' : 'Minuten'}`],
     ];
     return (
-        <InspectorSection title="Dokumentinformationen" icon={<Info />}>
+        <InspectorSection defaultOpen={false} title="Dokumentinformationen" icon={<Info />}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 py-2 text-sm">
                 {rows.map(([label, value]) => (
                     <div key={label} className="contents">

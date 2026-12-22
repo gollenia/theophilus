@@ -1,7 +1,9 @@
 import { router } from '@inertiajs/react';
+import { ListTree } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { Button } from '@/components/ui/button';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { BibleReferenceEditor, parseBibleReference } from './cells/BibleReferenceEditor';
 import { BooleanCell } from './cells/BooleanCell';
 import { DateEditor } from './cells/DateCell';
@@ -66,221 +68,234 @@ export function PropertyInspector({ workspace, data }: Props) {
         void save(() => savePropertyValue(context, data.entry, property, value, optionId, optionIds));
     }
     return (
-        <section className="space-y-3">
-            <h3 className="text-sm font-semibold">Properties · {data.collection.name}</h3>
-            {error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            )}
-            {properties.length === 0 && <p className="text-sm text-muted-foreground">Keine Properties vorhanden.</p>}
-            {properties.map((property) => {
-                const value = data.entry.property_values.find((item) => item.property_id === property.id);
-                const relations = data.entry.outgoing_relations.filter((item) => item.property_id === property.id);
-                const formula = data.entry.formula_results?.[property.id];
-                let display: string = '';
-                if (computedPropertyTypes.includes(property.type))
-                    display = formatComputedProperty(data.entry, property.type);
-                else if (property.type === 'formula')
-                    display = formula?.error ? '' : formatFormulaValue(formula?.value, property.configuration?.unit);
-                else if (property.type === 'number')
-                    display = formatNumber(
-                        value?.value_number,
-                        property.configuration?.decimal_places ?? 0,
-                        property.configuration?.unit,
-                    );
-                else if (property.type === 'historical_date') display = formatHistoricalDate(value?.value_text);
-                else if (property.type === 'person') display = value?.person?.name ?? '';
-                else if (property.type === 'duration') display = formatDuration(value?.value_number);
-                else if (property.type === 'date') display = formatDate(value?.value_date);
-                else if (property.type === 'boolean')
-                    display = value?.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
-                else if (property.type === 'select' || property.type === 'multi_select' || property.type === 'status')
-                    display = value?.options.map((option) => option.label).join(', ') ?? '';
-                else if (property.type === 'relation')
-                    display = relations
-                        .map((relation) => relation.target_article?.title)
-                        .filter(Boolean)
-                        .join(', ');
-                else if (property.type === 'bible_reference')
-                    display = parseBibleReference(value?.value_text)?.label ?? '';
-                else display = value?.value_text ?? '';
-                const displayContent =
-                    (property.type === 'select' || property.type === 'multi_select' || property.type === 'status') &&
-                    value?.options.length ? (
-                        <span className="flex flex-wrap gap-1">
-                            {value.options.map((option) => (
-                                <PropertyOptionBadge key={option.id} option={option} />
-                            ))}
-                        </span>
-                    ) : (
-                        display
-                    );
-                const close = () => setEditing(null);
-                let editor = null;
-                if (editing === property.id) {
-                    if (property.type === 'bible_reference')
-                        editor = (
-                            <BibleReferenceEditor
-                                value={value?.value_text}
-                                onClose={close}
-                                onSave={(next) => valueSave(property, next)}
-                            />
-                        );
-                    else if (property.type === 'historical_date')
-                        editor = (
-                            <HistoricalDateEditor
-                                value={value?.value_text}
-                                onClose={close}
-                                onSave={(next) => valueSave(property, next)}
-                            />
-                        );
-                    else if (property.type === 'date')
-                        editor = (
-                            <DateEditor
-                                value={value?.value_date ?? null}
-                                onSave={(next) => valueSave(property, next)}
-                                onClose={close}
-                            />
-                        );
-                    else if (property.type === 'person')
-                        editor = (
-                            <SelectEditor
-                                options={(property.people ?? []).map((person, position) => ({
-                                    id: person.id,
-                                    label: person.name,
-                                    position,
-                                }))}
-                                selectedId={value?.value_user_id ?? undefined}
-                                onClose={close}
-                                onSave={(next) => valueSave(property, next)}
-                            />
-                        );
-                    else if (property.type === 'duration')
-                        editor = (
-                            <DurationEditor
-                                value={value?.value_number ?? null}
-                                onClose={close}
-                                onSave={(next) => valueSave(property, next)}
-                            />
-                        );
+        <InspectorSection title={`Properties · ${data.collection.name}`} icon={<ListTree />}>
+            <div className="grid min-w-0 gap-3">
+                {error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {error}
+                    </p>
+                )}
+                {properties.length === 0 && (
+                    <p className="text-sm text-muted-foreground">Keine Properties vorhanden.</p>
+                )}
+                {properties.map((property) => {
+                    const value = data.entry.property_values.find((item) => item.property_id === property.id);
+                    const relations = data.entry.outgoing_relations.filter((item) => item.property_id === property.id);
+                    const formula = data.entry.formula_results?.[property.id];
+                    let display: string = '';
+                    if (computedPropertyTypes.includes(property.type))
+                        display = formatComputedProperty(data.entry, property.type);
+                    else if (property.type === 'formula')
+                        display = formula?.error
+                            ? ''
+                            : formatFormulaValue(formula?.value, property.configuration?.unit);
                     else if (property.type === 'number')
-                        editor = (
-                            <NumberEditor
-                                value={value?.value_number ?? null}
-                                onSave={(next) => valueSave(property, next)}
-                                onClose={close}
-                            />
+                        display = formatNumber(
+                            value?.value_number,
+                            property.configuration?.decimal_places ?? 0,
+                            property.configuration?.unit,
                         );
-                    else if (property.type === 'select' || property.type === 'status')
-                        editor = (
-                            <SelectEditor
-                                options={property.options}
-                                status={property.type === 'status'}
-                                selectedId={value?.options[0]?.id}
-                                onSave={(next) => valueSave(property, null, next)}
-                                onClose={close}
-                            />
-                        );
-                    else if (property.type === 'multi_select')
-                        editor = (
-                            <MultiSelectEditor
-                                options={property.options}
-                                selectedIds={value?.options.map((option) => option.id) ?? []}
-                                onClose={close}
-                                onSave={(ids) => valueSave(property, null, null, ids)}
-                                onCreate={async (label) => {
-                                    const option = await createPropertyOption(context, property, label);
-                                    setProperties((items) =>
-                                        items.map((item) =>
-                                            item.id === property.id
-                                                ? { ...item, options: [...item.options, option] }
-                                                : item,
-                                        ),
-                                    );
-                                    return option;
-                                }}
-                            />
-                        );
+                    else if (property.type === 'historical_date') display = formatHistoricalDate(value?.value_text);
+                    else if (property.type === 'person') display = value?.person?.name ?? '';
+                    else if (property.type === 'duration') display = formatDuration(value?.value_number);
+                    else if (property.type === 'date') display = formatDate(value?.value_date);
+                    else if (property.type === 'boolean')
+                        display = value?.value_boolean == null ? '' : value.value_boolean ? 'Ja' : 'Nein';
+                    else if (
+                        property.type === 'select' ||
+                        property.type === 'multi_select' ||
+                        property.type === 'status'
+                    )
+                        display = value?.options.map((option) => option.label).join(', ') ?? '';
                     else if (property.type === 'relation')
-                        editor = (
-                            <RelationEditor
-                                workspace={workspace}
-                                relations={relations}
-                                onClose={close}
-                                onSave={(ids) =>
-                                    void save(() => savePropertyRelations(context, data.entry, property, ids))
-                                }
-                            />
-                        );
-                    else if (property.type === 'location')
-                        editor = (
-                            <LocationEditor
-                                workspace={workspace}
-                                value={value}
-                                onClose={close}
-                                onSave={(location: LocationValue | null) =>
-                                    void save(() => savePropertyLocation(context, data.entry, property, location))
-                                }
-                            />
-                        );
-                    else
-                        editor = (
-                            <TextEditor
-                                value={value?.value_text ?? ''}
-                                onSave={(next) => valueSave(property, next)}
-                                onClose={close}
-                            />
-                        );
-                }
-                return (
-                    <div key={property.id} className="grid gap-1 border-b pb-3">
-                        <span className="text-sm text-muted-foreground">{property.name}</span>
-                        {property.type === 'tags' ? (
-                            <AssignedTags articleId={data.entry.id} />
-                        ) : property.type === 'rating' ? (
-                            <RatingCell
-                                value={value?.value_number}
-                                onChange={data.canEdit && !pending ? (next) => valueSave(property, next) : undefined}
-                            />
-                        ) : property.type === 'boolean' && data.canEdit ? (
-                            <BooleanCell
-                                value={value?.value_boolean ?? null}
-                                onChange={(next) => valueSave(property, next)}
-                            />
+                        display = relations
+                            .map((relation) => relation.target_article?.title)
+                            .filter(Boolean)
+                            .join(', ');
+                    else if (property.type === 'bible_reference')
+                        display = parseBibleReference(value?.value_text)?.label ?? '';
+                    else display = value?.value_text ?? '';
+                    const displayContent =
+                        (property.type === 'select' ||
+                            property.type === 'multi_select' ||
+                            property.type === 'status') &&
+                        value?.options.length ? (
+                            <span className="flex flex-wrap gap-1">
+                                {value.options.map((option) => (
+                                    <PropertyOptionBadge key={option.id} option={option} />
+                                ))}
+                            </span>
                         ) : (
-                            (editor ??
-                            (data.canEdit &&
-                            property.type !== 'formula' &&
-                            !computedPropertyTypes.includes(property.type) ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="h-auto min-h-8 justify-start whitespace-normal px-2 text-left font-normal"
-                                    disabled={pending}
-                                    onClick={() => setEditing(property.id)}
-                                >
-                                    {displayContent || 'Leer'}
-                                </Button>
+                            display
+                        );
+                    const close = () => setEditing(null);
+                    let editor = null;
+                    if (editing === property.id) {
+                        if (property.type === 'bible_reference')
+                            editor = (
+                                <BibleReferenceEditor
+                                    value={value?.value_text}
+                                    onClose={close}
+                                    onSave={(next) => valueSave(property, next)}
+                                />
+                            );
+                        else if (property.type === 'historical_date')
+                            editor = (
+                                <HistoricalDateEditor
+                                    value={value?.value_text}
+                                    onClose={close}
+                                    onSave={(next) => valueSave(property, next)}
+                                />
+                            );
+                        else if (property.type === 'date')
+                            editor = (
+                                <DateEditor
+                                    value={value?.value_date ?? null}
+                                    onSave={(next) => valueSave(property, next)}
+                                    onClose={close}
+                                />
+                            );
+                        else if (property.type === 'person')
+                            editor = (
+                                <SelectEditor
+                                    options={(property.people ?? []).map((person, position) => ({
+                                        id: person.id,
+                                        label: person.name,
+                                        position,
+                                    }))}
+                                    selectedId={value?.value_user_id ?? undefined}
+                                    onClose={close}
+                                    onSave={(next) => valueSave(property, next)}
+                                />
+                            );
+                        else if (property.type === 'duration')
+                            editor = (
+                                <DurationEditor
+                                    value={value?.value_number ?? null}
+                                    onClose={close}
+                                    onSave={(next) => valueSave(property, next)}
+                                />
+                            );
+                        else if (property.type === 'number')
+                            editor = (
+                                <NumberEditor
+                                    value={value?.value_number ?? null}
+                                    onSave={(next) => valueSave(property, next)}
+                                    onClose={close}
+                                />
+                            );
+                        else if (property.type === 'select' || property.type === 'status')
+                            editor = (
+                                <SelectEditor
+                                    options={property.options}
+                                    status={property.type === 'status'}
+                                    selectedId={value?.options[0]?.id}
+                                    onSave={(next) => valueSave(property, null, next)}
+                                    onClose={close}
+                                />
+                            );
+                        else if (property.type === 'multi_select')
+                            editor = (
+                                <MultiSelectEditor
+                                    options={property.options}
+                                    selectedIds={value?.options.map((option) => option.id) ?? []}
+                                    onClose={close}
+                                    onSave={(ids) => valueSave(property, null, null, ids)}
+                                    onCreate={async (label) => {
+                                        const option = await createPropertyOption(context, property, label);
+                                        setProperties((items) =>
+                                            items.map((item) =>
+                                                item.id === property.id
+                                                    ? { ...item, options: [...item.options, option] }
+                                                    : item,
+                                            ),
+                                        );
+                                        return option;
+                                    }}
+                                />
+                            );
+                        else if (property.type === 'relation')
+                            editor = (
+                                <RelationEditor
+                                    workspace={workspace}
+                                    relations={relations}
+                                    onClose={close}
+                                    onSave={(ids) =>
+                                        void save(() => savePropertyRelations(context, data.entry, property, ids))
+                                    }
+                                />
+                            );
+                        else if (property.type === 'location')
+                            editor = (
+                                <LocationEditor
+                                    workspace={workspace}
+                                    value={value}
+                                    onClose={close}
+                                    onSave={(location: LocationValue | null) =>
+                                        void save(() => savePropertyLocation(context, data.entry, property, location))
+                                    }
+                                />
+                            );
+                        else
+                            editor = (
+                                <TextEditor
+                                    value={value?.value_text ?? ''}
+                                    onSave={(next) => valueSave(property, next)}
+                                    onClose={close}
+                                />
+                            );
+                    }
+                    return (
+                        <div key={property.id} className="grid gap-1 border-b pb-3">
+                            <span className="text-sm text-muted-foreground">{property.name}</span>
+                            {property.type === 'tags' ? (
+                                <AssignedTags articleId={data.entry.id} showEmptyLabel />
+                            ) : property.type === 'rating' ? (
+                                <RatingCell
+                                    value={value?.value_number}
+                                    onChange={
+                                        data.canEdit && !pending ? (next) => valueSave(property, next) : undefined
+                                    }
+                                />
+                            ) : property.type === 'boolean' && data.canEdit ? (
+                                <BooleanCell
+                                    value={value?.value_boolean ?? null}
+                                    onChange={(next) => valueSave(property, next)}
+                                />
                             ) : (
-                                <span className="min-h-8 px-2 py-1 text-sm">
-                                    {property.type === 'formula' ? display : displayContent || '—'}
-                                </span>
-                            )))
-                        )}
-                        {property.type === 'url' && safeWebUrl(value?.value_text) && editing !== property.id && (
-                            <a
-                                href={safeWebUrl(value?.value_text) ?? undefined}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="w-fit px-2 text-sm underline"
-                            >
-                                Link öffnen
-                            </a>
-                        )}
-                    </div>
-                );
-            })}
-        </section>
+                                (editor ??
+                                (data.canEdit &&
+                                property.type !== 'formula' &&
+                                !computedPropertyTypes.includes(property.type) ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="h-auto min-h-8 justify-start whitespace-normal px-2 text-left font-normal"
+                                        disabled={pending}
+                                        onClick={() => setEditing(property.id)}
+                                    >
+                                        {displayContent || 'Leer'}
+                                    </Button>
+                                ) : (
+                                    <span className="min-h-8 px-2 py-1 text-sm">
+                                        {property.type === 'formula' ? display : displayContent || '—'}
+                                    </span>
+                                )))
+                            )}
+                            {property.type === 'url' && safeWebUrl(value?.value_text) && editing !== property.id && (
+                                <a
+                                    href={safeWebUrl(value?.value_text) ?? undefined}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-fit px-2 text-sm underline"
+                                >
+                                    Link öffnen
+                                </a>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </InspectorSection>
     );
 }

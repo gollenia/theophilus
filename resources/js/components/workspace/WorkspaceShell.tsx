@@ -31,6 +31,7 @@ import { store as storeArticle } from '@/routes/articles';
 import { store as storeCollectionEntry } from '@/routes/collections/entries';
 import { CommandPalette } from './CommandPalette';
 import { isCommandShortcut } from './commands';
+import { InspectorPanel } from './InspectorPanel';
 import { SettingsDialog } from './SettingsDialog';
 
 export type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
@@ -422,34 +423,12 @@ export function WorkspaceShell({
                     </div>
 
                     {(detailPanel || (inspector && inspectorOpen)) && (
-                        <>
-                            <button
-                                type="button"
-                                aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
-                                className="fixed inset-0 z-30 bg-black/30 md:hidden"
-                                onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
-                            />
-                            <aside
-                                aria-label={detailPanel?.title ?? 'Inspector'}
-                                className={
-                                    detailPanel
-                                        ? 'fixed inset-y-0 right-0 z-40 w-full overflow-y-auto overscroll-contain border-l border-neutral-300 dark:border-neutral-700 bg-background p-5 motion-safe:animate-in motion-safe:slide-in-from-right-4 lg:sticky lg:top-0 lg:h-svh lg:w-96 lg:shrink-0'
-                                        : 'fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto border-l border-neutral-300 bg-background p-4 shadow-lg md:sticky md:top-0 md:h-svh md:shrink-0 md:shadow-none dark:border-neutral-700'
-                                }
-                            >
-                                <div className="mb-4 flex items-center justify-between">
-                                    <h2 className="font-semibold">{detailPanel?.title ?? 'Inspector'}</h2>
-                                    <button
-                                        type="button"
-                                        aria-label={detailPanel ? 'Details schließen' : 'Inspector schließen'}
-                                        onClick={detailPanel?.close ?? (() => setInspectorOpen(false))}
-                                    >
-                                        ✕
-                                    </button>
-                                </div>
-                                {detailPanel?.content ?? inspector}
-                            </aside>
-                        </>
+                        <InspectorPanel
+                            title={detailPanel?.title}
+                            onClose={detailPanel?.close ?? (() => setInspectorOpen(false))}
+                        >
+                            {detailPanel?.content ?? inspector}
+                        </InspectorPanel>
                     )}
 
                     <CreateWorkspaceDialog onOpenChange={setIsCreateWorkspaceOpen} open={isCreateWorkspaceOpen} />

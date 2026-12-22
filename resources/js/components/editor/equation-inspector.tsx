@@ -1,8 +1,9 @@
+import { Sigma as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useId } from 'react';
-
 import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { Textarea } from '@/components/ui/textarea';
 
 export function EquationInspector({
@@ -28,19 +29,20 @@ export function EquationInspector({
         if (updated) onChange({ editor, element: updated[0] });
     }
     return (
-        <section className="space-y-4">
-            <h3 className="text-sm font-semibold">Formel</h3>
-            <Field className="gap-2">
-                <FieldLabel htmlFor={inputId}>Formel (LaTeX)</FieldLabel>
-                <Textarea
-                    id={inputId}
-                    value={String(element.texExpression ?? '')}
-                    disabled={!canEdit}
-                    placeholder="E = mc^2"
-                    onChange={(event) => update(event.target.value)}
-                />
-                <FieldDescription>Die Vorschau im Dokument wird beim Schreiben aktualisiert.</FieldDescription>
-            </Field>
-        </section>
+        <InspectorSection title="Formel" icon={<SectionIcon />}>
+            <div className="grid min-w-0 gap-3">
+                <Field className="gap-2">
+                    <FieldLabel htmlFor={inputId}>Formel (LaTeX)</FieldLabel>
+                    <Textarea
+                        id={inputId}
+                        value={String(element.texExpression ?? '')}
+                        disabled={!canEdit}
+                        placeholder="E = mc^2"
+                        onChange={(event) => update(event.target.value)}
+                    />
+                    <FieldDescription>Die Vorschau im Dokument wird beim Schreiben aktualisiert.</FieldDescription>
+                </Field>
+            </div>
+        </InspectorSection>
     );
 }

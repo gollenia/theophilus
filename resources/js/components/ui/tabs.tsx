@@ -22,6 +22,8 @@ const tabsListVariants = cva(
             variant: {
                 default: 'bg-muted',
                 line: 'gap-1 bg-transparent',
+                inspector:
+                    'w-full bg-neutral-200 p-1 group-data-horizontal/tabs:h-11 dark:bg-neutral-800 *:min-w-0 *:px-1 *:data-active:bg-card dark:*:data-active:bg-neutral-700',
             },
         },
         defaultVariants: {

@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { ListTree } from 'lucide-react';
 import type { OutlineHeading } from '@/components/editor/document-outline';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -9,6 +10,7 @@ export function DocumentOutline({
     headings: OutlineHeading[];
     onNavigate: (heading: OutlineHeading) => void;
 }) {
+    const topLevel = Math.min(...headings.map((heading) => heading.depth));
     return (
         <InspectorSection title="Inhaltsverzeichnis" icon={<ListTree />}>
             {headings.length === 0 ? (
@@ -21,8 +23,11 @@ export function DocumentOutline({
                         <button
                             key={heading.id ?? heading.path.join('.')}
                             type="button"
-                            className="block w-full cursor-pointer rounded-md py-1 text-left text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                            style={{ paddingLeft: `${(heading.depth - 1) * 0.75}rem` }}
+                            className={cn(
+                                'block w-full cursor-pointer wrap-anywhere rounded-md py-1 text-left text-sm hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+                                heading.depth > topLevel && 'text-muted-foreground',
+                            )}
+                            style={{ paddingLeft: `${(heading.depth - topLevel) * 0.75}rem` }}
                             onClick={() => onNavigate(heading)}
                         >
                             {heading.title}
