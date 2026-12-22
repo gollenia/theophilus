@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bot, Check, Inbox, Trash2, UserRound } from 'lucide-react';
+import { ArrowLeft, Bell, Bot, Check, Inbox, ListChecks, Trash2, UserRound } from 'lucide-react';
 import type { Value } from 'platejs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +9,10 @@ import { InboxNotificationPermission } from '@/components/inbox/InboxNotificatio
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
+import { useFormatters } from '@/i18n';
 import { show as showArticle } from '@/routes/articles';
-import { approve, destroy, open } from '@/routes/inbox';
+import { approve, destroy, index, open } from '@/routes/inbox';
 import { page as tasksPage } from '@/routes/tasks';
 import { show as showWorkspace } from '@/routes/workspaces';
 
@@ -46,6 +48,9 @@ function previewValue(value: Value | null | undefined): Value {
 export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: InboxItem | null }) {
     const { t: tLib } = useTranslation('library');
 
+    const mobile = useMobileSidebar();
+    const { shortDate, time, dateTime } = useFormatters();
+    const today = new Date().toDateString();
     const { errors } = usePage<{ errors: { proposal?: string } }>().props;
     const [approving, setApproving] = useState(false);
     const isProposal = selected?.type === 'mcp_create' || selected?.type === 'mcp_edit';
@@ -61,19 +66,32 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
     }
     function removeItem(item: InboxItem) {
         if ((item.type === 'mcp_create' || item.type === 'mcp_edit') && !window.confirm(tLib('rejectConfirm'))) return;
-        router.delete(destroy.url({ inboxItem: item.id }));
+        router.delete(destroy.url({ inboxItem: item.id }), { replace: mobile, preserveScroll: mobile });
     }
     return (
-        <section className="grid min-h-[calc(100svh-3.5rem)] bg-background md:grid-cols-[minmax(240px,320px)_1fr]">
+        <section className="grid min-h-[calc(100svh-3.5rem)] bg-background grid-cols-1 md:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
+            {/* Keep the list laid out beneath the mobile reader so Inertia can retain its scroll position. */}
             <nav
                 aria-label={tLib('inbox')}
-                className="border-b border-neutral-300 md:border-r md:border-b-0 dark:border-neutral-700"
+                scroll-region={mobile ? '' : undefined}
+                className={`min-w-0 border-neutral-300 max-md:col-start-1 max-md:row-start-1 max-md:h-[calc(100dvh-3.5rem)] max-md:overflow-y-auto max-md:pb-[env(safe-area-inset-bottom)] md:border-r dark:border-neutral-700 ${selected ? 'max-md:invisible' : ''}`}
             >
+                <h1 className="border-b border-neutral-300 px-4 py-4 text-xl font-semibold md:hidden dark:border-neutral-700">
+                    {tLib('inbox')}
+                </h1>
                 <InboxNotificationPermission />
                 {items.length ? (
                     items.map((item) => {
                         const label = tLib(item.type);
                         const isBot = item.type === 'mcp_create' || item.type === 'mcp_edit';
+                        const created = mobile && item.created_at ? new Date(item.created_at) : null;
+                        const Icon = isBot
+                            ? Bot
+                            : mobile && item.type === 'task_reminder'
+                              ? ListChecks
+                              : mobile && item.type === 'article_reminder'
+                                ? Bell
+                                : UserRound;
                         const initials = item.actor
                             ?.split(' ')
                             .map((part) => part[0])
@@ -84,28 +102,41 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                             <button
                                 key={item.id}
                                 type="button"
-                                onClick={() => router.post(open.url({ inboxItem: item.id }))}
+                                onClick={() =>
+                                    router.post(
+                                        open.url({ inboxItem: item.id }),
+                                        mobile ? { open_in_inbox: true } : {},
+                                        { preserveScroll: mobile },
+                                    )
+                                }
                                 aria-current={selected?.id === item.id ? 'true' : undefined}
-                                className={`flex w-full items-start gap-3 border-b border-neutral-300 px-4 py-3 text-left hover:bg-accent/50 dark:border-neutral-700 ${selected?.id === item.id ? 'bg-accent' : ''}`}
+                                className={`flex w-full items-start gap-3 max-md:py-4 border-b border-neutral-300 px-4 py-3 text-left hover:bg-accent/50 dark:border-neutral-700 ${selected?.id === item.id ? 'bg-accent' : ''}`}
                             >
-                                <Avatar aria-hidden="true">
+                                <Avatar size={mobile ? 'lg' : 'default'} aria-hidden="true">
                                     <AvatarFallback>
-                                        {isBot ? (
-                                            <Bot className="size-4" />
-                                        ) : (
-                                            initials || <UserRound className="size-4" />
-                                        )}
+                                        {isBot || !initials ? <Icon className="size-4 max-md:size-5" /> : initials}
                                     </AvatarFallback>
                                 </Avatar>
                                 <span className="min-w-0 flex-1">
-                                    <span
-                                        className={`block truncate text-sm ${!item.read_at ? 'font-semibold' : 'font-medium'}`}
-                                    >
-                                        {item.title || tLib('unavailable')}
+                                    <span className="flex items-baseline gap-2">
+                                        <span
+                                            className={`min-w-0 flex-1 truncate text-sm max-md:text-base ${!item.read_at ? 'font-semibold' : 'font-medium'}`}
+                                        >
+                                            {item.title || tLib('unavailable')}
+                                        </span>
+                                        {created && (
+                                            <time
+                                                dateTime={created.toISOString()}
+                                                className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                                            >
+                                                {created.toDateString() === today ? time(created) : shortDate(created)}
+                                            </time>
+                                        )}
                                     </span>
-                                    <span className="mt-1 block truncate text-xs text-muted-foreground">
-                                        {label}
-                                        {item.actor ? ` · ${item.actor}` : ''}
+                                    <span className="mt-1 block truncate text-xs max-md:text-sm text-muted-foreground">
+                                        {[label, item.actor, mobile && item.workspace?.name]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </span>
                                 </span>
                                 {!item.read_at && (
@@ -124,7 +155,10 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                     <p className="p-5 text-sm text-muted-foreground">{tLib('emptyInbox')}</p>
                 )}
             </nav>
-            <div className="min-w-0 p-5 sm:p-7">
+            <div
+                key={selected?.id}
+                className={`min-w-0 p-4 md:p-7 max-md:col-start-1 max-md:row-start-1 max-md:h-[calc(100dvh-3.5rem)] max-md:overflow-y-auto max-md:wrap-anywhere max-md:[&_button]:min-h-11 max-md:[&_a]:min-h-11 ${!selected ? 'max-md:hidden' : ''}`}
+            >
                 {!selected ? (
                     <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
                         <Inbox className="size-8" />
@@ -132,8 +166,23 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                     </div>
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div>
+                        <div className="flex flex-wrap items-start justify-between gap-3 max-md:items-center">
+                            <Button
+                                variant="ghost"
+                                className="-ml-3 h-11 md:hidden"
+                                render={<Link href={index.url()} replace preserveState preserveScroll />}
+                            >
+                                <ArrowLeft /> {tLib('inbox')}
+                            </Button>
+                            <div className="max-md:order-last max-md:w-full max-md:border-t max-md:border-neutral-300 max-md:pt-4 dark:max-md:border-neutral-700">
+                                {mobile && selected.created_at && (
+                                    <time
+                                        dateTime={selected.created_at}
+                                        className="mb-1 block text-xs text-muted-foreground"
+                                    >
+                                        {dateTime(new Date(selected.created_at))}
+                                    </time>
+                                )}
                                 <p className="text-xs font-medium text-muted-foreground">{tLib(selected.type)}</p>
                                 <h2 className="mt-1 text-xl font-semibold">{selected.title || tLib('unavailable')}</h2>
                                 <p className="mt-1 text-sm text-muted-foreground">
@@ -148,6 +197,7 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                             <Button
                                 variant="ghost"
                                 size="icon-sm"
+                                className="max-md:size-11 max-md:[&_svg]:size-5"
                                 aria-label={isProposal ? tLib('reject') : tLib('removeItem')}
                                 title={isProposal ? tLib('reject') : tLib('removeItem')}
                                 onClick={() => removeItem(selected)}

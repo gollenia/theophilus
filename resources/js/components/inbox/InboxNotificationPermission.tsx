@@ -3,16 +3,19 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
+function currentPermission(): NotificationPermission | 'unsupported' {
+    return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+}
+
 export function InboxNotificationPermission() {
     const { t: tLib } = useTranslation('library');
 
-    const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
+    const [permission, setPermission] = useState(currentPermission);
     const [error, setError] = useState(false);
     useEffect(() => {
         function refresh() {
-            setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+            setPermission(currentPermission());
         }
-        refresh();
         window.addEventListener('focus', refresh);
         return () => window.removeEventListener('focus', refresh);
     }, []);

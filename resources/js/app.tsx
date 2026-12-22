@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { AudioRecorderProvider } from '@/components/editor/audio-recorder-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { updateInboxAppBadge } from '@/components/workspace/inboxAppBadge';
+import { inboxPageRefreshProps } from '@/components/workspace/inboxRefreshProps';
 import { applyLocalization, type Localization } from '@/i18n';
 import { registerServiceWorker } from '@/lib/service-worker';
 import { initializeTheme } from '@/lib/theme';
@@ -38,7 +39,13 @@ void createInertiaApp({
         };
         updateBadge(props.initialPage.props);
         router.on('success', (event) => updateBadge(event.detail.page.props));
-        router.on('navigate', (event) => updateBadge(event.detail.page.props));
+        router.on('navigate', ({ detail: { page, type } }) => {
+            updateBadge(page.props);
+            // The history snapshot predates marking a message as read or deleting it.
+            if (type === 'history' && page.component === 'inbox/index' && !page.props.selected) {
+                router.reload({ only: inboxPageRefreshProps });
+            }
+        });
         createRoot(el).render(
             <AudioRecorderProvider>
                 <App {...props} />

@@ -134,6 +134,22 @@ test('tags are personal and task filters respect status and dates', function () 
     $this->deleteJson(route('task-tags.destroy', $tag))->assertNoContent();
 });
 
+test('task reminders can be read in the inbox before opening the task', function () {
+    $task = Task::factory()->create(['user_id' => $this->user->id, 'remind_at' => now()->subMinute()]);
+    $this->artisan('tasks:send-reminders')->assertSuccessful();
+    $item = InboxItem::query()->sole();
+    $url = route('inbox.index', ['item' => $item->id]);
+
+    $this->actingAs($this->other)->post(route('inbox.open', $item), ['open_in_inbox' => true])->assertNotFound();
+    expect($item->fresh()->read_at)->toBeNull();
+
+    $this->actingAs($this->user)->post(route('inbox.open', $item), ['open_in_inbox' => true])->assertRedirect($url);
+    $this->get($url)->assertInertia(fn ($page) => $page
+        ->where('selected.task_id', $task->id)
+        ->where('selected.available', true)
+        ->where('inboxUnreadCount', 0));
+});
+
 test('task reminders open the personal list with the relevant task selected', function () {
     $task = Task::factory()->create(['user_id' => $this->user->id, 'remind_at' => now()->subMinute()]);
     $this->artisan('tasks:send-reminders')->assertSuccessful();

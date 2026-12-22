@@ -96,7 +96,7 @@ class InboxController extends Controller
             $inboxItem->update(['read_at' => now()]);
         }
 
-        if ($inboxItem->type === 'task_reminder' && $inboxItem->workspace_id === null && isset($inboxItem->payload['task_id'])
+        if (! $request->boolean('open_in_inbox') && $inboxItem->type === 'task_reminder' && $inboxItem->workspace_id === null && isset($inboxItem->payload['task_id'])
             && Task::query()->where('user_id', $request->user()->id)->whereKey($inboxItem->payload['task_id'])->exists()) {
             return redirect()->route('tasks.page', ['task' => $inboxItem->payload['task_id']]);
         }
