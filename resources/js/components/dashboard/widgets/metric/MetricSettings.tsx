@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { DashboardCollection, DashboardTable } from '../../DashboardWidgetContent';
 import { WidgetSelect } from '../../DashboardWidgetSelect';
@@ -18,6 +19,8 @@ export function MetricSettings({
     table?: DashboardTable;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const unitId = useId();
     const collection = collections.find((item) => item.id === widget.collection_id);
     const numeric = collection?.properties.filter((item) => item.type === 'number' || item.type === 'formula') ?? [];
@@ -28,9 +31,9 @@ export function MetricSettings({
     return (
         <div className="space-y-4 text-sm">
             <div className="space-y-1">
-                <p>Sammlung</p>
+                <p>{tDash('collection')}</p>
                 <WidgetSelect
-                    label="Sammlung auswählen"
+                    label={tDash('chooseCollection')}
                     value={collection ? String(collection.id) : ''}
                     options={collections.map((item) => ({
                         value: String(item.id),
@@ -44,13 +47,13 @@ export function MetricSettings({
             {collection && (
                 <>
                     <div className="space-y-1">
-                        <p>Berechnung</p>
+                        <p>{tDash('calculation')}</p>
                         <WidgetSelect
-                            label="Berechnung"
+                            label={tDash('calculation')}
                             value={settings.aggregation}
                             options={Object.entries(aggregations)
                                 .filter(([method]) => method === 'count' || numeric.length > 0)
-                                .map(([value, label]) => ({ value, label }))}
+                                .map(([value, label]) => ({ value, label: tDash(label) }))}
                             onChange={(value) =>
                                 update({
                                     aggregation: value as Aggregation,
@@ -62,17 +65,13 @@ export function MetricSettings({
                                 })
                             }
                         />
-                        {!numeric.length && (
-                            <p className="text-xs text-muted-foreground">
-                                Weitere Berechnungen benötigen ein Zahlen- oder Formelfeld.
-                            </p>
-                        )}
+                        {!numeric.length && <p className="text-xs text-muted-foreground">{tDash('needField')}</p>}
                     </div>
                     {settings.aggregation !== 'count' && (
                         <div className="space-y-1">
-                            <p>Wert</p>
+                            <p>{tDash('value')}</p>
                             <WidgetSelect
-                                label="Wert"
+                                label={tDash('value')}
                                 value={String(settings.property_id ?? '')}
                                 options={numeric.map((item) => ({ value: String(item.id), label: item.name }))}
                                 onChange={(value) => update({ property_id: Number(value) })}
@@ -80,10 +79,10 @@ export function MetricSettings({
                         </div>
                     )}
                     <label htmlFor={unitId} className="block space-y-1">
-                        <span>Einheit (optional)</span>
+                        <span>{tDash('unit')}</span>
                         <Input
                             id={unitId}
-                            placeholder="z. B. €, km oder Stunden"
+                            placeholder={tDash('unitHint')}
                             maxLength={24}
                             value={settings.unit ?? ''}
                             onChange={(event) => update({ unit: event.target.value })}

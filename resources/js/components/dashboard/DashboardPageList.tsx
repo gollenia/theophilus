@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { useFormatters } from '@/i18n';
 import { show as articleShow } from '@/routes/articles';
 import { show as showIcon } from '@/routes/articles/icon';
 import type { Article } from './dashboardTypes';
@@ -17,6 +19,9 @@ export function PageList({
     type: 'newest' | 'recent';
     borderless?: boolean;
 }) {
+    const { region } = useFormatters();
+    const { t: tDash } = useTranslation('dashboard');
+
     const container = useRef<HTMLDivElement>(null);
     const [visibleCount, setVisibleCount] = useState(0);
 
@@ -31,9 +36,7 @@ export function PageList({
     return (
         <div ref={container} className="min-h-0 flex-1 overflow-hidden">
             {articles.length === 0 ? (
-                <p className={`${borderless ? '' : 'p-4'} text-sm text-muted-foreground`}>
-                    Noch keine Seiten vorhanden.
-                </p>
+                <p className={`${borderless ? '' : 'p-4'} text-sm text-muted-foreground`}>{tDash('noPages')}</p>
             ) : (
                 <ul>
                     {articles.slice(0, visibleCount).map((article) => {
@@ -56,7 +59,7 @@ export function PageList({
                                     </span>
                                     <span className="min-w-0">
                                         <span className="block truncate text-base font-medium">
-                                            {article.title || 'Unbenannt'}
+                                            {article.title || tDash('untitled')}
                                         </span>
                                         {!workspace && articleWorkspace.name && (
                                             <span className="block truncate text-xs text-muted-foreground">
@@ -66,7 +69,7 @@ export function PageList({
                                         {(type === 'recent' ? article.visited_at : article.created_at) && (
                                             <span className="block text-sm text-muted-foreground">
                                                 {new Intl.DateTimeFormat(
-                                                    'de-AT',
+                                                    region,
                                                     type === 'recent'
                                                         ? { dateStyle: 'medium', timeStyle: 'short' }
                                                         : { dateStyle: 'medium' },

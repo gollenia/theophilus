@@ -1,5 +1,6 @@
 import { type LucideIcon, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Widget } from './dashboardTypes';
 import { WidgetHeader } from './WidgetHeader';
 import { WidgetIcon, WidgetTitle } from './WidgetTitle';
@@ -28,13 +29,15 @@ export function WorkspaceWidgetHeader({
     onRemove: () => void;
     action?: ReactNode;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const showTitle = widget.show_title ?? options.visible !== false;
     if (!showTitle && editing) {
         return (
             <button
                 type="button"
-                aria-label="Widget entfernen"
-                title="Widget entfernen"
+                aria-label={tDash('removeWidget')}
+                title={tDash('removeWidget')}
                 className="widget-remove absolute top-3 right-4 z-20 rounded-md p-1 text-destructive hover:bg-accent"
                 onClick={onRemove}
             >
@@ -65,8 +68,8 @@ export function WorkspaceWidgetHeader({
             {editing && (
                 <button
                     type="button"
-                    aria-label="Widget entfernen"
-                    title="Widget entfernen"
+                    aria-label={tDash('removeWidget')}
+                    title={tDash('removeWidget')}
                     className="widget-remove relative z-20 rounded-md p-1 text-destructive hover:bg-accent"
                     onClick={onRemove}
                 >

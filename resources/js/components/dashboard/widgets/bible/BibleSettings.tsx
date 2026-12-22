@@ -1,5 +1,6 @@
 import { BookOpen } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BibleDialog } from '@/components/bible/BibleDialog';
 import { useBibleTranslations } from '@/components/editor/bible-translations';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ export function BibleSettings({
     widget: Widget;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const id = useId();
     const [open, setOpen] = useState(false);
     const translations = useBibleTranslations();
@@ -25,7 +28,7 @@ export function BibleSettings({
         <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
                 <label htmlFor={id} className="text-sm font-medium">
-                    Vers des Tages
+                    {tDash('daily')}
                 </label>
                 <Switch
                     id={id}
@@ -37,21 +40,19 @@ export function BibleSettings({
             </div>
             {daily ? (
                 <div className="space-y-2">
-                    <p className="text-sm font-medium">Übersetzung</p>
+                    <p className="text-sm font-medium">{tDash('translation')}</p>
                     <WidgetSelect
-                        label="Übersetzung"
+                        label={tDash('translation')}
                         value={translation}
                         options={translations.map((item) => ({ label: item.name, value: item.translation }))}
                         onChange={(value) =>
                             change(widget.id, { bible: { ...settings, mode: 'daily', translation: value } })
                         }
                     />
-                    <p className="text-xs text-muted-foreground">
-                        Die Bibel-API bestimmt die Tagesstelle für dein lokales Datum.
-                    </p>
+                    <p className="text-xs text-muted-foreground">{tDash('dailyHint')}</p>
                     <div className="flex items-center justify-between gap-3">
                         <label htmlFor={`${id}-original`} className="text-sm font-medium">
-                            Ursprache anzeigen
+                            {tDash('showOriginal')}
                         </label>
                         <Switch
                             id={`${id}-original`}
@@ -63,7 +64,7 @@ export function BibleSettings({
                             }
                         />
                     </div>
-                    <p className="text-xs text-muted-foreground">Hebräisch im Alten, Griechisch im Neuen Testament.</p>
+                    <p className="text-xs text-muted-foreground">{tDash('languages')}</p>
                 </div>
             ) : (
                 <>
@@ -74,7 +75,7 @@ export function BibleSettings({
                         </p>
                     )}
                     <Button type="button" className="w-full" variant="outline" onClick={() => setOpen(true)}>
-                        <BookOpen /> Stelle auswählen
+                        <BookOpen /> {tDash('pickPassage')}
                     </Button>
                 </>
             )}

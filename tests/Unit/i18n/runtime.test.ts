@@ -130,3 +130,31 @@ test('block menus keep stable values and bilingual search terms across languages
     assert.ok(menu('en', true).some((item) => item.value === 'audio'));
     assert.ok(menu('en', true).length < en.length);
 });
+
+test('dashboard previews and chart examples switch languages while saved chart labels stay intact', async () => {
+    const { getManualChartData, manualChartData } = await server.ssrLoadModule(
+        '/resources/js/components/editor/chart-block-data.ts',
+    );
+    const { widgetCatalog } = await server.ssrLoadModule('/resources/js/components/dashboard/widgets/catalog.ts');
+    const translations = i18n.createInstance();
+    await translations.init({ resources, lng: 'de' });
+    const t = translations.getFixedT(null, 'dashboard');
+    const catalog = () =>
+        widgetCatalog(translations.getFixedT(null, 'planning'), translations.getFixedT(null, 'collections'), t);
+    const original = getManualChartData(undefined, t);
+    assert.equal(original.rows[0].name, 'Beispiel A');
+    assert.equal(original.columns[0].label, 'Wert');
+    assert.equal(catalog().bible.label, 'Bibelstelle');
+    await translations.changeLanguage('en');
+    const sample = getManualChartData(null, t);
+    const chart = manualChartData(sample, { series: [] }, resources.en.dashboard);
+    assert.deepEqual(chart.data, [
+        { name: 'Example A', series0: 12 },
+        { name: 'Example B', series0: 20 },
+    ]);
+    assert.equal(chart.settings.series[0].label, 'Value');
+    assert.equal(getManualChartData(original, t), original);
+    assert.equal(original.rows[0].name, 'Beispiel A');
+    assert.equal(catalog().bible.label, 'Bible passage');
+    assert.match(renderToStaticMarkup(catalog().chart.preview), /Entries per month/);
+});

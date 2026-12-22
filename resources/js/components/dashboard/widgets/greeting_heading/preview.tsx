@@ -1,8 +1,11 @@
+import type { TFunction } from 'i18next';
 import { Hand } from 'lucide-react';
 
-export const greetingHeadingPreview = {
-    label: 'Begrüßung',
-    icon: Hand,
-    description: 'Eine Begrüßung, die zur Tageszeit passt.',
-    preview: <strong className="block text-lg">Guten Morgen</strong>,
-};
+export function greetingHeadingPreview(tDash: TFunction<'dashboard'>) {
+    return {
+        label: tDash('greeting'),
+        icon: Hand,
+        description: tDash('greetingHint'),
+        preview: <strong className="block text-lg">{tDash('morning')}</strong>,
+    };
+}

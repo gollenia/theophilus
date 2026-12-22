@@ -1,20 +1,13 @@
+import type { TFunction } from 'i18next';
 import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
 import type { ManualChartData } from './manual-chart-data';
 
 export { type ChartColumn, type ChartRow, type ManualChartData, manualChartData } from './manual-chart-data';
-export const initialManualChartData: ManualChartData = {
-    columns: [{ id: 'value', label: 'Wert' }],
-    rows: [
-        { id: 'first', name: 'Beispiel A', value: '12' },
-        { id: 'second', name: 'Beispiel B', value: '20' },
-    ],
-};
-
 export function getChartSettings(value: unknown): ChartSettings {
     return value && typeof value === 'object' && 'series' in value ? (value as ChartSettings) : defaultChartSettings;
 }
 
-export function getManualChartData(value: unknown): ManualChartData {
+export function getManualChartData(value: unknown, t: TFunction<'dashboard'>): ManualChartData {
     if (
         value &&
         typeof value === 'object' &&
@@ -24,5 +17,11 @@ export function getManualChartData(value: unknown): ManualChartData {
         Array.isArray(value.rows)
     )
         return value as ManualChartData;
-    return initialManualChartData;
+    return {
+        columns: [{ id: 'value', label: t('value') }],
+        rows: [
+            { id: 'first', name: t('exampleA'), value: '12' },
+            { id: 'second', name: t('exampleB'), value: '20' },
+        ],
+    };
 }

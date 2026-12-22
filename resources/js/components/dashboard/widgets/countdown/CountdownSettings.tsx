@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { GoogleCalendarInfo } from '@/components/calendar/GoogleCalendarContext';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarView } from '@/components/calendar/GoogleCalendarView';
@@ -25,6 +26,8 @@ export function CountdownSettings({
     tables: Record<string, DashboardTable>;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const { connected, calendars, loading, error: calendarError } = useGoogleCalendar();
     const manualId = useId();
     const [open, setOpen] = useState(false);
@@ -59,7 +62,7 @@ export function CountdownSettings({
             change(widget.id, { collection_id: null, countdown: { source: 'google', reference: result.reference } });
             setOpen(false);
         } catch {
-            if (!controller.signal.aborted) setError('Der Termin konnte nicht ausgewählt werden.');
+            if (!controller.signal.aborted) setError(tDash('eventError'));
         } finally {
             if (!controller.signal.aborted) setPending(false);
         }
@@ -67,14 +70,14 @@ export function CountdownSettings({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1 text-sm">
-                <span>Quelle</span>
+                <span>{tDash('countdownSource')}</span>
                 <WidgetSelect
-                    label="Countdown-Quelle"
+                    label={tDash('countdownLabel')}
                     value={config.source}
                     options={[
-                        { value: 'collection', label: 'Sammlung' },
-                        { value: 'google', label: 'Google Kalender' },
-                        { value: 'manual', label: 'Datum eingeben' },
+                        { value: 'collection', label: tDash('collection') },
+                        { value: 'google', label: tDash('googleCalendar') },
+                        { value: 'manual', label: tDash('manualDate') },
                     ]}
                     onChange={(source) =>
                         change(widget.id, {
@@ -87,9 +90,9 @@ export function CountdownSettings({
             {config.source === 'collection' && (
                 <>
                     <div className="flex flex-col gap-1 text-sm">
-                        <span>Sammlung</span>
+                        <span>{tDash('collection')}</span>
                         <WidgetSelect
-                            label="Sammlung auswählen"
+                            label={tDash('chooseCollection')}
                             value={String(widget.collection_id ?? '')}
                             options={collections.map((item) => ({
                                 value: String(item.id),
@@ -102,45 +105,43 @@ export function CountdownSettings({
                     </div>
                     {collection && (
                         <div className="flex flex-col gap-1 text-sm">
-                            <span>Datumseigenschaft</span>
+                            <span>{tDash('dateProperty')}</span>
                             <WidgetSelect
-                                label="Datumseigenschaft auswählen"
+                                label={tDash('chooseDateProperty')}
                                 value={String(config.property_id ?? '')}
                                 options={properties.map((item) => ({ value: String(item.id), label: item.name }))}
                                 onChange={(value) => update({ property_id: Number(value) })}
                             />
-                            {properties.length === 0 && (
-                                <p className="text-muted-foreground">Diese Sammlung hat keine Datumseigenschaft.</p>
-                            )}
+                            {properties.length === 0 && <p className="text-muted-foreground">{tDash('noDate')}</p>}
                         </div>
                     )}
                     {collection && config.property_id && (
                         <div className="flex flex-col gap-1 text-sm">
-                            <span>Seite</span>
+                            <span>{tDash('page')}</span>
                             <Popover open={entryOpen} onOpenChange={setEntryOpen}>
                                 <PopoverTrigger
                                     render={<Button type="button" variant="outline" className="w-full justify-start" />}
                                 >
                                     {selected
-                                        ? selected.title || 'Unbenannt'
+                                        ? selected.title || tDash('untitled')
                                         : config.entry_id
-                                          ? 'Seite nicht verfügbar'
-                                          : 'Nächster Termin (automatisch)'}
+                                          ? tDash('pageMissing')
+                                          : tDash('autoEvent')}
                                 </PopoverTrigger>
                                 <PopoverContent className="w-72 p-0" align="start">
                                     <Command>
-                                        <CommandInput placeholder="Seite suchen …" />
+                                        <CommandInput placeholder={tDash('searchPage')} />
                                         <CommandList>
-                                            <CommandEmpty>Keine Seite gefunden.</CommandEmpty>
+                                            <CommandEmpty>{tDash('noPage')}</CommandEmpty>
                                             <CommandGroup>
                                                 <CommandItem
-                                                    value="Nächster Termin automatisch"
+                                                    value={tDash('automaticEvent')}
                                                     onSelect={() => {
                                                         update({ entry_id: null });
                                                         setEntryOpen(false);
                                                     }}
                                                 >
-                                                    Nächster Termin (automatisch)
+                                                    {tDash('autoEvent')}
                                                 </CommandItem>
                                                 {entries.map((entry) => (
                                                     <CommandItem
@@ -151,7 +152,7 @@ export function CountdownSettings({
                                                             setEntryOpen(false);
                                                         }}
                                                     >
-                                                        {entry.title || 'Unbenannt'}
+                                                        {entry.title || tDash('untitled')}
                                                     </CommandItem>
                                                 ))}
                                             </CommandGroup>
@@ -160,7 +161,7 @@ export function CountdownSettings({
                                 </PopoverContent>
                             </Popover>
                             {!tables[String(widget.collection_id)] && (
-                                <p className="text-muted-foreground">Sammlung wird geladen …</p>
+                                <p className="text-muted-foreground">{tDash('loadingCollection')}</p>
                             )}
                         </div>
                     )}
@@ -168,7 +169,7 @@ export function CountdownSettings({
             )}
             {config.source === 'manual' && (
                 <label htmlFor={manualId} className="flex flex-col gap-1 text-sm">
-                    Datum und Uhrzeit
+                    {tDash('dateTime')}
                     <Input
                         id={manualId}
                         type="datetime-local"
@@ -204,11 +205,9 @@ export function CountdownSettings({
                         }}
                         disabled={!connected}
                     >
-                        {config.reference ? 'Termin ändern' : 'Termin auswählen'}
+                        {config.reference ? tDash('changeEvent') : tDash('chooseEvent')}
                     </Button>
-                    {!connected && (
-                        <p className="text-sm text-muted-foreground">Verbinde zuerst deinen Google-Kalender.</p>
-                    )}
+                    {!connected && <p className="text-sm text-muted-foreground">{tDash('connectFirst')}</p>}
                     <Dialog
                         open={open}
                         onOpenChange={(next) => {
@@ -221,11 +220,11 @@ export function CountdownSettings({
                     >
                         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
                             <DialogHeader>
-                                <DialogTitle>Termin auswählen</DialogTitle>
-                                <DialogDescription>Wähle einen Termin im Kalender aus.</DialogDescription>
+                                <DialogTitle>{tDash('chooseEvent')}</DialogTitle>
+                                <DialogDescription>{tDash('pickEvent')}</DialogDescription>
                             </DialogHeader>
                             {loading && !calendars.length ? (
-                                <p>Kalender werden geladen …</p>
+                                <p>{tDash('loadingCalendars')}</p>
                             ) : calendarError ? (
                                 <p role="alert">{calendarError}</p>
                             ) : calendars.length ? (
@@ -236,14 +235,14 @@ export function CountdownSettings({
                                     }}
                                 />
                             ) : (
-                                <p>Keine Kalender vorhanden.</p>
+                                <p>{tDash('noCalendars')}</p>
                             )}
                             {error && (
                                 <p role="alert" className="text-sm text-destructive">
                                     {error}
                                 </p>
                             )}
-                            {pending && <p className="text-sm text-muted-foreground">Termin wird ausgewählt …</p>}
+                            {pending && <p className="text-sm text-muted-foreground">{tDash('selectingEvent')}</p>}
                         </DialogContent>
                     </Dialog>
                 </>

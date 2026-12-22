@@ -1,13 +1,16 @@
+import type { TFunction } from 'i18next';
 import { Text } from 'lucide-react';
 
-export const textPreview = {
-    label: 'Text',
-    icon: Text,
-    description: 'Halte Gedanken, Notizen oder kurze Hinweise fest.',
-    preview: (
-        <div className="space-y-2">
-            <strong>Für diese Woche</strong>
-            <p>Ideen für das nächste Treffen sammeln und die Leseliste ergänzen.</p>
-        </div>
-    ),
-};
+export function textPreview(tDash: TFunction<'dashboard'>) {
+    return {
+        label: tDash('text'),
+        icon: Text,
+        description: tDash('textHint'),
+        preview: (
+            <div className="space-y-2">
+                <strong>{tDash('thisWeek')}</strong>
+                <p>{tDash('note')}</p>
+            </div>
+        ),
+    };
+}

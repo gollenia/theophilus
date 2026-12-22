@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import i18n from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
@@ -80,4 +81,9 @@ export function ArticleWidget({
     );
 }
 
-export const articleWidgetHeader = { defaultTitle: 'Dokument', visible: false };
+export const articleWidgetHeader = {
+    get defaultTitle() {
+        return i18n.t('dashboard:document');
+    },
+    visible: false,
+};

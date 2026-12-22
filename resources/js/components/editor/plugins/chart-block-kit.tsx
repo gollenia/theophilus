@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 
 export const ChartBlockContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 function ChartBlock(props: PlateElementProps) {
+    const { t: tDashboard } = useTranslation('dashboard');
     const { t: tEditor } = useTranslation('editor');
 
     const readOnly = useReadOnly();
@@ -29,7 +30,7 @@ function ChartBlock(props: PlateElementProps) {
                     source={element.source === 'collection' ? 'collection' : 'manual'}
                     collectionId={typeof element.collectionId === 'number' ? element.collectionId : null}
                     settings={getChartSettings(element.settings)}
-                    manual={getManualChartData(element.manualData)}
+                    manual={getManualChartData(element.manualData, tDashboard)}
                 />
                 {!readOnly && (
                     <Button

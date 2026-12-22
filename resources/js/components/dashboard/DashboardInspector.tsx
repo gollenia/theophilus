@@ -1,4 +1,5 @@
 import { Paintbrush, Settings2, SlidersHorizontal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -53,6 +54,8 @@ export function DashboardInspector({
     change: (id: string, updates: Partial<Widget>) => void;
     onSelectIcon: () => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     return (
         <Tabs
             value={tab}
@@ -61,18 +64,18 @@ export function DashboardInspector({
             }}
         >
             <TabsList variant="inspector">
-                <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-                <TabsTrigger value="widget">Widget</TabsTrigger>
+                <TabsTrigger value="dashboard">{tDash('dashboard')}</TabsTrigger>
+                <TabsTrigger value="widget">{tDash('widget')}</TabsTrigger>
             </TabsList>
             <TabsContent value="dashboard">
-                <InspectorSection title="Layout" icon={<Settings2 />}>
+                <InspectorSection title={tDash('layout')} icon={<Settings2 />}>
                     <fieldset className="mt-2" disabled={disabled}>
-                        <legend className="text-sm font-medium">Breite</legend>
+                        <legend className="text-sm font-medium">{tDash('width')}</legend>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                             {(
                                 [
-                                    { value: false, label: 'Normale Breite' },
-                                    { value: true, label: 'Volle Breite' },
+                                    { value: false, label: tDash('normalWidth') },
+                                    { value: true, label: tDash('fullWidth') },
                                 ] as const
                             ).map(({ value, label }) => (
                                 <button
@@ -107,17 +110,15 @@ export function DashboardInspector({
             <TabsContent className="min-w-0 space-y-3" value="widget">
                 {!editing || !widget ? (
                     <p className="text-sm text-muted-foreground">
-                        {editing
-                            ? 'Wähle ein Widget aus, um es einzustellen.'
-                            : 'Bearbeite das Dashboard und wähle ein Widget aus.'}
+                        {editing ? tDash('pickWidget') : tDash('editFirst')}
                     </p>
                 ) : (
                     <>
-                        <InspectorSection title="Darstellung" icon={<Paintbrush />}>
+                        <InspectorSection title={tDash('appearance')} icon={<Paintbrush />}>
                             <div className="flex flex-col gap-4 pt-2">
                                 {!['heading', 'greeting_heading', 'divider', 'spacer'].includes(widget.type) && (
                                     <fieldset className="flex flex-col gap-2">
-                                        <legend className="text-sm font-medium">Rahmen</legend>
+                                        <legend className="text-sm font-medium">{tDash('border')}</legend>
                                         <div className="grid grid-cols-2 gap-2">
                                             {([true, false] as const).map((showBorder) => (
                                                 <button
@@ -139,7 +140,7 @@ export function DashboardInspector({
                                                             <span className="h-1 w-3/4 rounded bg-muted-foreground/25" />
                                                         </span>
                                                     </span>
-                                                    {showBorder ? 'Mit Rand' : 'Ohne Rand'}
+                                                    {showBorder ? tDash('withBorder') : tDash('noBorder')}
                                                 </button>
                                             ))}
                                         </div>
@@ -148,7 +149,7 @@ export function DashboardInspector({
                                 {widget.type !== 'heading' && widget.type !== 'greeting_heading' && (
                                     <div className="flex items-center justify-between gap-3">
                                         <label htmlFor="dashboard-widget-show-title" className="text-sm font-medium">
-                                            Widgetüberschrift anzeigen
+                                            {tDash('showHeading')}
                                         </label>
                                         <Switch
                                             id="dashboard-widget-show-title"
@@ -163,7 +164,7 @@ export function DashboardInspector({
                                 {widget.type === 'greeting_heading' && (
                                     <div className="flex items-center justify-between gap-3">
                                         <label htmlFor="dashboard-greeting-name" className="text-sm font-medium">
-                                            Namen anzeigen
+                                            {tDash('showName')}
                                         </label>
                                         <Switch
                                             id="dashboard-greeting-name"
@@ -176,7 +177,7 @@ export function DashboardInspector({
                                 )}
                                 {widget.type !== 'greeting_heading' && (
                                     <label htmlFor="dashboard-widget-title" className="block space-y-1 text-sm">
-                                        <span>Überschrift</span>
+                                        <span>{tDash('heading')}</span>
                                         <Input
                                             id="dashboard-widget-title"
                                             maxLength={255}
@@ -195,14 +196,14 @@ export function DashboardInspector({
                                 {widget.show_border !== false &&
                                     !['heading', 'greeting_heading', 'divider', 'spacer'].includes(widget.type) && (
                                         <div className="space-y-1 text-sm">
-                                            <span>Icon</span>
+                                            <span>{tDash('icon')}</span>
                                             <div className="flex flex-wrap gap-2">
                                                 <Button type="button" variant="outline" onClick={onSelectIcon}>
                                                     <WidgetIcon
                                                         widget={widget}
                                                         icon={workspaceWidgetHeaders[widget.type].icon}
                                                     />{' '}
-                                                    Icon auswählen
+                                                    {tDash('chooseIcon')}
                                                 </Button>
                                                 {widget.icon && (
                                                     <Button
@@ -212,7 +213,7 @@ export function DashboardInspector({
                                                             change(widget.id, { icon: null, icon_type: null })
                                                         }
                                                     >
-                                                        Standard verwenden
+                                                        {tDash('defaultIcon')}
                                                     </Button>
                                                 )}
                                             </div>

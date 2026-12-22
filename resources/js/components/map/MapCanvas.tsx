@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import * as maplibregl from 'maplibre-gl';
+import { useTranslation } from 'react-i18next';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -27,6 +28,8 @@ export function MapCanvas({
     fillContainer = false,
     children,
 }: Props) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const container = useRef<HTMLDivElement>(null);
     const [map, setMap] = useState<MapLibreMap | null>(null);
     const [error, setError] = useState(false);
@@ -115,7 +118,7 @@ export function MapCanvas({
                     role="alert"
                     className="absolute inset-0 flex items-center justify-center bg-background p-4 text-sm text-muted-foreground"
                 >
-                    Die Karte konnte nicht dargestellt werden. Bitte prüfe, ob dein Browser WebGL unterstützt.
+                    {tDash('mapError')}
                 </p>
             ) : (
                 <a

@@ -56,26 +56,23 @@ export function pieSettingsForSave(
     return !active && pieSettingsError(result, properties) ? { ...result, mode: 'property' } : result;
 }
 
-export function pieSettingsError(
-    pie: NonNullable<ChartSettings['pie']>,
-    properties: CollectionProperty[],
-): string | null {
+export function pieSettingsError(pie: NonNullable<ChartSettings['pie']>, properties: CollectionProperty[]) {
     const property = properties.find((item) => item.id === pie.range_property_id);
     if (pie.range_property_id !== null && (!property || !['number', 'formula'].includes(property.type))) {
-        return 'Wähle eine gültige Zahlen-Eigenschaft für die Wertebereiche.';
+        return 'validNumber';
     }
     if (pie.mode === 'ranges' && (!property || pie.ranges.length === 0)) {
-        return 'Wähle eine Zahlen-Eigenschaft und mindestens einen Wertebereich.';
+        return 'needRange';
     }
-    if (pie.mode === 'custom' && pie.slices.length === 0) return 'Erstelle mindestens ein Tortenstück.';
-    if (pie.ranges.some((range) => !validRange(range))) return 'Bitte Namen und Grenzen aller Wertebereiche ausfüllen.';
+    if (pie.mode === 'custom' && pie.slices.length === 0) return 'needSlice';
+    if (pie.ranges.some((range) => !validRange(range))) return 'completeRanges';
     if (pie.slices.some((slice) => !slice.label.trim() || slice.filters.length === 0)) {
-        return 'Jedes Tortenstück benötigt einen Namen und mindestens eine Bedingung.';
+        return 'completeSlices';
     }
     const labels = (pie.mode === 'ranges' ? pie.ranges : pie.mode === 'custom' ? pie.slices : []).map((item) =>
         item.label.trim(),
     );
-    if (new Set(labels).size !== labels.length) return 'Tortenstücke benötigen unterschiedliche Namen.';
+    if (new Set(labels).size !== labels.length) return 'uniqueSlices';
     return null;
 }
 

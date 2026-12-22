@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { MapStyleSelect } from '@/components/map/MapStyleSelect';
 import type { DashboardCollection, DashboardTable } from '../../DashboardWidgetContent';
 import { WidgetSelect } from '../../DashboardWidgetSelect';
@@ -19,16 +20,18 @@ export function MapSettings({
     table?: DashboardTable;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const available = collections.filter((item) => locationFields(item).length);
     const collection = available.find((item) => item.id === widget.collection_id);
     const settings = widget.map;
-    if (!available.length) return <p>Lege in einer Sammlung ein Standortfeld an.</p>;
+    if (!available.length) return <p>{tDash('addLocation')}</p>;
     return (
         <div className="space-y-4">
             <div className="space-y-1">
-                <p>Sammlung</p>
+                <p>{tDash('collection')}</p>
                 <WidgetSelect
-                    label="Sammlung auswählen"
+                    label={tDash('chooseCollection')}
                     value={collection ? String(collection.id) : ''}
                     options={available.map((item) => ({
                         value: String(item.id),
@@ -47,9 +50,9 @@ export function MapSettings({
             {collection && settings && (
                 <>
                     <div className="space-y-1">
-                        <p>Standortfeld</p>
+                        <p>{tDash('locationField')}</p>
                         <WidgetSelect
-                            label="Standortfeld auswählen"
+                            label={tDash('chooseLocation')}
                             value={String(settings.property_id)}
                             options={locationFields(collection).map((property) => ({
                                 value: String(property.id),
@@ -61,7 +64,7 @@ export function MapSettings({
                         />
                     </div>
                     <div className="space-y-1">
-                        <p>Kartenstil</p>
+                        <p>{tDash('mapStyle')}</p>
                         <MapStyleSelect
                             value={settings.style ?? 'street'}
                             onChange={(style) => change(widget.id, { map: { ...settings, style } })}

@@ -28,7 +28,7 @@ test('the daily verse stays fixed until local midnight and uses the selected tra
 test('the daily rotation covers exactly the chapters and verses available', () => {
     const labels = Array.from({ length: 6 }, (_, i) => dailyReference(schema, 'test', i).label).sort();
     assert.deepEqual(labels, ['A 1,1', 'A 1,2', 'A 1,3', 'A 2,1', 'B 1,1', 'B 1,2']);
-    assert.throws(() => dailyReference([], 'test', 1), /keine Verse/);
+    assert.throws(() => dailyReference([], 'test', 1), { code: 'noVerses' });
 });
 
 test('daily passages use the local date and each translation’s own verse numbering', () => {
@@ -39,5 +39,15 @@ test('daily passages use the local date and each translation’s own verse numbe
     assert.equal(
         dailyPassageLabel({ translation: 'x', book: 'Test', verses: [verse(1, 4), verse(2, 1)] }),
         'Test 1,4–2,1',
+    );
+});
+
+test('daily Bible references use the interface language independently of the Bible translation', () => {
+    assert.equal(
+        dailyPassageLabel(
+            { translation: 'sch_esword', book: 'Jesaja', verses: [{ chapter: 9, verse: 6, text: '' }] },
+            'en',
+        ),
+        'Jesaja 9:6',
     );
 });

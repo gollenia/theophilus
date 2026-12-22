@@ -1,6 +1,7 @@
 import deBible from '../locales/de/bible.json';
 import deCollections from '../locales/de/collections.json';
 import deCommon from '../locales/de/common.json';
+import deDashboard from '../locales/de/dashboard.json';
 import deEditor from '../locales/de/editor.json';
 import deNavigation from '../locales/de/navigation.json';
 import dePlanning from '../locales/de/planning.json';
@@ -9,6 +10,7 @@ import deWorkspace from '../locales/de/workspace.json';
 import enBible from '../locales/en/bible.json';
 import enCollections from '../locales/en/collections.json';
 import enCommon from '../locales/en/common.json';
+import enDashboard from '../locales/en/dashboard.json';
 import enEditor from '../locales/en/editor.json';
 import enNavigation from '../locales/en/navigation.json';
 import enPlanning from '../locales/en/planning.json';
@@ -17,6 +19,7 @@ import enWorkspace from '../locales/en/workspace.json';
 
 export const resources = {
     de: {
+        dashboard: deDashboard,
         planning: dePlanning,
         bible: deBible,
         collections: deCollections,
@@ -27,6 +30,7 @@ export const resources = {
         workspace: deWorkspace,
     },
     en: {
+        dashboard: enDashboard,
         planning: enPlanning,
         bible: enBible,
         collections: enCollections,

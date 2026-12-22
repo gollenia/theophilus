@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { BibleBook, BibleReference, DailyPassage } from '@/components/bible/bible-api';
 
 export function localDay(date: Date) {
@@ -8,16 +9,26 @@ export function localDate(date: Date): string {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-export function dailyPassageLabel(passage: DailyPassage): string {
+export class DailyVerseError extends Error {
+    readonly code: 'noVerses' | 'dailyError';
+
+    constructor(code: DailyVerseError['code']) {
+        super(i18n.isInitialized ? i18n.t(`dashboard:${code}`) : code);
+        this.code = code;
+    }
+}
+
+export function dailyPassageLabel(passage: DailyPassage, locale = 'de'): string {
+    const separator = locale === 'en' ? ':' : ',';
     const first = passage.verses[0];
     const last = passage.verses[passage.verses.length - 1];
     const end =
         first.chapter !== last.chapter
-            ? `–${last.chapter},${last.verse}`
+            ? `–${last.chapter}${separator}${last.verse}`
             : first.verse !== last.verse
               ? `–${last.verse}`
               : '';
-    return `${passage.book} ${first.chapter},${first.verse}${end}`;
+    return `${passage.book} ${first.chapter}${separator}${first.verse}${end}`;
 }
 
 // Until the API publishes a daily verse, walk the selected translation's own
@@ -39,7 +50,7 @@ export function dailyReference(schema: BibleBook[], translation: string, day: nu
                 ),
         );
     const total = chapters.reduce((sum, item) => sum + item.count, 0);
-    if (!total) throw new Error('Für diese Übersetzung sind keine Verse verfügbar.');
+    if (!total) throw new DailyVerseError('noVerses');
     // 65537 is prime and larger than the verse count of any bundled translation.
     let index = (day * 65537) % total;
     for (const { book, chapter, count } of chapters) {
@@ -56,5 +67,5 @@ export function dailyReference(schema: BibleBook[], translation: string, day: nu
         }
         index -= count;
     }
-    throw new Error('Der Tagesvers konnte nicht bestimmt werden.');
+    throw new DailyVerseError('dailyError');
 }

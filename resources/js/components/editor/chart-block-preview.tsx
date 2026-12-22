@@ -19,6 +19,7 @@ export function ChartBlockPreview({
     manual: ManualChartData;
 }) {
     const formats = usePropertyFormatters();
+    const { t: tDashboard } = useTranslation('dashboard');
     const { t: tEditor } = useTranslation('editor');
 
     const collection = useChartCollection(workspace, source === 'collection' ? collectionId : null);
@@ -39,7 +40,7 @@ export function ChartBlockPreview({
     const chart =
         source === 'collection' && collection.data
             ? { data: chartData(collection.data.entries, collection.data.properties, settings, formats), settings }
-            : manualChartData(manual, settings);
+            : manualChartData(manual, settings, { value: tDashboard('value'), unnamed: tDashboard('unnamed') });
     return (
         <div className="flex h-80 w-full min-w-0 flex-col">
             <DashboardChart data={chart.data} settings={chart.settings} />

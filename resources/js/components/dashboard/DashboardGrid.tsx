@@ -12,6 +12,7 @@ import {
 } from 'react';
 import GridLayout, { useContainerWidth } from 'react-grid-layout';
 import type { Layout } from 'react-grid-layout/core';
+import { useTranslation } from 'react-i18next';
 import 'react-grid-layout/css/styles.css';
 import {
     dashboardDragConstraints,
@@ -35,6 +36,8 @@ export function DashboardGrid<T extends GridWidget>({
     editing: boolean;
     children: ReactNode;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const { width, containerRef, mounted } = useContainerWidth();
     const [showOriginal, setShowOriginal] = useState(false);
     const { compact, originalColumns: columns, items } = dashboardPresentation(widgets, width);
@@ -96,7 +99,7 @@ export function DashboardGrid<T extends GridWidget>({
                     className="mb-2 text-sm underline underline-offset-4"
                     onClick={() => setShowOriginal(!showOriginal)}
                 >
-                    {showOriginal ? 'Kompakte Vorschau' : 'Position und Größe im Originallayout bearbeiten'}
+                    {showOriginal ? tDash('compact') : tDash('editLayout')}
                 </button>
             )}
             {mounted && compact && !(editing && showOriginal) ? (

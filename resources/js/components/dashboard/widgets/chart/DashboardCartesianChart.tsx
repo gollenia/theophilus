@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ChartTooltip, Grid, Line, LineChart, XAxis, YAxis } from '@/components/ui/charts';
 import { ChartLegend, chartSeries } from './ChartLegend';
 import type { ChartSettings } from './chartData';
@@ -11,15 +12,17 @@ export function DashboardCartesianChart({
     settings: ChartSettings;
     kind: 'line' | 'area';
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     // The chart kit uses a time axis; evenly spaced timestamps preserve the order of arbitrary categories.
     const points = data.map((point, index) => ({ ...point, chartPosition: new Date(index * 86400000) }));
     const labels = data.map((point) => String(point.name));
-    const series = chartSeries(settings);
+    const series = chartSeries(settings, tDash);
     const Chart = kind === 'area' ? AreaChart : LineChart;
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
             <Chart
-                ariaLabel={kind === 'area' ? 'Flächendiagramm' : 'Liniendiagramm'}
+                ariaLabel={kind === 'area' ? tDash('areaChart') : tDash('lineChart')}
                 data={points}
                 xDataKey="chartPosition"
                 className="min-h-0 w-full flex-1"

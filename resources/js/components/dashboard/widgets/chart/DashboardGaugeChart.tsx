@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Gauge } from '@/components/ui/charts';
 import type { ChartSettings } from './chartData';
 
 export function DashboardGaugeChart({ value, settings }: { value: number; settings: ChartSettings }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const container = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
     const max = settings.gauge_max ?? 100;
@@ -20,11 +23,11 @@ export function DashboardGaugeChart({ value, settings }: { value: number; settin
         <div ref={container} className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
             {size.width > 0 && size.height > 0 && (
                 <Gauge
-                    ariaLabel={`${settings.series[0]?.label || 'Wert'}: ${value} von ${max}`}
+                    ariaLabel={tDash('gaugeLabel', { label: settings.series[0]?.label || tDash('value'), value, max })}
                     value={percent}
                     centerValue={value}
                     formatOptions={{ maximumFractionDigits: 2 }}
-                    defaultLabel={settings.series[0]?.label || 'Wert'}
+                    defaultLabel={settings.series[0]?.label || tDash('value')}
                     activeFill="#2563eb"
                     width={size.width}
                     height={size.height}

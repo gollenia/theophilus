@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,8 @@ export function BookmarksSettings({
     widget: Widget;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const titleId = useId();
     const urlId = useId();
     const [draft, setDraft] = useState<Bookmark | null>(null);
@@ -33,11 +36,11 @@ export function BookmarksSettings({
         if (!draft) return;
         const url = bookmarkUrl(draft.url);
         if (!url || url.length > 2048) {
-            setError('Bitte gib eine gültige HTTP- oder HTTPS-Adresse ein.');
+            setError(tDash('invalidUrl'));
             return;
         }
         if (draft.icon_type !== 'favicon' && !draft.icon) {
-            setError('Bitte wähle ein Icon aus.');
+            setError(tDash('iconRequired'));
             return;
         }
         const bookmark = { ...draft, url, title: draft.title?.trim() || null };
@@ -57,7 +60,7 @@ export function BookmarksSettings({
     }
     return (
         <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">Lesezeichen</p>
+            <p className="text-sm font-medium">{tDash('bookmarks')}</p>
             {bookmarks.map((item, index) => (
                 <div key={item.id} className="flex items-center gap-1">
                     <span className="min-w-0 flex-1 truncate text-sm">{bookmarkLabel(item.url, item.title)}</span>
@@ -117,7 +120,7 @@ export function BookmarksSettings({
                         setDraft({ id: crypto.randomUUID(), url: '', title: '', icon_type: 'favicon', icon: null });
                     }}
                 >
-                    <Plus /> Lesezeichen hinzufügen
+                    <Plus /> {tDash('addBookmark')}
                 </Button>
             )}
             <Dialog
@@ -131,8 +134,8 @@ export function BookmarksSettings({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{newItem ? 'Lesezeichen hinzufügen' : 'Lesezeichen bearbeiten'}</DialogTitle>
-                        <DialogDescription>Gib eine Adresse ein und wähle das passende Icon.</DialogDescription>
+                        <DialogTitle>{newItem ? tDash('addBookmark') : tDash('editBookmark')}</DialogTitle>
+                        <DialogDescription>{tDash('bookmarkHint')}</DialogDescription>
                     </DialogHeader>
                     {draft && (
                         <form
@@ -143,14 +146,14 @@ export function BookmarksSettings({
                             }}
                         >
                             <label htmlFor={urlId} className="flex flex-col gap-1.5 text-sm">
-                                Adresse
+                                {tDash('address')}
                                 <Input
                                     id={urlId}
                                     type="text"
                                     inputMode="url"
                                     autoFocus
                                     maxLength={2048}
-                                    placeholder="https://beispiel.de"
+                                    placeholder={tDash('exampleUrl')}
                                     value={draft.url}
                                     onChange={(event) => {
                                         setError('');
@@ -160,10 +163,7 @@ export function BookmarksSettings({
                                 />
                             </label>
                             <label htmlFor={titleId} className="flex flex-col gap-1.5 text-sm">
-                                Name{' '}
-                                <span className="text-muted-foreground">
-                                    Optional – sonst wird die Domain angezeigt.
-                                </span>
+                                {tDash('name')} <span className="text-muted-foreground">{tDash('domainHint')}</span>
                                 <Input
                                     id={titleId}
                                     maxLength={255}
@@ -172,7 +172,7 @@ export function BookmarksSettings({
                                 />
                             </label>
                             <fieldset className="flex flex-col gap-2">
-                                <legend className="text-sm font-medium">Icon</legend>
+                                <legend className="text-sm font-medium">{tDash('icon')}</legend>
                                 <div className="flex flex-wrap gap-2">
                                     <Button
                                         type="button"
@@ -180,7 +180,7 @@ export function BookmarksSettings({
                                         aria-pressed={draft.icon_type === 'favicon'}
                                         onClick={() => setDraft({ ...draft, icon_type: 'favicon', icon: null })}
                                     >
-                                        Favicon
+                                        {tDash('favicon')}
                                     </Button>
                                     <Button
                                         type="button"
@@ -194,7 +194,7 @@ export function BookmarksSettings({
                                                 className="size-4"
                                             />
                                         )}
-                                        {draft.icon_type !== 'favicon' ? 'Icon ändern' : 'Icon auswählen'}
+                                        {draft.icon_type !== 'favicon' ? tDash('changeIcon') : tDash('chooseIcon')}
                                     </Button>
                                 </div>
                             </fieldset>
@@ -205,17 +205,17 @@ export function BookmarksSettings({
                             )}
                             <DialogFooter>
                                 <Button type="button" variant="outline" onClick={() => setDraft(null)}>
-                                    Abbrechen
+                                    {tDash('cancel')}
                                 </Button>
-                                <Button type="submit">Speichern</Button>
+                                <Button type="submit">{tDash('save')}</Button>
                             </DialogFooter>
                         </form>
                     )}
                     <IconSelectorDialog
                         open={iconOpen}
                         onOpenChange={setIconOpen}
-                        title="Lesezeichen-Icon"
-                        description="Wähle ein Emoji oder Lucide-Icon."
+                        title={tDash('bookmarkIcon')}
+                        description={tDash('iconHint')}
                         onSelectIcon={(icon_type, icon) => {
                             setDraft((current) => (current ? { ...current, icon_type, icon } : null));
                             setIconOpen(false);

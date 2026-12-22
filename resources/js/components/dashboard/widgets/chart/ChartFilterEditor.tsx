@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Filters } from '@/components/reui/filters/filters';
 import type { FilterEditorProps, FilterField, FilterOperator } from '@/components/reui/filters/filters-types';
 import { Button } from '@/components/ui/button';
@@ -7,24 +8,9 @@ import type { CollectionProperty } from '@/components/views/table/types';
 import { chartFiltersFromQuery, chartFiltersToQuery } from './chartFilterAdapter';
 import type { ChartFilter } from './chartFilters';
 
-const equalOperators: FilterOperator[] = [
-    { value: '=', label: 'ist', inverse: '!=' },
-    { value: '!=', label: 'ist nicht', inverse: '=' },
-];
-const numberOperators: FilterOperator[] = [
-    ...equalOperators,
-    { value: '>', label: 'größer als', inverse: '<=' },
-    { value: '>=', label: 'mindestens', inverse: '<' },
-    { value: '<', label: 'kleiner als', inverse: '>=' },
-    { value: '<=', label: 'höchstens', inverse: '>' },
-];
-const textOperators: FilterOperator[] = [
-    ...equalOperators,
-    { value: 'contains', label: 'enthält', inverse: 'not_contains' },
-    { value: 'not_contains', label: 'enthält nicht', inverse: 'contains' },
-];
-
 function DateEditor({ value, onValueChange, commit, autoFocusProps, field }: FilterEditorProps) {
+    const { t: tDash } = useTranslation('dashboard');
+
     return (
         <div className="flex w-64 flex-col gap-2 p-3">
             <Input
@@ -35,7 +21,7 @@ function DateEditor({ value, onValueChange, commit, autoFocusProps, field }: Fil
                 onChange={(event) => onValueChange(event.target.value)}
             />
             <Button type="button" size="sm" onClick={() => commit()}>
-                Übernehmen
+                {tDash('apply')}
             </Button>
         </div>
     );
@@ -45,82 +31,99 @@ export function ChartFilterEditor({
     properties,
     filters,
     onChange,
-    heading = 'Filter',
+    heading,
 }: {
     properties: CollectionProperty[];
     filters: ChartFilter[];
     onChange: (filters: ChartFilter[]) => void;
     heading?: string;
 }) {
-    const fields: FilterField[] = useMemo(
-        () =>
-            properties
-                .filter((property) =>
-                    ['text', 'number', 'formula', 'date', 'boolean', 'select', 'status'].includes(property.type),
-                )
-                .map((property) => ({
-                    id: String(property.id),
-                    label: property.name,
-                    type:
-                        property.type === 'boolean' || property.type === 'select' || property.type === 'status'
-                            ? 'select'
-                            : property.type === 'number' || property.type === 'formula'
-                              ? 'number'
-                              : 'text',
-                    operators:
-                        property.type === 'text'
-                            ? textOperators
-                            : ['number', 'formula', 'date'].includes(property.type)
-                              ? numberOperators
-                              : equalOperators,
-                    ...(property.type === 'date' ? { editor: DateEditor } : {}),
-                    ...(property.type === 'boolean'
-                        ? {
-                              options: [
-                                  { value: 'true', label: 'Ja' },
-                                  { value: 'false', label: 'Nein' },
-                              ],
-                          }
-                        : property.type === 'select' || property.type === 'status'
-                          ? {
-                                options: (property.options ?? []).map((option) => ({
-                                    value: String(option.id),
-                                    label: option.label,
-                                })),
-                            }
-                          : {}),
-                })),
-        [properties],
-    );
+    const { t: tDash } = useTranslation('dashboard');
+
+    const fields: FilterField[] = useMemo(() => {
+        const equalOperators: FilterOperator[] = [
+            { value: '=', label: tDash('is'), inverse: '!=' },
+            { value: '!=', label: tDash('notEqual'), inverse: '=' },
+        ];
+        const numberOperators: FilterOperator[] = [
+            ...equalOperators,
+            { value: '>', label: tDash('greater'), inverse: '<=' },
+            { value: '>=', label: tDash('atLeast'), inverse: '<' },
+            { value: '<', label: tDash('less'), inverse: '>=' },
+            { value: '<=', label: tDash('atMost'), inverse: '>' },
+        ];
+        const textOperators: FilterOperator[] = [
+            ...equalOperators,
+            { value: 'contains', label: tDash('contains'), inverse: 'not_contains' },
+            { value: 'not_contains', label: tDash('notContains'), inverse: 'contains' },
+        ];
+
+        return properties
+            .filter((property) =>
+                ['text', 'number', 'formula', 'date', 'boolean', 'select', 'status'].includes(property.type),
+            )
+            .map((property) => ({
+                id: String(property.id),
+                label: property.name,
+                type:
+                    property.type === 'boolean' || property.type === 'select' || property.type === 'status'
+                        ? 'select'
+                        : property.type === 'number' || property.type === 'formula'
+                          ? 'number'
+                          : 'text',
+                operators:
+                    property.type === 'text'
+                        ? textOperators
+                        : ['number', 'formula', 'date'].includes(property.type)
+                          ? numberOperators
+                          : equalOperators,
+                ...(property.type === 'date' ? { editor: DateEditor } : {}),
+                ...(property.type === 'boolean'
+                    ? {
+                          options: [
+                              { value: 'true', label: tDash('yes') },
+                              { value: 'false', label: tDash('no') },
+                          ],
+                      }
+                    : property.type === 'select' || property.type === 'status'
+                      ? {
+                            options: (property.options ?? []).map((option) => ({
+                                value: String(option.id),
+                                label: option.label,
+                            })),
+                        }
+                      : {}),
+            }));
+    }, [properties, tDash]);
     const query = chartFiltersToQuery(filters);
     return (
         <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{heading}</p>
-            {filters.length > 1 && <p className="text-xs text-muted-foreground">Alle Bedingungen müssen zutreffen.</p>}
+            <p className="text-sm font-medium">{heading ?? tDash('filter')}</p>
+            {filters.length > 1 && <p className="text-xs text-muted-foreground">{tDash('matchAll')}</p>}
             <Filters
                 fields={fields}
                 query={query}
                 size="sm"
                 disabled={fields.length === 0 && filters.length === 0}
                 labels={{
-                    addFilter: 'Bedingung hinzufügen',
-                    searchFields: 'Eigenschaft suchen',
-                    searchOperators: 'Bedingung suchen',
-                    searchOptions: 'Auswahl suchen',
-                    apply: 'Übernehmen',
-                    discard: 'Abbrechen',
-                    back: 'Zurück',
-                    clear: 'Leeren',
-                    empty: 'Keine Ergebnisse',
-                    selectCondition: 'Bedingung auswählen',
-                    remove: 'Entfernen',
-                    duplicate: 'Duplizieren',
-                    negate: 'Umkehren',
-                    valuePlaceholder: 'Wert eingeben',
-                    filtersLabel: 'Bedingungen',
-                    selectPlaceholder: 'Auswählen',
-                    noValue: 'Kein Wert',
-                    incomplete: 'unvollständig',
+                    addFilter: tDash('addCondition'),
+                    searchFields: tDash('searchProperty'),
+                    searchOperators: tDash('searchCondition'),
+                    searchOptions: tDash('searchOptions'),
+                    apply: tDash('apply'),
+                    discard: tDash('cancel'),
+                    back: tDash('back'),
+                    clear: tDash('clear'),
+                    empty: tDash('noResults'),
+                    selectCondition: tDash('chooseCondition'),
+                    remove: tDash('remove'),
+                    duplicate: tDash('duplicate'),
+                    negate: tDash('invert'),
+                    valuePlaceholder: tDash('enterValue'),
+                    filtersLabel: tDash('conditions'),
+                    selectPlaceholder: tDash('choose'),
+                    noValue: tDash('noValue'),
+                    incomplete: tDash('incompleteLabel'),
                 }}
                 onBeforeQueryChange={(next) =>
                     next.combinator === 'and' &&
@@ -129,9 +132,7 @@ export function ChartFilterEditor({
                 }
                 onQueryChange={(next) => onChange(chartFiltersFromQuery(next))}
             />
-            {fields.length === 0 && (
-                <p className="text-xs text-muted-foreground">Keine filterbaren Eigenschaften vorhanden.</p>
-            )}
+            {fields.length === 0 && <p className="text-xs text-muted-foreground">{tDash('noFiltersAvailable')}</p>}
         </div>
     );
 }

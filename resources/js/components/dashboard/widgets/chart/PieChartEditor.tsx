@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { CollectionProperty } from '@/components/views/table/types';
@@ -22,6 +23,8 @@ export function PieChartEditor({
     properties: CollectionProperty[];
     onChange: (settings: ChartSettings) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const pie = settings.pie ?? defaultPieSettings;
     const numeric = properties.filter((property) => property.type === 'number' || property.type === 'formula');
     function update(patch: Partial<NonNullable<ChartSettings['pie']>>) {
@@ -33,23 +36,23 @@ export function PieChartEditor({
             ...(mode === 'ranges' && pie.ranges.length === 0
                 ? {
                       range_property_id: numeric[0]?.id ?? null,
-                      ranges: [{ id: crypto.randomUUID(), label: 'Bereich 1', min: 0, max: null }],
+                      ranges: [{ id: crypto.randomUUID(), label: tDash('firstRange'), min: 0, max: null }],
                   }
                 : {}),
             ...(mode === 'custom' && pie.slices.length === 0
-                ? { slices: [{ id: crypto.randomUUID(), label: 'Tortenstück 1', filters: [] }] }
+                ? { slices: [{ id: crypto.randomUUID(), label: tDash('firstSlice'), filters: [] }] }
                 : {}),
         });
     }
     return (
         <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-medium text-muted-foreground">Wie entstehen die Tortenstücke?</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">{tDash('makeSlices')}</h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {(
                     [
-                        { value: 'property', label: 'Nach Eigenschaft' },
-                        { value: 'ranges', label: 'Wertebereiche' },
-                        { value: 'custom', label: 'Selbst definiert' },
+                        { value: 'property', label: tDash('byProperty') },
+                        { value: 'ranges', label: tDash('ranges') },
+                        { value: 'custom', label: tDash('custom') },
                     ] as const
                 ).map(({ value, label }) => (
                     <Button
@@ -68,27 +71,23 @@ export function PieChartEditor({
                 <div className="flex flex-col gap-3">
                     {numeric.length ? (
                         <ChartChoice
-                            label="Zahlen-Eigenschaft"
+                            label={tDash('numberProperty')}
                             value={String(pie.range_property_id ?? '')}
                             options={numeric.map((property) => ({ value: String(property.id), label: property.name }))}
                             onChange={(value) => update({ range_property_id: Number(value) })}
                         />
                     ) : (
-                        <p className="text-sm text-muted-foreground">
-                            Diese Sammlung hat keine Zahlen- oder Formel-Eigenschaft.
-                        </p>
+                        <p className="text-sm text-muted-foreground">{tDash('noNumber')}</p>
                     )}
-                    <p className="text-xs text-muted-foreground">
-                        „Ab“ ist inklusive, „unter“ exklusiv. Ein leeres Feld bedeutet keine Grenze.
-                    </p>
+                    <p className="text-xs text-muted-foreground">{tDash('bounds')}</p>
                     {pie.ranges.map((range, index) => (
                         <div
                             key={range.id}
                             className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
                         >
                             <Input
-                                aria-label={`Name von Wertebereich ${index + 1}`}
-                                placeholder="Name"
+                                aria-label={tDash('rangeName', { n: index + 1 })}
+                                placeholder={tDash('name')}
                                 maxLength={100}
                                 value={range.label}
                                 onChange={(event) =>
@@ -100,8 +99,8 @@ export function PieChartEditor({
                                 }
                             />
                             <Input
-                                aria-label={`Ab Wertebereich ${index + 1}`}
-                                placeholder="Ab"
+                                aria-label={tDash('rangeFrom', { n: index + 1 })}
+                                placeholder={tDash('from')}
                                 type="number"
                                 step="any"
                                 value={range.min ?? ''}
@@ -120,8 +119,8 @@ export function PieChartEditor({
                                 }
                             />
                             <Input
-                                aria-label={`Unter Wertebereich ${index + 1}`}
-                                placeholder="Unter"
+                                aria-label={tDash('rangeBelow', { n: index + 1 })}
+                                placeholder={tDash('below')}
                                 type="number"
                                 step="any"
                                 value={range.max ?? ''}
@@ -143,7 +142,7 @@ export function PieChartEditor({
                                 type="button"
                                 variant="ghost"
                                 size="icon-sm"
-                                aria-label={`Wertebereich ${index + 1} entfernen`}
+                                aria-label={tDash('removeRange', { n: index + 1 })}
                                 onClick={() => update({ ranges: pie.ranges.filter((_, i) => i !== index) })}
                             >
                                 <Trash2 />
@@ -162,7 +161,7 @@ export function PieChartEditor({
                                         ...pie.ranges,
                                         {
                                             id: crypto.randomUUID(),
-                                            label: `Bereich ${pie.ranges.length + 1}`,
+                                            label: tDash('range', { n: pie.ranges.length + 1 }),
                                             min: 0,
                                             max: null,
                                         },
@@ -170,7 +169,7 @@ export function PieChartEditor({
                                 })
                             }
                         >
-                            <Plus /> Wertebereich hinzufügen
+                            <Plus /> {tDash('addRange')}
                         </Button>
                     )}
                 </div>
@@ -181,8 +180,8 @@ export function PieChartEditor({
                         <div key={slice.id} className="flex flex-col gap-3 rounded-lg border p-3">
                             <div className="flex items-center gap-2">
                                 <Input
-                                    aria-label={`Name von Tortenstück ${index + 1}`}
-                                    placeholder="Name des Tortenstücks"
+                                    aria-label={tDash('sliceLabel', { n: index + 1 })}
+                                    placeholder={tDash('sliceName')}
                                     maxLength={100}
                                     value={slice.label}
                                     onChange={(event) =>
@@ -197,14 +196,14 @@ export function PieChartEditor({
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    aria-label={`Tortenstück ${index + 1} entfernen`}
+                                    aria-label={tDash('removeSlice', { n: index + 1 })}
                                     onClick={() => update({ slices: pie.slices.filter((_, i) => i !== index) })}
                                 >
                                     <Trash2 />
                                 </Button>
                             </div>
                             <ChartFilterEditor
-                                heading="Einträge zählen, wenn"
+                                heading={tDash('countWhen')}
                                 properties={properties}
                                 filters={slice.filters}
                                 onChange={(filters) =>
@@ -229,23 +228,19 @@ export function PieChartEditor({
                                         ...pie.slices,
                                         {
                                             id: crypto.randomUUID(),
-                                            label: `Tortenstück ${pie.slices.length + 1}`,
+                                            label: tDash('sliceN', { n: pie.slices.length + 1 }),
                                             filters: [],
                                         },
                                     ],
                                 })
                             }
                         >
-                            <Plus /> Tortenstück hinzufügen
+                            <Plus /> {tDash('addSlice')}
                         </Button>
                     )}
                 </div>
             )}
-            {pie.mode !== 'property' && (
-                <p className="text-xs text-muted-foreground">
-                    Bei überschneidenden Bedingungen kann ein Eintrag in mehreren Tortenstücken gezählt werden.
-                </p>
-            )}
+            {pie.mode !== 'property' && <p className="text-xs text-muted-foreground">{tDash('overlapHint')}</p>}
         </section>
     );
 }

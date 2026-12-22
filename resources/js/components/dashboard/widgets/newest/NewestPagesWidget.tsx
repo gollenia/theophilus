@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { FilePlus2 } from 'lucide-react';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { PageList } from '../../DashboardPageList';
@@ -15,4 +16,9 @@ export function NewestPagesWidget({
     return <PageList articles={articles} workspace={workspace} type="newest" borderless={borderless} />;
 }
 
-export const newestPagesWidgetHeader = { defaultTitle: 'Neueste Seiten', icon: FilePlus2 };
+export const newestPagesWidgetHeader = {
+    get defaultTitle() {
+        return i18n.t('dashboard:newest');
+    },
+    icon: FilePlus2,
+};

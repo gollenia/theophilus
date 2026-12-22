@@ -1,9 +1,11 @@
+import de from '../../../../locales/de/dashboard.json' with { type: 'json' };
+
 const greetings = {
-    morning: ['Guten Morgen', 'Bereit für einen neuen Tag?', 'Schön, dass du da bist'],
-    day: ['Guten Tag', 'Was steht heute an?', 'Schön, dich zu sehen'],
-    evening: ['Guten Abend', 'Zeit für einen ruhigen Überblick', 'Schön, dass du da bist'],
-    night: ['Noch wach?', 'Willkommen zurück', 'Gut, dich zu sehen'],
-};
+    morning: ['morning', 'ready', 'welcome'],
+    day: ['afternoon', 'todayPlans', 'goodToSee'],
+    evening: ['evening', 'overview', 'welcome'],
+    night: ['awake', 'welcomeBack', 'niceToSee'],
+} as const;
 
 export function timeOfDay(date: Date): keyof typeof greetings {
     const hour = date.getHours();
@@ -17,15 +19,21 @@ export function firstName(name: string | null | undefined): string {
     return name?.trim().split(/\s+/u)[0] ?? '';
 }
 
-export function greetingFor(date: Date, widgetId: string, name?: string | null, givenName?: string | null): string {
+type Greeting = (typeof greetings)[keyof typeof greetings][number];
+export function greetingFor(
+    date: Date,
+    widgetId: string,
+    name?: string | null,
+    givenName?: string | null,
+    translate: (key: Greeting | `${Greeting}Named`, values: { name: string }) => string = (key, values) =>
+        de[key].replace('{{name}}', () => values.name),
+): string {
     const period = timeOfDay(date);
     const seed = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}-${period}-${widgetId}`;
     let hash = 0;
     for (const character of seed) hash = (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0;
     const options = greetings[period];
-    const text = options[hash % options.length];
+    const key = options[hash % options.length];
     const first = givenName?.trim() || firstName(name);
-    if (!first) return text;
-    const question = text.endsWith('?');
-    return `${question ? text.slice(0, -1) : text}, ${first}${question ? '?' : ''}`;
+    return translate(first ? `${key}Named` : key, { name: first });
 }

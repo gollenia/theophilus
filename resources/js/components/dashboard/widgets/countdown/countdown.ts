@@ -23,9 +23,14 @@ export function nextCountdownEntry(
     return next;
 }
 
-export function formatCountdownDate(target: Date, dateOnly: boolean, allDayDate?: string | null): string {
+export function formatCountdownDate(
+    target: Date,
+    dateOnly: boolean,
+    allDayDate?: string | null,
+    region = 'de-DE',
+): string {
     const displayDate = allDayDate ? (localCalendarDate(allDayDate) ?? target) : target;
-    return new Intl.DateTimeFormat('de-DE', {
+    return new Intl.DateTimeFormat(region, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',

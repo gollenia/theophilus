@@ -35,9 +35,11 @@ export function AddWidget({
     hasLocations: boolean;
     onAdd: (type: WidgetType) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const { t } = useTranslation('planning');
     const { t: collections } = useTranslation('collections');
-    const catalog = widgetCatalog(t, collections);
+    const catalog = widgetCatalog(t, collections, tDash);
     const types = Object.keys(catalog) as WidgetType[];
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -55,11 +57,11 @@ export function AddWidget({
     const choice = active && catalog[active];
     const reason =
         active === 'map' && !hasLocations
-            ? 'Lege zuerst in einer Sammlung ein Standortfeld an.'
+            ? tDash('createLocation')
             : active === 'article' && !hasArticles
-              ? 'Keine Dokumente vorhanden.'
+              ? tDash('noDocuments')
               : (active === 'collection_table' || active === 'metric' || active === 'chart') && !hasCollections
-                ? 'Keine Sammlungen vorhanden.'
+                ? tDash('noCollections')
                 : null;
 
     return (
@@ -76,7 +78,7 @@ export function AddWidget({
             <DialogTrigger
                 render={
                     <Button type="button" variant="outline">
-                        <Plus /> Widget hinzufügen
+                        <Plus /> {tDash('addWidget')}
                     </Button>
                 }
             />
@@ -85,8 +87,8 @@ export function AddWidget({
                 className="flex h-[min(38rem,90dvh)] flex-col gap-4 overflow-hidden p-4 sm:h-[min(44rem,90dvh)] sm:max-w-3xl sm:p-6"
             >
                 <DialogHeader className="pr-8">
-                    <DialogTitle>Neues Widget hinzufügen</DialogTitle>
-                    <DialogDescription>Wähle ein Widget für die Vorschau aus.</DialogDescription>
+                    <DialogTitle>{tDash('newWidget')}</DialogTitle>
+                    <DialogDescription>{tDash('pickPreview')}</DialogDescription>
                 </DialogHeader>
                 <div className="relative">
                     <Search
@@ -96,8 +98,8 @@ export function AddWidget({
                     <Input
                         ref={search}
                         type="search"
-                        aria-label="Widgets suchen"
-                        placeholder="Widgets suchen …"
+                        aria-label={tDash('searchWidgets')}
+                        placeholder={tDash('searchHint')}
                         value={query}
                         className="pl-9"
                         onChange={(event) => {
@@ -108,7 +110,11 @@ export function AddWidget({
                 </div>
                 {choice ? (
                     <div className="grid min-h-0 flex-1 grid-rows-[2fr_3fr] gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-rows-1 sm:gap-5">
-                        <fieldset aria-label="Widgets" className="min-h-0 space-y-1 overflow-y-auto p-1" key={filter}>
+                        <fieldset
+                            aria-label={tDash('widgets')}
+                            className="min-h-0 space-y-1 overflow-y-auto p-1"
+                            key={filter}
+                        >
                             {matches.map((type) => {
                                 const { icon: Icon, label } = catalog[type];
                                 return (
@@ -127,7 +133,7 @@ export function AddWidget({
                             })}
                         </fieldset>
                         <section
-                            aria-label="Vorschau"
+                            aria-label={tDash('preview')}
                             aria-live="polite"
                             className="flex min-h-0 flex-col overflow-y-auto rounded-xl border border-border bg-muted/40"
                         >
@@ -152,7 +158,7 @@ export function AddWidget({
                         className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground"
                     >
                         <SearchX aria-hidden="true" className="size-7" />
-                        Keine passenden Widgets gefunden.
+                        {tDash('noMatches')}
                         <Button
                             variant="outline"
                             type="button"
@@ -161,7 +167,7 @@ export function AddWidget({
                                 search.current?.focus();
                             }}
                         >
-                            Suche zurücksetzen
+                            {tDash('reset')}
                         </Button>
                     </div>
                 )}
@@ -169,7 +175,7 @@ export function AddWidget({
                     <DialogClose
                         render={
                             <Button variant="outline" type="button">
-                                Abbrechen
+                                {tDash('cancel')}
                             </Button>
                         }
                     />
@@ -182,7 +188,7 @@ export function AddWidget({
                             onAdd(active);
                         }}
                     >
-                        <Plus /> Hinzufügen
+                        <Plus /> {tDash('add')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -1,8 +1,11 @@
+import type { TFunction } from 'i18next';
 import { Heading } from 'lucide-react';
 
-export const headingPreview = {
-    label: 'Überschrift',
-    icon: Heading,
-    description: 'Gib einem Abschnitt des Dashboards einen Titel.',
-    preview: <strong className="block text-lg">Meine Projekte</strong>,
-};
+export function headingPreview(tDash: TFunction<'dashboard'>) {
+    return {
+        label: tDash('heading'),
+        icon: Heading,
+        description: tDash('headingHint'),
+        preview: <strong className="block text-lg">{tDash('myProjects')}</strong>,
+    };
+}

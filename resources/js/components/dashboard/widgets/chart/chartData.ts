@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { displayValue } from '../../../views/EntryPropertyList';
 import type { CollectionEntry, CollectionProperty } from '../../../views/table/types';
 import { type Aggregation, aggregate, numericValue } from '../aggregation';
@@ -32,7 +33,15 @@ export const defaultChartSettings: ChartSettings = {
     chart_type: 'bar',
     orientation: 'vertical',
     category: { property_id: null, date_interval: null },
-    series: [{ property_id: null, aggregation: 'count', label: 'Anzahl' }],
+    series: [
+        {
+            property_id: null,
+            aggregation: 'count',
+            get label() {
+                return i18n.t('dashboard:count');
+            },
+        },
+    ],
     sort: { by: 'category', direction: 'asc' },
     limit: null,
     show_legend: true,
@@ -55,7 +64,7 @@ export function chartData(
         if (!matchesChartFilters(entry, properties, settings.filters ?? [])) continue;
         let name =
             settings.chart_type === 'gauge'
-                ? 'Gesamt'
+                ? i18n.t('dashboard:total')
                 : category
                   ? displayValue(entry, category, formats)
                   : entry.title;
@@ -68,7 +77,6 @@ export function chartData(
             const date = entry.property_values.find((value) => value.property_id === category.id)?.value_date;
             name = date ? date.slice(0, settings.category.date_interval === 'year' ? 4 : 7) : '';
         }
-        name ||= 'Ohne Wert';
         if (category?.type === 'date') {
             const date = entry.property_values.find((value) => value.property_id === category.id)?.value_date;
             categorySortKeys.set(name, date ?? '');
@@ -103,9 +111,10 @@ export function chartData(
                 ? Number(a.series0) - Number(b.series0)
                 : (categorySortKeys.get(String(a.name)) ?? String(a.name)).localeCompare(
                       categorySortKeys.get(String(b.name)) ?? String(b.name),
-                      'de',
+                      i18n.language,
                       { numeric: true },
                   )) * (settings.sort.direction === 'asc' ? 1 : -1),
     );
-    return settings.limit ? result.slice(0, settings.limit) : result;
+    const points = settings.limit ? result.slice(0, settings.limit) : result;
+    return points.map((point) => (point.name ? point : { ...point, name: i18n.t('dashboard:withoutValue') }));
 }

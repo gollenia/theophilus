@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AddWidget } from '@/components/dashboard/DashboardAddWidget';
 import { DashboardDecorationWidget } from '@/components/dashboard/DashboardDecorationWidget';
 import { DashboardGrid } from '@/components/dashboard/DashboardGrid';
@@ -61,6 +62,8 @@ export function Dashboard({
     layoutError: string;
     onWidthChange: (value: boolean) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const [widgets, setWidgets] = useState<Widget[]>(() => normalizeDashboardLayout(dashboard));
     const hasTasksWidget = widgets.some((widget) => widget.type === 'tasks');
     const hasTaskBoard = !!workspace && widgets.some((widget) => widget.type === 'task_kanban');
@@ -174,7 +177,7 @@ export function Dashboard({
         );
         if (missing) {
             selectWidget(missing.id);
-            setError('Wähle eine Bibelstelle aus oder aktiviere „Vers des Tages“.');
+            setError(tDash('chooseBible'));
             return;
         }
         setSaving(true);
@@ -191,7 +194,7 @@ export function Dashboard({
             setSelectedId(null);
             router.reload({ only: ['dashboardTables'] });
         } catch {
-            setError('Das Dashboard konnte nicht gespeichert werden.');
+            setError(tDash('saveError'));
         } finally {
             setSaving(false);
         }
@@ -247,15 +250,15 @@ export function Dashboard({
                                         setError('');
                                     }}
                                 >
-                                    Abbrechen
+                                    {tDash('cancel')}
                                 </Button>
                                 <Button disabled={saving} onClick={() => void save()}>
-                                    {saving ? 'Speichern …' : 'Speichern'}
+                                    {saving ? tDash('saving') : tDash('save')}
                                 </Button>
                             </div>
                         ) : (
                             <Button variant="outline" onClick={() => setEditing(true)}>
-                                Dashboard bearbeiten
+                                {tDash('edit')}
                             </Button>
                         ))}
                 </div>
@@ -266,9 +269,7 @@ export function Dashboard({
                 )}
                 {widgets.length === 0 && (
                     <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                        {canEdit
-                            ? 'Gestalte dieses Dashboard mit Text und Dokumenten.'
-                            : 'Dieses Dashboard enthält noch keine Widgets.'}
+                        {canEdit ? tDash('emptyEdit') : tDash('empty')}
                     </p>
                 )}
                 <DashboardTasks
@@ -285,7 +286,9 @@ export function Dashboard({
                                     {editing && (
                                         <button
                                             type="button"
-                                            aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
+                                            aria-label={tDash('selectWidget', {
+                                                name: workspaceWidgetHeaders[widget.type].defaultTitle,
+                                            })}
                                             aria-pressed={selectedId === widget.id}
                                             onClick={() => selectWidget(widget.id)}
                                             className={`absolute inset-0 z-10 cursor-grab rounded-md active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-sky-500' : 'group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
@@ -307,7 +310,9 @@ export function Dashboard({
                                     {editing && (
                                         <button
                                             type="button"
-                                            aria-label={`${workspaceWidgetHeaders[widget.type].defaultTitle} auswählen`}
+                                            aria-label={tDash('selectWidget', {
+                                                name: workspaceWidgetHeaders[widget.type].defaultTitle,
+                                            })}
                                             aria-pressed={selectedId === widget.id}
                                             onClick={() => selectWidget(widget.id)}
                                             className={`absolute inset-0 z-10 cursor-grab rounded-lg active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-inset ring-sky-500' : 'ring-inset group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
@@ -340,8 +345,8 @@ export function Dashboard({
                     onOpenChange={(open) => {
                         if (!open) setIconWidgetId(null);
                     }}
-                    title="Widget-Icon"
-                    description="Wähle ein Icon für den Header."
+                    title={tDash('widgetIcon')}
+                    description={tDash('headerIcon')}
                     onSelectIcon={(icon_type, icon) => {
                         if (iconWidgetId) change(iconWidgetId, { icon_type, icon });
                         setIconWidgetId(null);

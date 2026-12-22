@@ -1,9 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Widget } from '../../dashboardTypes';
 import { greetingFor } from './greetings';
 
 export function GreetingHeadingWidget({ widget }: { widget: Widget }) {
+    const { t } = useTranslation('dashboard');
     const { auth } = usePage<{ auth: { user: { name: string; first_name?: string | null } | null } }>().props;
     const [now, setNow] = useState(() => new Date());
 
@@ -25,6 +27,7 @@ export function GreetingHeadingWidget({ widget }: { widget: Widget }) {
                 widget.id,
                 showName ? auth.user?.name : undefined,
                 showName ? auth.user?.first_name : undefined,
+                t,
             )}
         </h2>
     );

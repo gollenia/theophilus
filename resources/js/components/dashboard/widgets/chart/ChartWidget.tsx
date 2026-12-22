@@ -1,3 +1,5 @@
+import i18n from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import type { Widget } from '../../dashboardTypes';
@@ -21,6 +23,8 @@ export function ChartWidget({
     dashboardTables: Record<string, Table>;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const formats = usePropertyFormatters();
     return (
         <>
@@ -43,10 +47,15 @@ export function ChartWidget({
                     )}
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Sammlung nicht verfügbar.</p>
+                <p className="text-sm text-muted-foreground">{tDash('collectionMissing')}</p>
             )}
         </>
     );
 }
 
-export const chartWidgetHeader = { defaultTitle: 'Diagramm', divider: false };
+export const chartWidgetHeader = {
+    get defaultTitle() {
+        return i18n.t('dashboard:chart');
+    },
+    divider: false,
+};

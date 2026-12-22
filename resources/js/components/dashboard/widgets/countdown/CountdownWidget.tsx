@@ -1,14 +1,22 @@
+import i18n from 'i18next';
 import { Hourglass } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { localCalendarDate } from '@/components/calendar/calendarDate';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import { useFormatters } from '@/i18n';
 import { show } from '@/routes/google-calendar/countdown';
 import type { DashboardTable } from '../../DashboardWidgetContent';
 import type { Widget } from '../../dashboardTypes';
 import { countdownParts, formatCountdownDate, nextCountdownEntry } from './countdown';
 
-export const countdownWidgetHeader = { defaultTitle: 'Countdown', icon: Hourglass };
+export const countdownWidgetHeader = {
+    get defaultTitle() {
+        return i18n.t('dashboard:countdown');
+    },
+    icon: Hourglass,
+};
 type GoogleResult =
     | { state: 'available'; title: string; start: string; all_day_date: string | null; recurring: boolean }
     | { state: 'no_next' };
@@ -20,6 +28,9 @@ export function CountdownWidget({
     widget: Widget;
     dashboardTables: Record<string, DashboardTable>;
 }) {
+    const { region } = useFormatters();
+    const { t: tDash } = useTranslation('dashboard');
+
     const config = widget.countdown;
     const { connected, userId, revision } = useGoogleCalendar();
     const [remote, setRemote] = useState<{ key: string; result: GoogleResult | null; error: boolean } | null>(null);
@@ -97,30 +108,26 @@ export function CountdownWidget({
                 : null;
     const validTarget = target && Number.isFinite(target.getTime()) ? target : null;
     const parts = validTarget ? countdownParts(validTarget.getTime(), now) : null;
-    const title = config?.source === 'collection' ? entry?.title || 'Unbenannt' : event?.title;
+    const title = config?.source === 'collection' ? entry?.title || tDash('untitled') : event?.title;
     if (
         !config ||
         (config.source === 'google' && !reference) ||
         (config.source === 'manual' && !config.target_at) ||
         (config.source === 'collection' && (!widget.collection_id || !config.property_id))
     )
-        return <p className="text-sm text-muted-foreground">Wähle im Inspektor ein Ziel für den Countdown.</p>;
+        return <p className="text-sm text-muted-foreground">{tDash('setTarget')}</p>;
     if (config.source === 'google' && !connected)
-        return (
-            <p className="text-sm text-muted-foreground">Verbinde deinen Google-Kalender, um diesen Termin zu sehen.</p>
-        );
+        return <p className="text-sm text-muted-foreground">{tDash('connectCalendar')}</p>;
     if (config.source === 'google' && !current)
-        return <p className="text-sm text-muted-foreground">Termin wird geladen …</p>;
+        return <p className="text-sm text-muted-foreground">{tDash('loadingEvent')}</p>;
     if (config.source === 'collection' && !table)
-        return <p className="text-sm text-muted-foreground">Sammlung wird geladen …</p>;
+        return <p className="text-sm text-muted-foreground">{tDash('loadingCollection')}</p>;
     if (config.source === 'collection' && !config.entry_id && !entry)
-        return <p className="text-sm text-muted-foreground">Kein kommender Termin in dieser Sammlung.</p>;
+        return <p className="text-sm text-muted-foreground">{tDash('noUpcoming')}</p>;
     if (current?.error || (config.source === 'collection' && !entry))
-        return <p className="text-sm text-muted-foreground">Der Termin ist nicht verfügbar.</p>;
-    if (current?.result?.state === 'no_next')
-        return <p className="text-sm text-muted-foreground">Kein weiterer Termin.</p>;
-    if (!validTarget)
-        return <p className="text-sm text-muted-foreground">Für diesen Eintrag ist kein gültiges Datum vorhanden.</p>;
+        return <p className="text-sm text-muted-foreground">{tDash('eventMissing')}</p>;
+    if (current?.result?.state === 'no_next') return <p className="text-sm text-muted-foreground">{tDash('noNext')}</p>;
+    if (!validTarget) return <p className="text-sm text-muted-foreground">{tDash('invalidDate')}</p>;
     return (
         <div className="flex flex-col gap-3">
             {title && <p className="text-sm text-muted-foreground">{title}</p>}
@@ -135,6 +142,7 @@ export function CountdownWidget({
                         validTarget,
                         config.source === 'collection' || Boolean(event?.all_day_date),
                         event?.all_day_date,
+                        region,
                     )}
                 </time>
             </p>
@@ -142,10 +150,10 @@ export function CountdownWidget({
                 <div className="flex flex-wrap gap-4">
                     {(
                         [
-                            ['Tage', parts.days],
-                            ['Stunden', parts.hours],
-                            ['Minuten', parts.minutes],
-                            ['Sekunden', parts.seconds],
+                            [tDash('days'), parts.days],
+                            [tDash('hours'), parts.hours],
+                            [tDash('minutes'), parts.minutes],
+                            [tDash('seconds'), parts.seconds],
                         ] as const
                     ).map(([label, amount]) => (
                         <div key={label} className="flex flex-col">
@@ -155,7 +163,7 @@ export function CountdownWidget({
                     ))}
                 </div>
             ) : (
-                <p className="font-medium">Termin erreicht</p>
+                <p className="font-medium">{tDash('reached')}</p>
             )}
         </div>
     );

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChartLegend, PieCenter, PieChart, PieSlice } from '@/components/ui/charts';
+import { useFormatters } from '@/i18n';
 import { chartColors } from './ChartLegend';
 import type { ChartSettings } from './chartData';
 
@@ -10,6 +12,8 @@ export function DashboardPieChart({
     data: Record<string, string | number>[];
     settings: ChartSettings;
 }) {
+    const { region } = useFormatters();
+    const { t: tDash } = useTranslation('dashboard');
     const container = useRef<HTMLDivElement>(null);
     const [size, setSize] = useState(0);
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -42,7 +46,7 @@ export function DashboardPieChart({
                 >
                     {size > 0 && (
                         <PieChart
-                            ariaLabel="Kreisdiagramm"
+                            ariaLabel={tDash('pieChart')}
                             data={slices}
                             size={size}
                             innerRadius={Math.max(1, size * 0.27)}
@@ -52,7 +56,7 @@ export function DashboardPieChart({
                             {slices.map((slice, index) => (
                                 <PieSlice key={slice.label} index={index} hoverEffect="translate" />
                             ))}
-                            <PieCenter defaultLabel="Gesamt" formatOptions={{ maximumFractionDigits: 2 }} />
+                            <PieCenter defaultLabel={tDash('total')} formatOptions={{ maximumFractionDigits: 2 }} />
                         </PieChart>
                     )}
                 </div>
@@ -61,7 +65,7 @@ export function DashboardPieChart({
                         items={slices}
                         hoveredIndex={hoveredIndex}
                         onHover={setHoveredIndex}
-                        formatValue={(value) => value.toLocaleString('de-AT')}
+                        formatValue={(value) => value.toLocaleString(region)}
                         className="min-h-0 min-w-0 overflow-y-auto"
                     />
                 )}

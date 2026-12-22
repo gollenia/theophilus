@@ -1,5 +1,6 @@
 import { ChartArea, ChartColumn, ChartLine, ChartPie, Gauge, Plus } from 'lucide-react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,8 @@ export function ChartSettingsEditor({
     properties: CollectionProperty[];
     onChange: (settings: ChartSettings) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const fieldId = useId();
     const category = properties.find((property) => property.id === settings.category.property_id);
     const numeric = properties.filter((property) => property.type === 'number' || property.type === 'formula');
@@ -30,15 +33,15 @@ export function ChartSettingsEditor({
     return (
         <div className="flex flex-col gap-6">
             <fieldset className="flex flex-col gap-3">
-                <legend className="text-sm font-medium text-muted-foreground">Diagrammtyp</legend>
+                <legend className="text-sm font-medium text-muted-foreground">{tDash('chartType')}</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {(
                         [
-                            { value: 'bar', label: 'Säulen', icon: ChartColumn },
-                            { value: 'line', label: 'Linien', icon: ChartLine },
-                            { value: 'area', label: 'Flächen', icon: ChartArea },
-                            { value: 'pie', label: 'Kreis', icon: ChartPie },
-                            { value: 'gauge', label: 'Gauge', icon: Gauge },
+                            { value: 'bar', label: tDash('bar'), icon: ChartColumn },
+                            { value: 'line', label: tDash('line'), icon: ChartLine },
+                            { value: 'area', label: tDash('area'), icon: ChartArea },
+                            { value: 'pie', label: tDash('pie'), icon: ChartPie },
+                            { value: 'gauge', label: tDash('gauge'), icon: Gauge },
                         ] as const
                     ).map(({ value, label, icon: Icon }) => (
                         <Button
@@ -62,14 +65,14 @@ export function ChartSettingsEditor({
                 (settings.chart_type !== 'pie' || !settings.pie || settings.pie.mode === 'property') && (
                     <section className="flex flex-col gap-3">
                         <h3 className="text-sm font-medium text-muted-foreground">
-                            {settings.chart_type === 'pie' ? 'Aufteilen nach' : 'Einträge gruppieren'}
+                            {settings.chart_type === 'pie' ? tDash('splitBy') : tDash('groupEntries')}
                         </h3>
                         <div className="grid gap-3 sm:grid-cols-2">
                             <ChartChoice
-                                label="Gruppieren nach"
+                                label={tDash('groupBy')}
                                 value={String(settings.category.property_id ?? 'title')}
                                 options={[
-                                    { value: 'title', label: 'Seitentitel' },
+                                    { value: 'title', label: tDash('pageTitle') },
                                     ...properties
                                         .filter((property) =>
                                             ['text', 'select', 'boolean', 'date', 'number'].includes(property.type),
@@ -88,12 +91,12 @@ export function ChartSettingsEditor({
                             />
                             {category?.type === 'date' && (
                                 <ChartChoice
-                                    label="Datumsintervall"
+                                    label={tDash('interval')}
                                     value={settings.category.date_interval ?? 'day'}
                                     options={[
-                                        { value: 'day', label: 'Tag' },
-                                        { value: 'month', label: 'Monat' },
-                                        { value: 'year', label: 'Jahr' },
+                                        { value: 'day', label: tDash('day') },
+                                        { value: 'month', label: tDash('month') },
+                                        { value: 'year', label: tDash('year') },
                                     ]}
                                     onChange={(value) =>
                                         onChange({
@@ -112,12 +115,10 @@ export function ChartSettingsEditor({
             {(settings.chart_type !== 'pie' || !settings.pie || settings.pie.mode === 'property') && (
                 <section className="flex flex-col gap-3 border-t pt-5">
                     <h3 className="text-sm font-medium text-muted-foreground">
-                        {settings.chart_type === 'pie' ? 'Wert pro Tortenstück' : 'Was soll dargestellt werden?'}
+                        {settings.chart_type === 'pie' ? tDash('sliceValue') : tDash('whatToShow')}
                     </h3>
                     {settings.chart_type === 'pie' && (
-                        <p className="text-xs text-muted-foreground">
-                            Das Kreisdiagramm zeigt die erste Datenreihe und berücksichtigt nur positive Werte.
-                        </p>
+                        <p className="text-xs text-muted-foreground">{tDash('positiveHint')}</p>
                     )}
                     {(['pie', 'gauge'].includes(settings.chart_type)
                         ? settings.series.slice(0, 1)
@@ -132,24 +133,24 @@ export function ChartSettingsEditor({
                                     style={{ backgroundColor: chartColors[index % chartColors.length] }}
                                 />
                                 <Input
-                                    aria-label={`Beschriftung Reihe ${index + 1}`}
-                                    placeholder={`Datenreihe ${index + 1}`}
+                                    aria-label={tDash('seriesLabel', { n: index + 1 })}
+                                    placeholder={tDash('series', { n: index + 1 })}
                                     value={series.label ?? ''}
                                     maxLength={100}
                                     onChange={(event) => updateSeries(index, { label: event.target.value })}
                                 />
                             </div>
                             <ChartChoice
-                                label={`Berechnung ${index + 1}`}
+                                label={tDash('calculationN', { n: index + 1 })}
                                 value={series.aggregation}
                                 options={[
-                                    { value: 'count', label: 'Anzahl' },
+                                    { value: 'count', label: tDash('count') },
                                     ...(numeric.length
                                         ? [
-                                              { value: 'sum', label: 'Summe' },
-                                              { value: 'avg', label: 'Durchschnitt' },
-                                              { value: 'min', label: 'Minimum' },
-                                              { value: 'max', label: 'Maximum' },
+                                              { value: 'sum', label: tDash('sum') },
+                                              { value: 'avg', label: tDash('average') },
+                                              { value: 'min', label: tDash('minimum') },
+                                              { value: 'max', label: tDash('maximum') },
                                           ]
                                         : []),
                                 ]}
@@ -163,7 +164,7 @@ export function ChartSettingsEditor({
                             />
                             {series.aggregation !== 'count' && (
                                 <ChartChoice
-                                    label={`Wert ${index + 1}`}
+                                    label={tDash('valueN', { n: index + 1 })}
                                     value={String(series.property_id ?? '')}
                                     options={numeric.map((property) => ({
                                         value: String(property.id),
@@ -176,12 +177,12 @@ export function ChartSettingsEditor({
                                 <details open={(series.filters?.length ?? 0) > 0 || undefined}>
                                     <summary className="cursor-pointer text-sm text-muted-foreground">
                                         {(series.filters?.length ?? 0) > 0
-                                            ? `Filter (${series.filters?.length})`
-                                            : 'Keine Filter'}
+                                            ? `${tDash('filter')} (${series.filters?.length})`
+                                            : tDash('noFilters')}
                                     </summary>
                                     <div className="pt-3">
                                         <ChartFilterEditor
-                                            heading="Nur zählen, wenn"
+                                            heading={tDash('countIf')}
                                             properties={properties}
                                             filters={series.filters ?? []}
                                             onChange={(filters) => updateSeries(index, { filters })}
@@ -197,7 +198,7 @@ export function ChartSettingsEditor({
                                         onChange({ ...settings, series: settings.series.filter((_, i) => i !== index) })
                                     }
                                 >
-                                    Reihe entfernen
+                                    {tDash('removeSeries')}
                                 </Button>
                             )}
                         </div>
@@ -212,19 +213,19 @@ export function ChartSettingsEditor({
                                     ...settings,
                                     series: [
                                         ...settings.series,
-                                        { property_id: null, aggregation: 'count', label: 'Anzahl' },
+                                        { property_id: null, aggregation: 'count', label: tDash('count') },
                                     ],
                                 })
                             }
                         >
-                            <Plus aria-hidden="true" /> Datenreihe hinzufügen
+                            <Plus aria-hidden="true" /> {tDash('addSeries')}
                         </Button>
                     )}
                 </section>
             )}
             {settings.chart_type === 'gauge' && (
                 <label htmlFor={`${fieldId}-gauge-max`} className="block text-xs">
-                    Maximalwert
+                    {tDash('maxValue')}
                     <Input
                         id={`${fieldId}-gauge-max`}
                         type="number"
@@ -233,54 +234,54 @@ export function ChartSettingsEditor({
                         value={settings.gauge_max ?? 100}
                         onChange={(event) => onChange({ ...settings, gauge_max: Number(event.target.value) })}
                     />
-                    <span className="text-muted-foreground">Die Skala beginnt bei 0.</span>
+                    <span className="text-muted-foreground">{tDash('scale')}</span>
                 </label>
             )}
             {settings.chart_type === 'bar' && (
                 <ChartChoice
-                    label="Ausrichtung"
+                    label={tDash('orientation')}
                     value={settings.orientation}
                     options={[
-                        { value: 'vertical', label: 'Senkrecht' },
-                        { value: 'horizontal', label: 'Waagrecht' },
+                        { value: 'vertical', label: tDash('vertical') },
+                        { value: 'horizontal', label: tDash('horizontal') },
                     ]}
                     onChange={(value) => onChange({ ...settings, orientation: value as ChartSettings['orientation'] })}
                 />
             )}
             {settings.chart_type !== 'gauge' && (
                 <details className="space-y-3 rounded-md border p-3">
-                    <summary className="cursor-pointer text-sm font-medium">Weitere Optionen</summary>
+                    <summary className="cursor-pointer text-sm font-medium">{tDash('moreOptions')}</summary>
                     <ChartChoice
-                        label="Sortieren nach"
+                        label={tDash('sortBy')}
                         value={settings.sort.by}
                         options={[
-                            { value: 'category', label: 'Kategorie' },
-                            { value: 'value', label: 'Wert der ersten Reihe' },
+                            { value: 'category', label: tDash('category') },
+                            { value: 'value', label: tDash('firstSeries') },
                         ]}
                         onChange={(value) =>
                             onChange({ ...settings, sort: { ...settings.sort, by: value as 'category' | 'value' } })
                         }
                     />
                     <ChartChoice
-                        label="Sortierrichtung"
+                        label={tDash('sortOrder')}
                         value={settings.sort.direction}
                         options={[
-                            { value: 'asc', label: 'Aufsteigend' },
-                            { value: 'desc', label: 'Absteigend' },
+                            { value: 'asc', label: tDash('ascending') },
+                            { value: 'desc', label: tDash('descending') },
                         ]}
                         onChange={(value) =>
                             onChange({ ...settings, sort: { ...settings.sort, direction: value as 'asc' | 'desc' } })
                         }
                     />
                     <label htmlFor={`${fieldId}-limit`} className="block text-xs">
-                        Maximale Kategorien
+                        {tDash('maxCategories')}
                         <Input
                             id={`${fieldId}-limit`}
                             type="number"
                             min={1}
                             max={100}
                             value={settings.limit ?? ''}
-                            placeholder="Unbegrenzt"
+                            placeholder={tDash('unlimited')}
                             onChange={(event) =>
                                 onChange({ ...settings, limit: event.target.value ? Number(event.target.value) : null })
                             }
@@ -291,9 +292,9 @@ export function ChartSettingsEditor({
                             id={`${fieldId}-legend`}
                             checked={settings.show_legend}
                             onCheckedChange={(checked) => onChange({ ...settings, show_legend: checked })}
-                            aria-label="Legende anzeigen"
+                            aria-label={tDash('legend')}
                         />
-                        Legende anzeigen
+                        {tDash('legend')}
                     </label>
                     {settings.chart_type !== 'pie' && (
                         <label htmlFor={`${fieldId}-grid`} className="flex items-center gap-2 text-sm">
@@ -301,9 +302,9 @@ export function ChartSettingsEditor({
                                 id={`${fieldId}-grid`}
                                 checked={settings.show_grid}
                                 onCheckedChange={(checked) => onChange({ ...settings, show_grid: checked })}
-                                aria-label="Raster anzeigen"
+                                aria-label={tDash('grid')}
                             />
-                            Raster anzeigen
+                            {tDash('grid')}
                         </label>
                     )}
                 </details>

@@ -13,14 +13,44 @@ import { recentPagesWidgetHeader } from './widgets/recent/RecentPagesWidget';
 import { textWidgetHeader } from './widgets/text/TextWidget';
 
 export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions> = {
-    spacer: { defaultTitle: 'Abstandshalter', visible: false },
-    divider: { defaultTitle: 'Trennlinie', visible: false },
-    heading: { defaultTitle: 'Überschrift', visible: false },
-    greeting_heading: { defaultTitle: 'Begrüßung', visible: false },
+    spacer: {
+        get defaultTitle() {
+            return i18n.t('dashboard:spacer');
+        },
+        visible: false,
+    },
+    divider: {
+        get defaultTitle() {
+            return i18n.t('dashboard:divider');
+        },
+        visible: false,
+    },
+    heading: {
+        get defaultTitle() {
+            return i18n.t('dashboard:heading');
+        },
+        visible: false,
+    },
+    greeting_heading: {
+        get defaultTitle() {
+            return i18n.t('dashboard:greeting');
+        },
+        visible: false,
+    },
     hex_converter: hexConverterWidgetHeader,
     countdown: countdownWidgetHeader,
-    bible: { defaultTitle: 'Bibelstelle', icon: BookOpen },
-    weather: { defaultTitle: 'Wetter', icon: CloudSun },
+    bible: {
+        get defaultTitle() {
+            return i18n.t('dashboard:bible');
+        },
+        icon: BookOpen,
+    },
+    weather: {
+        get defaultTitle() {
+            return i18n.t('dashboard:weather');
+        },
+        icon: CloudSun,
+    },
     mini_calendar: {
         get defaultTitle() {
             return i18n.t('planning:miniCalendar');
@@ -39,15 +69,36 @@ export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions>
         },
         icon: ListChecks,
     },
-    clock: { defaultTitle: 'Uhr', icon: Clock3 },
-    metric: { defaultTitle: 'Kennzahl', icon: Sigma, getTitle: (name) => name ?? 'Kennzahl' },
+    clock: {
+        get defaultTitle() {
+            return i18n.t('dashboard:clock');
+        },
+        icon: Clock3,
+    },
+    metric: {
+        get defaultTitle() {
+            return i18n.t('dashboard:metric');
+        },
+        icon: Sigma,
+        getTitle: (name) => name ?? i18n.t('dashboard:metric'),
+    },
     bookmarks: bookmarksWidgetHeader,
     article: articleWidgetHeader,
-    map: { defaultTitle: 'Landkarte', icon: MapIcon, getTitle: (name) => name ?? 'Landkarte' },
+    map: {
+        get defaultTitle() {
+            return i18n.t('dashboard:map');
+        },
+        icon: MapIcon,
+        getTitle: (name) => name ?? i18n.t('dashboard:map'),
+    },
     chart: chartWidgetHeader,
     collection_table: collectionTableWidgetHeader,
     newest: newestPagesWidgetHeader,
     recent: recentPagesWidgetHeader,
     text: textWidgetHeader,
-    workspaces: { defaultTitle: 'Workspaces' },
+    workspaces: {
+        get defaultTitle() {
+            return i18n.t('dashboard:workspaces');
+        },
+    },
 };

@@ -1,10 +1,17 @@
+import i18n from 'i18next';
 import { Bookmark as BookmarkIcon, Link as LinkIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import type { Bookmark } from '../../dashboardTypes';
 import { bookmarkFavicon, bookmarkLabel, bookmarkUrl } from './bookmarks';
 
-export const bookmarksWidgetHeader = { defaultTitle: 'Lesezeichen', icon: BookmarkIcon };
+export const bookmarksWidgetHeader = {
+    get defaultTitle() {
+        return i18n.t('dashboard:bookmarks');
+    },
+    icon: BookmarkIcon,
+};
 
 function BookmarkImage({ bookmark, url }: { bookmark: Bookmark; url: string }) {
     const [failed, setFailed] = useState(false);
@@ -26,8 +33,9 @@ function BookmarkImage({ bookmark, url }: { bookmark: Bookmark; url: string }) {
 }
 
 export function BookmarksWidget({ bookmarks }: { bookmarks: Bookmark[] }) {
-    if (!bookmarks.length)
-        return <p className="text-sm text-muted-foreground">Füge im Inspektor ein Lesezeichen hinzu.</p>;
+    const { t: tDash } = useTranslation('dashboard');
+
+    if (!bookmarks.length) return <p className="text-sm text-muted-foreground">{tDash('configureBookmark')}</p>;
     return (
         <ul className="flex flex-col gap-1">
             {bookmarks.map((bookmark) => {

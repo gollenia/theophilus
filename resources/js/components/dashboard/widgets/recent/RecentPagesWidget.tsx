@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { Clock3 } from 'lucide-react';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { PageList } from '../../DashboardPageList';
@@ -15,4 +16,9 @@ export function RecentPagesWidget({
     return <PageList articles={articles} workspace={workspace} type="recent" borderless={borderless} />;
 }
 
-export const recentPagesWidgetHeader = { defaultTitle: 'Zuletzt verwendete Seiten', icon: Clock3 };
+export const recentPagesWidgetHeader = {
+    get defaultTitle() {
+        return i18n.t('dashboard:recentPages');
+    },
+    icon: Clock3,
+};

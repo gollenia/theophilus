@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ChartSettings } from './chartData';
 import { DashboardAreaChart } from './DashboardAreaChart';
 import { DashboardBarChart } from './DashboardBarChart';
@@ -12,11 +13,11 @@ export function DashboardChart({
     settings: ChartSettings;
     data: Record<string, string | number>[];
 }) {
-    if (data.length === 0) return <p className="p-4 text-sm text-muted-foreground">Keine passenden Daten vorhanden.</p>;
+    const { t: tDash } = useTranslation('dashboard');
+
+    if (data.length === 0) return <p className="p-4 text-sm text-muted-foreground">{tDash('noData')}</p>;
     if (settings.chart_type === 'pie' && !data.some((point) => Number(point.series0) > 0))
-        return (
-            <p className="p-4 text-sm text-muted-foreground">Für ein Kreisdiagramm werden positive Werte benötigt.</p>
-        );
+        return <p className="p-4 text-sm text-muted-foreground">{tDash('positiveRequired')}</p>;
     if (settings.chart_type === 'line') return <DashboardLineChart settings={settings} data={data} />;
     if (settings.chart_type === 'bar') return <DashboardBarChart settings={settings} data={data} />;
     if (settings.chart_type === 'area') return <DashboardAreaChart settings={settings} data={data} />;

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Database } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -35,6 +36,8 @@ export function ChartDialog({
     tables: Record<string, Table>;
     onSave: (collectionId: number, settings: ChartSettings) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const formats = usePropertyFormatters();
     const [open, setOpen] = useState(false);
     const [collectionId, setCollectionId] = useState(initialCollectionId);
@@ -79,20 +82,18 @@ export function ChartDialog({
                     setOpen(true);
                 }}
             >
-                Diagramm konfigurieren
+                {tDash('configureChart')}
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
                     <DialogHeader>
-                        <DialogTitle>Diagramm konfigurieren</DialogTitle>
-                        <DialogDescription>
-                            Wähle die Daten und sieh die Änderungen direkt in der Vorschau.
-                        </DialogDescription>
+                        <DialogTitle>{tDash('configureChart')}</DialogTitle>
+                        <DialogDescription>{tDash('chartHint')}</DialogDescription>
                     </DialogHeader>
                     <div className="flex flex-col gap-6">
                         <div className="flex flex-col gap-6">
                             <div className="flex flex-col gap-2 border-b pb-5">
-                                <span className="text-sm font-medium text-muted-foreground">Datenquelle</span>
+                                <span className="text-sm font-medium text-muted-foreground">{tDash('source')}</span>
                                 <Select
                                     value={String(collectionId)}
                                     items={Object.fromEntries(
@@ -109,7 +110,7 @@ export function ChartDialog({
                                         }
                                     }}
                                 >
-                                    <SelectTrigger className="w-full" aria-label="Datenquelle auswählen">
+                                    <SelectTrigger className="w-full" aria-label={tDash('chooseSource')}>
                                         <Database aria-hidden="true" className="size-4 shrink-0" />
                                         <SelectValue />
                                     </SelectTrigger>
@@ -128,31 +129,23 @@ export function ChartDialog({
                                 filters={settings.filters ?? []}
                                 onChange={(filters) => setSettings({ ...settings, filters })}
                             />
-                            {invalidFilters && (
-                                <p className="text-sm text-destructive">
-                                    Bitte alle Filter vollständig und gültig ausfüllen oder entfernen.
-                                </p>
-                            )}
-                            {pieError && <p className="text-sm text-destructive">{pieError}</p>}
+                            {invalidFilters && <p className="text-sm text-destructive">{tDash('invalidFilters')}</p>}
+                            {pieError && <p className="text-sm text-destructive">{tDash(pieError)}</p>}
                         </div>
                         <div className="space-y-2">
-                            <h3 className="text-sm font-medium">Vorschau</h3>
+                            <h3 className="text-sm font-medium">{tDash('preview')}</h3>
                             <div className="flex h-80 rounded-md border p-4">
                                 {previewError ? (
                                     <div className="space-y-2">
-                                        <p className="text-sm text-destructive">
-                                            Die Vorschau konnte nicht geladen werden.
-                                        </p>
+                                        <p className="text-sm text-destructive">{tDash('previewError')}</p>
                                         <Button variant="outline" size="sm" onClick={() => setPreviewError(false)}>
-                                            Erneut versuchen
+                                            {tDash('retry')}
                                         </Button>
                                     </div>
                                 ) : !table ? (
-                                    <p className="text-sm text-muted-foreground">Sammlungsdaten werden geladen …</p>
+                                    <p className="text-sm text-muted-foreground">{tDash('loadingData')}</p>
                                 ) : invalidFilters || pieError ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        Bitte zuerst die Einstellungen vervollständigen.
-                                    </p>
+                                    <p className="text-sm text-muted-foreground">{tDash('incomplete')}</p>
                                 ) : (
                                     <DashboardChart
                                         settings={settings}
@@ -164,7 +157,7 @@ export function ChartDialog({
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>
-                            Abbrechen
+                            {tDash('cancel')}
                         </Button>
                         <Button
                             disabled={
@@ -183,7 +176,7 @@ export function ChartDialog({
                                 setOpen(false);
                             }}
                         >
-                            Übernehmen
+                            {tDash('apply')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

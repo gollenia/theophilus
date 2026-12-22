@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { WidgetSelect } from '../../DashboardWidgetSelect';
 import type { WeatherLocation, Widget } from '../../dashboardTypes';
@@ -13,6 +14,8 @@ export function WeatherSettings({
     widget: Widget;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
+    const { t: tDash, i18n } = useTranslation('dashboard');
+
     const id = useId();
     const settings = widget.weather ?? { mode: 'today' as const };
     const [query, setQuery] = useState('');
@@ -27,8 +30,13 @@ export function WeatherSettings({
         }
         const abort = new AbortController();
         const timer = setTimeout(() => {
-            const params = new URLSearchParams({ name: query.trim(), count: '8', language: 'de', format: 'json' });
-            setStatus('Orte werden gesucht …');
+            const params = new URLSearchParams({
+                name: query.trim(),
+                count: '8',
+                language: i18n.language,
+                format: 'json',
+            });
+            setStatus(tDash('searching'));
             fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`, { signal: abort.signal })
                 .then((response) => {
                     if (!response.ok) throw new Error();
@@ -39,12 +47,12 @@ export function WeatherSettings({
                         (item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude),
                     );
                     setResults(locations);
-                    setStatus(locations.length ? '' : 'Keine Orte gefunden.');
+                    setStatus(locations.length ? '' : tDash('noCities'));
                 })
                 .catch(() => {
                     if (!abort.signal.aborted) {
                         setResults([]);
-                        setStatus('Die Stadtsuche ist gerade nicht erreichbar.');
+                        setStatus(tDash('cityError'));
                     }
                 });
         }, 350);
@@ -52,16 +60,18 @@ export function WeatherSettings({
             clearTimeout(timer);
             abort.abort();
         };
-    }, [query]);
+    }, [query, tDash, i18n.language]);
 
     return (
         <div className="space-y-4">
             <div className="space-y-2">
                 <label htmlFor={id} className="text-sm font-medium">
-                    Stadt suchen
+                    {tDash('searchCity')}
                 </label>
                 {settings.location && (
-                    <p className="text-sm text-muted-foreground">Gewählt: {locationLabel(settings.location)}</p>
+                    <p className="text-sm text-muted-foreground">
+                        {tDash('selected')} {locationLabel(settings.location)}
+                    </p>
                 )}
                 <Input
                     id={id}
@@ -71,7 +81,7 @@ export function WeatherSettings({
                         setResults([]);
                         setStatus('');
                     }}
-                    placeholder="Stadt eingeben …"
+                    placeholder={tDash('cityHint')}
                     autoComplete="off"
                 />
                 {status && (
@@ -110,13 +120,13 @@ export function WeatherSettings({
                 )}
             </div>
             <div className="space-y-2">
-                <p className="text-sm font-medium">Anzeige</p>
+                <p className="text-sm font-medium">{tDash('display')}</p>
                 <WidgetSelect
-                    label="Wetteranzeige"
+                    label={tDash('weatherDisplay')}
                     value={settings.mode}
                     options={[
-                        { value: 'today', label: 'Heute' },
-                        { value: 'forecast', label: '5-Tage-Vorschau' },
+                        { value: 'today', label: tDash('today') },
+                        { value: 'forecast', label: tDash('forecast') },
                     ]}
                     onChange={(value) =>
                         change(widget.id, {

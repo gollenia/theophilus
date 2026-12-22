@@ -66,6 +66,8 @@ export function DashboardWidgetContent({
     workspaceWidget?: ReactNode;
     workspaceWidgetAction?: ReactNode;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     const { t: tPlan } = useTranslation('planning');
     const collection = dashboardCollections.find((item) => item.id === widget.collection_id);
     const collectionWorkspace = workspace ?? collection?.workspace;
@@ -89,8 +91,8 @@ export function DashboardWidgetContent({
             {collectionUrl && (
                 <Link
                     href={collectionUrl}
-                    aria-label="Sammlung öffnen"
-                    title="Sammlung öffnen"
+                    aria-label={tDash('openCollection')}
+                    title={tDash('openCollection')}
                     className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                     <SquareArrowUpRightExit className="size-4" />
@@ -106,7 +108,7 @@ export function DashboardWidgetContent({
                 options={workspaceWidgetHeaders[widget.type]}
                 title={
                     widget.type === 'bible' && widget.bible?.mode === 'daily'
-                        ? 'Vers des Tages'
+                        ? tDash('daily')
                         : workspaceWidgetHeaders[widget.type].getTitle?.(
                               dashboardCollections.find((collection) => collection.id === widget.collection_id)?.name,
                           )
@@ -148,7 +150,7 @@ export function DashboardWidgetContent({
                     ) : widget.type === 'metric' ? (
                         <MetricWidget settings={widget.metric} table={dashboardTables[String(widget.collection_id)]} />
                     ) : widget.type === 'map' ? (
-                        <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Karte wird geladen …</p>}>
+                        <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">{tDash('loadingMap')}</p>}>
                             <MapWidget
                                 workspace={collectionWorkspace}
                                 settings={widget.map}

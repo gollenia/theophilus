@@ -27,6 +27,7 @@ export function ChartBlockInspector({
     canEdit: boolean;
     onChange: (chart: SelectedTable | null) => void;
 }) {
+    const { t: tDashboard } = useTranslation('dashboard');
     const { t: tEditor } = useTranslation('editor');
     const chartTypes = {
         bar: tEditor('bars'),
@@ -43,7 +44,7 @@ export function ChartBlockInspector({
     const source = element.source === 'collection' ? 'collection' : 'manual';
     const collectionId = typeof element.collectionId === 'number' ? element.collectionId : null;
     const settings = getChartSettings(element.settings);
-    const manual = getManualChartData(element.manualData);
+    const manual = getManualChartData(element.manualData, tDashboard);
     const [editing, setEditing] = useState(false);
     const [collections, setCollections] = useState<{ id: number; name: string }[]>([]);
     const [loadError, setLoadError] = useState(false);

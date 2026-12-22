@@ -1,11 +1,11 @@
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 
 export const aggregations = {
-    count: 'Anzahl',
-    sum: 'Summe',
-    avg: 'Durchschnitt',
-    min: 'Minimum',
-    max: 'Maximum',
+    count: 'count',
+    sum: 'sum',
+    avg: 'average',
+    min: 'minimum',
+    max: 'maximum',
 } as const;
 export type Aggregation = keyof typeof aggregations;
 

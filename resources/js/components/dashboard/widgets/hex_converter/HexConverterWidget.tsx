@@ -1,15 +1,21 @@
+import i18n from 'i18next';
 import { Binary } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import type { WidgetHeaderOptions } from '../../WorkspaceWidgetHeader';
 import { convertInteger } from './hexConverter';
 
 export const hexConverterWidgetHeader: WidgetHeaderOptions = {
-    defaultTitle: 'Hex-Dezimal-Umrechner',
+    get defaultTitle() {
+        return i18n.t('dashboard:hexConverter');
+    },
     icon: Binary,
 };
 
 export function HexConverterWidget() {
+    const { t: tDash } = useTranslation('dashboard');
+
     const id = useId();
     const [input, setInput] = useState({ value: '', from: 'hex' as 'hex' | 'decimal' });
     const converted = convertInteger(input.value, input.from);
@@ -20,21 +26,21 @@ export function HexConverterWidget() {
     return (
         <div className="flex flex-col gap-3">
             <label htmlFor={`${id}-hex`} className="flex flex-col gap-1.5 text-sm font-medium">
-                Hexadezimal
+                {tDash('hex')}
                 <Input
                     id={`${id}-hex`}
                     value={hex}
                     maxLength={1024}
                     spellCheck={false}
                     autoComplete="off"
-                    placeholder="z. B. FF"
+                    placeholder={tDash('hexHintValue')}
                     aria-invalid={invalid && input.from === 'hex'}
                     aria-describedby={invalid && input.from === 'hex' ? `${id}-error` : undefined}
                     onChange={(event) => setInput({ value: event.target.value, from: 'hex' })}
                 />
             </label>
             <label htmlFor={`${id}-decimal`} className="flex flex-col gap-1.5 text-sm font-medium">
-                Dezimal
+                {tDash('decimal')}
                 <Input
                     id={`${id}-decimal`}
                     value={decimal}
@@ -42,7 +48,7 @@ export function HexConverterWidget() {
                     inputMode="text"
                     spellCheck={false}
                     autoComplete="off"
-                    placeholder="z. B. 255"
+                    placeholder={tDash('decimalHintValue')}
                     aria-invalid={invalid && input.from === 'decimal'}
                     aria-describedby={invalid && input.from === 'decimal' ? `${id}-error` : undefined}
                     onChange={(event) => setInput({ value: event.target.value, from: 'decimal' })}
@@ -50,9 +56,7 @@ export function HexConverterWidget() {
             </label>
             {invalid && (
                 <p id={`${id}-error`} role="status" className="text-sm text-destructive">
-                    {input.from === 'hex'
-                        ? 'Bitte eine gültige Hexadezimalzahl eingeben.'
-                        : 'Bitte eine gültige Dezimalzahl eingeben.'}
+                    {input.from === 'hex' ? tDash('invalidHex') : tDash('invalidDecimal')}
                 </p>
             )}
         </div>

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 
 export function useDashboardWidth(initialWidth: boolean, url: string) {
+    const { t } = useTranslation('dashboard');
     const [fullWidth, setFullWidth] = useState(initialWidth);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -31,7 +33,7 @@ export function useDashboardWidth(initialWidth: boolean, url: string) {
         } catch {
             if (activeUrl.current === url) {
                 setFullWidth(previous);
-                setError('Die Dashboardbreite konnte nicht gespeichert werden.');
+                setError(t('widthError'));
             }
         } finally {
             if (activeUrl.current === url) setSaving(false);

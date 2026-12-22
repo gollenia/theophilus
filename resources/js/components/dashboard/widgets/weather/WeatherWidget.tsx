@@ -1,6 +1,8 @@
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudSnow, CloudSun, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { useFormatters } from '@/i18n';
 import type { Widget } from '../../dashboardTypes';
 import { locationLabel, validWeatherData, type WeatherData, weatherCondition, weatherDay } from './weather';
 
@@ -26,6 +28,9 @@ function WeatherIcon({ code, isDay = true }: { code: number; isDay?: boolean }) 
 }
 
 export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
+    const { region } = useFormatters();
+    const { t: tDash } = useTranslation('dashboard');
+
     const location = settings?.location;
     const [weather, setWeather] = useState<WeatherData | null>(null);
     const [error, setError] = useState(false);
@@ -73,20 +78,20 @@ export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
         };
     }, [latitude, longitude, retry]);
 
-    if (!location) return <p className="text-sm text-muted-foreground">Wähle im Inspektor eine Stadt aus.</p>;
+    if (!location) return <p className="text-sm text-muted-foreground">{tDash('chooseCity')}</p>;
     if (error && !weather)
         return (
             <div className="space-y-2 text-sm">
-                <p role="status">Das Wetter konnte nicht geladen werden.</p>
+                <p role="status">{tDash('weatherError')}</p>
                 <Button type="button" variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}>
-                    Erneut versuchen
+                    {tDash('retry')}
                 </Button>
             </div>
         );
     if (!weather)
         return (
             <p role="status" className="text-sm text-muted-foreground">
-                Wetter wird geladen …
+                {tDash('loadingWeather')}
             </p>
         );
 
@@ -99,10 +104,12 @@ export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
                         const code = weather.daily.weather_code[index];
                         return (
                             <div key={date} className="flex items-center gap-2 text-sm">
-                                <span className="w-20 shrink-0">{index === 0 ? 'Heute' : weatherDay(date)}</span>
+                                <span className="w-20 shrink-0">
+                                    {index === 0 ? tDash('today') : weatherDay(date, region)}
+                                </span>
                                 <WeatherIcon code={code} />
                                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                                    {weatherCondition(code).label}
+                                    {weatherCondition(code, tDash).label}
                                 </span>
                                 <span className="shrink-0 tabular-nums">
                                     {Math.round(weather.daily.temperature_2m_max[index])}°{' '}
@@ -121,17 +128,17 @@ export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
                         {Math.round(weather.current.temperature_2m)}°C
                     </span>
                     <span className="text-sm text-muted-foreground">
-                        {weatherCondition(weather.current.weather_code).label}
+                        {weatherCondition(weather.current.weather_code, tDash).label}
                     </span>
                 </div>
             )}
             {error && (
                 <p role="status" className="text-xs text-muted-foreground">
-                    Aktualisierung fehlgeschlagen; zuletzt geladene Daten.
+                    {tDash('stale')}
                 </p>
             )}
             <p className="mt-auto text-xs text-muted-foreground">
-                Wetterdaten:{' '}
+                {tDash('weatherData')}{' '}
                 <a
                     href="https://open-meteo.com/"
                     target="_blank"

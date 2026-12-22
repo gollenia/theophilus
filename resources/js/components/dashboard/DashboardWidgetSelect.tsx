@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export function WidgetSelect({
@@ -11,6 +12,8 @@ export function WidgetSelect({
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
 }) {
+    const { t: tDash } = useTranslation('dashboard');
+
     return (
         <Select
             value={value || null}
@@ -20,7 +23,7 @@ export function WidgetSelect({
             }}
         >
             <SelectTrigger aria-label={label} size="sm" className="w-full bg-background">
-                <SelectValue placeholder="Auswählen" />
+                <SelectValue placeholder={tDash('choose')} />
             </SelectTrigger>
             <SelectContent>
                 {options.map((option) => (

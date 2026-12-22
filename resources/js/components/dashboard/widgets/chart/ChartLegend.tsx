@@ -1,11 +1,12 @@
+import type { TFunction } from 'i18next';
 import type { ChartSettings } from './chartData';
 
 export const chartColors = ['#2563eb', '#16a34a', '#f59e0b', '#a855f7', '#ef4444'];
 
-export function chartSeries(settings: ChartSettings) {
+export function chartSeries(settings: ChartSettings, tDash: TFunction<'dashboard'>) {
     return settings.series.map((item, index) => ({
         key: `series${index}`,
-        label: item.label || `Reihe ${index + 1}`,
+        label: item.label || tDash('seriesShort', { n: index + 1 }),
         color: chartColors[index % chartColors.length],
     }));
 }

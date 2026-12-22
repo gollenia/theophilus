@@ -24,29 +24,33 @@ import { textPreview } from './text/preview';
 import { weatherPreview } from './weather/preview';
 import { workspacesPreview } from './workspaces/preview';
 
-export function widgetCatalog(t: TFunction<'planning'>, collections: TFunction<'collections'>) {
+export function widgetCatalog(
+    t: TFunction<'planning'>,
+    collections: TFunction<'collections'>,
+    dashboard: TFunction<'dashboard'>,
+) {
     return {
-        workspaces: workspacesPreview,
-        text: textPreview,
-        article: articlePreview,
-        bible: biblePreview,
-        weather: weatherPreview,
+        workspaces: workspacesPreview(dashboard),
+        text: textPreview(dashboard),
+        article: articlePreview(dashboard),
+        bible: biblePreview(dashboard),
+        weather: weatherPreview(dashboard),
         mini_calendar: miniCalendarPreview(t),
         tasks: tasksPreview(t),
         task_kanban: taskKanbanPreview(t),
-        clock: clockPreview,
-        bookmarks: bookmarksPreview,
-        recent: recentPreview,
-        newest: newestPreview,
-        countdown: countdownPreview,
+        clock: clockPreview(dashboard),
+        bookmarks: bookmarksPreview(dashboard),
+        recent: recentPreview(dashboard),
+        newest: newestPreview(dashboard),
+        countdown: countdownPreview(dashboard),
         collection_table: collectionTablePreview(collections),
-        metric: metricPreview,
-        map: mapPreview,
-        chart: chartPreview,
-        hex_converter: hexConverterPreview,
-        heading: headingPreview,
-        greeting_heading: greetingHeadingPreview,
-        divider: dividerPreview,
-        spacer: spacerPreview,
+        metric: metricPreview(dashboard),
+        map: mapPreview(dashboard),
+        chart: chartPreview(dashboard),
+        hex_converter: hexConverterPreview(dashboard),
+        heading: headingPreview(dashboard),
+        greeting_heading: greetingHeadingPreview(dashboard),
+        divider: dividerPreview(dashboard),
+        spacer: spacerPreview(dashboard),
     } satisfies Record<Widget['type'], { label: string; icon: LucideIcon; description: string; preview: ReactNode }>;
 }
