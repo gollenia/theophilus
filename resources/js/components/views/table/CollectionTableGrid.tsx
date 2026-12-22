@@ -477,7 +477,7 @@ export function CollectionTableGrid({
             selectedRows={selectedRows}
             onSelectedRowsChange={setSelectedRows}
             isRowSelectionDisabled={(row) => row.id === 0}
-            className="w-full rounded-lg border scheme-light !overflow-x-auto !overflow-y-hidden [scrollbar-width:thin] dark:scheme-dark"
+            className="w-full rounded-lg border scheme-light !overflow-x-auto !overflow-y-hidden dark:scheme-dark"
             columns={columns}
             rows={rows}
             rowHeight={36}

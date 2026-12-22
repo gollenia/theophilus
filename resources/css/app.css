@@ -185,6 +185,57 @@
     [data-slot='gantt'] * {
         border-color: var(--color-border);
     }
+
+    @media (forced-colors: none) {
+        :root,
+        .dark {
+            --scroll-thumb: color-mix(in srgb, var(--foreground) 22%, transparent);
+            --scroll-thumb-active: color-mix(in srgb, var(--foreground) 45%, transparent);
+        }
+
+        [data-slot='scroll-area-thumb'] {
+            background-color: var(--scroll-thumb);
+        }
+
+        [data-slot='scroll-area']:focus-within [data-slot='scroll-area-thumb'],
+        [data-slot='scroll-area-thumb']:hover {
+            background-color: var(--scroll-thumb-active);
+        }
+
+        @supports selector(::-webkit-scrollbar) {
+            ::-webkit-scrollbar {
+                width: 10px;
+                height: 10px;
+            }
+
+            ::-webkit-scrollbar-track,
+            ::-webkit-scrollbar-corner {
+                background: transparent;
+            }
+
+            ::-webkit-scrollbar-thumb {
+                border: 2px solid transparent;
+                border-radius: 999px;
+                background: var(--scroll-thumb) padding-box;
+            }
+
+            :focus-within::-webkit-scrollbar-thumb,
+            ::-webkit-scrollbar-thumb:hover {
+                background-color: var(--scroll-thumb-active);
+            }
+        }
+
+        @supports not selector(::-webkit-scrollbar) {
+            * {
+                scrollbar-width: thin;
+                scrollbar-color: var(--scroll-thumb) transparent;
+            }
+
+            :focus-within {
+                scrollbar-color: var(--scroll-thumb-active) transparent;
+            }
+        }
+    }
 }
 
 @theme inline {
