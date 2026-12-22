@@ -61,7 +61,7 @@ class UpdateCollectionCellRequest extends FormRequest
                     'date.era' => ['required', Rule::in(['bce', 'ce'])],
                     'date.approximate' => ['required', 'boolean'],
                 ])->fails()) {
-                    $validator->errors()->add('value', 'Bitte ein gültiges historisches Datum eingeben.');
+                    $validator->errors()->add('value', __('collections.historical'));
                 }
             }
             if ($this->property()?->type !== 'bible_reference' || $this->input('value') === null || $validator->errors()->has('value')) {
@@ -76,7 +76,7 @@ class UpdateCollectionCellRequest extends FormRequest
                 'end' => ['required', 'integer', 'between:1,200', 'gte:start'],
                 'label' => ['required', 'string', 'max:255'],
             ])->fails()) {
-                $validator->errors()->add('value', 'Bitte eine gültige Bibelstelle auswählen.');
+                $validator->errors()->add('value', __('collections.passage'));
             }
         }];
     }

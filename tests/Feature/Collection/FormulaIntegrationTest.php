@@ -86,3 +86,14 @@ test('provides properties and calculated formulas to cards even when they are no
     $article->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => 3]);
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->has('properties', 1)->has('cardProperties', 2)->where('cardProperties.1.id', $formula->id)->where("entries.0.formula_results.$formula->id.value", 6));
 });
+
+test('formula validation localizes a stable error reason without changing the field', function (string $locale, string $message) {
+    [$user, $workspace, $collection] = formulaIntegrationFixture();
+    $user->forceFill(['locale' => $locale])->save();
+    $this->actingAs($user)->postJson(route('collections.properties.store', [$workspace, $collection]), [
+        'name' => 'Formula', 'type' => 'formula', 'expression' => 'prop(1 + 1)',
+    ])->assertUnprocessable()->assertJsonPath('errors.expression.0', $message);
+})->with([
+    ['de', 'Die Formel ist ungültig. Eigenschaften müssen mit einer festen ID angegeben werden, zum Beispiel prop(12).'],
+    ['en', 'Invalid formula. Use a literal property ID, for example prop(12).'],
+]);

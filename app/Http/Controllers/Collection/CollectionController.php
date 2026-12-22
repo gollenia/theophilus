@@ -56,7 +56,7 @@ class CollectionController extends Controller
                     }
                     $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $entry), 'error' => null];
                 } catch (InvalidArgumentException $exception) {
-                    $results[$property->id] = ['value' => null, 'error' => 'Die Formel konnte für diesen Eintrag nicht berechnet werden. Prüfe die Werte und den Ausdruck.'];
+                    $results[$property->id] = ['value' => null, 'error' => __('collections.calculation')];
                 }
             }
             $entry->setAttribute('formula_results', $results);
@@ -96,7 +96,7 @@ class CollectionController extends Controller
         }
 
         $collection = $workspace->collections()->create(['name' => $request->string('name')->toString()]);
-        $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Alle Einträge', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+        $collection->views()->create(['workspace_id' => $workspace->id, 'name' => __('collections.all_entries'), 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
         $workspace->navigationNodes()->create([
             'navigable_type' => Collection::class,
             'navigable_id' => $collection->id,
@@ -118,7 +118,7 @@ class CollectionController extends Controller
             throw ValidationException::withMessages(['duplicate' => $exception->getMessage()]);
         } catch (\Throwable $exception) {
             report($exception);
-            throw ValidationException::withMessages(['duplicate' => 'Das Element konnte nicht vollständig dupliziert werden.']);
+            throw ValidationException::withMessages(['duplicate' => __('collections.duplicate')]);
         }
 
         return redirect()->route('collections.show', [$workspace, $copy]);

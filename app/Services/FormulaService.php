@@ -13,6 +13,7 @@ use Symfony\Component\ExpressionLanguage\Node\ConstantNode;
 use Symfony\Component\ExpressionLanguage\Node\FunctionNode;
 use Symfony\Component\ExpressionLanguage\Node\Node;
 use Symfony\Component\ExpressionLanguage\Node\UnaryNode;
+use Symfony\Component\ExpressionLanguage\SyntaxError;
 use Throwable;
 
 class FormulaService
@@ -25,26 +26,26 @@ class FormulaService
      */
     public function validate(string $expression, Collection $collection): array
     {
-        try {
-            if (strlen($expression) > 4096) {
-                throw new InvalidArgumentException('The formula is too long.');
-            }
-            $language = $this->language();
-            $node = $language->parse($expression, [])->getNodes();
-            $ids = [];
-            $this->inspect($node, $ids);
-            $ids = array_values(array_unique($ids));
-            $count = $collection->relationLoaded('properties')
-                ? $collection->properties->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count()
-                : $collection->properties()->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count();
-            if ($count !== count($ids)) {
-                throw new InvalidArgumentException('A referenced property is invalid or belongs to another collection.');
-            }
-
-            return $ids;
-        } catch (Throwable $exception) {
-            throw new InvalidArgumentException('Invalid formula: '.$exception->getMessage(), 0, $exception);
+        if (strlen($expression) > 4096) {
+            throw new InvalidFormula(FormulaError::TooLong);
         }
+        try {
+            $node = $this->language()->parse($expression, [])->getNodes();
+        } catch (SyntaxError $exception) {
+            throw new InvalidFormula(FormulaError::Syntax, $exception);
+        }
+
+        $ids = [];
+        $this->inspect($node, $ids);
+        $ids = array_values(array_unique($ids));
+        $count = $collection->relationLoaded('properties')
+            ? $collection->properties->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count()
+            : $collection->properties()->whereIn('id', $ids)->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count();
+        if ($count !== count($ids)) {
+            throw new InvalidFormula(FormulaError::Reference);
+        }
+
+        return $ids;
     }
 
     /** @param array<int, int> $propertyIds */
@@ -71,7 +72,7 @@ class FormulaService
 
             return $node->dump();
         } catch (Throwable $exception) {
-            throw new InvalidArgumentException('Die Formel konnte nicht kopiert werden: '.$exception->getMessage(), 0, $exception);
+            throw new InvalidArgumentException(__('collections.copy_formula'), 0, $exception);
         }
     }
 
@@ -154,10 +155,10 @@ class FormulaService
     private function inspect(Node $node, array &$ids): void
     {
         if (! in_array($node::class, [ArgumentsNode::class, BinaryNode::class, ConditionalNode::class, ConstantNode::class, FunctionNode::class, UnaryNode::class], true)) {
-            throw new InvalidArgumentException('Unsupported expression.');
+            throw new InvalidFormula(FormulaError::Expression);
         }
         if ($node instanceof BinaryNode && ! in_array($node->attributes['operator'], ['+', '-', '*', '/', '%', '~', '==', '!=', '<', '>', '<=', '>=', 'and', 'or'], true)) {
-            throw new InvalidArgumentException('Unsupported operator.');
+            throw new InvalidFormula(FormulaError::Operator);
         }
         if ($node instanceof FunctionNode) {
             $name = $node->attributes['name'];
@@ -167,7 +168,7 @@ class FormulaService
             if (in_array($name, ['prop', 'has_value'], true)) {
                 $args = array_values($node->nodes['arguments']->nodes);
                 if (count($args) !== 1 || ! $args[0] instanceof ConstantNode || ! is_int($args[0]->attributes['value']) || $args[0]->attributes['value'] < 1) {
-                    throw new InvalidArgumentException('Property references require a literal positive ID.');
+                    throw new InvalidFormula(FormulaError::Literal);
                 }
                 $ids[] = $args[0]->attributes['value'];
             }

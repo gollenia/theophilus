@@ -18,19 +18,19 @@ class CollectionCellController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id && $article->collection_id === $collection->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        abort_if(in_array($property->type, ['tags', 'formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'], true), 422, 'Diese Property kann nicht direkt bearbeitet werden.');
+        abort_if(in_array($property->type, ['tags', 'formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'], true), 422, __('collections.read_only'));
 
         return DB::transaction(function () use ($request, $workspace, $article, $property): JsonResponse {
             Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
             $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
             if ((int) ($value->revision ?? 0) !== $request->integer('revision')) {
-                return response()->json(['message' => 'Diese Zelle wurde anderswo geändert. Bitte lade die aktuellen Werte neu.'], 409);
+                return response()->json(['message' => __('collections.reload')], 409);
             }
             if ($request->boolean('only_if_empty') && $value->exists && (
                 $value->value_text !== null || $value->value_number !== null || $value->value_date !== null
                 || $value->value_boolean !== null || $value->value_user_id !== null || $value->options()->exists()
             )) {
-                return response()->json(['message' => 'Diese Zelle ist bereits ausgefüllt.'], 409);
+                return response()->json(['message' => __('collections.filled')], 409);
             }
             $value->article_id = $article->id;
             $value->property_id = $property->id;

@@ -28,24 +28,24 @@ class CollectionIconController extends Controller
             if ($file->getMimeType() === 'image/svg+xml') {
                 $contents = $file->get();
                 if ($contents === false) {
-                    return back()->withErrors(['icon_file' => 'Die SVG-Datei konnte nicht gelesen werden.']);
+                    return back()->withErrors(['icon_file' => __('collections.svg_read')]);
                 }
                 if (preg_match('/<\/?(script|iframe|object|embed|foreignObject)|on[a-z]+\s*=|javascript\s*:/i', $contents)) {
-                    return back()->withErrors(['icon_file' => 'Die SVG-Datei enthält nicht erlaubte aktive Inhalte.']);
+                    return back()->withErrors(['icon_file' => __('collections.svg_active')]);
                 }
             }
             $path = $file->store('collection-icons', config('filesystems.content_disk'));
-            abort_unless(is_string($path), 500, 'Das Icon konnte nicht gespeichert werden.');
+            abort_unless(is_string($path), 500, __('collections.icon_save'));
             try {
                 $saved = $collection->forceFill(['icon_type' => 'upload', 'icon' => null, 'icon_path' => $path])->save();
-                throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
+                throw_unless($saved, RuntimeException::class, __('collections.icon_update'));
             } catch (Throwable $exception) {
                 Storage::disk(config('filesystems.content_disk'))->delete($path);
                 throw $exception;
             }
         } else {
             $saved = $collection->forceFill(['icon_type' => $data['icon_type'], 'icon' => $data['icon'], 'icon_path' => null])->save();
-            throw_unless($saved, RuntimeException::class, 'Das Icon konnte nicht aktualisiert werden.');
+            throw_unless($saved, RuntimeException::class, __('collections.icon_update'));
         }
 
         if ($oldPath) {

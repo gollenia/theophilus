@@ -23,12 +23,12 @@ class CollectionSmartFillController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validate(['property_id' => ['required', 'integer'], 'article_ids' => ['required', 'array', 'min:1', 'max:20'], 'article_ids.*' => ['required', 'integer', 'distinct']]);
         $property = $collection->properties()->with('options')->whereKey($data['property_id'])->firstOrFail();
-        abort_unless(in_array($property->type, self::TYPES, true), 422, 'Diese Property wird noch nicht unterstützt.');
+        abort_unless(in_array($property->type, self::TYPES, true), 422, __('collections.unsupported'));
         $articles = $collection->articles()->where('workspace_id', $workspace->id)->whereIn('id', $data['article_ids'])->with(['document', 'propertyValues.options'])->get();
         abort_unless($articles->count() === count($data['article_ids']), 404);
         $key = $request->user()->openai_api_key;
         if (blank($key)) {
-            return response()->json(['message' => 'Bitte hinterlege deinen OpenAI-API-Schlüssel in den Einstellungen.'], 422);
+            return response()->json(['message' => __('collections.api_key')], 422);
         }
         $eligible = [];
         $revisions = [];
@@ -54,7 +54,7 @@ class CollectionSmartFillController extends Controller
         } catch (Throwable $exception) {
             report(new RuntimeException('OpenAI-Anfrage zur Collection konnte nicht verarbeitet werden.'));
 
-            return response()->json(['message' => 'Die Vorschläge konnten nicht erstellt werden. Bitte prüfe deinen API-Schlüssel und versuche es erneut.'], 502);
+            return response()->json(['message' => __('collections.suggestions')], 502);
         }
         $valid = [];
         $optionIds = $property->options->pluck('id')->all();

@@ -30,7 +30,7 @@ class CollectionEntryController extends Controller
             $duplicator->entry($article, $user);
         } catch (\Throwable $exception) {
             report($exception);
-            throw ValidationException::withMessages(['duplicate' => 'Der Eintrag konnte nicht vollständig dupliziert werden.']);
+            throw ValidationException::withMessages(['duplicate' => __('collections.duplicate_entry')]);
         }
 
         return back();

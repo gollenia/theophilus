@@ -75,7 +75,7 @@ class CollectionViewController extends Controller
             $view = $collection->views()->firstOrCreate(
                 ['presentation_type' => $data['presentation_type']],
                 ['workspace_id' => $workspace->id, 'name' => match ($data['presentation_type']) {
-                    'board' => 'Board', 'timeline' => 'Timeline', 'map' => 'Karte', 'calendar' => 'Kalender', 'gantt' => 'Gantt', default => 'Karten'
+                    'board' => 'Board', 'timeline' => 'Timeline', 'map' => __('collections.map'), 'calendar' => __('collections.calendar'), 'gantt' => 'Gantt', default => __('collections.cards')
                 }, 'query_definition' => ['sorts' => []]],
             );
             if ($view->archived_at !== null) {
@@ -113,7 +113,7 @@ class CollectionViewController extends Controller
             $view = $collection->views()->where('presentation_type', 'gantt')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
             $settings = [...($view->settings ?? []), ...$data];
             if (($settings['range_start'] ?? null) && ($settings['range_end'] ?? null) && $settings['range_start'] > $settings['range_end']) {
-                throw ValidationException::withMessages(['range_end' => 'Das Ende muss nach dem Beginn liegen.']);
+                throw ValidationException::withMessages(['range_end' => __('collections.date_order')]);
             }
             $view->update(['settings' => $settings]);
 
@@ -227,7 +227,7 @@ class CollectionViewController extends Controller
             $ids = collect($order)->map(fn ($id) => (int) $id);
             abort_unless($ids->contains($article->id) && $collection->articles()->whereIn('id', $ids)->count() === $ids->count() && $collection->articles()->count() === $ids->count(), 422);
             $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
-            abort_unless((int) ($value->revision ?? 0) === (int) $data['revision'], 409, 'Diese Zelle wurde anderswo geändert.');
+            abort_unless((int) ($value->revision ?? 0) === (int) $data['revision'], 409, __('collections.changed'));
             $value->article_id = $article->id;
             $value->property_id = $property->id;
             $value->revision = (int) $data['revision'] + 1;

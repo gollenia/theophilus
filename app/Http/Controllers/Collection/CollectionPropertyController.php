@@ -10,6 +10,7 @@ use App\Models\Collection;
 use App\Models\Property;
 use App\Models\Workspace;
 use App\Services\FormulaService;
+use App\Services\InvalidFormula;
 use App\Services\UpdatePositions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 use UnexpectedValueException;
 
 class CollectionPropertyController extends Controller
@@ -54,7 +54,7 @@ class CollectionPropertyController extends Controller
             }
             abort_unless(in_array($property->type, ['select', 'multi_select', 'status'], true), 422);
             if ($property->type === 'status' && collect($options)->filter(fn ($option) => (bool) ($option['is_default'] ?? false))->count() > 1) {
-                throw ValidationException::withMessages(['options' => 'Nur ein Status kann Standard sein.']);
+                throw ValidationException::withMessages(['options' => __('collections.default_status')]);
             }
             $ids = collect($options)->pluck('id')->filter()->values();
             abort_unless($property->options()->whereIn('id', $ids)->count() === $ids->count(), 422);
@@ -92,7 +92,7 @@ class CollectionPropertyController extends Controller
             $property = $collection->properties()->lockForUpdate()->findOrFail($property->id);
             $currentIds = $this->dependentFormulas($collection, $property)->pluck('id')->sort()->values()->all();
             $confirmedIds = collect($formulaIds)->map(fn ($id) => (int) $id)->sort()->values()->all();
-            abort_unless($currentIds === $confirmedIds, 409, 'Die abhängigen Formeln haben sich geändert. Bitte überprüfe die Löschung erneut.');
+            abort_unless($currentIds === $confirmedIds, 409, __('collections.dependencies'));
             foreach ($collection->views()->lockForUpdate()->get() as $view) {
                 $definition = $view->query_definition ?? [];
                 if (isset($definition['sorts'])) {
@@ -160,12 +160,12 @@ class CollectionPropertyController extends Controller
             $relativeTo = $request->validated('insert_relative_to');
             $properties = $collection->properties()->orderBy('position')->orderBy('id')->get();
             if ($request->input('type') === 'tags' && $properties->contains('type', 'tags')) {
-                throw ValidationException::withMessages(['type' => 'Diese Sammlung hat bereits eine Tags-Spalte.']);
+                throw ValidationException::withMessages(['type' => __('collections.tags_column')]);
             }
             $side = $request->validated('insert_side');
             if ($relativeTo !== null) {
                 if (((int) $relativeTo === 0 && $side === 'left') || ((int) $relativeTo !== 0 && ! $properties->contains('id', (int) $relativeTo))) {
-                    throw ValidationException::withMessages(['insert_relative_to' => 'Die gewählte Position ist nicht mehr verfügbar.']);
+                    throw ValidationException::withMessages(['insert_relative_to' => __('collections.position')]);
                 }
             }
             $property = $collection->properties()->create([
@@ -198,7 +198,7 @@ class CollectionPropertyController extends Controller
             }
 
             if ($property->type === 'status') {
-                foreach ([['Nicht begonnen', 'todo', null, true], ['In Bearbeitung', 'in_progress', 'blue', false], ['Erledigt', 'done', 'green', false]] as $position => [$label, $group, $color, $isDefault]) {
+                foreach ([[__('collections.todo'), 'todo', null, true], [__('collections.progress'), 'in_progress', 'blue', false], [__('collections.done'), 'done', 'green', false]] as $position => [$label, $group, $color, $isDefault]) {
                     $property->options()->create(['value' => Str::uuid()->toString(), 'label' => $label, 'color' => $color, 'position' => $position, 'status_group' => $group, 'is_default' => $isDefault]);
                 }
             }
@@ -237,17 +237,9 @@ class CollectionPropertyController extends Controller
     {
         try {
             return $service->validate($expression, $collection);
-        } catch (InvalidArgumentException $exception) {
-            $message = $exception->getMessage();
-            $detail = match (true) {
-                str_contains($message, 'referenced property is invalid') => 'Eine referenzierte Eigenschaft existiert nicht in dieser Collection oder ist selbst eine Formel.',
-                str_contains($message, 'literal positive ID') => 'Eigenschaften müssen mit einer festen ID angegeben werden, zum Beispiel prop(12).',
-                str_contains($message, 'Unsupported operator') => 'Dieser Operator wird nicht unterstützt.',
-                str_contains($message, 'Unsupported expression') => 'Dieser Ausdruck wird nicht unterstützt.',
-                str_contains($message, 'too long') => 'Die Formel darf höchstens 4096 Zeichen enthalten.',
-                default => 'Prüfe Klammern, Operatoren und Funktionsnamen im Ausdruck.',
-            };
-            throw ValidationException::withMessages(['expression' => 'Die Formel ist ungültig. '.$detail]);
+        } catch (InvalidFormula $exception) {
+            $detail = __('collections.'.$exception->reason->value);
+            throw ValidationException::withMessages(['expression' => __('collections.invalid_formula', ['detail' => $detail])]);
         }
     }
 

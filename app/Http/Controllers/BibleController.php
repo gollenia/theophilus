@@ -36,19 +36,19 @@ class BibleController extends Controller
             $response = Http::timeout(5)->acceptJson()->get(rtrim(config('services.bible.url'), '/').'/'.$path, $query);
             if (! $response->successful()) {
                 if ($data['kind'] === 'verse-of-the-day' && $response->status() === 404) {
-                    return response()->json(['message' => 'Der Tagesvers ist in der gewählten Übersetzung oder Ursprache nicht verfügbar.'], 404);
+                    return response()->json(['message' => __('collections.daily')], 404);
                 }
-                throw ValidationException::withMessages(['reference' => 'Die Bibelstelle konnte nicht geladen werden.']);
+                throw ValidationException::withMessages(['reference' => __('collections.bible_load')]);
             }
             $body = $response->json();
             $translation = $data['kind'] === 'verse-of-the-day' ? ($body['passage']['translation'] ?? null) : ($body['translation'] ?? null);
             if ($data['kind'] !== 'translations' && $translation !== $data['translation']) {
-                return response()->json(['message' => 'Die Übersetzung ist nicht verfügbar.'], 502);
+                return response()->json(['message' => __('collections.translation')], 502);
             }
 
             return response()->json($body);
         } catch (ConnectionException $exception) {
-            return response()->json(['message' => 'Die Bibel-API ist nicht erreichbar.'], 503);
+            return response()->json(['message' => __('collections.bible_api')], 503);
         }
     }
 }

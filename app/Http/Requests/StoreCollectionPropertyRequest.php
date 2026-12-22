@@ -44,7 +44,7 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [function (Validator $validator): void {
             if ($this->input('type') === 'select' && count($this->input('options', [])) === 0) {
-                $validator->errors()->add('options', 'Eine Select-Property benötigt mindestens eine Option.');
+                $validator->errors()->add('options', __('collections.options'));
             }
         }];
     }
