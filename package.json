@@ -10,6 +10,8 @@
         "test:pwa": "node --experimental-strip-types --test tests/Unit/pwa/pwaManifest.test.mjs tests/Unit/pwa/serviceWorker.test.mjs tests/Unit/pwa/faviconTheme.test.ts",
         "test:interactive": "node --experimental-strip-types --test tests/Unit/editor/interactiveSchemaContract.test.ts tests/Unit/editor/interactivePreview.test.mjs",
         "dev": "vite",
+        "i18n:check": "node scripts/i18n/check.mjs && node --experimental-strip-types --test tests/Unit/i18n/*.test.ts",
+        "i18n:lint": "node scripts/i18n/lint.mjs",
         "check": "biome check resources/js",
         "types:check": "tsc --noEmit"
     },

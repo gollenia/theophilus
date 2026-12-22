@@ -72,6 +72,8 @@
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "npm run check",
+            "npm run i18n:check",
+            "npm run i18n:lint",
             "npm run types:check",
             "npm run test:landing",
             "npm run test:pwa",

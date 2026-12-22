@@ -1,0 +1,2780 @@
+{
+  "components/application-update.tsx": {
+    "Button | Update verfügbar": 1,
+    "DialogTitle | Update verfügbar": 1,
+    "DialogTitle | Update erforderlich": 1,
+    "Button | Zurück zur Seite": 1,
+    "Button | Später": 1,
+    "Button | Erneut versuchen": 1,
+    "Button | Jetzt aktualisieren": 1,
+    "Fragment | Wird aktualisiert …": 1
+  },
+  "components/article/ArticleCoverImage.tsx": {
+    "CoverFocalImage.alt | diesem Eintrag": 1
+  },
+  "components/article/ArticleCoverInspector.tsx": {
+    "p | Klicke auf das Motiv oder ziehe den Punkt an die gewünschte Stelle.": 1,
+    "p | Kein Beitragsbild ausgewählt.": 1,
+    "input.aria-label | Bilddatei auswählen": 1,
+    "Button | Wird hochgeladen …": 1,
+    "Button | Bild ändern": 1,
+    "Button | Bild hinzufügen": 1,
+    "Button | Entfernen": 1
+  },
+  "components/article/ArticleInspector.tsx": {
+    "TabsTrigger | Dokument": 1,
+    "TabsTrigger | Block": 1,
+    "TabsTrigger | Properties": 1
+  },
+  "components/article/ArticleReminder.tsx": {
+    "InspectorSection.title | Erinnerung": 1,
+    "Button.aria-label | Erinnerungsdatum": 1,
+    "span | Datum auswählen": 1,
+    "Button.aria-label | Erinnerung entfernen": 1,
+    "Button.title | Erinnerung entfernen": 1,
+    "p | Nur für dich sichtbar.": 1,
+    "Button | Erinnerung speichern": 1,
+    "Button | Erinnerung entfernen": 1,
+    "Button | Erneut laden": 1
+  },
+  "components/article/ArticleSummaryEditor.tsx": {
+    "FieldLabel | Kurzfassung": 1,
+    "Textarea.placeholder | Kurze Beschreibung der Seite": 1,
+    "p | Speichern …": 1
+  },
+  "components/article/ArticleTitleEditor.tsx": {
+    "h1 | Unbenannter Artikel": 1,
+    "span.aria-label | Artikeltitel bearbeiten": 1
+  },
+  "components/article/DocumentInformation.tsx": {
+    "InspectorSection.title | Dokumentinformationen": 1
+  },
+  "components/article/DocumentInspector.tsx": {
+    "p | Unbenannt": 1,
+    "InspectorSection.title | Kurzfassung": 1,
+    "InspectorSection.title | Beitragsbild": 1,
+    "InspectorSection.title | Layout": 1,
+    "legend | Header-Layout": 1,
+    "legend | Schrift": 1,
+    "span | Aa": 1,
+    "FieldLabel | Ganze Breite": 1
+  },
+  "components/article/DocumentOutline.tsx": {
+    "InspectorSection.title | Inhaltsverzeichnis": 1,
+    "p | Füge Überschriften hinzu, um das Inhaltsverzeichnis zu erstellen.": 1,
+    "nav.aria-label | Inhaltsverzeichnis": 1
+  },
+  "components/article/DocumentTemplatePicker.tsx": {
+    "p | Vorlage einfügen": 1,
+    "PagePicker.label | Vorlage einfügen": 1,
+    "PagePicker.placeholder | Vorlage wählen": 1,
+    "PagePicker.placeholder | Keine Vorlagen vorhanden": 1,
+    "PagePicker.searchPlaceholder | Vorlagen suchen …": 1,
+    "p | Der Vorlageninhalt ersetzt den bisherigen Dokumentinhalt.": 1
+  },
+  "components/article/PublicShareSettings.tsx": {
+    "toast.success | Link kopiert": 1,
+    "h3 | Öffentlicher Link": 1,
+    "p | Öffentlich mit Passwort": 1,
+    "p | Für alle mit dem Link lesbar": 1,
+    "p | Noch nicht freigegeben": 1,
+    "p | Nicht öffentlich zugänglich": 1,
+    "p | Status wird geladen …": 1,
+    "Switch.aria-label | Öffentlichen Link freigeben": 1,
+    "Input.aria-label | Freigabelink": 1,
+    "Button | Link kopieren": 1,
+    "Button | Passwort ändern": 1,
+    "Button | Passwort hinzufügen": 1,
+    "Input.placeholder | Passwort (optional)": 1,
+    "Input.aria-label | Passwort für den Freigabelink": 1,
+    "p | Leer lassen für einen Link ohne Passwort.": 1,
+    "Button | Passwort speichern": 1,
+    "Button | Link freigeben": 1,
+    "Button | Abbrechen": 1,
+    "Button | Erneut versuchen": 1
+  },
+  "components/article/ShareArticleDialog.tsx": {
+    "DialogTitle | Dokument teilen": 1,
+    "DialogDescription | Teile das Dokument mit Personen oder über einen öffentlichen Leselink.": 1,
+    "span | Unbenannt": 1,
+    "h3 | Personen": 1,
+    "SelectTrigger.aria-label | Nutzer auswählen": 1,
+    "SelectValue.placeholder | Nutzer auswählen": 1,
+    "Button | Teilen": 1,
+    "p | Workspace-Mitglieder": 1,
+    "p | Gemäß Workspace-Berechtigungen": 1,
+    "p | Unbekannter Nutzer": 1,
+    "Button.aria-label | Nutzer": 1,
+    "p | Unterseiten werden nicht automatisch freigegeben.": 1,
+    "Button | Fertig": 1
+  },
+  "components/article/ShareByEmail.tsx": {
+    "toast.success | E-Mail für den Versand vorgemerkt": 1,
+    "h3 | Per E-Mail senden": 1,
+    "Input.placeholder | E-Mail-Adresse": 1,
+    "Input.aria-label | E-Mail-Adresse des Empfängers": 1,
+    "SelectTrigger.aria-label | Versandart": 1,
+    "SelectItem | Leselink": 1,
+    "SelectItem | PDF-Anhang": 1,
+    "Button | Senden": 1,
+    "p | Das PDF enthält den zuletzt gespeicherten Stand des Dokuments.": 1,
+    "p | Ein Passwort wird nicht mitgesendet.": 1,
+    "p | Gib zuerst den öffentlichen Link frei oder wähle PDF-Anhang.": 1
+  },
+  "components/bible/BibleDialog.tsx": {
+    "DialogTitle | Bibelstelle": 1,
+    "DialogDescription | Wähle die gewünschte Stelle aus.": 1,
+    "FieldLabel | Übersetzung": 1,
+    "FieldLabel | Buch": 1,
+    "SelectValue.placeholder | Buch auswählen": 1,
+    "FieldLabel | Kapitel": 1,
+    "FieldLabel | Vers von": 1,
+    "FieldLabel | Vers bis": 1,
+    "Button | Übernehmen": 1,
+    "Button | Einfügen": 1,
+    "Button | Bibelstelle entfernen": 1
+  },
+  "components/calendar/CalendarEventArticles.tsx": {
+    "section.aria-label | Verknüpfte Seiten": 1,
+    "h3 | Verknüpfte Seiten": 1,
+    "p | Verknüpfungen werden geladen …": 1,
+    "span | Unbenannt": 1,
+    "Button.aria-label | Unbenannt": 1,
+    "p | Noch keine Seiten verknüpft.": 1,
+    "PagePicker.label | Dokumente und Sammlungseinträge suchen": 1,
+    "PagePicker.placeholder | Dokumente und Einträge suchen …": 1
+  },
+  "components/calendar/GoogleCalendarEventDialog.tsx": {
+    "DialogDescription | Verbinde zuerst dein Google-Konto, um Termine anzulegen.": 1,
+    "Button | Google Kalender verbinden": 1,
+    "DialogDescription | Der Termin wurde in Google Kalender erstellt.": 1,
+    "Button | Fertig": 1,
+    "DialogDescription | Erstelle einen Termin in einem deiner Google-Kalender.": 1,
+    "Label | Kalender": 1,
+    "SelectValue.placeholder | Kalender werden geladen …": 1,
+    "SelectValue.placeholder | Kalender auswählen": 1,
+    "p | Kein Kalender mit Schreibzugriff verfügbar.": 1,
+    "Label | Titel": 1,
+    "Label | Beginn": 1,
+    "Label | Ende": 1,
+    "Label | Ort": 1,
+    "Label | Beschreibung": 1,
+    "Button | Wird erstellt …": 1,
+    "Button | Termin erstellen": 1,
+    "DialogTitle | Neuer Termin": 1
+  },
+  "components/calendar/GoogleCalendarList.tsx": {
+    "SidebarSection.title | Kalender": 1,
+    "Link | Google Kalender verbinden": 1,
+    "p | Kalender werden geladen …": 1,
+    "nav.aria-label | Kalender": 1,
+    "span | Alle Kalender": 1,
+    "p | Keine Kalender gefunden.": 1
+  },
+  "components/calendar/GoogleCalendarSidebar.tsx": {
+    "SidebarSection.title | Termine": 1,
+    "Link | Google Kalender verbinden": 1,
+    "p | Termine werden geladen …": 1,
+    "nav.aria-label | Kommende Termine": 1,
+    "span | Termin": 1,
+    "p | Keine kommenden Termine.": 1
+  },
+  "components/calendar/GoogleCalendarView.tsx": {
+    "p | Lokale Termine konnten nicht geladen werden.": 1,
+    "DialogTitle | Termin": 1,
+    "DialogDescription | Termindetails": 1
+  },
+  "components/charts/chart-line-default.tsx": {
+    "CardTitle | Line Chart": 1,
+    "CardDescription | Users and pageviews, October 2026": 1,
+    "Line.label | Users": 1,
+    "Line.label | Pageviews": 1,
+    "div | Users up 100% this month": 1,
+    "div | Daily users and pageviews for the last 30 days": 1
+  },
+  "components/dashboard/Dashboard.tsx": {
+    "Button | Abbrechen": 1,
+    "Button | Speichern …": 1,
+    "Button | Speichern": 1,
+    "Button | Dashboard bearbeiten": 1,
+    "p | Gestalte dieses Dashboard mit Text und Dokumenten.": 1,
+    "p | Dieses Dashboard enthält noch keine Widgets.": 1,
+    "IconSelectorDialog.title | Widget-Icon": 1,
+    "IconSelectorDialog.description | Wähle ein Icon für den Header.": 1
+  },
+  "components/dashboard/DashboardAddWidget.tsx": {
+    "Button | Widget hinzufügen": 1,
+    "DialogTitle | Neues Widget hinzufügen": 1,
+    "DialogDescription | Wähle ein Widget für die Vorschau aus.": 1,
+    "Input.aria-label | Widgets suchen": 1,
+    "Input.placeholder | Widgets suchen …": 1,
+    "fieldset.aria-label | Widgets": 1,
+    "section.aria-label | Vorschau": 1,
+    "div | Keine passenden Widgets gefunden.": 1,
+    "Button | Suche zurücksetzen": 1,
+    "Button | Abbrechen": 1,
+    "Button | Hinzufügen": 1
+  },
+  "components/dashboard/DashboardGrid.tsx": {
+    "button | Kompakte Vorschau": 1,
+    "button | Position und Größe im Originallayout bearbeiten": 1
+  },
+  "components/dashboard/DashboardInspector.tsx": {
+    "TabsTrigger | Dashboard": 1,
+    "TabsTrigger | Widget": 1,
+    "InspectorSection.title | Layout": 1,
+    "legend | Breite": 1,
+    "p | Wähle ein Widget aus, um es einzustellen.": 1,
+    "p | Bearbeite das Dashboard und wähle ein Widget aus.": 1,
+    "InspectorSection.title | Darstellung": 1,
+    "legend | Rahmen": 1,
+    "button | Mit Rand": 1,
+    "button | Ohne Rand": 1,
+    "label | Widgetüberschrift anzeigen": 1,
+    "label | Namen anzeigen": 1,
+    "span | Überschrift": 1,
+    "span | Icon": 1,
+    "Button | Icon auswählen": 1,
+    "Button | Standard verwenden": 1
+  },
+  "components/dashboard/DashboardPageList.tsx": {
+    "p | Noch keine Seiten vorhanden.": 1,
+    "span | Unbenannt": 1
+  },
+  "components/dashboard/DashboardWidgetContent.tsx": {
+    "Link | Alle Aufgaben": 1,
+    "Link.aria-label | Sammlung öffnen": 1,
+    "Link.title | Sammlung öffnen": 1,
+    "WorkspaceWidgetHeader.title | Vers des Tages": 1,
+    "p | Karte wird geladen …": 1
+  },
+  "components/dashboard/DashboardWidgetSelect.tsx": {
+    "SelectValue.placeholder | Auswählen": 1
+  },
+  "components/dashboard/WorkspaceWidgetHeader.tsx": {
+    "button.aria-label | Widget entfernen": 2,
+    "button.title | Widget entfernen": 2
+  },
+  "components/dashboard/widgets/article/ArticleWidget.tsx": {
+    "PagePicker.label | Dokument auswählen": 1,
+    "p | Dokument nicht verfügbar.": 2,
+    "span | Unbenannt": 1
+  },
+  "components/dashboard/widgets/article/preview.tsx": {
+    "strong | Projektnotizen": 1,
+    "p | Dokument": 1
+  },
+  "components/dashboard/widgets/bible/BibleSettings.tsx": {
+    "label | Vers des Tages": 1,
+    "p | Übersetzung": 1,
+    "WidgetSelect.label | Übersetzung": 1,
+    "p | Die Bibel-API bestimmt die Tagesstelle für dein lokales Datum.": 1,
+    "label | Ursprache anzeigen": 1,
+    "p | Hebräisch im Alten, Griechisch im Neuen Testament.": 1,
+    "Button | Stelle auswählen": 1
+  },
+  "components/dashboard/widgets/bible/BibleWidget.tsx": {
+    "p | Wähle im Inspektor eine Bibelstelle aus oder aktiviere „Vers des Tages“.": 1,
+    "Button | Erneut versuchen": 1,
+    "p | Bibelstelle wird geladen …": 1
+  },
+  "components/dashboard/widgets/bible/preview.tsx": {
+    "p | Johannes 3,16–18": 1
+  },
+  "components/dashboard/widgets/bookmarks/BookmarksSettings.tsx": {
+    "p | Lesezeichen": 1,
+    "Button | Lesezeichen hinzufügen": 1,
+    "DialogTitle | Lesezeichen hinzufügen": 1,
+    "DialogTitle | Lesezeichen bearbeiten": 1,
+    "DialogDescription | Gib eine Adresse ein und wähle das passende Icon.": 1,
+    "label | Adresse": 1,
+    "Input.placeholder | https://beispiel.de": 1,
+    "label | Name": 1,
+    "span | Optional – sonst wird die Domain angezeigt.": 1,
+    "legend | Icon": 1,
+    "Button | Favicon": 1,
+    "Button | Icon ändern": 1,
+    "Button | Icon auswählen": 1,
+    "Button | Abbrechen": 1,
+    "Button | Speichern": 1,
+    "IconSelectorDialog.title | Lesezeichen-Icon": 1,
+    "IconSelectorDialog.description | Wähle ein Emoji oder Lucide-Icon.": 1
+  },
+  "components/dashboard/widgets/bookmarks/BookmarksWidget.tsx": {
+    "p | Füge im Inspektor ein Lesezeichen hinzu.": 1
+  },
+  "components/dashboard/widgets/bookmarks/preview.tsx": {
+    "div | Wikipedia": 1,
+    "div | Online-Bibliothek": 1
+  },
+  "components/dashboard/widgets/chart/ChartDialog.tsx": {
+    "Button | Diagramm konfigurieren": 1,
+    "DialogTitle | Diagramm konfigurieren": 1,
+    "DialogDescription | Wähle die Daten und sieh die Änderungen direkt in der Vorschau.": 1,
+    "span | Datenquelle": 1,
+    "SelectTrigger.aria-label | Datenquelle auswählen": 1,
+    "p | Bitte alle Filter vollständig und gültig ausfüllen oder entfernen.": 1,
+    "h3 | Vorschau": 1,
+    "p | Die Vorschau konnte nicht geladen werden.": 1,
+    "Button | Erneut versuchen": 1,
+    "p | Sammlungsdaten werden geladen …": 1,
+    "p | Bitte zuerst die Einstellungen vervollständigen.": 1,
+    "Button | Abbrechen": 1,
+    "Button | Übernehmen": 1
+  },
+  "components/dashboard/widgets/chart/ChartFilterEditor.tsx": {
+    "Button | Übernehmen": 1,
+    "p | Alle Bedingungen müssen zutreffen.": 1,
+    "p | Keine filterbaren Eigenschaften vorhanden.": 1
+  },
+  "components/dashboard/widgets/chart/ChartSettingsEditor.tsx": {
+    "legend | Diagrammtyp": 1,
+    "h3 | Aufteilen nach": 1,
+    "h3 | Einträge gruppieren": 1,
+    "ChartChoice.label | Gruppieren nach": 1,
+    "ChartChoice.label | Datumsintervall": 1,
+    "h3 | Wert pro Tortenstück": 1,
+    "h3 | Was soll dargestellt werden?": 1,
+    "p | Das Kreisdiagramm zeigt die erste Datenreihe und berücksichtigt nur positive Werte.": 1,
+    "summary | Keine Filter": 1,
+    "Button | Reihe entfernen": 1,
+    "Button | Datenreihe hinzufügen": 1,
+    "label | Maximalwert": 1,
+    "span | Die Skala beginnt bei 0.": 1,
+    "ChartChoice.label | Ausrichtung": 1,
+    "summary | Weitere Optionen": 1,
+    "ChartChoice.label | Sortieren nach": 1,
+    "ChartChoice.label | Sortierrichtung": 1,
+    "label | Maximale Kategorien": 1,
+    "Input.placeholder | Unbegrenzt": 1,
+    "Checkbox.aria-label | Legende anzeigen": 1,
+    "label | Legende anzeigen": 1,
+    "Checkbox.aria-label | Raster anzeigen": 1,
+    "label | Raster anzeigen": 1
+  },
+  "components/dashboard/widgets/chart/ChartWidget.tsx": {
+    "p | Sammlung nicht verfügbar.": 1
+  },
+  "components/dashboard/widgets/chart/DashboardChart.tsx": {
+    "p | Keine passenden Daten vorhanden.": 1,
+    "p | Für ein Kreisdiagramm werden positive Werte benötigt.": 1
+  },
+  "components/dashboard/widgets/chart/PieChartEditor.tsx": {
+    "h3 | Wie entstehen die Tortenstücke?": 1,
+    "ChartChoice.label | Zahlen-Eigenschaft": 1,
+    "p | Diese Sammlung hat keine Zahlen- oder Formel-Eigenschaft.": 1,
+    "p | „Ab“ ist inklusive, „unter“ exklusiv. Ein leeres Feld bedeutet keine Grenze.": 1,
+    "Input.placeholder | Name": 1,
+    "Input.placeholder | Ab": 1,
+    "Input.placeholder | Unter": 1,
+    "Button | Wertebereich hinzufügen": 1,
+    "Input.placeholder | Name des Tortenstücks": 1,
+    "Button | Tortenstück hinzufügen": 1,
+    "p | Bei überschneidenden Bedingungen kann ein Eintrag in mehreren Tortenstücken gezählt werden.": 1
+  },
+  "components/dashboard/widgets/chart/preview.tsx": {
+    "strong | Einträge pro Monat": 1
+  },
+  "components/dashboard/widgets/collection_table/CollectionTableWidget.tsx": {
+    "span | Sammlung": 1,
+    "WidgetSelect.label | Sammlung auswählen": 1,
+    "p | Properties": 1,
+    "p | Reihenfolge der Spalten": 1,
+    "p | Sammlung nicht verfügbar.": 1
+  },
+  "components/dashboard/widgets/collection_table/DashboardCollectionTable.tsx": {
+    "span | Unbenannt": 1,
+    "span.aria-label | Aktiviert": 1,
+    "span | Deaktiviert": 1,
+    "span | Nicht gesetzt": 1
+  },
+  "components/dashboard/widgets/collection_table/preview.tsx": {
+    "strong | Buch": 1,
+    "strong | Status": 1,
+    "span | Gelesen": 1,
+    "span | Offen": 1
+  },
+  "components/dashboard/widgets/countdown/CountdownSettings.tsx": {
+    "span | Quelle": 1,
+    "WidgetSelect.label | Countdown-Quelle": 1,
+    "span | Sammlung": 1,
+    "WidgetSelect.label | Sammlung auswählen": 1,
+    "span | Datumseigenschaft": 1,
+    "WidgetSelect.label | Datumseigenschaft auswählen": 1,
+    "p | Diese Sammlung hat keine Datumseigenschaft.": 1,
+    "span | Seite": 1,
+    "PopoverTrigger | Unbenannt": 1,
+    "PopoverTrigger | Seite nicht verfügbar": 1,
+    "PopoverTrigger | Nächster Termin (automatisch)": 1,
+    "CommandInput.placeholder | Seite suchen …": 1,
+    "CommandEmpty | Keine Seite gefunden.": 1,
+    "CommandItem | Nächster Termin (automatisch)": 1,
+    "CommandItem | Unbenannt": 1,
+    "p | Sammlung wird geladen …": 1,
+    "label | Datum und Uhrzeit": 1,
+    "Button | Termin ändern": 1,
+    "Button | Termin auswählen": 1,
+    "p | Verbinde zuerst deinen Google-Kalender.": 1,
+    "DialogTitle | Termin auswählen": 1,
+    "DialogDescription | Wähle einen Termin im Kalender aus.": 1,
+    "p | Kalender werden geladen …": 1,
+    "p | Keine Kalender vorhanden.": 1,
+    "p | Termin wird ausgewählt …": 1
+  },
+  "components/dashboard/widgets/countdown/CountdownWidget.tsx": {
+    "p | Wähle im Inspektor ein Ziel für den Countdown.": 1,
+    "p | Verbinde deinen Google-Kalender, um diesen Termin zu sehen.": 1,
+    "p | Termin wird geladen …": 1,
+    "p | Sammlung wird geladen …": 1,
+    "p | Kein kommender Termin in dieser Sammlung.": 1,
+    "p | Der Termin ist nicht verfügbar.": 1,
+    "p | Kein weiterer Termin.": 1,
+    "p | Für diesen Eintrag ist kein gültiges Datum vorhanden.": 1,
+    "p | Termin erreicht": 1
+  },
+  "components/dashboard/widgets/countdown/preview.tsx": {
+    "strong | Bis zum Treffen": 1
+  },
+  "components/dashboard/widgets/greeting_heading/preview.tsx": {
+    "strong | Guten Morgen": 1
+  },
+  "components/dashboard/widgets/heading/preview.tsx": {
+    "strong | Meine Projekte": 1
+  },
+  "components/dashboard/widgets/hex_converter/HexConverterWidget.tsx": {
+    "label | Hexadezimal": 1,
+    "Input.placeholder | z. B. FF": 1,
+    "label | Dezimal": 1,
+    "Input.placeholder | z. B. 255": 1,
+    "p | Bitte eine gültige Hexadezimalzahl eingeben.": 1,
+    "p | Bitte eine gültige Dezimalzahl eingeben.": 1
+  },
+  "components/dashboard/widgets/hex_converter/preview.tsx": {
+    "span | 0xFF": 1
+  },
+  "components/dashboard/widgets/map/MapSettings.tsx": {
+    "p | Lege in einer Sammlung ein Standortfeld an.": 1,
+    "p | Sammlung": 1,
+    "WidgetSelect.label | Sammlung auswählen": 1,
+    "p | Standortfeld": 1,
+    "WidgetSelect.label | Standortfeld auswählen": 1,
+    "p | Kartenstil": 1
+  },
+  "components/dashboard/widgets/map/MapWidget.tsx": {
+    "p | Sammlung oder Standortfeld nicht verfügbar.": 1,
+    "p | Keine Einträge mit Standort gefunden.": 1,
+    "MapCanvas.label | Standorte der Sammlung": 1
+  },
+  "components/dashboard/widgets/metric/MetricSettings.tsx": {
+    "p | Sammlung": 1,
+    "WidgetSelect.label | Sammlung auswählen": 1,
+    "p | Berechnung": 1,
+    "WidgetSelect.label | Berechnung": 1,
+    "p | Weitere Berechnungen benötigen ein Zahlen- oder Formelfeld.": 1,
+    "p | Wert": 1,
+    "WidgetSelect.label | Wert": 1,
+    "span | Einheit (optional)": 1,
+    "Input.placeholder | z. B. €, km oder Stunden": 1
+  },
+  "components/dashboard/widgets/metric/MetricWidget.tsx": {
+    "p | Sammlung nicht verfügbar.": 1,
+    "p | Ein Feld fehlt. Prüfe die Kennzahl im Inspektor.": 1,
+    "p | Keine Zahlenwerte": 1,
+    "p | Eintrag": 1,
+    "p | Einträge": 1
+  },
+  "components/dashboard/widgets/metric/preview.tsx": {
+    "p | Wanderungen": 1,
+    "span | km": 1,
+    "p | Summe · Strecke": 1
+  },
+  "components/dashboard/widgets/mini_calendar/preview.tsx": {
+    "p | Kalender": 1
+  },
+  "components/dashboard/widgets/spacer/SpacerWidget.tsx": {
+    "div | Abstandshalter": 1
+  },
+  "components/dashboard/widgets/tasks/TasksWidget.tsx": {
+    "p | Aufgaben werden geladen …": 1,
+    "p | Aufgaben konnten nicht geladen werden.": 1,
+    "Button | Erneut laden": 1,
+    "button.aria-label | wieder öffnen": 1,
+    "button.aria-label | als erledigt markieren": 1,
+    "p | Keine offenen Aufgaben": 1
+  },
+  "components/dashboard/widgets/text/TextWidget.tsx": {
+    "span | Farbe": 1,
+    "ColorPicker.label | Widgetfarbe": 1,
+    "Textarea.aria-label | Widgettext": 1
+  },
+  "components/dashboard/widgets/text/preview.tsx": {
+    "strong | Für diese Woche": 1,
+    "p | Ideen für das nächste Treffen sammeln und die Leseliste ergänzen.": 1
+  },
+  "components/dashboard/widgets/weather/WeatherSettings.tsx": {
+    "label | Stadt suchen": 1,
+    "p | Gewählt:": 1,
+    "Input.placeholder | Stadt eingeben …": 1,
+    "p | Anzeige": 1,
+    "WidgetSelect.label | Wetteranzeige": 1
+  },
+  "components/dashboard/widgets/weather/WeatherWidget.tsx": {
+    "p | Wähle im Inspektor eine Stadt aus.": 1,
+    "p | Das Wetter konnte nicht geladen werden.": 1,
+    "Button | Erneut versuchen": 1,
+    "p | Wetter wird geladen …": 1,
+    "span | Heute": 1,
+    "span | °C": 1,
+    "p | Aktualisierung fehlgeschlagen; zuletzt geladene Daten.": 1,
+    "p | Wetterdaten:": 1,
+    "a | Open-Meteo": 1,
+    "a | CC BY 4.0": 1
+  },
+  "components/dashboard/widgets/weather/preview.tsx": {
+    "span | Wien": 1
+  },
+  "components/dashboard/widgets/workspaces/WorkspaceCards.tsx": {
+    "p | Keine Beschreibung vorhanden.": 1,
+    "p | Noch kein Workspace vorhanden. Erstelle einen Workspace für deine Dokumente.": 1
+  },
+  "components/dashboard/widgets/workspaces/preview.tsx": {
+    "div | Projekte": 1,
+    "div | Bibliothek": 1
+  },
+  "components/editor/CsvTableImport.tsx": {
+    "Label | CSV-Datei": 1,
+    "Label | Trennzeichen": 1,
+    "SelectItem | Automatisch": 1,
+    "SelectItem | Semikolon": 1,
+    "SelectItem | Komma": 1,
+    "SelectItem | Tabulator": 1,
+    "Label | Erste Zeile ist eine Überschrift": 1,
+    "p | Zeilen ·": 1,
+    "p | Spalten ·": 1,
+    "p | Vorschau: maximal 5 Zeilen und 6 Spalten.": 1,
+    "p | Die bestehenden Tabelleninhalte werden ersetzt. Du kannst den Import rückgängig machen.": 1,
+    "Button | Tabelle ersetzen": 1
+  },
+  "components/editor/DocumentDraftRecovery.tsx": {
+    "summary | Lokalen Entwurf prüfen": 1,
+    "p | Stand:": 1,
+    "p | Die Serverversion wurde inzwischen geändert. Der Entwurf wird nicht automatisch übernommen.": 1,
+    "summary | Text des Entwurfs ansehen": 1,
+    "pre | Dieser Entwurf enthält keinen einfachen Text.": 1,
+    "Button | Wiederherstellen": 1,
+    "Button | Entwurf als JSON herunterladen": 1,
+    "window.confirm | Diesen lokalen Entwurf endgültig verwerfen?": 1,
+    "Button | Verwerfen": 1
+  },
+  "components/editor/DocumentSaveFeedback.tsx": {
+    "toast.error.action.label | Erneut versuchen": 1,
+    "toast.error | Die lokale Sicherung ist nicht verfügbar.": 1,
+    "toast.error.description | Ungespeicherte Änderungen können beim Schließen verloren gehen.": 1
+  },
+  "components/editor/PdfExport.tsx": {
+    "toast.loading | PDF wird erstellt …": 1,
+    "toast.success | PDF wurde erstellt.": 1,
+    "toast.error | Das PDF konnte nicht erstellt werden.": 1
+  },
+  "components/editor/annotation-draft.tsx": {
+    "textarea.aria-label | Neue Randnotiz": 1,
+    "textarea.placeholder | Randnotiz schreiben …": 1
+  },
+  "components/editor/annotations.tsx": {
+    "div.aria-label | Randnotiz": 1,
+    "Button.aria-label | Randnotiz löschen": 1,
+    "Button.title | Randnotiz löschen": 1
+  },
+  "components/editor/audio-player.tsx": {
+    "p | Audio nicht verfügbar.": 1,
+    "p | Audio": 1,
+    "p | Audiodatei": 1,
+    "p | Audio konnte nicht geladen werden.": 1,
+    "Button.aria-label | Pause": 1,
+    "Button.aria-label | Abspielen": 1,
+    "Slider.aria-label | Wiedergabeposition": 1,
+    "Button.aria-label | Ton einschalten": 1,
+    "Button.aria-label | Stummschalten": 1
+  },
+  "components/editor/audio-recorder-provider.tsx": {
+    "ConfirmDialog.title | Aufnahme verwerfen?": 1,
+    "ConfirmDialog.description | Die ungespeicherte Aufnahme geht verloren.": 1,
+    "ConfirmDialog.confirmLabel | Verwerfen": 1,
+    "section.aria-label | Audiorecorder": 1,
+    "p | Aufnahme läuft": 1,
+    "p | Aufnahme pausiert": 1,
+    "p | Mikrofon wird geöffnet …": 1,
+    "p | Aufnahme wird gespeichert …": 1,
+    "p | Aufnahme gespeichert": 1,
+    "p | Aufnahme fehlgeschlagen": 1,
+    "p | Dokument": 1,
+    "Button.aria-label | Aufnahme fortsetzen": 1,
+    "Button.aria-label | Aufnahme pausieren": 1,
+    "Button.title | Aufnahme fortsetzen": 1,
+    "Button.title | Aufnahme pausieren": 1,
+    "Button.aria-label | Aufnahme beenden": 1,
+    "Button.title | Aufnahme beenden": 1,
+    "Button | Zum Dokument": 1,
+    "Button | Erneut": 1,
+    "Button | Download": 1,
+    "Button.aria-label | Recorder schließen": 1
+  },
+  "components/editor/audio-source-dialog.tsx": {
+    "DialogTitle | Audio einfügen": 1,
+    "DialogDescription | Lade eine Audiodatei hoch oder nimm direkt etwas auf.": 1,
+    "input.aria-label | Audiodatei auswählen": 1,
+    "Button | Wird hochgeladen …": 1,
+    "Button | Datei hochladen": 1,
+    "Button | Recorder bereits aktiv": 1,
+    "Button | Aufnahme starten": 1
+  },
+  "components/editor/audio-transcription.tsx": {
+    "section.aria-label | Transkript": 1,
+    "Button | Transkript ausblenden": 1,
+    "Button | Transkript einblenden": 1,
+    "p | Transkript": 1,
+    "div | Keine Sprache erkannt.": 1,
+    "Button.aria-label | Transkription erneut versuchen": 1,
+    "Button.aria-label | Mit OpenAI transkribieren": 1,
+    "Button.title | Transkription erneut versuchen": 1,
+    "Button.title | Mit OpenAI transkribieren": 1,
+    "Button.aria-label | Audio ändern": 1,
+    "Button.title | Audio ändern": 1,
+    "p | Transkription läuft …": 1
+  },
+  "components/editor/bible-inspector.tsx": {
+    "InspectorSection.title | Bibelstelle": 1,
+    "Button.aria-label | Bibelstelle bearbeiten": 1,
+    "legend | Einbindung": 1,
+    "label | Ein Vers pro Zeile": 1,
+    "p | Bibeltext wird geladen …": 1
+  },
+  "components/editor/block-comments.tsx": {
+    "DialogTitle | Blockkommentare": 1,
+    "DialogDescription | Diskussion zu diesem Block.": 1,
+    "p | Kommentare werden geladen …": 1,
+    "p | Noch keine Kommentare.": 1,
+    "span | Erledigt": 1,
+    "Button | Antworten": 2,
+    "Button | Wieder öffnen": 1,
+    "Button | Erledigen": 1,
+    "FieldLabel | Antwort": 1,
+    "FieldLabel | Neuer Kommentar": 1,
+    "Button | Kommentieren": 1,
+    "Button | Antwort abbrechen": 1
+  },
+  "components/editor/block-inspector.tsx": {
+    "p | Wähle einen Block aus.": 1,
+    "InspectorSection.title | Bild": 1,
+    "Button | Wird hochgeladen …": 1,
+    "Button | Bild ersetzen": 1,
+    "Button | Bild entfernen": 1,
+    "Button | Bildunterschrift bearbeiten": 1,
+    "input.aria-label | Ersatzbild auswählen": 1,
+    "FieldLegend | Ausrichtung": 1,
+    "FieldLabel | Rahmen": 1,
+    "SelectItem | Keiner": 1,
+    "SelectItem | Dünn": 1,
+    "SelectItem | Mittel": 1,
+    "SelectItem | Breit": 1,
+    "FieldLabel | Eckenradius": 1,
+    "p | Vollständig rund": 1,
+    "FieldLabel | Alternativtext": 1,
+    "FieldLabel | Linkziel": 1,
+    "Input.placeholder | https://…": 1,
+    "p | Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.": 1
+  },
+  "components/editor/block-marker-inspector.tsx": {
+    "Button | Icon ändern": 1,
+    "Button | Icon wählen": 1,
+    "ColorPicker.label | Markerfarbe": 1,
+    "Button.aria-label | Blockmarker entfernen": 1,
+    "IconSelectorDialog.title | Blockmarker": 1,
+    "IconSelectorDialog.description | Wähle ein Emoji oder ein Lucide-Symbol.": 1
+  },
+  "components/editor/block-reference-display.tsx": {
+    "a.title | Original öffnen": 1,
+    "a | Blockverweis": 1,
+    "span | Blockverweis": 1
+  },
+  "components/editor/block-reference-inspector.tsx": {
+    "InspectorSection.title | Blocklink": 1,
+    "label | Blocklink": 1,
+    "Button.aria-label | Blocklink speichern": 1,
+    "InspectorSection.title | Design": 1,
+    "fieldset.aria-label | Darstellung des Blockverweises": 1
+  },
+  "components/editor/block-reference.tsx": {
+    "span | Verschachtelte Einbindung": 1,
+    "label | Blocklink": 1,
+    "Input.placeholder | Link zu einem Block einfügen …": 1,
+    "Button | Block einbinden": 1,
+    "Button | Abbrechen": 1,
+    "p | Für diesen Blockverweis wurde noch kein Link angegeben.": 1,
+    "p | Der Block ist nicht verfügbar oder du hast keinen Zugriff.": 1,
+    "p | Block wird geladen …": 1
+  },
+  "components/editor/callout-inspector.tsx": {
+    "h3 | Callout": 1,
+    "InspectorSection.title | Design": 1,
+    "FieldLegend | Hintergrund": 1,
+    "div.aria-label | Hintergrundfarbe": 1,
+    "Button.aria-label | Standardfarbe": 1,
+    "Button.title | Standardfarbe": 1
+  },
+  "components/editor/chart-block-inspector.tsx": {
+    "InspectorSection.title | Diagramm": 1,
+    "span | Datenquelle": 1,
+    "SelectTrigger.aria-label | Datenquelle": 1,
+    "SelectItem | Eigene Daten": 1,
+    "SelectItem | Sammlung": 1,
+    "Button | Daten bearbeiten": 1,
+    "span | Diagrammtyp": 1,
+    "SelectTrigger.aria-label | Diagrammtyp": 1,
+    "span | Ausrichtung": 1,
+    "SelectTrigger.aria-label | Ausrichtung": 1,
+    "SelectItem | Senkrecht": 1,
+    "SelectItem | Waagrecht": 1,
+    "label | Maximalwert": 1,
+    "label | Legende anzeigen": 1,
+    "label | Raster anzeigen": 1,
+    "span | Sammlung": 1,
+    "SelectTrigger.aria-label | Sammlung": 1,
+    "SelectValue.placeholder | Sammlung auswählen": 1,
+    "p | Sammlungsdaten konnten nicht geladen werden.": 1
+  },
+  "components/editor/chart-block-preview.tsx": {
+    "p | Wähle im Inspektor eine Sammlung aus.": 1,
+    "p | Die Sammlung ist nicht verfügbar oder du hast keinen Zugriff.": 1,
+    "p | Diagrammdaten werden geladen …": 1
+  },
+  "components/editor/chart-data-dialog.tsx": {
+    "DialogTitle | Diagrammdaten bearbeiten": 1,
+    "DialogDescription | Bearbeite Kategorien und Zahlenwerte in der Tabelle. Leere Werte werden als 0 dargestellt.": 1,
+    "Button | Datenreihe": 1,
+    "Button | Zeile": 1,
+    "Button | Abbrechen": 1,
+    "Button | Übernehmen": 1
+  },
+  "components/editor/child-pages-inspector.tsx": {
+    "InspectorSection.title | Ausgangsseite": 1,
+    "PagePicker.label | Ausgangsseite der Unterseiten": 1,
+    "PagePicker.placeholder | Seite nicht verfügbar": 1,
+    "p | Zeigt die direkten Unterseiten der gewählten Seite.": 1
+  },
+  "components/editor/child-pages.tsx": {
+    "p | Die gewählte Seite ist nicht verfügbar.": 1,
+    "p | Unterseiten werden geladen …": 1,
+    "p | Keine Unterseiten vorhanden.": 1,
+    "p | Unbenannt": 1,
+    "Button.aria-label | Ausgangsseite im Inspektor auswählen": 1,
+    "Button.title | Ausgangsseite auswählen": 1
+  },
+  "components/editor/column-inspector.tsx": {
+    "InspectorSection.title | Spalten": 1,
+    "FieldLegend | Anzahl": 1,
+    "Button | Spalten": 1,
+    "p | Die Breite lässt sich an den Trennlinien zwischen den Spalten ändern.": 1
+  },
+  "components/editor/equation-inspector.tsx": {
+    "InspectorSection.title | Formel": 1,
+    "FieldLabel | Formel (LaTeX)": 1,
+    "Textarea.placeholder | E = mc^2": 1,
+    "FieldDescription | Die Vorschau im Dokument wird beim Schreiben aktualisiert.": 1
+  },
+  "components/editor/file-download.tsx": {
+    "p | Datei nicht verfügbar.": 1
+  },
+  "components/editor/floating-text-toolbar.tsx": {
+    "div.aria-label | Text formatieren": 1,
+    "button.aria-label | Link": 1,
+    "button.title | Link": 1
+  },
+  "components/editor/interactive-components.tsx": {
+    "SelectValue.placeholder | Auswählen": 1,
+    "p | Richtig!": 1,
+    "p | Noch nicht richtig. Versuch es noch einmal.": 1,
+    "Button | Zurücksetzen": 1,
+    "p | Die Diagrammwerte können nicht berechnet werden.": 1
+  },
+  "components/editor/interactive-flow.tsx": {
+    "div.aria-label | Weiter nach rechts": 1,
+    "div.aria-label | Weiter nach unten": 1
+  },
+  "components/editor/interactive-learning.tsx": {
+    "Button | Prüfen": 2,
+    "p | Richtig!": 2,
+    "p | Noch nicht richtig. Versuch es noch einmal.": 2,
+    "Button | Zurücksetzen": 1
+  },
+  "components/editor/interactive-plots.tsx": {
+    "p | Die Diagrammwerte können nicht berechnet werden.": 1,
+    "p | Ungültige Funktion.": 2,
+    "p | Die Funktion ist in diesem Bereich nicht überall definiert.": 1
+  },
+  "components/editor/interactive-preview.tsx": {
+    "p | Der interaktive Inhalt kann nicht angezeigt werden.": 1
+  },
+  "components/editor/list-project-dialog.tsx": {
+    "toast.info | Das Projekt wurde erstellt. Die Seite blieb unverändert. Du findest das Projekt unter „Meine Aufgaben“.": 1,
+    "DialogTitle | Liste in Projekt umwandeln": 1,
+    "DialogDescription | Im Workspace „": 1,
+    "DialogDescription | “ entsteht ein privates Projekt mit": 1,
+    "DialogDescription | einer Unteraufgabe": 1,
+    "DialogDescription | . Nur du siehst die Projektinhalte.": 1,
+    "label | Projekttitel": 1,
+    "label | Ursprüngliche Liste behalten": 1,
+    "p | Der Projektblock erscheint unter der Liste. Spätere Änderungen bleiben getrennt.": 1,
+    "p | Der Projektblock ersetzt die ganze Liste. Text und Häkchen werden übernommen, Formatierungen und Einrückungen entfallen.": 1,
+    "Button | Projekte erneut laden": 1,
+    "Button | Abbrechen": 1,
+    "Button | Wird erstellt …": 1,
+    "Button | Projekt erstellen": 1
+  },
+  "components/editor/marginalia-inspector.tsx": {
+    "InspectorSection.title | Marginalien": 1,
+    "p | Blockmarker": 1,
+    "p | Randnotizen": 1,
+    "Button.aria-label | Randnotiz hinzufügen": 1,
+    "p | Keine Randnotizen für diesen Block.": 1,
+    "ColorPicker.label | Farbe der Randnotiz": 1
+  },
+  "components/editor/mermaid-inspector.tsx": {
+    "InspectorSection.title | Mermaid": 1,
+    "FieldLabel | Look": 1,
+    "SelectItem | Classic": 1,
+    "SelectItem | Neo": 1,
+    "SelectItem | Handgezeichnet": 1,
+    "FieldDescription | Look-Einstellungen im Mermaid-Code haben Vorrang.": 1,
+    "FieldLabel | Theme": 1,
+    "FieldDescription | Theme-Einstellungen im Mermaid-Code haben Vorrang.": 1,
+    "FieldLabel | Mermaid-Code": 1,
+    "FieldDescription | Die Vorschau im Dokument wird beim Schreiben aktualisiert.": 1
+  },
+  "components/editor/mermaid-preview.tsx": {
+    "img.alt | Mermaid-Diagramm": 1,
+    "p | Das Diagramm konnte nicht angezeigt werden. Bitte prüfe die Mermaid-Syntax.": 1,
+    "p | Diagramm wird geladen …": 1
+  },
+  "components/editor/mobile-block-sheet.tsx": {
+    "Button.aria-label | Schließen": 1,
+    "Input.aria-label | Blöcke suchen": 1,
+    "Input.placeholder | Blöcke suchen …": 1,
+    "p | Keine Ergebnisse": 1,
+    "Button | Farbe entfernen": 1
+  },
+  "components/editor/mobile-editor-toolbar.tsx": {
+    "div.aria-label | Editor-Werkzeuge": 1,
+    "ButtonGroup.aria-label | Text formatieren": 1,
+    "ButtonGroup.aria-label | Blöcke einfügen": 1,
+    "Tool.label | Textfarbe": 1,
+    "Tool.label | Hintergrundfarbe": 1,
+    "Tool.label | Link": 1,
+    "Tool.label | Kommentar hinzufügen": 1,
+    "Tool.label | Rückgängig": 1,
+    "Tool.label | Wiederholen": 1,
+    "Tool.label | Alle Blöcke": 1
+  },
+  "components/editor/music-editor-dialog.tsx": {
+    "DialogTitle | Liedtext importieren": 1,
+    "DialogTitle | Musikblock bearbeiten": 1,
+    "DialogDescription | Wandle eine Akkordzeile über dem Liedtext in ChordPro um.": 1,
+    "DialogDescription | Bearbeite den Liedtext und die Akkorde im ChordPro-Format.": 1,
+    "label | Tonart": 1,
+    "option | Aus ChordPro übernehmen / nicht angegeben": 1,
+    "label | ChordPro-Text": 1,
+    "CodeEditor.placeholder | [C]Liedtext mit [G]Akkorden": 1,
+    "Button | Liedtext importieren": 1,
+    "Button | Fertig": 1
+  },
+  "components/editor/music-import-view.tsx": {
+    "p | Füge Akkorde und Liedtext zeilenweise ein. Leerzeichen bestimmen die Position der Akkorde im Text.": 1,
+    "label | Vorlage": 1,
+    "Textarea.placeholder | C G Liedtext mit Akkorden": 1,
+    "p | ChordPro-Vorschau": 1,
+    "Button | Abbrechen": 1,
+    "Button | Anhängen": 1,
+    "Button | Text ersetzen": 1,
+    "Button | Übernehmen": 1
+  },
+  "components/editor/music-toolbar-actions.tsx": {
+    "Button.aria-label | Einen Halbton tiefer transponieren": 1,
+    "span | Tonart:": 1,
+    "span | Tonart nicht angegeben": 1,
+    "Button.aria-label | Einen Halbton höher transponieren": 1,
+    "Button.aria-label | Musikblock bearbeiten": 1,
+    "Button.title | Bearbeiten": 1
+  },
+  "components/editor/plate-editor.tsx": {
+    "div | Neue Stelle für „": 1,
+    "div | “ markieren und das Tag-Symbol wählen.": 1,
+    "p | Bild wird hochgeladen …": 1,
+    "p | Randnotizen konnten nicht geladen werden.": 1,
+    "input.aria-label | Bilddatei auswählen": 1
+  },
+  "components/editor/plugins/audio-block-kit.tsx": {
+    "Button.title | Audio ändern": 1,
+    "Button.aria-label | Audio ändern": 1
+  },
+  "components/editor/plugins/bible-kit.tsx": {
+    "button.title | Bibelstelle im Inspektor öffnen": 1,
+    "Button.aria-label | Bibelstelle bearbeiten": 1,
+    "Button.title | Bibelstelle bearbeiten": 1,
+    "p | Wird geladen …": 1,
+    "p | Keine Verse gefunden.": 1
+  },
+  "components/editor/plugins/callout-kit.tsx": {
+    "Button.aria-label | Callout-Symbol ändern": 1,
+    "IconSelectorDialog.title | Callout-Symbol": 1,
+    "IconSelectorDialog.description | Wähle ein Emoji oder ein Lucide-Symbol.": 1
+  },
+  "components/editor/plugins/chart-block-kit.tsx": {
+    "Button.aria-label | Diagramm im Inspektor bearbeiten": 1,
+    "Button.title | Im Inspektor bearbeiten": 1
+  },
+  "components/editor/plugins/code-block-kit.tsx": {
+    "CommandInput.placeholder | Sprache suchen …": 1,
+    "CommandInput.aria-label | Sprache suchen": 1,
+    "CommandEmpty | Keine Sprache gefunden.": 1,
+    "CommandItem | Klartext": 1,
+    "CommandItem | HTML": 1,
+    "Button.aria-label | Code kopiert": 1,
+    "Button.aria-label | Code kopieren": 1,
+    "Button.title | Code kopieren": 1,
+    "span | Code kopiert.": 1,
+    "span | Code konnte nicht kopiert werden.": 1
+  },
+  "components/editor/plugins/column-kit.tsx": {
+    "button.title | Spaltenbreite ändern": 1
+  },
+  "components/editor/plugins/content-blocks-kit.tsx": {
+    "div.aria-label | Tabellenaktionen": 1,
+    "Button.aria-label | Zeile darunter hinzufügen": 1,
+    "Button.title | Zeile darunter hinzufügen": 1,
+    "Button.aria-label | Zeile entfernen": 1,
+    "Button.title | Zeile entfernen": 1,
+    "Button.aria-label | Spalte rechts hinzufügen": 1,
+    "Button.title | Spalte rechts hinzufügen": 1,
+    "Button.aria-label | Spalte entfernen": 1,
+    "Button.title | Spalte entfernen": 1,
+    "Button.aria-label | Zellen verbinden": 1,
+    "Button.title | Zellen verbinden": 1,
+    "Button.aria-label | Zelle teilen": 1,
+    "Button.title | Zelle teilen": 1,
+    "Button.aria-label | Zellrahmen": 1,
+    "Button.title | Zellrahmen": 1,
+    "DropdownMenuLabel | Linie setzen": 1,
+    "DropdownMenuLabel | Linie entfernen": 1,
+    "Button.aria-label | Tabelle entfernen": 1,
+    "Button.title | Tabelle entfernen": 1,
+    "ResizeHandle.aria-label | Spaltenbreite ändern": 1
+  },
+  "components/editor/plugins/dnd-kit.tsx": {
+    "button.title | Randnotizen anzeigen": 1,
+    "IconSelectorDialog.title | Blockmarker": 1,
+    "IconSelectorDialog.description | Wähle ein Emoji oder ein Lucide-Symbol.": 1,
+    "button.aria-label | Block hinzufügen": 1,
+    "button.aria-label | Blockmenü öffnen oder Block verschieben": 1,
+    "DropdownMenuSubTrigger | Umwandeln in": 1,
+    "DropdownMenuItem | Projekt": 1,
+    "DropdownMenuItem | Text glätten": 1,
+    "DropdownMenuItem | Randnotiz hinzufügen": 1,
+    "DropdownMenuItem | Blockmarker ändern": 1,
+    "DropdownMenuItem | Blockmarker hinzufügen": 1,
+    "DropdownMenuItem | Blocklink kopieren": 1,
+    "DropdownMenuItem | Block-Tags": 1,
+    "DropdownMenuItem | Duplizieren": 1,
+    "DropdownMenuShortcut | +Alt+⇧+D": 1,
+    "DropdownMenuItem | Block darüber einfügen": 1,
+    "DropdownMenuShortcut | +Alt+⇧+↑": 1,
+    "DropdownMenuItem | Block darunter einfügen": 1,
+    "DropdownMenuShortcut | +Alt+⇧+↓": 1,
+    "DropdownMenuItem | Kopieren": 1,
+    "DropdownMenuItem | Ausschneiden": 1,
+    "DropdownMenuItem | Nach oben verschieben": 1,
+    "DropdownMenuShortcut | +Alt+↑": 1,
+    "DropdownMenuItem | Nach unten verschieben": 1,
+    "DropdownMenuShortcut | +Alt+↓": 1,
+    "DropdownMenuItem | Block löschen": 1,
+    "DropdownMenuShortcut | +Alt+⌫": 1
+  },
+  "components/editor/plugins/equation-kit.tsx": {
+    "button.aria-label | Formel im Inspektor bearbeiten": 2,
+    "p | Formel im Inspektor eingeben.": 1
+  },
+  "components/editor/plugins/excalidraw-kit.tsx": {
+    "p | Die Zeichenfläche konnte nicht geladen werden. Bitte lade die Seite neu.": 1,
+    "p | Zeichenfläche wird geladen …": 1
+  },
+  "components/editor/plugins/file-block-kit.tsx": {
+    "Button.title | Datei ändern": 1,
+    "Button.aria-label | Datei ändern": 1
+  },
+  "components/editor/plugins/image-kit.tsx": {
+    "button.aria-label | Bildeigenschaften öffnen": 1,
+    "ResizeHandle.aria-label | Bildbreite ändern": 1,
+    "CaptionTextarea.aria-label | Bildunterschrift": 1,
+    "CaptionTextarea.placeholder | Bildunterschrift hinzufügen …": 1
+  },
+  "components/editor/plugins/mermaid-kit.tsx": {
+    "Button.aria-label | Mermaid-Diagramm im Inspektor bearbeiten": 1,
+    "Button.title | Im Inspektor bearbeiten": 1
+  },
+  "components/editor/plugins/music-kit.tsx": {
+    "p | Der ChordPro-Text konnte nicht angezeigt werden.": 1,
+    "p | Noch kein Liedtext vorhanden.": 1
+  },
+  "components/editor/plugins/property-block-kit.tsx": {
+    "Button.aria-label | Property im Inspektor bearbeiten": 1,
+    "Button.title | Im Inspektor bearbeiten": 1
+  },
+  "components/editor/plugins/toc-kit.tsx": {
+    "nav.aria-label | Inhaltsverzeichnis": 1,
+    "p | Inhaltsverzeichnis": 1,
+    "p | Füge Überschriften hinzu, um das Inhaltsverzeichnis zu erstellen.": 1
+  },
+  "components/editor/plugins/toggle-kit.tsx": {
+    "Button.aria-label | Inhalt zuklappen": 1,
+    "Button.aria-label | Inhalt aufklappen": 1
+  },
+  "components/editor/plugins/youtube-kit.tsx": {
+    "Button.aria-label | YouTube-Link bearbeiten": 1,
+    "Button.title | Bearbeiten": 1,
+    "Button.aria-label | YouTube-Link kopieren": 1,
+    "Button.title | Link kopieren": 1,
+    "Button.aria-label | In YouTube öffnen": 1,
+    "Button.title | In YouTube öffnen": 1,
+    "iframe.title | YouTube-Video": 1,
+    "FieldLabel | YouTube-Link": 1,
+    "InputGroupInput.placeholder | https://www.youtube.com/watch?v=…": 1,
+    "Button.aria-label | Video einbetten": 1,
+    "Button.title | Video einbetten": 1,
+    "Button | Abbrechen": 1,
+    "p | Kein gültiges YouTube-Video vorhanden.": 1
+  },
+  "components/editor/project-block-inspector.tsx": {
+    "InspectorSection.title | Projekt": 1,
+    "PagePicker.label | Projekt auswählen": 1,
+    "PagePicker.placeholder | Lädt …": 1,
+    "PagePicker.placeholder | Projekt nicht verfügbar": 1,
+    "PagePicker.placeholder | Projekt auswählen": 1,
+    "PagePicker.searchPlaceholder | Projekte suchen …": 1,
+    "p | Lege zuerst eine Aufgabe mit Unteraufgaben an.": 1,
+    "p | Nur du siehst die Inhalte deiner Projekte.": 1,
+    "InspectorSection.title | Ansicht": 1
+  },
+  "components/editor/project-block.tsx": {
+    "p | Ohne vollständigen Zeitraum:": 1,
+    "span | von": 1,
+    "span | Unteraufgaben erledigt": 1,
+    "span.title | Voraussetzungen noch offen": 1,
+    "LockKeyhole.aria-label | Voraussetzungen noch offen": 1,
+    "Link.aria-label | Projekt öffnen": 1,
+    "Button | Erneut laden": 1,
+    "Button | Projekt auswählen": 1,
+    "span | Projekt wird geladen …": 1,
+    "span | Privates Projekt nicht verfügbar": 1,
+    "Button.aria-label | Projekteinstellungen": 1
+  },
+  "components/editor/property-block-inspector.tsx": {
+    "InspectorSection.title | Property": 1,
+    "p | Properties sind nur in Sammlungseinträgen verfügbar.": 1,
+    "FieldLabel | Property": 1,
+    "SelectValue.placeholder | Property auswählen": 1,
+    "p | Die gewählte Property ist nicht mehr verfügbar.": 1,
+    "FieldLabel | Darstellung": 1,
+    "SelectItem | Nur Wert": 1,
+    "SelectItem | Mit Bezeichnung": 1,
+    "SelectItem | Karte": 1
+  },
+  "components/editor/property-block.tsx": {
+    "p | Properties sind nur in Sammlungseinträgen verfügbar.": 1,
+    "p | Property nicht gefunden.": 1,
+    "p | Property im Inspektor auswählen.": 1,
+    "p | Kein Wert": 1
+  },
+  "components/editor/reference-dialog.tsx": {
+    "DialogTitle | Block": 1,
+    "DialogTitle | Seite": 1,
+    "DialogDescription | Vorschau des verlinkten": 1,
+    "DialogDescription | Blocks": 1,
+    "DialogDescription | Dokuments": 1,
+    "p | Der Inhalt ist nicht verfügbar oder du hast keinen Zugriff.": 1,
+    "p | Inhalt wird geladen …": 2
+  },
+  "components/editor/static/annotation-base-kit.tsx": {
+    "aside.aria-label | Randnotizen": 1
+  },
+  "components/editor/static/excalidraw-base-kit.tsx": {
+    "div.aria-label | Zeichnung": 1,
+    "p | Zeichnung wird geladen …": 1,
+    "p | Noch keine Zeichnung vorhanden.": 1,
+    "p | Zeichnung konnte nicht angezeigt werden.": 1
+  },
+  "components/editor/static/music-base-kit.tsx": {
+    "p | Der ChordPro-Text konnte nicht angezeigt werden.": 1,
+    "p | Noch kein Liedtext vorhanden.": 1
+  },
+  "components/editor/static/other-base-kit.tsx": {
+    "iframe.title | YouTube-Video": 1,
+    "a | YouTube-Video: https://www.youtube.com/watch?v=": 1,
+    "nav.aria-label | Inhaltsverzeichnis": 1,
+    "p | Inhaltsverzeichnis": 1
+  },
+  "components/editor/static/presentation-timer.tsx": {
+    "span | Uhrzeit": 1,
+    "button.aria-label | Countdown": 1,
+    "button.aria-label | Stoppuhr": 1,
+    "PopoverTitle | Timer": 1,
+    "Button | Stoppuhr": 1,
+    "Button | Countdown": 1,
+    "label | Dauer": 1,
+    "span | Min.": 1,
+    "p | Zeit abgelaufen": 1,
+    "Button | Zurücksetzen": 1,
+    "Button.aria-label | Timer pausieren": 1,
+    "Button.aria-label | Timer starten": 1,
+    "Button.title | Pausieren": 1,
+    "Button.title | Starten": 1
+  },
+  "components/editor/static/presentation-toolbar.tsx": {
+    "fieldset.aria-label | Textgröße": 1,
+    "Button.aria-label | Text verkleinern": 1,
+    "Button.aria-label | Text vergrößern": 1,
+    "Button.aria-label | Ganze Breite": 1,
+    "Button.title | Ganze Breite": 1,
+    "Button.aria-label | Vollbild beenden": 1,
+    "Button.aria-label | Vollbild aktivieren": 1,
+    "Button.title | Vollbild beenden": 1,
+    "Button.title | Vollbild aktivieren": 1,
+    "Button.aria-label | Ansicht einstellen": 1,
+    "PopoverTitle | Ansicht": 1,
+    "Button.aria-label | Vortragsmodus schließen": 1
+  },
+  "components/editor/static/presentation.tsx": {
+    "p | Verschachtelte Einbindung": 1,
+    "p | Eingebundener Block konnte nicht geladen werden.": 1,
+    "p | Block wird geladen …": 1,
+    "DialogDescription | Schreibgeschützte Dokumentansicht. Mit Escape schließen.": 1,
+    "style | .presentation-content { font-size: calc(1rem * var(--presentation-scale)); } .presentation-content .text-xs { font-size: calc(.75rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-sm { font-size: calc(.875rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-base { font-size: calc(1rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-lg { font-size: calc(1.125rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-xl { font-size: calc(1.25rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-2xl { font-size: calc(1.5rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-3xl { font-size: calc(1.875rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-4xl { font-size: calc(2.25rem * var(--presentation-scale)); line-height: normal; }": 1,
+    "DialogTitle | Unbenannt": 1,
+    "SlateElement | Privates Projekt": 1
+  },
+  "components/editor/static/toggle-base-kit.tsx": {
+    "Button.aria-label | Inhalt zuklappen": 1,
+    "Button.aria-label | Inhalt aufklappen": 1
+  },
+  "components/editor/table-inspector.tsx": {
+    "InspectorSection.title | Tabelle": 1,
+    "FieldLabel | Rahmen": 1,
+    "SelectItem | Alle Rahmen": 1,
+    "SelectItem | Nur außen": 1,
+    "SelectItem | Keine": 1,
+    "Label | Abwechselnde Zeilenfarben": 1,
+    "Label | Erste Zeile hervorheben": 1,
+    "InspectorSection.title | CSV importieren": 1
+  },
+  "components/editor/text-color-picker.tsx": {
+    "button.aria-label | Textfarbe": 1,
+    "button.title | Textfarbe": 1,
+    "fieldset.aria-label | Textfarbe auswählen": 1,
+    "button | Standardfarbe": 1
+  },
+  "components/editor/text-marker-picker.tsx": {
+    "button.aria-label | Textmarker": 1,
+    "button.title | Textmarker": 1,
+    "fieldset.aria-label | Textmarkerfarbe auswählen": 1,
+    "button | Markierung entfernen": 1
+  },
+  "components/editor/text-tag-picker.tsx": {
+    "button.aria-label | Tag": 1,
+    "button.title | Tag": 1,
+    "button | Tag entfernen": 1,
+    "ColorPicker.label | Tag-Farbe": 1
+  },
+  "components/editor/transcript-convert-menu.tsx": {
+    "Button.aria-label | Transkript in Blöcke umwandeln": 1,
+    "Button.title | In Blöcke umwandeln": 1
+  },
+  "components/editor/use-document-save.ts": {
+    "window.confirm | Es gibt ungespeicherte Änderungen. Möchtest du die Seite trotzdem verlassen?": 1
+  },
+  "components/files/FilePicker.tsx": {
+    "DialogTitle | Datei auswählen": 1,
+    "DialogDescription | Wähle eine Datei aus dem Workspace oder lade eine neue hoch.": 1,
+    "Input.aria-label | Dateien durchsuchen": 1,
+    "Input.placeholder | Dateien durchsuchen …": 1,
+    "input.aria-label | Datei hochladen": 1,
+    "Button | Wird hochgeladen …": 1,
+    "Button | Hochladen": 1,
+    "p | Dateien werden geladen …": 1,
+    "p | Keine passenden Dateien gefunden.": 1,
+    "p | Noch keine Dateien vorhanden.": 1
+  },
+  "components/files/FilesTable.tsx": {
+    "SortHeader.label | Name": 1,
+    "SortHeader.label | Typ": 1,
+    "SortHeader.label | Größe": 1,
+    "SortHeader.label | Ordner": 1,
+    "SortHeader.label | Hochgeladen": 1,
+    "SortHeader.label | Verwendung": 1,
+    "button | 1 Dokument": 1,
+    "ContextMenuItem | Herunterladen": 1,
+    "ContextMenuItem | Link kopieren": 1,
+    "ContextMenuItem | Verwendung anzeigen": 1,
+    "ContextMenuSubTrigger | Verschieben nach": 1,
+    "ContextMenuItem | Unsortiert": 1,
+    "ContextMenuItem | Löschen": 1
+  },
+  "components/iconSelector/IconSelector.tsx": {
+    "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
+    "IconSelectorDialog.title | Artikel-Icon": 1,
+    "Button.aria-label | Artikel-Icon bearbeiten": 1
+  },
+  "components/iconSelector/IconSelectorDialog.tsx": {
+    "TabsTrigger | Emojis": 1,
+    "TabsTrigger | Lucide": 1,
+    "TabsTrigger | Hochladen": 1
+  },
+  "components/iconSelector/IconUpload.tsx": {
+    "p | PNG oder SVG hochladen": 1,
+    "p | Maximal 2 MB": 1,
+    "Button | Datei auswählen": 1
+  },
+  "components/iconSelector/LucideIconSelector.tsx": {
+    "Input.aria-label | Lucide-Icons durchsuchen": 1,
+    "Input.placeholder | Icons durchsuchen …": 1,
+    "span | Farbe": 1,
+    "ColorPicker.label | Iconfarbe": 1,
+    "p | Keine Icons gefunden.": 1
+  },
+  "components/ideas/ConvertIdeaDialog.tsx": {
+    "DialogTitle | In Seite umwandeln": 1,
+    "DialogDescription | Die Idee verschwindet aus deiner privaten Liste. Die Seite und ihre Aufnahmen sind im Ziel-Workspace für dessen Mitglieder zugänglich.": 1,
+    "Input.aria-label | Seitentitel": 1,
+    "PagePicker.label | Übergeordnete Seite": 1,
+    "p | Du brauchst einen Workspace mit Schreibzugriff.": 1,
+    "Button | Abbrechen": 1,
+    "Button | In Seite umwandeln": 1
+  },
+  "components/ideas/IdeaDetail.tsx": {
+    "window.confirm | Idee und zugehörige Aufnahmen endgültig löschen?": 1,
+    "Button.aria-label | Zurück zu Ideen": 1,
+    "span | Nicht gespeichert": 1,
+    "span | Speichert …": 1,
+    "span | Gespeichert": 1,
+    "span | Neue Idee": 1,
+    "Button | In Seite umwandeln": 1,
+    "Button.aria-label | Idee löschen": 1,
+    "Button | Erneut versuchen": 1,
+    "window.confirm | Lokale Änderungen verwerfen und gespeicherte Idee neu laden?": 1,
+    "Button | Neu laden": 1
+  },
+  "components/ideas/IdeaEditor.tsx": {
+    "Editor.placeholder | Was geht dir durch den Kopf?": 1,
+    "Editor.aria-label | Idee bearbeiten": 1
+  },
+  "components/ideas/IdeaList.tsx": {
+    "h1 | Ideen": 1,
+    "Button.aria-label | Neue Idee": 1,
+    "Button.title | Neue Idee": 1,
+    "Input.placeholder | Ideen durchsuchen …": 1,
+    "Input.aria-label | Ideen durchsuchen": 1,
+    "AudioLines.aria-label | Audio": 1,
+    "Button | Erneut laden": 1,
+    "Button | Mehr laden": 1,
+    "p | Keine passenden Ideen.": 1,
+    "p | Mit + hältst du deinen ersten Gedanken fest.": 1
+  },
+  "components/inbox/InboxNotificationPermission.tsx": {
+    "p | Browser-Benachrichtigungen sind in den Browsereinstellungen blockiert.": 1,
+    "Button | Browser-Benachrichtigungen aktivieren": 1,
+    "p | Die Freigabe konnte nicht angefragt werden.": 1
+  },
+  "components/inbox/InboxPanel.tsx": {
+    "window.confirm | Diesen Vorschlag ablehnen?": 1,
+    "nav.aria-label | Posteingang": 1,
+    "span | Nicht mehr verfügbar": 1,
+    "span | Ungelesen": 1,
+    "p | Dein Posteingang ist leer.": 1,
+    "p | Wähle einen Eintrag aus.": 1,
+    "h2 | Nicht mehr verfügbar": 1,
+    "Button.aria-label | Vorschlag ablehnen": 1,
+    "Button.aria-label | Eintrag entfernen": 1,
+    "Button.title | Vorschlag ablehnen": 1,
+    "Button.title | Eintrag entfernen": 1,
+    "p | Dieser Inhalt ist nicht mehr verfügbar oder du hast keinen Zugriff mehr.": 1,
+    "p | Dieses Dokument wird erst nach deiner Freigabe angelegt.": 1,
+    "p | Diese Änderung wird erst nach deiner Freigabe übernommen.": 1,
+    "p | Vorgeschlagenes Dokument-Icon:": 1,
+    "h3 | Bisheriger Inhalt": 1,
+    "h3 | Vorschlag": 1,
+    "p | Du hast keinen Schreibzugriff mehr.": 1,
+    "Button | Freigeben": 1,
+    "Button | Freigeben und öffnen": 1,
+    "Button | Aufgabe öffnen": 1,
+    "Button | Dokument öffnen": 1,
+    "Button | Workspace öffnen": 1
+  },
+  "components/landing/chat-feedback-dialog.tsx": {
+    "DialogTitle | Wie zufrieden warst du mit unserem KI-Assistenten?": 1,
+    "DialogDescription | Deine Meinung ist uns wichtig.": 1,
+    "Textarea.aria-label | Verbesserungsvorschläge": 1,
+    "Textarea.placeholder | Verbesserungsvorschläge": 1,
+    "FieldLabel | Ich möchte von einem Sales Manager kontaktiert werden": 1,
+    "Button | Sehr zufrieden": 1,
+    "Button | Außerordentlich zufrieden": 1,
+    "Button | Ich habe mich für ein Upgrade entschieden": 1
+  },
+  "components/landing/cookie-settings-dialog.tsx": {
+    "DialogTitle | Datenschutz ist ein Grundrecht": 1,
+    "DialogDescription | Wir wollen, dass du volle Kontrolle über deine Daten hast": 1,
+    "Button | Speichern": 1,
+    "Button | Alle akzeptieren": 1
+  },
+  "components/landing/landing-chat.tsx": {
+    "div | Theophilus AI": 1,
+    "div.aria-label | Chatverlauf": 1,
+    "p | Hallo, ich bin hilfreich! Wie kann ich dir helfen?": 1,
+    "div.aria-label | Theophilus AI schreibt": 1,
+    "Input.aria-label | Nachricht": 1,
+    "Input.placeholder | Schreib eine Nachricht …": 1,
+    "Button.aria-label | Nachricht senden": 1
+  },
+  "components/landing/landing-mockup.tsx": {
+    "span | Theophilus Workspace / Predigten / Entwurf": 1,
+    "div | t": 1,
+    "div | Mein Workspace": 1,
+    "div | Suche": 1,
+    "span | PRO": 1,
+    "div | Dokumente": 1,
+    "div | Upgrade workspace": 1,
+    "span | Predigten": 1,
+    "span | Entwurf": 1,
+    "span | Hilfe": 1,
+    "h3 | Sola Gratia: Gottes Gnade allein": 1,
+    "p | Durch Christus sind wir frei. Wir können für unser Heil weder etwas tun noch dafür bezahlen.": 1,
+    "p | Wir bekommen das Heil nicht durch unsere eigenen Werke, sondern allein durch Gottes Gnade. Es ist ein Geschenk, das wir nicht verdienen können.": 1,
+    "p | Dein kostenloses Schreiblimit ist erreicht.": 1,
+    "p | Schalte Artikel mit über 1000 Wörtern mit Pro frei.": 1,
+    "button | Upgrade now": 1,
+    "div | 99,9 % mehr Synergie": 1
+  },
+  "components/landing/landing-overlays.tsx": {
+    "aside.aria-label | Fiktiver Cookie-Hinweis": 1,
+    "button.aria-label | Hinweis schließen": 1,
+    "h2 | Deine Privatspäre ist uns wichtig.": 1,
+    "p | Wir haben ein ehrliches Interesse an deinen privaten Daten und würden sie Daten gerne mit unseren sorgältig ausgesuchten Partnern teilen.": 1,
+    "button | Alle akzeptieren": 1,
+    "button | Einstellungen verwalten": 1,
+    "button | Ask Theophilus AI": 1,
+    "aside.aria-label | Fiktives Sonderangebot": 1,
+    "p | Dein Sonderangebot läuft bald ab!": 1,
+    "p | Keine Sorge: Morgen gibt es sicher ein neues.": 1,
+    "span | Verbleibende Zeit:": 1,
+    "Button | Angebot sichern": 1,
+    "button.aria-label | Sonderangebot schließen": 1,
+    "span | EXCLUSIVE OFFER": 1,
+    "DialogClose | Jetzt upgraden": 1,
+    "DialogClose | Vielleicht später": 1
+  },
+  "components/landing/landing-page.tsx": {
+    "nav.aria-label | Hauptnavigation": 1,
+    "span | theophilus": 2,
+    "span | AI™": 2,
+    "span | SATIRE": 1,
+    "a | Solutions": 1,
+    "a | Pricing": 1,
+    "a | Kundenstimmen": 1,
+    "button.aria-label | Enshittification umschalten": 1,
+    "span | Enshittification:": 1,
+    "button | ON": 1,
+    "button | OFF": 1,
+    "a | Zur App": 1,
+    "div | Introducing Theophilus Intelligence Ultra 2.0 — jetzt mit 40 % mehr Intelligence pro Intelligence.": 1,
+    "div | THE AI-NATIVE KNOWLEDGE EXPERIENCE PLATFORM": 1,
+    "h1 | Dein Wissen.": 1,
+    "span | Unser Geschäftsmodell.": 1,
+    "p | Entfalte dein volles Potenzial mit der weltweit ersten human-centric, cloud-first, subscription-driven Knowledge Experience Platform.": 1,
+    "button | Kostenlose Testversion": 1,
+    "button | Demo buchen": 1,
+    "p | Keine Kreditkarte erforderlich. Außer bei der Registrierung.": 1,
+    "p | TRUSTED BY INDUSTRY LEADERS": 1,
+    "span | Dr Mabuse Kliniken": 1,
+    "span | Bel Sebub AG": 1,
+    "span | HAL9000": 1,
+    "span | Thanos™": 1,
+    "p | * Zustimmung ausstehend. Keine tatsächlichen Partnerschaften.": 1,
+    "p | Eine SaaS-Satire. Die Angebote, Preise und Hinweise auf dieser Seite sind frei erfunden. © Theophilus.": 1
+  },
+  "components/landing/landing-sections.tsx": {
+    "span | The platform of tomorrow™": 1,
+    "h2 | Alles was du brauchst.": 1,
+    "span | Und alles was du nie wolltest.": 1,
+    "p | Wir machen deine Produktivität zu unserer wiederkehrenden Einnahme.": 1,
+    "span | ✦ Angebot endet in": 1,
+    "h2 | Investiere in dich. Monatlich.": 1,
+    "p | Ein Tarif für jede Phase deiner finanziellen Abhängigkeit.": 1,
+    "label | Jährliche Abrechnung": 1,
+    "span | MOST PROFITABLE": 1,
+    "p | / Monat": 1,
+    "span | / Monat": 1,
+    "p | jährlich abgerechnet": 1,
+    "p | * Unbegrenzt innerhalb der festgelegten Grenzen. Alle Preise und Angebote sind erfunden.": 1,
+    "blockquote | „Ich wollte eigentlich nur eine Notiz schreiben.“": 1,
+    "p | Thomas · Gründer und unfreiwilliger Premiumkunde": 1,
+    "p | PHPStan Level 7: 0 Fehler.": 1,
+    "span | Gut, dass du fragst": 1,
+    "h2 | Frequently avoided questions.": 1,
+    "h2 | Bereit, weniger selbst zu entscheiden?": 1,
+    "p | Oder du gehst einfach direkt zur echten App.": 1,
+    "a | Nein. Bring mich zur echten App": 1
+  },
+  "components/landing/testimonials-section.tsx": {
+    "span | Kundenstimmen": 1,
+    "h2 | Worte, die für sich sprechen.": 1,
+    "span | Verifizierter Abonnent": 1
+  },
+  "components/map/MapCanvas.tsx": {
+    "p | Die Karte konnte nicht dargestellt werden. Bitte prüfe, ob dein Browser WebGL unterstützt.": 1,
+    "img.alt | Maptoolkit": 1
+  },
+  "components/map/MapStyleSelect.tsx": {
+    "SelectTrigger.aria-label | Kartenstil": 1
+  },
+  "components/media/FolderTree.tsx": {
+    "button.aria-label | zuklappen": 1,
+    "button.aria-label | aufklappen": 1,
+    "ContextMenuItem | Unterordner erstellen": 1,
+    "ContextMenuItem | Umbenennen": 1,
+    "ContextMenuSubTrigger | Verschieben nach": 1,
+    "ContextMenuItem | Oberste Ebene": 1,
+    "ContextMenuItem | Ordner löschen": 1
+  },
+  "components/media/MediaAssetCard.tsx": {
+    "Item | Öffnen": 1,
+    "Item | Verschieben nach …": 1,
+    "Item | Verwendung anzeigen": 1,
+    "Item | Löschen": 1,
+    "button | In 1 Artikel verwendet": 1
+  },
+  "components/media/MediaLightbox.tsx": {
+    "DialogTitle | Bildvorschau": 1,
+    "DialogDescription | Mit den Pfeiltasten oder durch Wischen zwischen den Bildern wechseln.": 1,
+    "Button.aria-label | Originalbild in neuem Tab öffnen": 1,
+    "DialogClose.aria-label | Bildvorschau schließen": 1,
+    "Carousel.aria-label | Bilder": 1,
+    "CarouselPrevious.aria-label | Vorheriges Bild": 1,
+    "CarouselNext.aria-label | Nächstes Bild": 1
+  },
+  "components/media/MediaMovePopover.tsx": {
+    "PopoverTitle | Verschieben nach": 1,
+    "Input.aria-label | Ordner suchen": 1,
+    "Input.placeholder | Ordner suchen …": 1,
+    "fieldset.aria-label | Zielordner": 1,
+    "span | Unsortiert": 1,
+    "span | Aktuell": 2,
+    "p | Keine Ordner gefunden.": 1
+  },
+  "components/media/MediaPicker.tsx": {
+    "DialogTitle | Bild auswählen": 1,
+    "DialogDescription | Wähle ein Bild aus der Medienbibliothek oder lade ein neues hoch.": 1,
+    "Input.aria-label | Medien durchsuchen": 1,
+    "Input.placeholder | Medien durchsuchen …": 1,
+    "Button | Hochladen": 1,
+    "p | Medien werden geladen …": 1,
+    "p | Keine passenden Medien gefunden.": 1,
+    "p | Noch keine Medien vorhanden.": 1
+  },
+  "components/reui/cascader/cascader-nav.tsx": {
+    "span | &hellip;": 2
+  },
+  "components/tags/EditorTags.tsx": {
+    "Button.title | Block privat taggen": 1,
+    "Button.title | Text mit Tag verknüpfen": 1,
+    "Button.aria-label | Text mit Tag verknüpfen": 1,
+    "Button | Privat markieren": 1,
+    "toast.info | Bitte Text innerhalb eines Blocks markieren.": 1,
+    "toast.success | Markierung neu zugeordnet.": 1
+  },
+  "components/tags/TagEditor.tsx": {
+    "DialogTitle | Tag bearbeiten": 1,
+    "DialogTitle | Tag erstellen": 1,
+    "IconSelectorDialog.title | Tag-Icon": 1,
+    "IconSelectorDialog.description | Wähle ein Symbol.": 1,
+    "Button.title | Icon auswählen": 1,
+    "ColorPicker.label | Tagfarbe": 1,
+    "Input.aria-label | Tagname": 1,
+    "Input.placeholder | Tagname": 1,
+    "WorkspaceSelect.label | Gültigkeitsbereich": 1,
+    "Button | Speichern": 1
+  },
+  "components/tags/TagSelector.tsx": {
+    "DialogTitle | Tags auswählen": 1,
+    "Input.placeholder | Tags suchen …": 1,
+    "Input.aria-label | Tags suchen": 1,
+    "p | Keine passenden Tags": 1,
+    "Button | Neuer Tag": 1
+  },
+  "components/tags/tags.tsx": {
+    "toast.error | Tags konnten nicht geladen werden.": 1
+  },
+  "components/tasks/ProjectBoard.tsx": {
+    "Input.aria-label | Neue Unteraufgabe": 1,
+    "Input.placeholder | Titel der Unteraufgabe": 1,
+    "Button | Hinzufügen": 1,
+    "Button | Abbrechen": 1,
+    "Paperclip.aria-label | Anhänge": 1,
+    "LockKeyhole.aria-label | Blockiert": 1,
+    "button.aria-label | Wieder öffnen": 1,
+    "button.aria-label | Abhaken": 1,
+    "TaskTitleInput.label | Unteraufgabe umbenennen": 1,
+    "Button.aria-label | Umbenennen": 1,
+    "span | Unteraufgabe": 1,
+    "span | Beginn": 1,
+    "span | Ende": 1,
+    "span | Fortschritt": 1,
+    "span | Vorgänger": 1,
+    "span | Material": 1,
+    "Button | Unteraufgabe": 1
+  },
+  "components/tasks/ProjectGantt.tsx": {
+    "ButtonGroup.aria-label | Zeitraum": 1,
+    "h2 | Noch nicht eingeplant": 1,
+    "span | Termin festlegen": 1
+  },
+  "components/tasks/QuickTask.tsx": {
+    "toast.success | Aufgabe erstellt": 1,
+    "toast.success.action.label | Öffnen": 1,
+    "Input.aria-label | Aufgabe hinzufügen": 1,
+    "Input.placeholder | Aufgabe hinzufügen": 1,
+    "Button | Hinzufügen": 1
+  },
+  "components/tasks/SubtaskDetails.tsx": {
+    "Input.aria-label | Titel": 1,
+    "ColorPicker.label | Farbe der Unteraufgabe": 1,
+    "InspectorSection.title | Status und Fortschritt": 1,
+    "ButtonGroup.aria-label | Status": 1,
+    "dt | Begonnen": 1,
+    "dt | Erledigt": 1,
+    "InspectorSection.title | Zeitraum": 1,
+    "label | Beginn": 1,
+    "label | Ende": 1,
+    "label | Aufwand in Minuten": 1,
+    "Input.placeholder | Optional": 1,
+    "InspectorSection.title | Abhängigkeiten": 1,
+    "legend | Abhängig von": 1,
+    "span | Vorgänger noch offen": 1,
+    "window.confirm | Unteraufgabe mit Anhängen löschen?": 1,
+    "Button | Unteraufgabe löschen": 1
+  },
+  "components/tasks/TaskChecklist.tsx": {
+    "TaskTitleInput.label | Unteraufgabe bearbeiten": 1,
+    "Button.title | Unteraufgabe entfernen": 1,
+    "Input.aria-label | Unteraufgabe hinzufügen": 1,
+    "Input.placeholder | Unteraufgabe hinzufügen": 1,
+    "Button.aria-label | Unteraufgabe speichern": 1
+  },
+  "components/tasks/TaskDescription.tsx": {
+    "Textarea.aria-label | Beschreibung bearbeiten": 1,
+    "Textarea.placeholder | Beschreibung hinzufügen …": 1
+  },
+  "components/tasks/TaskDetails.tsx": {
+    "Input.aria-label | Titel": 1,
+    "Input.placeholder | Aufgabentitel": 1,
+    "div | Workspace": 1,
+    "InspectorSection.title | Beschreibung": 1,
+    "Textarea.aria-label | Beschreibung": 1,
+    "Textarea.placeholder | Notizen hinzufügen …": 1,
+    "p | Nach dem Erstellen kannst du Seiten verknüpfen und Dateien anhängen.": 1,
+    "Button | Aufgabe löschen": 1,
+    "Button | Aufgabe erstellen": 1
+  },
+  "components/tasks/TaskDueDate.tsx": {
+    "time | Heute": 1
+  },
+  "components/tasks/TaskLinks.tsx": {
+    "InspectorSection.title | Verknüpfte Seite": 1,
+    "InspectorSection.title | Verknüpfte Seiten": 1,
+    "Link | Ohne Titel": 1,
+    "button.aria-label | Verknüpfung entfernen": 1,
+    "PagePicker.label | Seite oder Collection-Eintrag suchen": 1,
+    "InspectorSection.title | Anhänge": 1,
+    "button.aria-label | Anhang entfernen": 1,
+    "label | Dateien auswählen oder ablegen": 1
+  },
+  "components/tasks/TaskMetadata.tsx": {
+    "span | In Arbeit": 1,
+    "span | Verknüpfte Seiten": 1,
+    "Link | Ohne Titel": 1,
+    "Bell.aria-label | Erinnerung": 1,
+    "Repeat2.aria-label | Wiederkehrend": 1
+  },
+  "components/tasks/TaskRow.tsx": {
+    "Item | Unteraufgabe hinzufügen": 1,
+    "Item | Beschreibung bearbeiten": 1,
+    "Item | Beschreibung hinzufügen": 1,
+    "Item | Als Projekt öffnen": 1,
+    "Item | Bearbeiten": 1,
+    "Item | Löschen": 1,
+    "button.aria-label | Unteraufgaben einklappen": 1,
+    "button.aria-label | Unteraufgaben ausklappen": 1,
+    "button.aria-label | Wieder öffnen": 1,
+    "button.aria-label | Erledigen": 1,
+    "TaskTitleInput.label | Aufgabe umbenennen": 1,
+    "Link.title | Als Projekt öffnen": 1,
+    "Button.aria-label | Aufgabenmenü": 1
+  },
+  "components/tasks/TaskSchedule.tsx": {
+    "InspectorSection.title | Zieldatum": 1,
+    "label | Datum": 1,
+    "label | Uhrzeit": 1,
+    "span | · Ohne Uhrzeit gilt 09:00 für Erinnerungen.": 1,
+    "Button | Termin und Regeln entfernen": 1,
+    "InspectorSection.title | Erinnerung": 1,
+    "SelectTrigger.aria-label | Erinnerung": 1,
+    "label | Minuten vorher": 1,
+    "Button | OK": 1,
+    "InspectorSection.title | Wiederholung": 1,
+    "SelectTrigger.aria-label | Intervall": 1,
+    "SelectTrigger.aria-label | Berechnung": 1,
+    "p | Der nächste Termin richtet sich nach dem Erledigungsdatum.": 1
+  },
+  "components/tasks/TaskToolbar.tsx": {
+    "h1 | Meine Aufgaben": 1,
+    "ButtonGroup.aria-label | Ansicht": 1,
+    "Button | Liste": 1,
+    "Button | Kanban": 1,
+    "select.aria-label | Sortierung": 1,
+    "Button | Neue Aufgabe": 1,
+    "Input.aria-label | Aufgaben suchen": 1,
+    "Input.placeholder | Aufgaben suchen …": 1,
+    "div | Workspace": 1,
+    "option | Alle": 1
+  },
+  "components/tasks/useTasks.ts": {
+    "toast.error | Änderung nicht gespeichert": 1,
+    "window.confirm | Aufgabe einschließlich Unteraufgaben löschen?": 1
+  },
+  "components/tree/DocumentShortcut.tsx": {
+    "ContextMenuShortcut.title | Für das aktuell geöffnete Dokument": 1
+  },
+  "components/tree/DocumentTree.tsx": {
+    "toast.error | Der Dokumentpfad konnte nicht ermittelt werden.": 1,
+    "toast.success | Pfad kopiert": 1,
+    "toast.error | Der Pfad konnte nicht kopiert werden.": 1,
+    "p | Noch keine Dokumente": 1,
+    "TreeView.aria-label | Dokumente": 1,
+    "DialogTitle | “ verschieben": 1,
+    "DialogDescription | Wähle die neue übergeordnete Seite oder die oberste Ebene. Unterseiten werden mitverschoben.": 1,
+    "span | Ziel": 1,
+    "PagePicker.label | Ziel": 1,
+    "PagePicker.placeholder | Ziel auswählen": 1,
+    "PagePicker.searchPlaceholder | Ziel suchen …": 1,
+    "Button | Abbrechen": 1,
+    "Button | Verschieben": 1,
+    "DialogTitle | Verschieben fehlgeschlagen": 1
+  },
+  "components/tree/FavoriteMenuItem.tsx": {
+    "ContextMenuItem | Lösen": 1,
+    "ContextMenuItem | Anpinnen": 1
+  },
+  "components/tree/TemplateTree.tsx": {
+    "TreeView.aria-label | Vorlagen": 1
+  },
+  "components/tree/TreeNode.tsx": {
+    "button.aria-label | Unterseiten einklappen": 1,
+    "button.aria-label | Unterseiten ausklappen": 1,
+    "span | Ohne Titel": 1,
+    "ContextMenuItem | Neue Untervorlage": 1,
+    "ContextMenuItem | Neue Unterseite": 1,
+    "ContextMenuItem | Neue Seite": 1,
+    "ContextMenuItem | Neue Sammlung": 1,
+    "ContextMenuItem | In neuem Tab öffnen": 1,
+    "ContextMenuItem | Pfad kopieren": 1,
+    "ContextMenuItem | Drucken": 1,
+    "ContextMenuItem | Text glätten": 1,
+    "ContextMenuItem | Teilen": 1,
+    "ContextMenuItem | Aus dieser Seite Vorlage machen": 1,
+    "ContextMenuItem | Duplizieren": 1,
+    "ContextMenuItem | Verschieben …": 1,
+    "ContextMenuItem | Umbenennen": 1,
+    "ContextMenuItem | Icon ändern": 1,
+    "ContextMenuItem | Löschen": 1,
+    "DialogTitle | Angepinntes konnte nicht aktualisiert werden": 1,
+    "DialogDescription | Bitte versuche es erneut.": 1,
+    "DialogTitle | Duplizieren fehlgeschlagen": 1
+  },
+  "components/tree/TreeNodeCreateMenu.tsx": {
+    "Button.title | Hinzufügen": 1,
+    "DropdownMenuItem | Neues Element": 1,
+    "DropdownMenuItem | Neues Dokument": 1,
+    "DropdownMenuItem | Neue Sammlung": 1,
+    "DropdownMenuItem | Importieren": 1
+  },
+  "components/tree/TreeNodeDialogs.tsx": {
+    "DialogTitle | Vorlage": 2,
+    "DialogTitle | Seite": 2,
+    "DialogTitle | Sammlung": 2,
+    "DialogTitle | umbenennen": 1,
+    "DialogDescription | Gib einen neuen Namen ein.": 1,
+    "Input.aria-label | Name": 1,
+    "Button | Abbrechen": 2,
+    "Button | Umbenennen": 1,
+    "DialogTitle | löschen?": 1,
+    "Button | Löschen": 1
+  },
+  "components/ui/blockquote-node.tsx": {
+    "input.aria-label | Autor des Zitats": 1,
+    "input.placeholder | Autor hinzufügen": 1
+  },
+  "components/ui/breadcrumb.tsx": {
+    "nav.aria-label | breadcrumb": 1
+  },
+  "components/ui/carousel.tsx": {
+    "span | Previous slide": 1,
+    "span | Next slide": 1
+  },
+  "components/ui/charts/sunburst/breadcrumb.tsx": {
+    "nav.aria-label | Drill-down path": 1
+  },
+  "components/ui/confirm-dialog.tsx": {
+    "Button | Abbrechen": 1
+  },
+  "components/ui/dialog.tsx": {
+    "span | Schließen": 1,
+    "DialogPrimitive.Close | Close": 1
+  },
+  "components/ui/link-node.tsx": {
+    "ContextMenuItem | Bearbeiten": 1,
+    "ContextMenuItem | In neuem Tab öffnen": 1,
+    "ContextMenuItem | Block einbinden": 1,
+    "ContextMenuCheckboxItem | Im Modal öffnen": 1,
+    "ContextMenuItem | Link entfernen": 1
+  },
+  "components/ui/link-toolbar.tsx": {
+    "FloatingLinkUrlInput.placeholder | URL eingeben": 1,
+    "button | Seite suchen": 1,
+    "input.placeholder | Angezeigter Text": 1,
+    "p | Bitte gib eine gültige URL ein.": 1,
+    "button | Übernehmen": 1,
+    "button | Edit link": 1,
+    "a.aria-label | Link in neuem Tab öffnen": 1
+  },
+  "components/ui/list-filter-popover.tsx": {
+    "PopoverTrigger | Filter": 1,
+    "PopoverTitle | Filter": 1,
+    "Button | Filter zurücksetzen": 1
+  },
+  "components/ui/list-toolbar-button.tsx": {
+    "ToolbarSplitButtonPrimary.aria-label | Aufzählung umschalten": 1,
+    "ToolbarSplitButtonSecondary.aria-label | Aufzählungsoptionen": 1,
+    "div | Default": 1,
+    "div | Circle": 1,
+    "div | Square": 1,
+    "ToolbarSplitButtonPrimary.aria-label | Nummerierte Liste umschalten": 1,
+    "ToolbarSplitButtonSecondary.aria-label | Optionen für nummerierte Listen": 1,
+    "DropdownMenuItem | Decimal (1, 2, 3)": 1,
+    "DropdownMenuItem | Lower Alpha (a, b, c)": 1,
+    "DropdownMenuItem | Upper Alpha (A, B, C)": 1,
+    "DropdownMenuItem | Lower Roman (i, ii, iii)": 1,
+    "DropdownMenuItem | Upper Roman (I, II, III)": 1
+  },
+  "components/ui/slash-node.tsx": {
+    "InlineComboboxEmpty | Keine Ergebnisse": 1,
+    "MarkdownHint.description | Markdown: drei Bindestriche": 1
+  },
+  "components/ui/spinner.tsx": {
+    "Loader2Icon.aria-label | Loading": 1
+  },
+  "components/ui/toolbar.tsx": {
+    "button.aria-label | Liste umschalten": 1,
+    "button.aria-label | Listenoptionen": 1
+  },
+  "components/views/AddCollectionView.tsx": {
+    "Button.aria-label | Ansicht hinzufügen": 1,
+    "p | Neue Ansicht hinzufügen": 1
+  },
+  "components/views/CollectionFilterPopover.tsx": {
+    "Button.title | Filter": 1,
+    "Button.aria-label | Filter": 1,
+    "p | Filter": 1,
+    "SelectTrigger.aria-label | Bedingungen verknüpfen": 1,
+    "SelectItem | Alle Bedingungen": 1,
+    "SelectItem | Mindestens eine Bedingung": 1,
+    "SelectTrigger.aria-label | Property": 1,
+    "SelectValue.placeholder | Property auswählen": 1,
+    "SelectTrigger.aria-label | Bedingung": 1,
+    "SelectTrigger.aria-label | Filterwert": 1,
+    "SelectValue.placeholder | Wert auswählen": 1,
+    "Input.aria-label | Filterwert in Minuten": 1,
+    "Input.aria-label | Filterwert": 1,
+    "Input.placeholder | Minuten": 1,
+    "Input.placeholder | Wert": 1,
+    "Button.aria-label | Bedingung entfernen": 1,
+    "Button | Bedingung hinzufügen": 1,
+    "Button | Zurücksetzen": 1,
+    "Button | Anwenden": 1
+  },
+  "components/views/CollectionIconSelector.tsx": {
+    "IconSelectorDialog.title | Sammlungs-Icon": 1,
+    "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
+    "Button.aria-label | Sammlungs-Icon bearbeiten": 1
+  },
+  "components/views/CollectionTitleSearch.tsx": {
+    "Button.title | Titel suchen": 1,
+    "Button.aria-label | Titel suchen": 1,
+    "Input.aria-label | Titel suchen": 1,
+    "Input.placeholder | Titel suchen …": 1,
+    "Button.aria-label | Suche löschen": 1
+  },
+  "components/views/CollectionViewTab.tsx": {
+    "ContextMenuItem | Umbenennen": 1,
+    "ContextMenuItem | Icon ändern": 1,
+    "ContextMenuItem | Löschen": 1,
+    "IconSelectorDialog.title | Ansichts-Icon": 1,
+    "IconSelectorDialog.description | Wähle ein Emoji oder ein Lucide-Icon für diese Ansicht.": 1,
+    "DialogTitle | Ansicht umbenennen": 1,
+    "DialogTitle | Ansicht löschen?": 1,
+    "DialogDescription | Gib einen neuen Namen für die Ansicht ein.": 1,
+    "Input.aria-label | Name der Ansicht": 1,
+    "Button | Abbrechen": 1,
+    "Button | Wird gespeichert …": 1,
+    "Button | Umbenennen": 1,
+    "Button | Ansicht löschen": 1
+  },
+  "components/views/board/CollectionBoardView.tsx": {
+    "PropertyChoicePopover.label | Gruppieren nach": 1,
+    "PropertyChoicePopover.placeholder | Status oder Select auswählen": 1,
+    "p | Zum Verschieben von Einträgen bitte die Suche leeren.": 1,
+    "p | Wähle eine Status- oder Select-Property für die Spalten.": 1,
+    "p | Für das Board wird eine Status- oder Select-Property benötigt. Erstelle sie in der Tabellenansicht.": 1,
+    "FrameTitle | Ohne Auswahl": 1,
+    "KanbanColumnHandle.aria-label | Ohne Auswahl": 1,
+    "Link | Unbenannt": 1,
+    "div | Unbenannt": 1
+  },
+  "components/views/calendar/CollectionCalendarView.tsx": {
+    "PropertyChoicePopover.label | Datum aus Property": 1,
+    "PropertyChoicePopover.placeholder | Datums-Property auswählen": 1,
+    "p | Wähle eine Datums-Property für den Kalender.": 1,
+    "p | Für den Kalender wurde noch keine Datums-Property ausgewählt.": 1,
+    "p | Für den Kalender wird eine Datums-Property benötigt. Erstelle sie in der Tabellenansicht.": 1,
+    "h3 | Ohne Datum ·": 1,
+    "Link | Unbenannt": 1
+  },
+  "components/views/cards/CardPropertySelector.tsx": {
+    "Button.aria-label | Properties auswählen": 1,
+    "Button.title | Properties auswählen": 1,
+    "p | Wähle, welche Inhalte angezeigt werden.": 1,
+    "span | Titelbild": 1,
+    "p | Keine Properties vorhanden.": 1,
+    "Button | Alle anzeigen": 1,
+    "Button | Alle ausblenden": 1
+  },
+  "components/views/cards/CollectionCardView.tsx": {
+    "p | Noch keine Einträge vorhanden.": 1,
+    "p | Keine Einträge entsprechen der Suche oder den Filtern.": 1,
+    "h2 | Unbenannt": 1
+  },
+  "components/views/gantt/CollectionGanttView.tsx": {
+    "p | Für das Gantt-Diagramm werden Datums-Properties benötigt. Erstelle sie in der Tabellenansicht.": 1,
+    "p | Wähle Start- und Enddatum für das Gantt-Diagramm in den Ansichtseinstellungen.": 1,
+    "p | Für das Gantt-Diagramm wurden noch keine Datums-Properties ausgewählt.": 1,
+    "p | Keine Einträge mit gültigem Zeitraum vorhanden.": 1,
+    "h3 | Einträge": 1,
+    "Link | Unbenannt": 1,
+    "span | Zeitraum fehlt oder ist ungültig": 1
+  },
+  "components/views/gantt/GanttSettings.tsx": {
+    "Button.aria-label | Gantt-Einstellungen": 1,
+    "Button.title | Gantt-Einstellungen": 1,
+    "PopoverTitle | Gantt-Einstellungen": 1,
+    "Label | Startdatum der Einträge": 1,
+    "Label | Enddatum der Einträge": 1,
+    "SelectTrigger.aria-label | Startdatum der Einträge": 1,
+    "SelectTrigger.aria-label | Enddatum der Einträge": 1,
+    "SelectValue.placeholder | Datums-Property auswählen": 1,
+    "Label | Zeitraum von": 1,
+    "span | (leer = automatisch)": 2,
+    "Label | Zeitraum bis": 1,
+    "p | Das Ende muss nach dem Beginn liegen.": 1,
+    "Label | Sichtbarer Zeitraum": 1,
+    "SelectTrigger.aria-label | Sichtbarer Zeitraum": 1,
+    "SelectItem | Automatisch": 1,
+    "SelectItem | 1 Monat": 1,
+    "SelectItem | 3 Monate": 1,
+    "SelectItem | 6 Monate": 1,
+    "SelectItem | 1 Jahr": 1,
+    "SelectItem | 10 Jahre": 1,
+    "SelectItem | 100 Jahre": 1,
+    "SelectItem | 1000 Jahre": 1,
+    "Label | Position beim Öffnen": 1,
+    "SelectTrigger.aria-label | Position beim Öffnen": 1,
+    "SelectItem | Anfang": 1,
+    "SelectItem | Heute": 1,
+    "Button | Speichern": 1
+  },
+  "components/views/gantt/GanttTimeline.tsx": {
+    "Gantt.aria-label | Gantt-Diagramm des Projekts": 1,
+    "Gantt.aria-label | Gantt-Diagramm der Sammlung": 1
+  },
+  "components/views/map/CollectionMapMarkers.tsx": {
+    "MapMarker.title | Unbenannt": 1,
+    "Link | Unbenannt": 1
+  },
+  "components/views/map/CollectionMapView.tsx": {
+    "PropertyChoicePopover.label | Orte aus Property": 1,
+    "PropertyChoicePopover.placeholder | Location-Property auswählen": 1,
+    "p | Wähle eine Location-Property für die Karte.": 1,
+    "p | Für die Karte wurde noch keine Location-Property ausgewählt.": 1,
+    "p | Für die Karte wird eine Location-Property benötigt. Erstelle sie in der Tabellenansicht.": 1,
+    "Button.aria-label | Platzieren abbrechen": 1,
+    "Button.aria-label | Eintrag auf Karte hinzufügen": 1,
+    "Button.title | Platzieren abbrechen": 1,
+    "Button.title | Eintrag auf Karte hinzufügen": 1,
+    "p | Klicke auf die Karte, um den Eintrag zu platzieren. Mit Escape kannst du abbrechen.": 1,
+    "p | Keine Einträge mit gültigen Koordinaten für „": 1,
+    "p | “ vorhanden.": 1,
+    "h3 | Ohne Ort ·": 1,
+    "Link | Unbenannt": 1
+  },
+  "components/views/table/AddPropertyDialog.tsx": {
+    "PopoverTitle | Property hinzufügen": 1,
+    "Input.placeholder | Name": 1,
+    "Button.aria-label | Property-Typ": 1,
+    "CommandInput.placeholder | Property-Typ suchen …": 1,
+    "CommandInput.aria-label | Property-Typ suchen": 1,
+    "CommandEmpty | Kein Property-Typ gefunden.": 1,
+    "ColorPicker.label | Option": 1,
+    "Input.placeholder | Option": 1,
+    "Button | Option": 1,
+    "Button | Hinzufügen": 1
+  },
+  "components/views/table/CalendarPropertySwitch.tsx": {
+    "Label | Im Kalender anzeigen": 1,
+    "p | Alle Mitglieder des Workspaces sehen Einträge mit diesem Datum im Hauptkalender.": 1
+  },
+  "components/views/table/CollectionSmartFill.tsx": {
+    "Button.title | Tabelle smart füllen": 1,
+    "Button.aria-label | Tabelle smart füllen": 1,
+    "DialogTitle | Tabelle smart füllen": 1,
+    "DialogDescription | Schlage Werte aus den Dokumenten vor und prüfe sie vor dem Übernehmen. Bereits gefüllte Zellen bleiben erhalten.": 1,
+    "label | Property": 1,
+    "SelectValue.placeholder | Property auswählen": 1,
+    "p | Einträge auswählen": 1,
+    "Button | Erste 20 auswählen": 1,
+    "span | Unbenannt": 1,
+    "p | Keine leeren Zellen vorhanden.": 1,
+    "p | Die Dokumenttexte werden an OpenAI gesendet; dabei können API-Kosten anfallen. Pro Dokument werden höchstens die ersten 8.000 Zeichen berücksichtigt.": 1,
+    "Button | Vorschläge erstellen": 1,
+    "Button | übernehmen": 1,
+    "Button | Zurück": 1
+  },
+  "components/views/table/CollectionTableGrid.tsx": {
+    "button.aria-label | , absteigend": 2,
+    "button.aria-label | , aufsteigend": 2,
+    "span | Titel": 1,
+    "span | + Neuer Eintrag": 1,
+    "Link | Ohne Titel": 1
+  },
+  "components/views/table/CollectionTableView.tsx": {
+    "p | Eintrag": 1,
+    "p | Einträge": 1
+  },
+  "components/views/table/ColumnMenu.tsx": {
+    "ContextMenuItem | Löschen": 1
+  },
+  "components/views/table/DecimalPlacesSelect.tsx": {
+    "Label | Nachkommastellen": 1,
+    "p | Bestimmt die Anzeige. Gespeicherte Werte bleiben unverändert.": 1
+  },
+  "components/views/table/DeleteEntryDialog.tsx": {
+    "DialogTitle | Eintrag löschen?": 1,
+    "DialogDescription | Unbenannt": 1,
+    "DialogDescription | “ und seine zugehörige Seite werden gelöscht.": 1,
+    "Button | Abbrechen": 1,
+    "Button | Wird gelöscht …": 1,
+    "Button | Löschen": 1
+  },
+  "components/views/table/DeletePropertyDialog.tsx": {
+    "DialogTitle | Property löschen?": 1,
+    "DialogDescription | “ und alle zugehörigen Werte in dieser Sammlung werden dauerhaft gelöscht.": 1,
+    "p | Abhängigkeiten nicht verfügbar.": 1,
+    "p | Abhängigkeiten werden geprüft …": 1,
+    "p | Diese Formeln verwenden die Property und können danach nicht mehr berechnet werden, bis sie angepasst werden:": 1,
+    "p | Keine Formeln sind von dieser Property abhängig.": 1,
+    "Button | Erneut versuchen": 1,
+    "Button | Abbrechen": 1,
+    "Button | Wird gelöscht …": 1,
+    "Button | Property löschen": 1
+  },
+  "components/views/table/EditPropertyDialog.tsx": {
+    "DialogTitle | Eigenschaft bearbeiten": 1,
+    "Label | Name": 1,
+    "p | Typ:": 1,
+    "p | Optionen (gelöschte Optionen werden aus allen Einträgen entfernt)": 1,
+    "label | Kein Standard": 1,
+    "ColorPicker.label | Option": 1,
+    "Input.aria-label | Optionsname": 1,
+    "Button | Löschen": 1,
+    "select.aria-label | Status": 1,
+    "option | To-do": 1,
+    "option | In Bearbeitung": 1,
+    "option | Abgeschlossen": 1,
+    "label | Standard": 1,
+    "Button | Option hinzufügen": 1,
+    "Button | Property löschen": 1,
+    "Button | Speichern": 1
+  },
+  "components/views/table/FormulaEditor.tsx": {
+    "Label | Formel": 1,
+    "textarea.placeholder | z. B. avg(prop(1), 10)": 1,
+    "p | Eigenschaft einfügen": 1,
+    "p | Keine Eigenschaften verfügbar.": 1,
+    "p | Funktionen und Operatoren": 1,
+    "code | avg(a, b)": 1,
+    "p | Durchschnitt ·": 1,
+    "code | median(a, b)": 1,
+    "p | Median ·": 1,
+    "code | min(a, b)": 1,
+    "code | max(a, b)": 1,
+    "code | has_value(ID)": 1,
+    "p | prüft, ob eine Eigenschaft gefüllt ist. Beispiel:": 1,
+    "code | has_value(1) ? prop(1) : 0": 1,
+    "p | , Vergleiche wie": 1,
+    "code | &gt;=": 1,
+    "code | and": 1,
+    "code | or": 1,
+    "p | , Text verbinden mit": 1,
+    "p | . Texte in Anführungszeichen setzen.": 1
+  },
+  "components/views/table/PropertyIconSelector.tsx": {
+    "IconSelectorDialog.description | Wähle ein Emoji oder ein Lucide-Icon für diese Property.": 1,
+    "IconSelectorDialog.title | Property-Icon": 1
+  },
+  "components/views/table/PropertyInspector.tsx": {
+    "p | Keine Properties vorhanden.": 1,
+    "Button | Leer": 1,
+    "a | Link öffnen": 1
+  },
+  "components/views/table/SmartFillSuggestions.tsx": {
+    "p | Keine passenden Vorschläge gefunden.": 1,
+    "span | Unbenannt": 1
+  },
+  "components/views/table/SortRulesPopover.tsx": {
+    "Button.aria-label | Sortierung": 1,
+    "Button.title | Sortierung": 1,
+    "p | Sortierung": 1,
+    "Button.aria-label | Sortierregel nach oben verschieben": 1,
+    "Button.aria-label | Sortierregel nach unten verschieben": 1,
+    "Button.aria-label | Aufsteigend sortiert": 1,
+    "Button.aria-label | Absteigend sortiert": 1,
+    "Button.aria-label | Regel entfernen": 1,
+    "Button | Sortierregel": 1
+  },
+  "components/views/table/TableToolbar.tsx": {
+    "Button | Property hinzufügen": 1
+  },
+  "components/views/table/UnitInput.tsx": {
+    "Label | Einheit (optional)": 1,
+    "Input.placeholder | z. B. kg, km oder €": 1,
+    "p | Die Einheit wird hinter dem Wert angezeigt.": 1
+  },
+  "components/views/table/cells/DateCell.tsx": {
+    "Button | Datum wählen": 1,
+    "Button | Datum löschen": 1
+  },
+  "components/views/table/cells/DurationCell.tsx": {
+    "Input.aria-label | Dauer in Stunden und Minuten": 1,
+    "Input.placeholder | H:MM": 1
+  },
+  "components/views/table/cells/HistoricalDateEditor.tsx": {
+    "Button | Jahr wählen": 1,
+    "Label | Jahr": 1,
+    "Label | Epoche": 1,
+    "SelectTrigger.aria-label | Epoche": 1,
+    "SelectItem | v. Chr.": 1,
+    "SelectItem | n. Chr.": 1,
+    "Checkbox.aria-label | Ungefähr (ca.)": 1,
+    "span | Ungefähr (ca.)": 1,
+    "Button | Speichern": 1,
+    "Button | Datum löschen": 1
+  },
+  "components/views/table/cells/LocationEditor.tsx": {
+    "Button | Ort wählen": 1,
+    "Input.placeholder | Ort oder Adresse": 1,
+    "Button | Suchen": 1,
+    "p | Keine Orte gefunden.": 1,
+    "p | Koordinaten manuell eingeben": 1,
+    "Input.aria-label | Name des Ortes (optional)": 1,
+    "Input.placeholder | Name (optional)": 1,
+    "Input.aria-label | Breitengrad": 1,
+    "Input.placeholder | Breitengrad": 1,
+    "Input.aria-label | Längengrad": 1,
+    "Input.placeholder | Längengrad": 1,
+    "Button | Koordinaten speichern": 1,
+    "Button | Ort entfernen": 1,
+    "p | Suche:": 1,
+    "a | © OpenStreetMap-Mitwirkende": 1,
+    "p | / Nominatim": 1
+  },
+  "components/views/table/cells/MultiSelectEditor.tsx": {
+    "Button | Tags auswählen": 1,
+    "Input.aria-label | Neuer Tag": 1,
+    "Input.placeholder | Neuer Tag": 1,
+    "Button | Hinzufügen": 1,
+    "Button | Speichern": 1
+  },
+  "components/views/table/cells/RatingCell.tsx": {
+    "span.aria-label | Keine Bewertung": 1,
+    "fieldset.aria-label | Bewertung": 1,
+    "button.aria-label | – Bewertung entfernen": 1
+  },
+  "components/views/table/cells/RelationEditor.tsx": {
+    "Button | Seiten auswählen": 1,
+    "Button | Ohne Titel": 1,
+    "p | Suche fehlgeschlagen.": 1,
+    "p | Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.": 1,
+    "PagePicker.label | Seiten hinzufügen": 1,
+    "Button | Speichern": 1
+  },
+  "components/views/table/cells/SelectCell.tsx": {
+    "SelectValue.placeholder | Auswählen": 1,
+    "SelectItem | Keine Auswahl": 1,
+    "SelectLabel | To-do": 1,
+    "SelectLabel | In Bearbeitung": 1,
+    "SelectLabel | Abgeschlossen": 1
+  },
+  "components/views/table/cells/TitleCell.tsx": {
+    "Link | Unbenannt": 1,
+    "ContextMenuItem | Öffnen": 1,
+    "ContextMenuItem | Umbenennen": 1,
+    "ContextMenuItem | Icon ändern": 1,
+    "ContextMenuItem | Link kopieren": 1,
+    "ContextMenuItem | Teilen": 1,
+    "ContextMenuItem | Duplizieren": 1,
+    "ContextMenuItem | Löschen": 1
+  },
+  "components/views/timeline/CollectionTimelineView.tsx": {
+    "PropertyChoicePopover.label | Sortieren nach": 1,
+    "PropertyChoicePopover.placeholder | Datum oder Zahl auswählen": 1,
+    "p | Wähle eine Datums- oder Zahlen-Property für die Timeline.": 1,
+    "p | Für die Timeline wird eine Datums- oder Zahlen-Property benötigt. Erstelle sie in der Tabellenansicht.": 1,
+    "Link | Unbenannt": 2,
+    "p | Keine Einträge mit einem Wert für „": 1,
+    "p | “ vorhanden.": 1,
+    "h3 | Ohne Wert ·": 1
+  },
+  "components/workspace/CollectionNavigator.tsx": {
+    "button.aria-label | Sammlungsnavigation schließen": 1,
+    "Button.aria-label | Sammlungsnavigation schließen": 1,
+    "Input.aria-label | Sammlungseinträge suchen": 1,
+    "Input.placeholder | Einträge suchen …": 1,
+    "nav.aria-label | Sammlungseinträge": 1,
+    "span | Unbenannt": 1,
+    "p | Einträge werden geladen …": 1,
+    "p | Keine Einträge gefunden.": 1,
+    "div | Die Einträge konnten nicht geladen werden.": 1,
+    "Button | Erneut versuchen": 1
+  },
+  "components/workspace/CommandPalette.tsx": {
+    "toast.error | Die Idee konnte nicht angelegt werden.": 1,
+    "toast.error | Die Seite konnte nicht erstellt werden.": 1,
+    "CommandDialog.title | Befehlspalette": 1,
+    "CommandDialog.description | Befehl suchen und mit Enter ausführen.": 1,
+    "Command.label | Befehlspalette": 1,
+    "CommandInput.placeholder | Übergeordnete Seite auswählen …": 1,
+    "CommandInput.placeholder | Workspace für die neue Seite auswählen …": 1,
+    "CommandInput.placeholder | Befehl eingeben …": 1,
+    "button.aria-label | Befehlspalette schließen": 1,
+    "button | ESC": 1,
+    "div | Auswählen": 1,
+    "Kbd | Tab": 1,
+    "div | Ergänzen": 1,
+    "Kbd | Enter": 1,
+    "div | Weiter": 1,
+    "div | Erstellen": 1,
+    "div | Ausführen": 1,
+    "Kbd | Esc": 1,
+    "div | Zurück": 1,
+    "div | Schließen": 1
+  },
+  "components/workspace/ConnectionIndicator.tsx": {
+    "ConnectionIcon.label | Echtzeitverbindung unterbrochen": 1,
+    "ConnectionIcon.label | Keine Verbindung": 1
+  },
+  "components/workspace/CreateUserDialog.tsx": {
+    "toast.error | Der Benutzer konnte nicht angelegt werden.": 1,
+    "DialogTrigger | Neu": 1,
+    "DialogTitle | Benutzer anlegen": 1,
+    "DialogDescription | Erstelle ein neues Benutzerkonto.": 1,
+    "label | Administrator": 1,
+    "Button | Abbrechen": 1,
+    "Button | Benutzer anlegen": 1
+  },
+  "components/workspace/FavoriteList.tsx": {
+    "SidebarSection.title | Angepinnt": 1,
+    "nav.aria-label | Angepinnt": 1,
+    "span | Unbenannt": 1,
+    "ContextMenuItem | In neuem Tab öffnen": 1,
+    "ContextMenuItem | Umbenennen": 1,
+    "DialogTitle | Angepinntes konnte nicht aktualisiert werden": 1,
+    "DialogDescription | Bitte versuche es erneut.": 1
+  },
+  "components/workspace/FileSidebar.tsx": {
+    "window.prompt | Name des neuen Unterordners:": 1,
+    "window.prompt | Neuer Ordnername:": 1,
+    "window.prompt | Name des neuen Ordners:": 1,
+    "button.aria-label | Dateiordner einklappen": 1,
+    "button.aria-label | Dateiordner ausklappen": 1,
+    "Link | Dateien": 1,
+    "ContextMenuItem | Ordner erstellen": 1
+  },
+  "components/workspace/ImportDocumentDialog.tsx": {
+    "DialogTitle | Dokument importieren": 1,
+    "Label | Datei": 1,
+    "p | Markdown oder Textdatei, maximal 2 MB. HTML und eingebettete Bilder werden noch nicht unterstützt.": 1,
+    "Button | Wird importiert …": 1,
+    "Button | Importieren": 1
+  },
+  "components/workspace/PageAddCombobox.tsx": {
+    "Combobox.Empty | Keine Ergebnisse gefunden.": 1,
+    "span | Unbenannt": 1
+  },
+  "components/workspace/PageSearch.tsx": {
+    "CommandEmpty | Keine Ergebnisse gefunden.": 1,
+    "span | Unbenannt": 1
+  },
+  "components/workspace/PasskeySettings.tsx": {
+    "h2 | Passkeys": 1,
+    "p | Melde dich mit deinem Gerät oder Passwortmanager an.": 1,
+    "Input.aria-label | Passkey-Name": 1,
+    "Button | Speichern": 1,
+    "Button | Abbrechen": 1,
+    "Button | Umbenennen": 1,
+    "Button | Entfernen": 1,
+    "Label | Name des Passkeys": 1,
+    "Input.placeholder | Zum Beispiel: Mein Laptop": 1,
+    "p | Der Passkey konnte nicht eingerichtet werden. Bitte versuche es erneut.": 1,
+    "Button | Passkey wird eingerichtet …": 1,
+    "Button | Passkey hinzufügen": 1,
+    "p | Passkeys sind in diesem Browser oder auf dieser Verbindung nicht verfügbar.": 1
+  },
+  "components/workspace/ProfileAvatar.tsx": {
+    "h2 | Profilbild": 1,
+    "p | JPG, PNG oder WebP, höchstens 5 MB.": 1,
+    "Button | Bild entfernen": 1,
+    "Label | Bild auswählen": 1,
+    "Button | Wird gespeichert …": 1,
+    "Button | Profilbild speichern": 1
+  },
+  "components/workspace/ProfileInformation.tsx": {
+    "h2 | Profil": 1,
+    "p | Der Anzeigename wird an anderen Stellen in Theophilus angezeigt. Vor- und Nachname sind optional.": 1,
+    "Label | Anzeigename": 1,
+    "Label | Vorname": 1,
+    "Label | Nachname": 1,
+    "Label | E-Mail-Adresse": 1
+  },
+  "components/workspace/RecentWorkspaceArticles.tsx": {
+    "h2 | Zuletzt geöffnet": 1,
+    "p | Du hast noch keine Dokumente geöffnet.": 1,
+    "span | Unbenannt": 1
+  },
+  "components/workspace/SearchFiltersBar.tsx": {
+    "PopoverTrigger | Datum aktiv": 1,
+    "PopoverTrigger | Datum": 1,
+    "SelectTrigger.aria-label | Datumstyp": 1,
+    "SelectValue | Zuletzt bearbeitet": 1,
+    "SelectValue | Erstellt": 1,
+    "SelectItem | Zuletzt bearbeitet": 1,
+    "SelectItem | Erstellt": 1,
+    "Button | Heute": 1,
+    "Button | 7 Tage": 1,
+    "Button | 30 Tage": 1,
+    "Label | Von": 1,
+    "Label | Bis": 1,
+    "Button | Datum zurücksetzen": 1,
+    "Label | Nur Titel durchsuchen": 1
+  },
+  "components/workspace/SearchPageFilter.tsx": {
+    "span | In Seite": 1,
+    "PageSearch.label | Seite für Suchbereich suchen": 1,
+    "PageSearch.placeholder | Seite suchen …": 1,
+    "Button.aria-label | Seitenfilter entfernen": 1
+  },
+  "components/workspace/SearchPreview.tsx": {
+    "p | Wähle ein Suchergebnis für die Vorschau.": 1,
+    "h3 | Unbenannt": 1
+  },
+  "components/workspace/SettingsDialog.tsx": {
+    "DialogTitle | Einstellungen": 1,
+    "DialogDescription | Persönliche Einstellungen und Verwaltung": 1,
+    "h1 | Einstellungen": 1,
+    "p | Die Einstellungen konnten nicht geladen werden.": 1,
+    "button | Erneut versuchen": 1,
+    "p | Einstellungen werden geladen …": 1
+  },
+  "components/workspace/SettingsNavigation.tsx": {
+    "nav.aria-label | Einstellungen": 1
+  },
+  "components/workspace/SettingsPageLayout.tsx": {
+    "h1 | Einstellungen": 1,
+    "DialogTitle | Einstellungen": 1,
+    "DialogDescription | Persönliche Einstellungen und Verwaltung": 1
+  },
+  "components/workspace/ShareWorkspaceDialog.tsx": {
+    "DialogTitle | Workspace teilen": 1,
+    "DialogDescription | Teile „": 1,
+    "DialogDescription | “ mit anderen Nutzern. Sie erhalten Zugriff auf den gesamten Workspace.": 1,
+    "SelectTrigger.aria-label | Nutzer auswählen": 1,
+    "SelectValue.placeholder | Nutzer auswählen": 1,
+    "Button | Teilen": 1,
+    "h3 | Zugriff": 1,
+    "span | Eigentümer": 1
+  },
+  "components/workspace/SharedArticleList.tsx": {
+    "SidebarSection.title | Geteilt": 1,
+    "nav.aria-label | Geteilte Inhalte": 1,
+    "span | Unbenannt": 1,
+    "ContextMenuItem | In neuem Tab öffnen": 1,
+    "ContextMenuSubTrigger | In Workspace übernehmen": 1,
+    "ContextMenuItem | Kein eigener Workspace vorhanden": 1,
+    "window.confirm | Diese Freigabe entfernen?": 1,
+    "ContextMenuItem | Entfernen": 1,
+    "DialogTitle | Aktion fehlgeschlagen": 1
+  },
+  "components/workspace/SidebarAccount.tsx": {
+    "Button.aria-label | Benutzermenü öffnen": 1,
+    "span | Administrator": 1,
+    "span | Benutzer": 1,
+    "DropdownMenuItem | Befehle": 1,
+    "Kbd | Strg ⇧ K": 1,
+    "DropdownMenuItem | Einstellungen": 1,
+    "DropdownMenuItem | Abmelden": 1
+  },
+  "components/workspace/SidebarResizeHandle.tsx": {
+    "hr.aria-label | Breite der Seitenleiste ändern": 1
+  },
+  "components/workspace/TemplateChoiceDialog.tsx": {
+    "DialogTitle | Vorlage auswählen": 1,
+    "DialogDescription | Wähle eine Vorlage oder beginne mit einem leeren Dokument.": 1,
+    "PageSearch.label | Vorlagen suchen": 1,
+    "PageSearch.placeholder | Vorlagen suchen …": 1
+  },
+  "components/workspace/UserActions.tsx": {
+    "toast.error | Der Benutzer konnte nicht geändert werden.": 4,
+    "DropdownMenuItem | Administratorrechte entfernen": 1,
+    "DropdownMenuItem | Zum Administrator machen": 1,
+    "DropdownMenuItem | Deaktivieren": 1,
+    "DropdownMenuItem | Aktivieren": 1
+  },
+  "components/workspace/UserTable.tsx": {
+    "SortHeader.label | Benutzer": 1,
+    "span | (Du)": 1,
+    "span | Inaktiv": 1,
+    "SortHeader.label | E-Mail-Adresse": 1,
+    "SortHeader.label | Letzter Login": 1,
+    "SortHeader.label | Rolle": 1,
+    "span | Aktionen": 1
+  },
+  "components/workspace/WorkspaceBreadcrumbs.tsx": {
+    "Breadcrumb.aria-label | Breadcrumb": 1,
+    "DropdownMenuTrigger.aria-label | Übergeordnete Seiten": 1
+  },
+  "components/workspace/WorkspaceColorPicker.tsx": {
+    "legend | Farbe": 1,
+    "ColorPicker.label | Workspace-Farbe": 1
+  },
+  "components/workspace/WorkspaceCreateMenu.tsx": {
+    "Button.aria-label | Neu erstellen": 1,
+    "Button.title | Neu erstellen": 1,
+    "DropdownMenuItem | Neuer Termin": 1,
+    "DropdownMenuItem | Neuer Workspace": 1,
+    "DropdownMenuItem | Neue Seite": 1,
+    "DropdownMenuItem | Neue Sammlung": 1
+  },
+  "components/workspace/WorkspaceDialogs.tsx": {
+    "DialogTitle | Neuen Workspace erstellen": 1,
+    "DialogDescription | Workspaces bündeln deine Seiten und Dokumente.": 1,
+    "Label | Beschreibung": 2,
+    "span | (optional)": 2,
+    "Button | Workspace erstellen": 1,
+    "DialogTitle | Neue Sammlung": 1,
+    "DialogDescription | Sammlungen organisieren Einträge mit gemeinsamen Properties und Views.": 1,
+    "Label | Name": 3,
+    "Input.placeholder | Zum Beispiel: Projekte": 1,
+    "Button | Sammlung erstellen": 1,
+    "DialogTitle | Workspace bearbeiten": 1,
+    "DialogDescription | Ändere den Namen, die Beschreibung und die Farbe dieses Workspaces.": 1,
+    "Button | Speichern": 1,
+    "DialogTitle | Workspace endgültig löschen?": 1,
+    "DialogDescription | “ und alle enthaltenen Seiten, Dokumente und Daten werden endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.": 1,
+    "Button | Abbrechen": 1,
+    "Button | Endgültig löschen": 1,
+    "Input.placeholder | Zum Beispiel: Theologie": 1,
+    "Label | Icon": 1,
+    "Button | Auswählen": 1,
+    "p | Emoji-Auswahl wird geladen …": 1
+  },
+  "components/workspace/WorkspaceFilterButton.tsx": {
+    "Button.aria-label | Allgemeine Aufgaben filtern": 1
+  },
+  "components/workspace/WorkspaceIconSelector.tsx": {
+    "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
+    "IconSelectorDialog.title | Workspace-Icon": 1
+  },
+  "components/workspace/WorkspaceList.tsx": {
+    "SidebarSection.title | Workspaces": 1,
+    "Link.aria-label | Alle Workspaces anzeigen": 1,
+    "Link | Alle": 1,
+    "ContextMenuItem | Teilen": 1,
+    "ContextMenuItem | Workspace bearbeiten": 1,
+    "ContextMenuItem | Icon ändern": 1,
+    "ContextMenuItem | Workspace löschen": 1,
+    "Link | Alle Workspaces anzeigen": 1
+  },
+  "components/workspace/WorkspaceSearch.tsx": {
+    "Button | Suchen": 1,
+    "Kbd | ⌘ K": 1,
+    "CommandDialog.description | Durchsuche Dokumente im aktuellen Workspace.": 1,
+    "CommandDialog.description | Durchsuche deine Dokumente und Bibelstellen.": 1,
+    "CommandDialog.title | Dokumente durchsuchen": 1,
+    "PageSearch.label | Dokumente durchsuchen": 1,
+    "PageSearch.placeholder | Dokumente oder Bibelstellen durchsuchen …": 1,
+    "label | Im Modal öffnen": 1,
+    "p | Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.": 1
+  },
+  "components/workspace/WorkspaceSelect.tsx": {
+    "span | Workspace auswählen": 1
+  },
+  "components/workspace/WorkspaceShell.tsx": {
+    "DialogTitle | Seitenleiste": 1,
+    "DialogClose | Seitenleiste schließen": 1
+  },
+  "components/workspace/WorkspaceSidebar.tsx": {
+    "window.prompt | Name des neuen Unterordners:": 1,
+    "window.prompt | Neuer Ordnername:": 1,
+    "window.prompt | Name des neuen Ordners:": 1,
+    "Button.aria-label | Seitenleiste schließen": 1,
+    "Button.aria-label | Seitenleiste ausklappen": 1,
+    "Button.aria-label | Seitenleiste einklappen": 1,
+    "Button.title | Seitenleiste schließen": 1,
+    "Button.title | Seitenleiste ausklappen": 1,
+    "Button.title | Seitenleiste einklappen": 1,
+    "Button.aria-label | Posteingang": 1,
+    "Button.title | Posteingang": 1,
+    "Button.aria-label | Kalender": 1,
+    "Button.title | Kalender": 1,
+    "Button.aria-label | Aufgaben": 1,
+    "Button.title | Aufgaben": 1,
+    "Button.aria-label | Ideen": 1,
+    "Button.title | Ideen": 1,
+    "Button.aria-label | Tags": 1,
+    "Button.title | Tags": 1,
+    "SidebarSection.title | Dokumente": 1,
+    "nav.aria-label | Dokumente": 1,
+    "SidebarSection.title | Extras": 1,
+    "button.aria-label | Vorlagen einklappen": 1,
+    "button.aria-label | Vorlagen ausklappen": 1,
+    "Link | Vorlagen": 1,
+    "ContextMenuItem | Neue Vorlage": 1,
+    "button.aria-label | Medienordner einklappen": 1,
+    "button.aria-label | Medienordner ausklappen": 1,
+    "Link | Medien": 1,
+    "ContextMenuItem | Ordner erstellen": 1
+  },
+  "components/workspace/WorkspaceTopbar.tsx": {
+    "Button.aria-label | Seitenleiste öffnen": 1,
+    "Button.aria-label | Sammlungsnavigation umschalten": 1,
+    "Button.title | Sammlungsnavigation": 1,
+    "Switch.aria-label | Darkmode": 1,
+    "Switch.title | Darkmode umschalten (Strg+Alt+D)": 1,
+    "span.aria-label | Ursprünglich über MCP erstellt": 1,
+    "span.title | Ursprünglich über MCP erstellt": 1,
+    "Button.aria-label | Weitere Dokumentaktionen": 1,
+    "Button.title | Weitere Dokumentaktionen": 1,
+    "DropdownMenuItem | Vortragsmodus": 1,
+    "DropdownMenuItem | Als PDF exportieren": 1,
+    "DropdownMenuItem | Drucken": 1,
+    "Button.aria-label | Inspector umschalten": 1,
+    "Button.title | Inspector umschalten (Strg+Alt+I)": 1
+  },
+  "components/workspace/WriteAccessSwitch.tsx": {
+    "label | Schreibzugriff": 1,
+    "Switch.aria-label | Schreibzugriff": 1
+  },
+  "pages/articles/print.tsx": {
+    "Head.title | Dokument": 1,
+    "style | @media print { @page { margin: 16mm; } html.dark { --background: #fff; --foreground: #111; --card: #fff; --card-foreground: #111; --popover: #fff; --popover-foreground: #111; --muted: #f3f3f3; --muted-foreground: #555; --border: #ccc; --primary: #111; --primary-foreground: #fff; --accent: #eee; --accent-foreground: #111; color-scheme: light; } .print-toolbar { display: none !important; } .print-document { max-width: none !important; padding: 0 !important; color: #111; background: #fff; } .print-document * { overflow: visible !important; } .print-document img, .print-document svg { max-width: 100% !important; height: auto; } .print-document table { max-width: 100%; } .print-document figure, .print-document tr { break-inside: avoid; } }": 1,
+    "Button | Zurück": 1,
+    "Button | Drucken": 1,
+    "p | Dokument wird für den Druck vorbereitet …": 1,
+    "p | Ein Inhalt konnte nicht geladen werden. Bitte lade die Seite erneut.": 1,
+    "p | Im Druckdialog kannst du auch „Als PDF speichern“ wählen. Gedruckt wird der zuletzt gespeicherte Stand.": 1,
+    "h1 | Unbenannt": 1
+  },
+  "pages/articles/show.tsx": {
+    "toast.error | Angepinntes konnte nicht aktualisiert werden.": 1,
+    "toast.success | Seitenlink kopiert.": 1,
+    "toast.error | Seitenlink konnte nicht kopiert werden.": 1
+  },
+  "pages/auth/login.tsx": {
+    "Head.title | Anmelden": 1,
+    "CardTitle | Anmelden": 1,
+    "CardDescription | Melde dich an, um fortzufahren.": 1,
+    "Label | E-Mail-Adresse": 1,
+    "Input.placeholder | name@beispiel.at": 1,
+    "Label | Passwort": 1,
+    "Label | Angemeldet bleiben": 1,
+    "Button | Anmelden": 1,
+    "Link | Ersteinrichtung": 1,
+    "Button | Passkey wird geprüft …": 1,
+    "Button | Mit Passkey anmelden": 1,
+    "p | Die Anmeldung mit Passkey war nicht möglich. Bitte versuche es erneut.": 1
+  },
+  "pages/auth/setup.tsx": {
+    "Head.title | Einrichtung": 1,
+    "CardTitle | Administrator einrichten": 1,
+    "CardDescription | Erstelle das erste Administratorkonto mit dem Einrichtungsschlüssel aus der Serverkonfiguration.": 1,
+    "Button | Einrichtung abschließen": 1
+  },
+  "pages/calendar/index.tsx": {
+    "h1 | Alle Kalender": 1,
+    "h1 | Termine": 1,
+    "SelectTrigger.aria-label | Kalender auswählen": 1,
+    "SelectValue.placeholder | Kalender auswählen": 1,
+    "SelectItem | Alle": 1,
+    "Button | Neuer Termin": 1,
+    "Link | Google Kalender verbinden": 1,
+    "p | Kalender werden geladen …": 1,
+    "p | Dieser Kalender ist nicht verfügbar.": 1,
+    "Head.title | Termine": 1
+  },
+  "pages/collections/show.tsx": {
+    "p | Diese Sammlung wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen gespeichert hast.": 1,
+    "InspectorSection.title | Sammlung": 1,
+    "label | Standardvorlage": 1,
+    "PagePicker.label | Standardvorlage": 1,
+    "PagePicker.searchPlaceholder | Vorlagen suchen …": 1,
+    "p | Gilt für neue Einträge.": 1,
+    "p | Sammlung": 1,
+    "div.aria-label | Ansicht auswählen": 1,
+    "div.aria-label | Ansichtseinstellungen": 1,
+    "Button | Neu": 1,
+    "p | Gantt-Ansicht wird geladen …": 1,
+    "p | Kalender wird geladen …": 1,
+    "p | Karte wird geladen …": 1
+  },
+  "pages/files/index.tsx": {
+    "Head.title | Dateien": 1,
+    "h1 | Dateien": 1,
+    "p | Dateien aus diesem Workspace.": 1,
+    "p | PDF, Office, Archive, GPX und weitere Formate · bis zu 50 MB pro Datei.": 1,
+    "input.aria-label | Datei auswählen": 1,
+    "Button | Wird hochgeladen …": 1,
+    "Button | Datei hochladen": 1,
+    "Input.aria-label | Dateien durchsuchen": 1,
+    "Input.placeholder | Dateien durchsuchen …": 1,
+    "p | Unsortiert": 1,
+    "p | Alle Dateien": 1,
+    "p | Keine passenden Dateien gefunden.": 1,
+    "p | Noch keine Dateien vorhanden.": 1,
+    "DialogTitle | Verwendet in": 1,
+    "span | Unbenannt": 1,
+    "span | (Papierkorb)": 1,
+    "Link | Unbenannt": 1
+  },
+  "pages/ideas/index.tsx": {
+    "Head.title | Ideen": 1,
+    "p | Wähle eine Idee aus oder erstelle eine neue.": 1
+  },
+  "pages/inbox/index.tsx": {
+    "Head.title | Posteingang": 1
+  },
+  "pages/media/index.tsx": {
+    "Head.title | Medien": 1,
+    "h1 | Medien": 1,
+    "Input.aria-label | Medien durchsuchen": 1,
+    "Input.placeholder | Medien durchsuchen …": 1,
+    "input.aria-label | Bilddatei auswählen": 1,
+    "Button | Wird hochgeladen …": 1,
+    "Button | Bild hochladen": 1,
+    "p | Unsortiert": 1,
+    "p | Alle Medien": 1,
+    "ButtonGroup.aria-label | Ansicht wählen": 1,
+    "Button.aria-label | Kachelansicht": 1,
+    "Button.aria-label | Tabellenansicht": 1,
+    "p | Keine passenden Medien gefunden.": 1,
+    "p | Noch keine Medien vorhanden.": 1,
+    "th | Name": 1,
+    "th | Ordner": 1,
+    "th | Typ": 1,
+    "th | Größe": 1,
+    "th | Hochgeladen": 1,
+    "th | Verwendet": 1,
+    "span | Aktionen": 1,
+    "DialogTitle | Verwendet in": 1,
+    "Input.aria-label | Artikel durchsuchen": 1,
+    "Input.placeholder | Artikel durchsuchen …": 1,
+    "span | (Papierkorb)": 1,
+    "li | Keine passenden Artikel gefunden.": 1
+  },
+  "pages/profile/about.tsx": {
+    "Head.title | Über Theophilus": 1,
+    "h1 | Über": 1,
+    "h2 | Theophilus": 1,
+    "p | Version": 1,
+    "p | Entwicklungsversion": 1,
+    "p | Dein persönlicher Arbeitsbereich für Dokumente, Wissen und Ideen.": 1,
+    "dt | Lizenz": 1,
+    "dd | MIT": 1,
+    "dt | Projekt": 1,
+    "a | Quellcode auf GitHub": 1,
+    "dt | Änderungen": 1,
+    "a | Veröffentlichungen": 1
+  },
+  "pages/profile/google-calendar.tsx": {
+    "Head.title | Einstellungen – Google Kalender": 1,
+    "h1 | Google Kalender": 1,
+    "p | Verbinde dein eigenes Google-Konto, um deine Kalender anzuzeigen und Termine zu erstellen.": 1,
+    "p | Die Google-Verbindung ist noch nicht eingerichtet. Ein Administrator muss die Google-Client-ID und das Client-Secret konfigurieren. Die autorisierte Weiterleitungs-URI lautet:": 1,
+    "p | Dein Google-Konto ist verbunden.": 1,
+    "Button | Kalender öffnen": 1,
+    "toast.error | Die Verbindung konnte nicht getrennt werden.": 1,
+    "Button | Verbindung trennen": 1,
+    "a | Mit Google verbinden": 1,
+    "Button | Mit Google verbinden": 1
+  },
+  "pages/profile/mcp.tsx": {
+    "p | Nur Eigentümer können diese Freigaben ändern.": 1,
+    "span | Lesen erlauben": 1,
+    "span | Schreiben erlauben": 1,
+    "p | Ohne Lesezugriff ist auch Schreiben gesperrt.": 1,
+    "Head.title | Einstellungen – MCP": 1,
+    "h1 | MCP": 1,
+    "h2 | MCP-Zugriff": 1,
+    "p | Diese Einstellungen gelten für alle MCP-Verbindungen und alle Benutzer des jeweiligen Workspaces. Die üblichen Benutzerrechte gelten weiterhin.": 1,
+    "p | Keine Workspaces vorhanden.": 1
+  },
+  "pages/profile/openai.tsx": {
+    "Head.title | Einstellungen – OpenAI": 1,
+    "h1 | OpenAI": 1,
+    "p | Hinterlege deinen persönlichen API-Schlüssel für Audiotranskriptionen. Die Nutzung wird über dein OpenAI-Konto abgerechnet.": 1,
+    "p | Ein Schlüssel ist gespeichert. Du kannst ihn ersetzen oder entfernen.": 1,
+    "p | Es ist noch kein Schlüssel gespeichert.": 1,
+    "p | Der Schlüssel wird verschlüsselt gespeichert und nicht erneut angezeigt.": 1,
+    "Label | API-Schlüssel": 1,
+    "Input.placeholder | sk-…": 1,
+    "Button | Schlüssel speichern": 1,
+    "Button | Entfernen": 1
+  },
+  "pages/profile/smtp.tsx": {
+    "toast.error | Die SMTP-Einstellungen konnten nicht gespeichert werden.": 1,
+    "toast.error | Die Testmail konnte nicht versendet werden.": 1,
+    "Head.title | Systemeinstellungen – E-Mail": 1,
+    "h1 | E-Mail": 1,
+    "p | Konfiguriere den SMTP-Versand für diese Theophilus-Installation.": 1,
+    "Label | SMTP-Server": 1,
+    "Input.placeholder | smtp.example.com": 1,
+    "Label | Port": 1,
+    "Label | Verschlüsselung": 1,
+    "SelectItem | STARTTLS (meist Port 587)": 1,
+    "SelectItem | TLS (meist Port 465)": 1,
+    "Label | Benutzername": 1,
+    "Label | Passwort oder API-Schlüssel": 1,
+    "Input.placeholder | Gespeichert – leer lassen, um es beizubehalten": 1,
+    "Label | Absenderadresse": 1,
+    "Label | Absendername": 1,
+    "p | Einstellungen gespeichert.": 1,
+    "Button | Verbindung speichern": 1,
+    "h2 | Testmail": 1,
+    "p | Die Testmail wird im Hintergrund versendet.": 1,
+    "Label | Empfängeradresse": 1,
+    "Button | Testmail senden": 1,
+    "p | Die Testmail wartet auf den Versand …": 1,
+    "p | Der Mailserver hat die Testmail angenommen. Bitte prüfe dein Postfach.": 1,
+    "p | Die Testmail konnte nicht versendet werden. Bitte prüfe die SMTP-Einstellungen und das Serverprotokoll.": 1
+  },
+  "pages/profile/users.tsx": {
+    "Head.title | Systemeinstellungen – Benutzerverwaltung": 1,
+    "h1 | Benutzerverwaltung": 1,
+    "h2 | Benutzer": 1
+  },
+  "pages/shared-pages/show.tsx": {
+    "Head.title | Dokument": 1,
+    "p | Geteiltes Dokument · Nur lesen": 1,
+    "h1 | Unbenannt": 1
+  },
+  "pages/shared-pages/unlock.tsx": {
+    "Head.title | Geschütztes Dokument": 1,
+    "h1 | Geschütztes Dokument": 1,
+    "p | Gib das Passwort ein, um das Dokument anzusehen.": 1,
+    "Input.aria-label | Passwort": 1,
+    "Button | Dokument öffnen": 1
+  },
+  "pages/tags/index.tsx": {
+    "Head.title | Tags": 1,
+    "Link | Alle Tags": 1,
+    "h1 | Tags": 1,
+    "Button | Neuer Tag": 1,
+    "Input.aria-label | Suche": 1,
+    "Input.placeholder | Fundstellen suchen …": 1,
+    "Input.placeholder | Tags suchen …": 1,
+    "WorkspaceSelect.label | Bereich": 1,
+    "div | Workspace": 1,
+    "div | Typ": 1,
+    "SelectTrigger.aria-label | Typ": 1,
+    "SelectValue | Alle Typen": 1,
+    "SelectItem | Alle Typen": 1,
+    "ul.aria-label | Fundstellen": 1,
+    "span | Ohne Titel": 1,
+    "span | Verwaist": 1,
+    "Link | Neu zuordnen": 1,
+    "Button | Entfernen": 1,
+    "p | Keine Fundstellen": 1,
+    "p | Keine Tags gefunden": 1,
+    "ConfirmDialog.title | Tag löschen?": 1,
+    "ConfirmDialog.confirmLabel | Tag löschen": 1
+  },
+  "pages/tasks/index.tsx": {
+    "p | Diese Aufgabe ist nicht mehr verfügbar.": 1,
+    "Head.title | Meine Aufgaben": 1,
+    "div.aria-label | Aufgaben werden geladen": 1,
+    "Button | Erneut laden": 1,
+    "div | Keine passenden Aufgaben gefunden.": 1,
+    "div | Keine Aufgaben in dieser Auswahl.": 1,
+    "span | Speichern …": 1
+  },
+  "pages/tasks/project.tsx": {
+    "Head.title | Projekt": 1,
+    "Link | Meine Aufgaben": 1,
+    "div.aria-label | Projekt wird geladen": 1,
+    "p | Das Projekt konnte nicht geladen werden.": 1,
+    "Button | Erneut laden": 1,
+    "Button.title | Projekteinstellungen": 1,
+    "Button.aria-label | Projekteinstellungen": 1,
+    "span | Allgemein": 1,
+    "div | von": 1,
+    "div | Unteraufgaben erledigt": 1,
+    "ButtonGroup.aria-label | Projektansicht": 1,
+    "Button.aria-label | Unteraufgabe hinzufügen": 1,
+    "span | Unteraufgabe": 1,
+    "Button | Erste Unteraufgabe hinzufügen": 1,
+    "span | Speichern …": 1
+  },
+  "pages/templates/index.tsx": {
+    "Head.title | Vorlagen": 1,
+    "h1 | Vorlagen": 1,
+    "Button | Neue Vorlage": 1,
+    "p | Noch keine Vorlagen vorhanden.": 1,
+    "Link | Unbenannt": 1,
+    "Button | Löschen": 1
+  },
+  "pages/workspaces/index.tsx": {
+    "Head.title | Dashboard": 1,
+    "Dashboard.title | Dein Überblick": 1,
+    "Button | Neuer Workspace": 1
+  }
+}
