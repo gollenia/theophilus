@@ -40,14 +40,14 @@ final class LocalizationContext
      * @param  Closure(): T  $callback
      * @return T
      */
-    public function runFor(?User $user, Closure $callback): mixed
+    public function runFor(?User $user, Closure $callback, ?string $guestLocale = null): mixed
     {
         $previous = $this->format;
         try {
             $this->format = in_array($user?->regional_format, config('localization.formats'), true)
                 ? $user->regional_format : config('localization.default_format');
 
-            return $this->withLocale($user?->preferredLocale() ?? config('localization.default_language'), $callback);
+            return $this->withLocale($user?->preferredLocale() ?? $guestLocale ?? config('localization.default_language'), $callback);
         } finally {
             $this->format = $previous;
         }

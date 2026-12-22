@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { store } from '@/routes/setup';
 
 export default function Setup() {
+    const { t } = useTranslation('access');
+
     const form = useForm({
         token: '',
         name: '',
@@ -23,25 +26,23 @@ export default function Setup() {
 
     return (
         <main className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
-            <Head title="Einrichtung" />
+            <Head title={t('setup')} />
             <Card className="w-full max-w-md">
                 <CardHeader>
-                    <CardTitle>Administrator einrichten</CardTitle>
-                    <CardDescription>
-                        Erstelle das erste Administratorkonto mit dem Einrichtungsschlüssel aus der Serverkonfiguration.
-                    </CardDescription>
+                    <CardTitle>{t('admin')}</CardTitle>
+                    <CardDescription>{t('adminHint')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form className="grid gap-4" onSubmit={submit}>
                         {(
                             [
-                                ['token', 'Einrichtungsschlüssel', 'password'],
-                                ['name', 'Anzeigename', 'text'],
-                                ['first_name', 'Vorname (optional)', 'text'],
-                                ['last_name', 'Nachname (optional)', 'text'],
-                                ['email', 'E-Mail-Adresse', 'email'],
-                                ['password', 'Passwort', 'password'],
-                                ['password_confirmation', 'Passwort bestätigen', 'password'],
+                                ['token', t('token'), 'password'],
+                                ['name', t('name'), 'text'],
+                                ['first_name', t('firstName'), 'text'],
+                                ['last_name', t('lastName'), 'text'],
+                                ['email', t('email'), 'email'],
+                                ['password', t('password'), 'password'],
+                                ['password_confirmation', t('confirm'), 'password'],
                             ] as const
                         ).map(([field, label, type]) => (
                             <div className="grid gap-2" key={field}>
@@ -57,7 +58,7 @@ export default function Setup() {
                             </div>
                         ))}
                         <Button disabled={form.processing} type="submit">
-                            Einrichtung abschließen
+                            {t('complete')}
                         </Button>
                     </form>
                 </CardContent>

@@ -106,3 +106,25 @@ test('partial profile reloads carry the current language and independent regiona
         ->assertJsonPath('props.localization.locale', 'en')
         ->assertJsonPath('props.localization.regional_format', 'de-AT');
 });
+
+test('guest pages use supported browser languages without changing account or process defaults', function () {
+    $previous = app()->getLocale();
+    $this->withHeader('Accept-Language', 'fr-FR, en-US;q=0.9, de;q=0.7')
+        ->get('/login')->assertInertia(fn ($page) => $page->where('localization.locale', 'en'));
+    $this->withHeader('Accept-Language', 'fr-FR')
+        ->get('/login')->assertInertia(fn ($page) => $page->where('localization.locale', 'de'));
+
+    $user = User::factory()->create(['locale' => 'de']);
+    $this->actingAs($user)->withHeader('Accept-Language', 'en-GB')
+        ->get('/workspaces')->assertInertia(fn ($page) => $page->where('localization.locale', 'de'));
+    expect(app()->getLocale())->toBe($previous);
+});
+
+test('failed sign-in messages follow the guest language', function (string $language, string $message) {
+    $this->withHeader('Accept-Language', $language)
+        ->postJson('/login', ['email' => 'guest@example.org', 'password' => 'invalid-password'])
+        ->assertUnprocessable()->assertJsonPath('errors.email.0', $message);
+})->with([
+    ['de-AT', 'E-Mail-Adresse oder Passwort ist falsch.'],
+    ['en-US', 'The email address or password is incorrect.'],
+]);

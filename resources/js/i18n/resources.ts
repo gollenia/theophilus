@@ -1,3 +1,4 @@
+import deAccess from '../locales/de/access.json';
 import deBible from '../locales/de/bible.json';
 import deCollections from '../locales/de/collections.json';
 import deCommon from '../locales/de/common.json';
@@ -8,6 +9,7 @@ import deNavigation from '../locales/de/navigation.json';
 import dePlanning from '../locales/de/planning.json';
 import deSettings from '../locales/de/settings.json';
 import deWorkspace from '../locales/de/workspace.json';
+import enAccess from '../locales/en/access.json';
 import enBible from '../locales/en/bible.json';
 import enCollections from '../locales/en/collections.json';
 import enCommon from '../locales/en/common.json';
@@ -21,6 +23,7 @@ import enWorkspace from '../locales/en/workspace.json';
 
 export const resources = {
     de: {
+        access: deAccess,
         library: deLibrary,
         dashboard: deDashboard,
         planning: dePlanning,
@@ -33,6 +36,7 @@ export const resources = {
         workspace: deWorkspace,
     },
     en: {
+        access: enAccess,
         library: enLibrary,
         dashboard: enDashboard,
         planning: enPlanning,

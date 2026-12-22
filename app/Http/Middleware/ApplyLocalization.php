@@ -14,6 +14,13 @@ class ApplyLocalization
     {
         $user = $request->user();
 
-        return app(LocalizationContext::class)->runFor($user instanceof User ? $user : null, fn () => $next($request));
+        $context = app(LocalizationContext::class);
+        if ($user instanceof User) {
+            return $context->runFor($user, fn () => $next($request));
+        }
+
+        $languages = array_unique([config('localization.default_language'), ...config('localization.languages')]);
+
+        return $context->runFor(null, fn () => $next($request), $request->getPreferredLanguage($languages));
     }
 }

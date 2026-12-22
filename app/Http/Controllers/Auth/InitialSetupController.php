@@ -28,7 +28,7 @@ class InitialSetupController extends Controller
         $token = $request->input('token');
         $expectedToken = config('app.setup_token');
         if (! is_string($token) || ! is_string($expectedToken) || strlen($expectedToken) < 32 || ! hash_equals($expectedToken, $token)) {
-            throw ValidationException::withMessages(['token' => 'Der Einrichtungsschlüssel ist ungültig oder nicht konfiguriert.']);
+            throw ValidationException::withMessages(['token' => __('auth.setup_token')]);
         }
         if (is_string($request->input('email'))) {
             $request->merge(['email' => mb_strtolower($request->input('email'))]);

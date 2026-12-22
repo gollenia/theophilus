@@ -1,0 +1,21 @@
+{
+    "login": "Sign in",
+    "loginHint": "Sign in to continue.",
+    "email": "Email address",
+    "password": "Password",
+    "remember": "Remember me",
+    "setupLink": "Initial setup",
+    "verifying": "Verifying passkey…",
+    "passkey": "Sign in with a passkey",
+    "passkeyFailed": "Could not sign in with your passkey. Please try again.",
+    "setup": "Setup",
+    "admin": "Set up administrator",
+    "adminHint": "Create the first administrator account with the setup key from your server configuration.",
+    "token": "Setup key",
+    "name": "Display name",
+    "firstName": "First name (optional)",
+    "lastName": "Last name (optional)",
+    "confirm": "Confirm password",
+    "complete": "Finish setup",
+    "emailExample": "name@example.com"
+}

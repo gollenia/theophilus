@@ -1,0 +1,21 @@
+{
+    "login": "Anmelden",
+    "loginHint": "Melde dich an, um fortzufahren.",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "remember": "Angemeldet bleiben",
+    "setupLink": "Ersteinrichtung",
+    "verifying": "Passkey wird geprüft …",
+    "passkey": "Mit Passkey anmelden",
+    "passkeyFailed": "Die Anmeldung mit Passkey war nicht möglich. Bitte versuche es erneut.",
+    "setup": "Einrichtung",
+    "admin": "Administrator einrichten",
+    "adminHint": "Erstelle das erste Administratorkonto mit dem Einrichtungsschlüssel aus der Serverkonfiguration.",
+    "token": "Einrichtungsschlüssel",
+    "name": "Anzeigename",
+    "firstName": "Vorname (optional)",
+    "lastName": "Nachname (optional)",
+    "confirm": "Passwort bestätigen",
+    "complete": "Einrichtung abschließen",
+    "emailExample": "name@beispiel.at"
+}
