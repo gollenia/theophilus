@@ -1,11 +1,14 @@
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { LandingMockup } from '@/components/landing/landing-mockup';
 import { LandingOverlays } from '@/components/landing/landing-overlays';
 import { LandingSections } from '@/components/landing/landing-sections';
 import landingLogo from '../../../landing/theophilus-logo.png';
 
 export function LandingPage({ appUrl }: { appUrl: string }) {
+    const { t } = useTranslation('landing');
+
     const [enabled, setEnabled] = useState(true);
     const [cookieVisible, setCookieVisible] = useState(true);
     const [chatOpen, setChatOpen] = useState(false);
@@ -26,7 +29,7 @@ export function LandingPage({ appUrl }: { appUrl: string }) {
         }
         setOffer({
             title,
-            description: 'Herzlichen Glückwunsch! Du hast ein rein fiktives Angebot ausgewählt.',
+            description: t('congrats'),
         });
     }
     function toggle() {
@@ -38,7 +41,7 @@ export function LandingPage({ appUrl }: { appUrl: string }) {
         <div className="min-h-screen bg-[#fbfaff] font-sans text-[#241c33]">
             <header className="sticky top-0 z-30 border-b border-[#ebe6f2] bg-white/90 backdrop-blur-xl">
                 <nav
-                    aria-label="Hauptnavigation"
+                    aria-label={t('navigation')}
                     className="mx-auto flex min-h-18 max-w-6xl items-center gap-3 px-5 sm:gap-8 sm:px-6"
                 >
                     <a
@@ -47,52 +50,52 @@ export function LandingPage({ appUrl }: { appUrl: string }) {
                     >
                         <img src={landingLogo} alt="" className="size-10 shrink-0 object-contain" />
                         <span>
-                            theophilus<span className="text-[#7046e8]"> AI™</span>
+                            {t('brand')}
+                            <span className="text-[#7046e8]"> {t('aiMark')}</span>
                         </span>
                         <span className="ml-2 hidden rounded-full bg-[#f0eaff] px-2 py-1 text-[9px] font-bold tracking-wider text-[#7046e8] sm:inline">
-                            SATIRE
+                            {t('satire')}
                         </span>
                     </a>
                     <a
                         href="#features"
                         className="hidden text-sm font-medium text-[#746b7e] hover:text-[#7046e8] md:block"
                     >
-                        Solutions
+                        {t('solutions')}
                     </a>
                     <a
                         href="#pricing"
                         className="hidden text-sm font-medium text-[#746b7e] hover:text-[#7046e8] md:block"
                     >
-                        Pricing
+                        {t('pricing')}
                     </a>
                     <a
                         href="#testimonials"
                         className="hidden text-sm font-medium text-[#746b7e] hover:text-[#7046e8] md:block"
                     >
-                        Kundenstimmen
+                        {t('testimonials')}
                     </a>
                     <button
                         type="button"
                         aria-pressed={enabled}
-                        aria-label="Enshittification umschalten"
+                        aria-label={t('toggle')}
                         onClick={toggle}
                         className="flex items-center gap-2 rounded-full border border-[#e7e0f0] bg-[#fbfaff] px-3 py-2 text-[10px] font-semibold text-[#665a76] sm:text-xs"
                     >
                         <span className={`size-2 rounded-full ${enabled ? 'bg-[#8c62ff]' : 'bg-neutral-400'}`} />
-                        <span className="hidden sm:inline">Enshittification:</span> {enabled ? 'ON' : 'OFF'}
+                        <span className="hidden sm:inline">{t('switchLabel')}</span> {enabled ? t('on') : t('off')}
                     </button>
                     <a
                         href={appUrl}
                         className="rounded-lg bg-[#7046e8] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#5e35d1] sm:px-4 sm:text-sm"
                     >
-                        Zur App <span aria-hidden="true">↗</span>
+                        {t('app')} <span aria-hidden="true">↗</span>
                     </a>
                 </nav>
             </header>
             {enabled && (
                 <div className="bg-[#eee9ff] px-5 py-2.5 text-center text-xs text-[#6247a6]">
-                    <Sparkles className="mr-1 inline size-3.5" /> Introducing Theophilus Intelligence Ultra 2.0 — jetzt
-                    mit 40 % mehr Intelligence pro Intelligence.
+                    <Sparkles className="mr-1 inline size-3.5" /> {t('introducing')}
                 </div>
             )}
             <main id="top">
@@ -101,50 +104,46 @@ export function LandingPage({ appUrl }: { appUrl: string }) {
                     <div className="mx-auto max-w-6xl">
                         <img src={landingLogo} alt="" className="mx-auto mb-6 size-36 object-contain sm:size-44" />
                         <div className="inline-flex items-center gap-2 rounded-full border border-[#e6def7] bg-white px-3.5 py-2 text-[11px] font-semibold tracking-wide text-[#7046e8] shadow-sm">
-                            <Sparkles className="size-3.5" /> THE AI-NATIVE KNOWLEDGE EXPERIENCE PLATFORM
+                            <Sparkles className="size-3.5" /> {t('platform')}
                         </div>
                         <h1 className="mx-auto mt-7 max-w-4xl font-serif text-[clamp(3.2rem,7.5vw,6.6rem)] leading-[0.98] font-semibold tracking-[-0.045em] text-[#20182e]">
-                            Dein Wissen.
+                            {t('knowledge')}
                             <br />
-                            <span className="text-[#7046e8]">Unser Geschäftsmodell.</span>
+                            <span className="text-[#7046e8]">{t('business')}</span>
                         </h1>
                         <p className="mx-auto mt-7 max-w-2xl text-base leading-7 text-[#81758d] sm:text-lg">
-                            Entfalte dein volles Potenzial mit der weltweit ersten human-centric, cloud-first,
-                            subscription-driven Knowledge Experience Platform.
+                            {t('promise')}
                         </p>
                         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                             <button
                                 type="button"
-                                onClick={() => openOffer('Deine kostenlose Testphase')}
+                                onClick={() => openOffer(t('trialTitle'))}
                                 className="inline-flex items-center gap-2 rounded-lg bg-[#7046e8] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-200 hover:bg-[#5e35d1]"
                             >
-                                Kostenlose Testversion <ArrowRight className="size-4" />
+                                {t('trial')} <ArrowRight className="size-4" />
                             </button>
                             <button
                                 type="button"
-                                onClick={() => openOffer('Demo für deine Demo')}
+                                onClick={() => openOffer(t('demoTitle'))}
                                 className="rounded-lg border border-[#e8e2ef] bg-white px-5 py-3.5 text-sm font-semibold text-[#44394e] hover:bg-[#f8f6fc]"
                             >
-                                Demo buchen
+                                {t('demo')}
                             </button>
                         </div>
                         <p className="mt-4 text-xs text-[#aaa0b2]">
-                            <Check className="mr-1 inline size-3" /> Keine Kreditkarte erforderlich. Außer bei der
-                            Registrierung.
+                            <Check className="mr-1 inline size-3" /> {t('card')}
                         </p>
                         <LandingMockup enabled={enabled} onOffer={openOffer} />
                         <p className="mt-20 text-[10px] font-semibold tracking-[0.22em] text-[#b3a9bc]">
-                            TRUSTED BY INDUSTRY LEADERS
+                            {t('trusted')}
                         </p>
                         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-12 gap-y-4 text-xl font-extrabold tracking-tight text-[#b2a7bc]">
-                            <span>Dr Mabuse Kliniken</span>
+                            <span>{t('clinics')}</span>
                             <span>Bel Sebub AG</span>
                             <span>HAL9000</span>
                             <span>Thanos™</span>
                         </div>
-                        <p className="mt-4 text-xs text-[#b0a7b9]">
-                            * Zustimmung ausstehend. Keine tatsächlichen Partnerschaften.
-                        </p>
+                        <p className="mt-4 text-xs text-[#b0a7b9]">{t('pending')}</p>
                     </div>
                 </section>
                 <LandingSections enabled={enabled} countdown={countdown} onOffer={openOffer} appUrl={appUrl} />
@@ -154,13 +153,11 @@ export function LandingPage({ appUrl }: { appUrl: string }) {
                     <a href="#top" className="flex items-center gap-2 font-bold tracking-tight text-[#292038]">
                         <img src={landingLogo} alt="" className="size-9 shrink-0 object-contain" />
                         <span>
-                            theophilus<span className="text-[#7046e8]"> AI™</span>
+                            {t('brand')}
+                            <span className="text-[#7046e8]"> {t('aiMark')}</span>
                         </span>
                     </a>
-                    <p className="max-w-xl text-xs leading-5 text-[#9a8fa6]">
-                        Eine SaaS-Satire. Die Angebote, Preise und Hinweise auf dieser Seite sind frei erfunden. ©
-                        Theophilus.
-                    </p>
+                    <p className="max-w-xl text-xs leading-5 text-[#9a8fa6]">{t('disclaimer')}</p>
                 </div>
             </footer>
             <LandingOverlays

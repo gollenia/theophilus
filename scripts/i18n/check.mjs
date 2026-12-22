@@ -13,3 +13,8 @@ function load(locale) {
 }
 const source = load('de');
 for (const locale of new Set(['en', ...readdirSync(root)])) compareCatalogs(source, load(locale));
+
+function landing(locale) {
+    return inspectCatalog(JSON.parse(readFileSync(`resources/landing/locales/${locale}.json`, 'utf8')), locale);
+}
+compareCatalogs(landing('de'), landing('en'));

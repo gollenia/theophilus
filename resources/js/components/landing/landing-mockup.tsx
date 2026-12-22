@@ -1,8 +1,11 @@
 import { ArrowUpRight, CircleHelp, FileText, LockKeyhole, Plus, Search, Settings2, Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 type Props = { enabled: boolean; onOffer: (title: string) => void };
 
 export function LandingMockup({ enabled, onOffer }: Props) {
+    const { t } = useTranslation('landing');
+
     return (
         <div className="relative mx-auto mt-14 max-w-[980px] text-left sm:mt-20">
             <div className="absolute -inset-8 -z-10 rounded-full bg-violet-300/30 blur-3xl" />
@@ -11,9 +14,7 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                     <span className="size-2.5 rounded-full bg-[#f7b2aa]" />
                     <span className="size-2.5 rounded-full bg-[#f5d48e]" />
                     <span className="size-2.5 rounded-full bg-[#9ed7b7]" />
-                    <span className="ml-4 truncate text-[11px] text-[#aaa2ba]">
-                        Theophilus Workspace / Predigten / Entwurf
-                    </span>
+                    <span className="ml-4 truncate text-[11px] text-[#aaa2ba]">{t('mockPath')}</span>
                 </div>
                 <div className="flex min-h-[330px] sm:min-h-[395px]">
                     <aside className="hidden w-52 shrink-0 border-r border-[#eeeaf4] bg-[#fbfaff] p-4 text-xs text-[#8d859e] sm:block">
@@ -21,16 +22,16 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                             <div className="flex size-6 items-center justify-center rounded-md bg-[#eee8ff] text-[#7046e8]">
                                 t
                             </div>{' '}
-                            Mein Workspace
+                            {t('myWorkspace')}
                         </div>
                         <div className="mb-5 flex items-center gap-2 rounded-md border border-[#eae6f3] bg-white px-2 py-2">
-                            <Search className="size-3" /> Suche{' '}
-                            <span className="ml-auto text-[9px] text-violet-500">PRO</span>
+                            <Search className="size-3" /> {t('search')}{' '}
+                            <span className="ml-auto text-[9px] text-violet-500">{t('proBadge')}</span>
                         </div>
                         <div className="mb-2 flex items-center justify-between text-[10px] font-semibold tracking-wider uppercase">
-                            Dokumente <Plus className="size-3" />
+                            {t('documents')} <Plus className="size-3" />
                         </div>
-                        {['Meine Dokumente', 'Predigten', 'Musik', 'Hobbies'].map((item, index) => (
+                        {[t('myDocuments'), t('sermons'), t('music'), t('hobbies')].map((item, index) => (
                             <div
                                 key={item}
                                 className={`mb-1 flex items-center gap-2 rounded-md px-2 py-2 ${index === 1 ? 'bg-[#eee9fc] font-medium text-[#594299]' : ''}`}
@@ -40,32 +41,29 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                             </div>
                         ))}
                         <div className="mt-12 flex items-center gap-2 border-t border-[#eeeaf4] pt-4">
-                            <Settings2 className="size-3.5" /> Upgrade workspace
+                            <Settings2 className="size-3.5" /> {t('upgradeWorkspace')}
                         </div>
                     </aside>
                     <div className="flex-1 px-6 py-7 sm:px-12 sm:py-10">
                         <div className="mb-8 flex items-center justify-between text-[11px] text-[#aaa2ba]">
                             <span>
-                                Predigten <span className="mx-1.5">/</span> Entwurf
+                                {t('sermons')} <span className="mx-1.5">/</span> {t('draft')}
                             </span>
                             <span className="flex items-center gap-1">
-                                <CircleHelp className="size-3.5" /> Hilfe
+                                <CircleHelp className="size-3.5" /> {t('help')}
                             </span>
                         </div>
                         <div className="mb-5 flex size-11 items-center justify-center rounded-xl bg-[#f0ebff] text-[#7046e8]">
                             <FileText className="size-5" />
                         </div>
                         <h3 className="font-serif text-[clamp(1.35rem,3vw,2rem)] leading-tight font-semibold tracking-tight text-[#241c33]">
-                            Sola Gratia: Gottes Gnade allein
+                            {t('grace')}
                         </h3>
-                        <p className="mt-6 text-sm leading-7 text-[#6e657d]">
-                            Durch Christus sind wir frei. Wir können für unser Heil weder etwas tun noch dafür bezahlen.
-                        </p>
+                        <p className="mt-6 text-sm leading-7 text-[#6e657d]">{t('salvation')}</p>
                         <p
                             className={`mt-2 text-sm leading-7 ${enabled ? 'text-[#9b91ab] blur-[3px] select-none' : 'text-[#6e657d]'}`}
                         >
-                            Wir bekommen das Heil nicht durch unsere eigenen Werke, sondern allein durch Gottes Gnade.
-                            Es ist ein Geschenk, das wir nicht verdienen können.
+                            {t('gift')}
                         </p>
                         {enabled && (
                             <div className="mt-5 flex items-start gap-3 rounded-lg border border-[#e6ddfa] bg-[#f8f5ff] p-4">
@@ -73,18 +71,15 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                                     <LockKeyhole className="size-4" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-semibold text-[#35294d]">
-                                        Dein kostenloses Schreiblimit ist erreicht.
-                                    </p>
-                                    <p className="mt-1 text-[11px] text-[#8b7b9f]">
-                                        Schalte Artikel mit über 1000 Wörtern mit Pro frei.
-                                    </p>
+                                    <p className="text-xs font-semibold text-[#35294d]">{t('writingLimit')}</p>
+                                    <p className="mt-1 text-[11px] text-[#8b7b9f]">{t('unlockArticles')}</p>
                                     <button
                                         type="button"
                                         className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-[#7046e8] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#5f36d0]"
-                                        onClick={() => onOffer('Prayer Pro')}
+                                        onClick={() => onOffer(t('prayer'))}
                                     >
-                                        <Sparkles className="size-3" /> Upgrade now <ArrowUpRight className="size-3" />
+                                        <Sparkles className="size-3" /> {t('upgradeNow')}{' '}
+                                        <ArrowUpRight className="size-3" />
                                     </button>
                                 </div>
                             </div>
@@ -93,7 +88,7 @@ export function LandingMockup({ enabled, onOffer }: Props) {
                 </div>
             </div>
             <div className="absolute -right-3 -bottom-4 hidden rotate-3 items-center gap-2 rounded-lg border border-violet-100 bg-white px-4 py-2.5 text-xs font-medium text-[#5b4b73] shadow-lg sm:flex">
-                <span className="size-2 rounded-full bg-emerald-400" /> 99,9 % mehr Synergie
+                <span className="size-2 rounded-full bg-emerald-400" /> {t('synergy')}
             </div>
         </div>
     );

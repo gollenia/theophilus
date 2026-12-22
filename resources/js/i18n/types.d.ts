@@ -4,7 +4,7 @@ import type { resources } from './resources';
 declare module 'i18next' {
     interface CustomTypeOptions {
         defaultNS: 'common';
-        resources: typeof resources.de;
+        resources: typeof resources.de & { landing: typeof import('../../landing/locales/de.json') };
         strictKeyChecks: true;
     }
 }
