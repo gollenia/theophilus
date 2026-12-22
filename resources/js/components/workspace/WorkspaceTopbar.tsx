@@ -84,13 +84,13 @@ export function WorkspaceTopbar({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="shrink-0 md:hidden"
+                    className="-ml-2 size-11 shrink-0 md:hidden"
                     onClick={onOpenMobileSidebar}
                     aria-label={t('sidebar.open')}
                     aria-expanded={mobileSidebarOpen}
                     aria-controls="mobile-workspace-sidebar"
                 >
-                    <Menu aria-hidden="true" />
+                    <Menu aria-hidden="true" className="size-6" />
                 </Button>
                 {onToggleCollectionNavigation && (
                     <Button

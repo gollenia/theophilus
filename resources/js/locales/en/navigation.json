@@ -1,5 +1,8 @@
 {
     "sidebar": {
+        "brand": "Theophilus",
+        "tools": "Tools",
+        "postbox": "Inbox",
         "title": "Sidebar",
         "open": "Open sidebar",
         "close": "Close sidebar",

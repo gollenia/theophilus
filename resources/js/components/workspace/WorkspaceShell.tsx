@@ -6,7 +6,7 @@ import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarCont
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
 import { AssignedTagSelector } from '@/components/tags/TagSelector';
 import { TagProvider } from '@/components/tags/tags';
-import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
 import { inboxPageRefreshProps, inboxSidebarRefreshProps } from '@/components/workspace/inboxRefreshProps';
@@ -372,11 +372,10 @@ export function WorkspaceShell({
                                 <DialogOverlay />
                                 <DialogPrimitive.Popup
                                     id="mobile-workspace-sidebar"
-                                    className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
+                                    className="fixed inset-y-0 left-0 z-50 w-full sm:w-96 bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
                                 >
                                     <DialogTitle className="sr-only">{t('sidebar.title')}</DialogTitle>
                                     {sidebar}
-                                    <DialogClose className="sr-only">{t('sidebar.close')}</DialogClose>
                                 </DialogPrimitive.Popup>
                             </DialogPortal>
                         </Dialog>

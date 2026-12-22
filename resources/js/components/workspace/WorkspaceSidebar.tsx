@@ -1,18 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    CalendarDays,
     ChevronDown,
     ChevronRight,
     FilePlus2,
     FileStack,
     FolderPlus,
     Image,
-    Inbox,
-    Lightbulb,
-    ListChecks,
     PanelLeftClose,
     PanelLeftOpen,
-    Tags,
+    X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,12 +18,8 @@ import { DocumentTree } from '@/components/tree/DocumentTree';
 import { TemplateTree, type TemplateTreeItem } from '@/components/tree/TemplateTree';
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { index as calendarIndex } from '@/routes/google-calendar';
-import { page as ideasPage } from '@/routes/ideas';
-import { index as inboxIndex } from '@/routes/inbox';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
-import { page as tasksPage } from '@/routes/tasks';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
 import { FavoriteList } from './FavoriteList';
 import { FileSidebar } from './FileSidebar';
@@ -35,6 +27,7 @@ import { SharedArticleList } from './SharedArticleList';
 import { SidebarAccount } from './SidebarAccount';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { SidebarSection } from './SidebarSection';
+import { SidebarTools } from './SidebarTools';
 import { clampSidebarWidth, defaultSidebarWidth, readSidebarWidth, writeSidebarWidth } from './sidebarWidth';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
 import { WorkspaceCreateMenu } from './WorkspaceCreateMenu';
@@ -214,100 +207,62 @@ export function WorkspaceSidebar({
         );
     }
     const toggleLabel = t(isMobile ? 'sidebar.close' : isCollapsed ? 'sidebar.expand' : 'sidebar.collapse');
+    const tools = (
+        <SidebarTools
+            component={page.component}
+            unreadCount={unreadCount}
+            mobile={isMobile}
+            onNavigate={onToggleCollapsed}
+        />
+    );
+    const search = <WorkspaceSearch workspace={isMember ? workspace : undefined} workspaces={workspaces} />;
     return (
         <aside
-            className={`sticky top-0 flex h-svh max-w-full shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : isMobile ? 'w-72' : ''}`}
+            className={
+                isMobile
+                    ? 'flex size-full flex-col bg-stone-50 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] dark:bg-card'
+                    : `sticky top-0 flex h-svh max-w-full shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : ''}`
+            }
             style={!isCollapsed && !isMobile ? { width: sidebarWidth } : undefined}
         >
             {!isCollapsed && !isMobile && (
                 <SidebarResizeHandle width={sidebarWidth} onWidthChange={changeSidebarWidth} />
             )}
-            <div className="flex items-center justify-between gap-1">
+            <div className="flex shrink-0 items-center justify-between gap-1">
+                {isMobile && (
+                    <div className="flex items-center gap-2 pl-2 font-semibold">
+                        <img src="/favicon.svg" alt="" className="size-6" />
+                        {t('sidebar.brand')}
+                    </div>
+                )}
                 <Button
                     aria-label={toggleLabel}
                     onClick={onToggleCollapsed}
                     size="icon-sm"
+                    className={isMobile ? 'size-11' : undefined}
                     title={toggleLabel}
                     variant="ghost"
                 >
-                    {isCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+                    {isMobile ? (
+                        <X aria-hidden className="size-5" />
+                    ) : isCollapsed ? (
+                        <PanelLeftOpen aria-hidden />
+                    ) : (
+                        <PanelLeftClose aria-hidden />
+                    )}
                 </Button>
-                {!isCollapsed && (
-                    <div className="flex items-center gap-1">
-                        <Button
-                            aria-label={unreadCount ? t('sidebar.unread', { count: unreadCount }) : t('sidebar.inbox')}
-                            size="icon-sm"
-                            title={t('sidebar.inbox')}
-                            variant="ghost"
-                            className="relative"
-                            render={<Link href={inboxIndex()} />}
-                        >
-                            <Inbox aria-hidden="true" />
-                            {unreadCount > 0 && (
-                                <span
-                                    aria-hidden="true"
-                                    className="absolute top-0 right-0 size-2 rounded-full bg-blue-400"
-                                />
-                            )}
-                        </Button>
-                        <Button
-                            aria-label={t('sidebar.calendar')}
-                            size="icon-sm"
-                            title={t('sidebar.calendar')}
-                            variant="ghost"
-                            render={<Link href={calendarIndex()} />}
-                        >
-                            <CalendarDays aria-hidden="true" />
-                        </Button>
-                        <Button
-                            aria-label={t('sidebar.tasks')}
-                            title={t('sidebar.tasks')}
-                            size="icon-sm"
-                            variant={page.component.startsWith('tasks/') ? 'secondary' : 'ghost'}
-                            render={
-                                <Link
-                                    href={tasksPage()}
-                                    aria-current={page.component.startsWith('tasks/') ? 'page' : undefined}
-                                />
-                            }
-                        >
-                            <ListChecks aria-hidden="true" />
-                        </Button>
-                        <Button
-                            aria-label={t('sidebar.ideas')}
-                            title={t('sidebar.ideas')}
-                            size="icon-sm"
-                            variant={page.component.startsWith('ideas/') ? 'secondary' : 'ghost'}
-                            render={
-                                <Link
-                                    href={ideasPage()}
-                                    aria-current={page.component.startsWith('ideas/') ? 'page' : undefined}
-                                />
-                            }
-                        >
-                            <Lightbulb aria-hidden="true" />
-                        </Button>
-                        <Button
-                            aria-label={t('sidebar.tags')}
-                            title={t('sidebar.tags')}
-                            size="icon-sm"
-                            variant={page.component.startsWith('tags/') ? 'secondary' : 'ghost'}
-                            render={
-                                <Link
-                                    href="/tags"
-                                    aria-current={page.component.startsWith('tags/') ? 'page' : undefined}
-                                />
-                            }
-                        >
-                            <Tags aria-hidden="true" />
-                        </Button>
-                    </div>
-                )}
+                {!isMobile && !isCollapsed && tools}
             </div>
-
+            {isMobile && <div className="shrink-0 py-2 [&>button]:mt-0 [&>button]:h-11 [&_kbd]:hidden">{search}</div>}
             {!isCollapsed && (
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                    <WorkspaceSearch workspace={isMember ? workspace : undefined} workspaces={workspaces} />
+                <div
+                    className={
+                        isMobile
+                            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain [&_a]:min-h-11 [&_button]:min-h-11 [&_button]:min-w-11'
+                            : 'min-h-0 flex-1 overflow-y-auto'
+                    }
+                >
+                    {!isMobile && search}
                     <WorkspaceList
                         createMenu={
                             <WorkspaceCreateMenu
@@ -450,6 +405,7 @@ export function WorkspaceSidebar({
                     )}
                 </div>
             )}
+            {isMobile && tools}
             <SidebarAccount openPanel={openPanel} collapsed={isCollapsed} />
         </aside>
     );

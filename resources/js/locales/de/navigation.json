@@ -1,5 +1,8 @@
 {
     "sidebar": {
+        "brand": "Theophilus",
+        "tools": "Werkzeuge",
+        "postbox": "Postbox",
         "title": "Seitenleiste",
         "open": "Seitenleiste öffnen",
         "close": "Seitenleiste schließen",

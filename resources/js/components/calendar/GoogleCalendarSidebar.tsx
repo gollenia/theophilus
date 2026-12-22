@@ -86,7 +86,7 @@ function UpcomingEventsSidebar() {
             {!connected ? (
                 <Link
                     href={calendarSettings()}
-                    className="block px-2.5 py-1 text-xs text-muted-foreground hover:underline"
+                    className="block px-2.5 py-1 text-xs text-muted-foreground hover:underline max-md:flex max-md:items-center"
                 >
                     {t('events.connect')}
                 </Link>

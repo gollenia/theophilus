@@ -45,7 +45,7 @@ export function WorkspaceList({
                     <div className="flex items-center">
                         <Link
                             aria-label={t('actions.showAll')}
-                            className="px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                            className="px-2.5 text-xs text-muted-foreground hover:text-foreground max-md:flex max-md:items-center"
                             href={workspacesIndex()}
                         >
                             {t('actions.all')}
