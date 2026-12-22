@@ -7,4 +7,4 @@
 @endif
 
 —
-Diese Nachricht wurde von Theophilus versendet.
+{{ __('messages.footer') }}

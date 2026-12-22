@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Article;
 use App\Models\User;
+use App\Services\LocalizationContext;
 use App\Services\PdfDocumentRenderer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -32,7 +33,7 @@ class GenerateArticlePdf implements ShouldQueue
         $article = Article::query()->findOrFail($this->articleId);
         $user = User::query()->findOrFail($this->userId);
         Gate::forUser($user)->authorize('view', $article);
-        $pdf = $renderer->render($article, $user, $state['content'], $state['font_family']);
+        $pdf = app(LocalizationContext::class)->runFor($user, fn () => $renderer->render($article, $user, $state['content'], $state['font_family']));
         if (! Storage::disk('local')->put('pdf-exports/'.$this->exportId.'.pdf', $pdf)) {
             throw new \RuntimeException('PDF konnte nicht gespeichert werden.');
         }

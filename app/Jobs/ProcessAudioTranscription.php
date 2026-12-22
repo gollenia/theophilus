@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\User;
 use App\Models\WorkspaceFile;
 use App\Services\AudioTranscriptionProvider;
+use App\Services\LocalizationContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -67,8 +68,10 @@ class ProcessAudioTranscription implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        DB::table('audio_transcriptions')->where('id', $this->transcriptionId)->where('workspace_file_id', $this->fileId)->update([
-            'status' => 'failed', 'error' => 'Die Transkription ist fehlgeschlagen. Bitte versuche es erneut.', 'updated_at' => now(),
-        ]);
+        $query = DB::table('audio_transcriptions')->where('id', $this->transcriptionId)->where('workspace_file_id', $this->fileId);
+        $userId = $query->value('requested_by');
+        app(LocalizationContext::class)->runFor($userId ? User::find((int) $userId) : null, fn () => $query->update([
+            'status' => 'failed', 'error' => __('messages.transcription'), 'updated_at' => now(),
+        ]));
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyLocalization;
 use App\Http\Middleware\BroadcastCollectionChanges;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->convertEmptyStringsToNull(except: [$isDocumentUpdate, $isMcpRequest]);
 
         $middleware->web(append: [
+            ApplyLocalization::class,
             EnsureUserIsActive::class,
             BroadcastCollectionChanges::class,
             HandleInertiaRequests::class,

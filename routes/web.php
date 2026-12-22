@@ -7,6 +7,7 @@ use App\Http\Controllers\Article\SharedPageController;
 use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\PasskeyNameController;
 use App\Http\Controllers\Auth\ProfileAvatarController;
+use App\Http\Controllers\Auth\ProfileLocalizationController;
 use App\Http\Controllers\BibleController;
 use App\Http\Controllers\IdeaAudioController;
 use App\Http\Controllers\IdeaController;
@@ -87,6 +88,7 @@ Route::middleware('auth')->group(function () {
     Route::post('inbox/{inboxItem}/open', [InboxController::class, 'open'])->name('inbox.open');
     Route::post('inbox/{inboxItem}/approve', [InboxController::class, 'approve'])->name('inbox.approve');
     Route::delete('inbox/{inboxItem}', [InboxController::class, 'destroy'])->name('inbox.destroy');
+    Route::patch('profile/localization', ProfileLocalizationController::class)->name('profile.localization.update');
     Route::get('profile/avatar', [ProfileAvatarController::class, 'show'])->name('profile.avatar.show');
     Route::post('profile/avatar', [ProfileAvatarController::class, 'store'])->name('profile.avatar.store');
     Route::delete('profile/avatar', [ProfileAvatarController::class, 'destroy'])->name('profile.avatar.destroy');

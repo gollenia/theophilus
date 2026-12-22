@@ -6,6 +6,7 @@ use App\Mail\SharedArticleMail;
 use App\Models\Article;
 use App\Models\ArticlePublicShare;
 use App\Models\User;
+use App\Services\LocalizationContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -45,7 +46,7 @@ class SendSharedArticleMail implements ShouldQueue
         if ($this->pdfPath !== null && ! Storage::disk('local')->exists($this->pdfPath)) {
             throw new \RuntimeException('PDF-Anhang ist nicht mehr verfügbar.');
         }
-        Mail::to($this->recipient)->send(new SharedArticleMail($article->title ?: 'Unbenannt', $user->name, $share?->token, $share?->password_hash !== null, $this->pdfPath));
+        app(LocalizationContext::class)->runFor($user, fn () => Mail::to($this->recipient)->send(new SharedArticleMail($article->title ?: __('messages.untitled'), $user->name, $share?->token, $share?->password_hash !== null, $this->pdfPath)));
         $this->deletePdf();
     }
 

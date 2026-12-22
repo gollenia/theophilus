@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\SmtpSettings;
+use App\Models\User;
+use App\Services\LocalizationContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -17,7 +19,7 @@ class SendSmtpTestMail implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [10, 30, 60];
 
-    public function __construct(public string $testId, public string $recipient) {}
+    public function __construct(public string $testId, public string $recipient, public ?int $userId = null) {}
 
     public function handle(): void
     {
@@ -25,13 +27,14 @@ class SendSmtpTestMail implements ShouldQueue
             return;
         }
 
-        Mail::send(
+        $user = isset($this->userId) ? User::find($this->userId) : null;
+        app(LocalizationContext::class)->runFor($user, fn () => Mail::send(
             ['html' => 'mail.template', 'text' => 'mail.template-text'],
-            ['title' => 'Die Verbindung funktioniert', 'content' => 'Diese Testnachricht wurde von Theophilus über die konfigurierte SMTP-Verbindung versendet.'],
+            ['title' => __('messages.smtp_title'), 'content' => __('messages.smtp_content')],
             function ($message): void {
-                $message->to($this->recipient)->subject('Theophilus – SMTP-Test');
+                $message->to($this->recipient)->subject(__('messages.smtp_subject'));
             },
-        );
+        ));
 
         SmtpSettings::query()->whereKey(1)->where('test_id', $this->testId)->update(['test_status' => 'sent']);
     }

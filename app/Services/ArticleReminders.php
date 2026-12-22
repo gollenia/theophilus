@@ -57,7 +57,7 @@ class ArticleReminders implements CalendarEventSource
             yield new CalendarEntry(
                 id: 'article_reminder:'.$row->id,
                 type: 'article_reminder',
-                title: 'Erinnerung · '.($row->title ?: 'Ohne Titel'),
+                title: __('messages.reminder', ['title' => $row->title ?: __('messages.no_title')]),
                 start: $row->reminder_date,
                 end: CarbonImmutable::parse($row->reminder_date)->addDay()->toDateString(),
                 allDay: true,

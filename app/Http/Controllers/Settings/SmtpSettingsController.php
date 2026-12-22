@@ -56,7 +56,7 @@ class SmtpSettingsController extends Controller
         $settings = SmtpSettings::query()->findOrFail(1);
         $id = (string) Str::uuid();
         $settings->forceFill(['test_id' => $id, 'test_status' => 'pending'])->save();
-        SendSmtpTestMail::dispatch($id, $data['recipient']);
+        SendSmtpTestMail::dispatch($id, $data['recipient'], $request->user()->id);
 
         return back();
     }

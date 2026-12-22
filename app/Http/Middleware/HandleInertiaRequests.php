@@ -6,9 +6,11 @@ use App\Models\GoogleCalendarConnection;
 use App\Models\InboxItem;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\LocalizationContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -44,6 +46,12 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'localization' => Inertia::always([
+                'locale' => app()->getLocale(),
+                'regional_format' => app(LocalizationContext::class)->regionalFormat(),
+                'languages' => config('localization.languages'),
+                'formats' => config('localization.formats'),
+            ]),
             'auth' => [
                 'user' => $request->user(),
             ],

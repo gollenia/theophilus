@@ -84,11 +84,14 @@ test('PDF sharing uses the PDF worker and queues a mail with the generated saved
     Storage::disk('local')->assertMissing($job->pdfPath);
 });
 
-test('mail uses the existing template and escapes the document title and sender', function () {
+test('mail uses the existing template and escapes the document title and sender', function (string $language, string $protected, string $footer) {
     $mail = new SharedArticleMail('<script>Titel</script>', '<script>Anna</script>', Str::random(48), true, null);
-    $html = $mail->render();
-    expect($html)->toContain('&lt;script&gt;Titel&lt;/script&gt;', '&lt;script&gt;Anna&lt;/script&gt;', 'passwortgeschützt')->not->toContain('<script>');
-});
+    $html = $mail->locale($language)->render();
+    expect($html)->toContain('&lt;script&gt;Titel&lt;/script&gt;', '&lt;script&gt;Anna&lt;/script&gt;', $protected, $footer, '<html lang="'.$language.'">')->not->toContain('<script>');
+})->with([
+    ['de', 'passwortgeschützt', 'Diese Nachricht wurde von Theophilus versendet.'],
+    ['en', 'password protected', 'This message was sent by Theophilus.'],
+]);
 
 test('link mail includes the active link and indicates when a password is required', function () {
     [$workspace, $user, $article] = shareMailFixture();

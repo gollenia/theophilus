@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\ArticleReminders;
+use App\Services\LocalizationContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -14,10 +15,10 @@ class SendArticleReminders extends Command
 
     public function handle(ArticleReminders $reminders): int
     {
-        $due = DB::table('article_reminders')->select('id')->whereNull('sent_at')->where('remind_at', '<=', now()->utc());
-        foreach ($due->lazyById(100) as $candidate) {
-            $reminders->deliver($candidate->id);
-        }
+        $due = DB::table('article_reminders')->select('id', 'user_id')->whereNull('sent_at')->where('remind_at', '<=', now()->utc());
+        $due->chunkById(100, function ($batch) use ($reminders): void {
+            app(LocalizationContext::class)->eachRecipient($batch, fn ($candidate) => $reminders->deliver($candidate->id));
+        });
 
         return self::SUCCESS;
     }

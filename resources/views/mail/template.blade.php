@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,7 +33,7 @@
                     </tr>
                     <tr>
                         <td style="padding:24px 4px 0;color:#81758d;font-size:12px;line-height:1.6;">
-                            Diese Nachricht wurde von Theophilus versendet.
+                            {{ __('messages.footer') }}
                         </td>
                     </tr>
                 </table>

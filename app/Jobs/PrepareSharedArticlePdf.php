@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Article;
 use App\Models\User;
+use App\Services\LocalizationContext;
 use App\Services\PdfDocumentRenderer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -29,7 +30,7 @@ class PrepareSharedArticlePdf implements ShouldQueue
             return;
         }
         $document = $article->document()->first();
-        $pdf = $renderer->render($article, $user, $document->content ?? [], $document->font_family ?? 'normal');
+        $pdf = app(LocalizationContext::class)->runFor($user, fn () => $renderer->render($article, $user, $document->content ?? [], $document->font_family ?? 'normal'));
         $path = 'pdf-exports/mail-'.Str::uuid().'.pdf';
         if (! Storage::disk('local')->put($path, $pdf)) {
             throw new RuntimeException('PDF konnte nicht gespeichert werden.');

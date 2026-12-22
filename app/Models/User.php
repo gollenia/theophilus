@@ -6,6 +6,7 @@ use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +24,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $name
  * @property string|null $first_name
  * @property string|null $last_name
+ * @property string $locale
+ * @property string $regional_format
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string|null $openai_api_key
@@ -34,9 +37,9 @@ use Laravel\Sanctum\HasApiTokens;
  * @property array<int, array<string, mixed>>|null $dashboard
  * @property bool $dashboard_full_width
  */
-#[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'locale', 'avatar_path', 'color_scheme'])]
+#[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'locale', 'regional_format', 'avatar_path', 'color_scheme'])]
 #[Hidden(['password', 'remember_token', 'openai_api_key', 'dashboard'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, PasskeyAuthenticatable;
@@ -46,6 +49,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'is_active' => true,
         'dashboard_full_width' => false,
     ];
+
+    public function preferredLocale(): string
+    {
+        return in_array($this->locale, config('localization.languages'), true)
+            ? $this->locale : config('localization.default_language');
+    }
 
     public function sendPasswordResetNotification($token): void
     {

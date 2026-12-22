@@ -23,27 +23,27 @@ class SharedArticleMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Theophilus – Dokument geteilt');
+        return new Envelope(subject: __('messages.share_subject'));
     }
 
     public function content(): Content
     {
-        $content = $this->senderName.' hat das Dokument „'.$this->articleTitle.'“ mit dir geteilt.';
+        $content = __('messages.share_body', ['sender' => $this->senderName, 'title' => $this->articleTitle]);
         if ($this->token !== null && $this->passwordProtected) {
-            $content .= "\n\nDas Dokument ist passwortgeschützt. Bitte erfrage das Passwort separat.";
+            $content .= "\n\n".__('messages.protected');
         }
         if ($this->pdfPath !== null) {
-            $content .= "\n\nDas Dokument findest du als PDF im Anhang.";
+            $content .= "\n\n".__('messages.attached');
         }
 
         return new Content(
             view: 'mail.template',
             text: 'mail.template-text',
             with: [
-                'title' => 'Ein Dokument für dich',
+                'title' => __('messages.share_title'),
                 'content' => $content,
                 'actionUrl' => $this->token !== null ? route('shared-pages.show', $this->token) : null,
-                'actionLabel' => $this->token !== null ? 'Dokument öffnen' : null,
+                'actionLabel' => $this->token !== null ? __('messages.open') : null,
             ],
         );
     }
@@ -51,6 +51,6 @@ class SharedArticleMail extends Mailable
     /** @return list<Attachment> */
     public function attachments(): array
     {
-        return $this->pdfPath !== null ? [Attachment::fromStorageDisk('local', $this->pdfPath)->as('Dokument.pdf')->withMime('application/pdf')] : [];
+        return $this->pdfPath !== null ? [Attachment::fromStorageDisk('local', $this->pdfPath)->as(__('messages.attachment'))->withMime('application/pdf')] : [];
     }
 }

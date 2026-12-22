@@ -5,6 +5,7 @@ use App\Models\SmtpSettings;
 use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
+use App\Services\LocalizationContext;
 use App\Services\SmtpConfiguration;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
@@ -106,4 +107,32 @@ test('password and email verification notifications use the queue', function () 
     Notification::assertSentTo($user, QueuedVerifyEmail::class);
     expect(new QueuedResetPassword('token'))->toBeInstanceOf(ShouldQueue::class)
         ->and(new QueuedVerifyEmail)->toBeInstanceOf(ShouldQueue::class);
+});
+
+test('smtp jobs resolve current administrator preferences on every attempt and support legacy payloads', function () {
+    $id = (string) Str::uuid();
+    SmtpSettings::query()->create(['id' => 1, ...smtpData(), 'test_id' => $id, 'test_status' => 'pending']);
+    $user = smtpAdmin();
+    $job = new SendSmtpTestMail($id, 'mail@example.org', $user->id);
+    $legacy = new SendSmtpTestMail($id, 'mail@example.org');
+    unset($legacy->userId);
+    $original = app()->getLocale();
+    $attempts = [];
+    Mail::shouldReceive('send')->times(3)->andReturnUsing(function ($view, $data) use (&$attempts) {
+        $attempts[] = [app()->getLocale(), app(LocalizationContext::class)->regionalFormat(), $data['title']];
+        if (count($attempts) === 1) {
+            throw new RuntimeException('retry');
+        }
+    });
+    $user->update(['locale' => 'en', 'regional_format' => 'de-CH']);
+    expect(fn () => $job->handle())->toThrow(RuntimeException::class, 'retry');
+    expect(app()->getLocale())->toBe($original);
+    $user->update(['locale' => 'de', 'regional_format' => 'en-GB']);
+    $job->handle();
+    $legacy->handle();
+    expect($attempts)->toBe([
+        ['en', 'de-CH', 'Connection successful'],
+        ['de', 'en-GB', 'Die Verbindung funktioniert'],
+        ['de', 'de-AT', 'Die Verbindung funktioniert'],
+    ]);
 });

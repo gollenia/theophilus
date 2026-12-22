@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\InboxItem;
 use App\Models\Task;
+use App\Services\LocalizationContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +19,7 @@ class SendTaskReminders extends Command
         Task::query()->whereNotNull('remind_at')->where('remind_at', '<=', now())
             ->whereNull('reminded_at')->where('status', '!=', 'completed')
             ->orderBy('id')->chunkById(100, function ($tasks): void {
-                foreach ($tasks as $candidate) {
+                app(LocalizationContext::class)->eachRecipient($tasks, function ($candidate): void {
                     DB::transaction(function () use ($candidate): void {
                         $task = Task::query()->whereKey($candidate->id)->lockForUpdate()->first();
                         if (! $task || $task->status === 'completed' || $task->reminded_at || ! $task->remind_at || $task->remind_at->isFuture()) {
@@ -33,7 +34,7 @@ class SendTaskReminders extends Command
                         ]);
                         $task->forceFill(['reminded_at' => now()])->save();
                     });
-                }
+                });
             });
 
         return self::SUCCESS;
