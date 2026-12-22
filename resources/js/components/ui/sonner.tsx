@@ -1,6 +1,7 @@
 import { CircleCheck, Info, LoaderCircle, OctagonX, TriangleAlert } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { isDarkMode, subscribeToThemeChanges } from '@/lib/theme';
 
@@ -8,6 +9,7 @@ export { toast } from 'sonner';
 export { completeProgressToast, progressToast } from '@/components/ui/toast-progress';
 
 export function Toaster(props: ToasterProps) {
+    const { t } = useTranslation('common');
     const dark = useSyncExternalStore(subscribeToThemeChanges, isDarkMode, () => false);
     return (
         <Sonner
@@ -15,7 +17,7 @@ export function Toaster(props: ToasterProps) {
             position="bottom-right"
             richColors
             closeButton
-            containerAriaLabel="Benachrichtigungen"
+            containerAriaLabel={t('notifications')}
             icons={{
                 success: <CircleCheck className="size-4" />,
                 info: <Info className="size-4" />,
@@ -31,7 +33,7 @@ export function Toaster(props: ToasterProps) {
                     '--border-radius': 'var(--radius)',
                 } as CSSProperties
             }
-            toastOptions={{ closeButtonAriaLabel: 'Benachrichtigung schließen' }}
+            toastOptions={{ closeButtonAriaLabel: t('closeNotification') }}
             {...props}
         />
     );

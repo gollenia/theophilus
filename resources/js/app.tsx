@@ -5,12 +5,15 @@ import { createRoot } from 'react-dom/client';
 import { AudioRecorderProvider } from '@/components/editor/audio-recorder-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { updateInboxAppBadge } from '@/components/workspace/inboxAppBadge';
-import { applyLocalization, initializeLocalization, type Localization } from '@/i18n';
+import { applyLocalization, type Localization } from '@/i18n';
 import { registerServiceWorker } from '@/lib/service-worker';
 import { initializeTheme } from '@/lib/theme';
+import { initializeTranslations } from './i18n/bootstrap';
+import { resources } from './i18n/resources';
 
 const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx');
 
+initializeTranslations(resources);
 initializeTheme();
 registerServiceWorker();
 
@@ -24,8 +27,8 @@ void createInertiaApp({
 
         return page().then((module) => module.default);
     },
-    async setup({ el, App, props }) {
-        await initializeLocalization(props.initialPage.props.localization as Localization);
+    setup({ el, App, props }) {
+        applyLocalization(props.initialPage.props.localization as Localization);
         router.on('success', ({ detail }) => {
             const values = detail.page.props.localization as Localization | undefined;
             if (values) applyLocalization(values);

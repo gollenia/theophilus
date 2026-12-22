@@ -1,5 +1,6 @@
 import { ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PageAddCombobox, type PageAddComboboxProps } from './PageAddCombobox';
@@ -28,10 +29,11 @@ function ReplacePagePicker({
     options,
     onChange,
     disabled = false,
-    placeholder = 'Auswählen',
-    searchPlaceholder = 'Seiten suchen …',
+    placeholder,
+    searchPlaceholder,
     id,
 }: ReplaceProps) {
+    const { t } = useTranslation('common');
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
 
@@ -54,7 +56,7 @@ function ReplacePagePicker({
                         className="w-full justify-between font-normal"
                     >
                         <span className="min-w-0 truncate">
-                            {options.find((option) => option.value === value)?.label || placeholder}
+                            {options.find((option) => option.value === value)?.label || (placeholder ?? t('select'))}
                         </span>
                         <ChevronsUpDown className="size-4 text-muted-foreground" />
                     </Button>

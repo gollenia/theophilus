@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ export function IconSelector({
     onOpenChange?: (open: boolean) => void;
     showTrigger?: boolean;
 }) {
+    const { t } = useTranslation('common');
     const [internalOpen, setInternalOpen] = useState(false);
     const [error, setError] = useState('');
     const isOpen = open ?? internalOpen;
@@ -40,7 +42,7 @@ export function IconSelector({
             { icon_type: iconType, icon },
             {
                 onSuccess: () => setIsOpen(false),
-                onError: (errors) => setError(errors.icon ?? 'Das Icon konnte nicht gespeichert werden.'),
+                onError: (errors) => setError(errors.icon ?? t('icon.saveError')),
                 preserveScroll: true,
             },
         );
@@ -54,7 +56,7 @@ export function IconSelector({
             {
                 forceFormData: true,
                 onSuccess: () => setIsOpen(false),
-                onError: (errors) => setError(errors.icon_file ?? 'Das Icon konnte nicht gespeichert werden.'),
+                onError: (errors) => setError(errors.icon_file ?? t('icon.saveError')),
                 preserveScroll: true,
             },
         );
@@ -62,17 +64,17 @@ export function IconSelector({
 
     return (
         <IconSelectorDialog
-            description="Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch."
+            description={t('icon.description')}
             error={error}
             onOpenChange={setIsOpen}
             onSelectIcon={selectIcon}
             onUploadIcon={uploadIcon}
             open={isOpen}
-            title="Artikel-Icon"
+            title={t('icon.title')}
             trigger={
                 showTrigger ? (
                     <Button
-                        aria-label="Artikel-Icon bearbeiten"
+                        aria-label={t('icon.edit')}
                         className={
                             cover
                                 ? 'size-16 rounded-xl text-white hover:bg-white/20 hover:text-white'

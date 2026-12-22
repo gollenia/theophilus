@@ -1,39 +1,11 @@
-import { de } from 'date-fns/locale/de';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Gantt } from '@/components/reui/gantt/gantt';
 import type { GanttI18nOverrides } from '@/components/reui/gantt/gantt-i18n';
 import { GanttView } from '@/components/reui/gantt/gantt-view';
+import { useFormatters, useLocalization } from '@/i18n';
 import { clipGanttTasks, type GanttSettings, type GanttTask, ganttRange, ganttWidth } from './ganttRange';
 import { scheduleDates, scheduleEvent, scheduleScale, scheduleWindow, weekLabel } from './ganttSchedule';
-
-function dateLabel(date: Date) {
-    const year = date.getFullYear();
-    if (year <= 0) return [1 - year, 'v. Chr.'].join(' ');
-    return date.toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-const translations: GanttI18nOverrides = {
-    functions: {
-        formatDayRange: weekLabel,
-        formatEventTime: (start, end) => {
-            const first = dateLabel(start);
-            const last = dateLabel(new Date(Math.max(start.getTime(), end.getTime() - 1)));
-            return first === last ? first : [first, last].join(' – ');
-        },
-    },
-    labels: {
-        today: 'Heute',
-        resources: 'Aufgaben',
-        week: (n) => `KW ${n}`,
-        resizePanel: 'Spaltenbreite ändern',
-        progress: (n) => `${n} % erledigt`,
-        durationDays: (n) => (n === 1 ? '1 Tag' : `${n} Tage`),
-        jumpToBar: (title) => `Zu ${title} springen`,
-        milestone: 'Meilenstein',
-        continues: 'Fortsetzung',
-        allDay: 'Ganztägig',
-    },
-};
 
 type TimelineProps = {
     tasks: GanttTask[];
@@ -52,6 +24,44 @@ export function GanttTimeline({
     onOpenTask,
     onSchedule,
 }: TimelineProps) {
+    const { t } = useTranslation('common');
+    const { calendarLocale } = useFormatters();
+    const { regional_format: region } = useLocalization();
+    const translations = useMemo<GanttI18nOverrides>(() => {
+        const dates = new Intl.DateTimeFormat(region, { day: 'numeric', month: 'short', year: 'numeric' });
+        function dateLabel(date: Date) {
+            const year = date.getFullYear();
+            return year <= 0 ? t('gantt.era', { year: 1 - year }) : dates.format(date);
+        }
+        return {
+            functions: {
+                formatDayRange: (range) => weekLabel(range, region),
+                formatEventTime: (start, end) => {
+                    const first = dateLabel(start);
+                    const last = dateLabel(new Date(Math.max(start.getTime(), end.getTime() - 1)));
+                    return first === last ? first : [first, last].join(' – ');
+                },
+            },
+            labels: {
+                ...t('calendar.labels', { returnObjects: true }),
+                ...t('gantt.labels', { returnObjects: true }),
+                resources: t(project ? 'gantt.tasks' : 'gantt.entries'),
+                events: (count) => t('calendar.events', { count }),
+                week: (number) => t('gantt.week', { number }),
+                progress: (percent) => t('gantt.progress', { percent }),
+                durationDays: (count) => t('calendar.days', { count }),
+                jumpToBar: (title) => t('gantt.jump', { title }),
+                planned: (range) => t('gantt.planned', { range }),
+                scales: {
+                    day: t('calendar.day'),
+                    week: t('calendar.weekView'),
+                    month: t('calendar.month'),
+                    quarter: t('gantt.quarter'),
+                    year: t('gantt.year'),
+                },
+            },
+        };
+    }, [project, t, region]);
     const container = useRef<HTMLDivElement>(null);
     const [viewport, setViewport] = useState({ width: 900, rem: 16 });
     useEffect(() => {
@@ -92,15 +102,11 @@ export function GanttTimeline({
     return (
         <div ref={container} className="w-full min-w-0">
             <Gantt
-                aria-label={project ? 'Gantt-Diagramm des Projekts' : 'Gantt-Diagramm der Sammlung'}
+                aria-label={t(project ? 'gantt.project' : 'gantt.collection')}
                 className="overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700"
                 style={{ height: `min(65vh, calc(5.25rem + ${Math.max(1, events.length) * 2.5}rem))` }}
-                locale={de}
-                i18n={
-                    project
-                        ? translations
-                        : { ...translations, labels: { ...translations.labels, resources: 'Einträge' } }
-                }
+                locale={calendarLocale}
+                i18n={translations}
                 events={events}
                 resources={resources}
                 scale={scale}

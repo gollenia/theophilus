@@ -1,4 +1,5 @@
 'use client';
+import {useTranslation} from 'react-i18next';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { breadcrumbItemsOf } from '../core/sunburst/context';
@@ -14,8 +15,9 @@ export interface SunburstBreadcrumbProps extends CoreSunburstBreadcrumbProps<Rea
 /** Slot above the chart for drill-down navigation. Render your own trail inside it using `useSunburstBreadcrumbItems`. */
 export const SunburstBreadcrumb = /* @__PURE__ */ Object.assign(
     function SunburstBreadcrumb({ className, children }: Readonly<SunburstBreadcrumbProps>): ReactNode {
+    const {t} = useTranslation('common');
         return (
-            <nav aria-label="Drill-down path" className={className ?? 'bk-sb-crumbs'}>
+            <nav aria-label={t('drillDown')} className={className ?? 'bk-sb-crumbs'}>
                 {children}
             </nav>
         );

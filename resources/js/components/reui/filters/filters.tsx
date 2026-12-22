@@ -3,6 +3,7 @@
 import { cva } from 'class-variance-authority';
 import { cn } from 'cn';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { FiltersAdvanced } from '@/components/reui/filters/filters-advanced';
 import { FiltersBuilder } from '@/components/reui/filters/filters-builder';
 import { FilterChip } from '@/components/reui/filters/filters-chip';
@@ -46,8 +47,6 @@ import {
 } from '@/components/reui/filters/filters-lib';
 import {
     createFilterOperators,
-    DEFAULT_FILTER_OPERATOR_LABELS,
-    DEFAULT_FILTER_OPERATORS,
     type FilterOperatorLabels,
     getFilterOperator,
     negateFilterOperator,
@@ -90,6 +89,7 @@ import type {
     FilterValueDisplayContext,
 } from '@/components/reui/filters/filters-types';
 import { Button } from '@/components/ui/button';
+import { filterLabels } from '../translations';
 
 /* -------------------------------------------------------------------------- */
 /*                                  Variants                                  */
@@ -302,15 +302,15 @@ export function Filters<V = unknown, O = unknown>({
     const signature = computeFilterSchemaSignature(fields);
     const index = React.useMemo(() => buildFilterIndex<V, O>(fields, null, signature), [fields, signature]);
 
-    const labels = React.useMemo(() => resolveFilterLabels(labelsProp), [labelsProp]);
+    const { t } = useTranslation('common');
+    const labels = React.useMemo(() => resolveFilterLabels({ ...filterLabels(t), ...labelsProp }), [t, labelsProp]);
 
     const operatorCatalog = React.useMemo(() => {
-        if (!operatorLabelsProp) return DEFAULT_FILTER_OPERATORS;
         return createFilterOperators({
-            ...DEFAULT_FILTER_OPERATOR_LABELS,
+            ...t('filters.operators', { returnObjects: true }),
             ...operatorLabelsProp,
         });
-    }, [operatorLabelsProp]);
+    }, [t, operatorLabelsProp]);
 
     const editors = React.useMemo(() => ({ ...DEFAULT_FILTER_EDITORS, ...editorsProp }), [editorsProp]);
 

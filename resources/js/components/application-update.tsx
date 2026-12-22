@@ -1,5 +1,6 @@
 import { LoaderCircle, RefreshCw } from 'lucide-react';
 import { createRoot, type Root } from 'react-dom/client';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,28 +19,17 @@ export type UpdatePrompt = {
     reopen: () => void;
 };
 
-const messages = {
-    available: 'Eine neue Version von Theophilus steht bereit. Beim Aktualisieren wird die Seite neu geladen.',
-    navigation:
-        'Für die angeforderte Seite brauchst du die neue Version von Theophilus. Nach dem Update geht es dort weiter.',
-    load: 'Ein Teil der Anwendung konnte nicht geladen werden. Aktualisiere Theophilus, um die Seite neu zu laden.',
-};
-const errors = {
-    blocked: 'Beende laufende Aufnahmen und speichere offene Änderungen. Danach kannst du das Update erneut starten.',
-    failed: 'Das Update konnte nicht gestartet werden. Bitte versuche es erneut.',
-    offline: 'Du bist offline. Stelle die Verbindung wieder her und versuche es erneut.',
-};
-
 function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt) {
+    const { t } = useTranslation('common');
     if (state === 'deferred')
         return (
             <Button className="fixed bottom-4 left-4 z-50 shadow-lg" onClick={reopen}>
                 <RefreshCw />
-                Update verfügbar
+                {t('update.availableTitle')}
             </Button>
         );
     const busy = state === 'updating';
-    const error = state === 'ready' || state === 'updating' ? null : errors[state];
+    const error = state === 'ready' || state === 'updating' ? null : t(`update.${state}`);
     const canDefer = !busy && (reason === 'available' || !!error);
     return (
         <Dialog
@@ -52,9 +42,9 @@ function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-lg">
                         <RefreshCw className="size-5 shrink-0" />
-                        {reason === 'available' ? 'Update verfügbar' : 'Update erforderlich'}
+                        {reason === 'available' ? t('update.availableTitle') : t('update.requiredTitle')}
                     </DialogTitle>
-                    <DialogDescription>{messages[reason]}</DialogDescription>
+                    <DialogDescription>{t(`update.${reason}`)}</DialogDescription>
                 </DialogHeader>
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -64,19 +54,19 @@ function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt
                 <DialogFooter>
                     {canDefer && (
                         <Button variant="outline" onClick={defer}>
-                            {error ? 'Zurück zur Seite' : 'Später'}
+                            {error ? t('update.back') : t('update.later')}
                         </Button>
                     )}
                     <Button onClick={apply} disabled={busy}>
                         {busy ? (
                             <>
                                 <LoaderCircle className="animate-spin" />
-                                Wird aktualisiert …
+                                {t('update.updating')}
                             </>
                         ) : error ? (
-                            'Erneut versuchen'
+                            t('retry')
                         ) : (
-                            'Jetzt aktualisieren'
+                            t('update.now')
                         )}
                     </Button>
                 </DialogFooter>

@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 export type PageSearchOption = { value: string; label: string; detail?: string; searchText?: string; icon?: ReactNode };
@@ -11,8 +12,8 @@ export function PageSearch({
     onQueryChange,
     remote = false,
     message,
-    placeholder = 'Seiten suchen …',
-    label = 'Seiten suchen',
+    placeholder,
+    label,
     disabled = false,
     autoFocus = false,
     maxLength,
@@ -34,6 +35,7 @@ export function PageSearch({
     preview?: (value: string) => ReactNode;
     children?: ReactNode;
 }) {
+    const { t } = useTranslation('common');
     const [activeResult, setActiveResult] = useState('');
 
     return (
@@ -46,8 +48,8 @@ export function PageSearch({
             }
         >
             <CommandInput
-                aria-label={label}
-                placeholder={placeholder}
+                aria-label={label ?? t('search.pages')}
+                placeholder={placeholder ?? t('search.placeholder')}
                 value={query}
                 onValueChange={onQueryChange}
                 disabled={disabled}
@@ -95,7 +97,7 @@ export function PageSearch({
                         </p>
                     ) : (
                         <>
-                            <CommandEmpty>Keine Ergebnisse gefunden.</CommandEmpty>
+                            <CommandEmpty>{t('search.empty')}</CommandEmpty>
                             <CommandGroup>
                                 {options.map((option) => (
                                     <CommandItem
@@ -107,7 +109,7 @@ export function PageSearch({
                                     >
                                         {option.icon}
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate">{option.label || 'Unbenannt'}</span>
+                                            <span className="block truncate">{option.label || t('untitled')}</span>
                                             {option.detail && (
                                                 <span className="block truncate text-xs text-muted-foreground">
                                                     {option.detail}

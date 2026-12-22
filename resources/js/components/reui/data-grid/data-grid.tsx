@@ -60,11 +60,13 @@ import {
     useRef,
     useSyncExternalStore,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     type DataGridI18nConfig,
     type DataGridI18nOverrides,
     mergeDataGridI18n,
 } from '@/components/reui/data-grid/data-grid-i18n';
+import { gridLabels } from '../translations';
 
 /**
  * Per-column extras the grid reads off `columnDef.meta`.
@@ -1037,7 +1039,11 @@ function DataGridProvider<TData extends object>({
     // change, including each resize tick.
     const propsRef = useRef(props);
     propsRef.current = props;
-    const i18n = mergeDataGridI18n(props.i18n);
+    const { t } = useTranslation('common');
+    const i18n = useMemo(
+        () => mergeDataGridI18n({ labels: { ...gridLabels(t), ...props.i18n?.labels } }),
+        [t, props.i18n],
+    );
     const i18nRef = useRef(i18n);
     i18nRef.current = i18n;
     const tableRef = useRef(table);
@@ -1118,7 +1124,7 @@ function DataGridProvider<TData extends object>({
     } | null>(null);
     let published = publishedRef.current;
     if (!published || !isResizing) {
-        const stateInputs = getDataGridStateInputs(table, props, autoSize);
+        const stateInputs = [...getDataGridStateInputs(table, props, autoSize), t];
         const callbackInputs = getDataGridCallbackInputs(props);
         const stateChanged = !published || !isSameDataGridInputs(published.stateInputs, stateInputs);
         const callbacksChanged = !published || !isSameDataGridInputs(published.callbackInputs, callbackInputs);

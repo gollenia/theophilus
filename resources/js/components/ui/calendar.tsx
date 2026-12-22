@@ -11,7 +11,9 @@ import {
     type Locale,
     useDayPicker,
 } from 'react-day-picker';
+import { de } from 'react-day-picker/locale';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useFormatters, useLocalization } from '@/i18n';
 
 const CalendarRoot: CustomComponents['Root'] = ({ className, rootRef, ...props }) => (
     <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />
@@ -40,13 +42,16 @@ function Calendar({
     showOutsideDays = true,
     captionLayout = 'label',
     buttonVariant = 'ghost',
-    locale,
+    locale: overrideLocale,
     formatters,
     components,
     ...props
 }: React.ComponentProps<typeof DayPicker> & {
     buttonVariant?: React.ComponentProps<typeof Button>['variant'];
 }) {
+    const { locale: language } = useLocalization();
+    const { calendarLocale } = useFormatters();
+    const locale = overrideLocale ?? calendarLocale;
     const defaultClassNames = getDefaultClassNames();
 
     return (
@@ -59,7 +64,7 @@ function Calendar({
                 className,
             )}
             captionLayout={captionLayout}
-            locale={locale}
+            locale={language === 'de' ? { ...locale, labels: de.labels } : locale}
             formatters={{
                 formatMonthDropdown: (date) => date.toLocaleString(locale?.code, { month: 'short' }),
                 ...formatters,

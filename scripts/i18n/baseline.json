@@ -1,14 +1,4 @@
 {
-  "components/application-update.tsx": {
-    "Button | Update verfügbar": 1,
-    "DialogTitle | Update verfügbar": 1,
-    "DialogTitle | Update erforderlich": 1,
-    "Button | Zurück zur Seite": 1,
-    "Button | Später": 1,
-    "Button | Erneut versuchen": 1,
-    "Button | Jetzt aktualisieren": 1,
-    "Fragment | Wird aktualisiert …": 1
-  },
   "components/article/ArticleCoverImage.tsx": {
     "CoverFocalImage.alt | diesem Eintrag": 1
   },
@@ -1226,27 +1216,8 @@
     "ContextMenuItem | Unsortiert": 1,
     "ContextMenuItem | Löschen": 1
   },
-  "components/iconSelector/IconSelector.tsx": {
-    "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
-    "IconSelectorDialog.title | Artikel-Icon": 1,
-    "Button.aria-label | Artikel-Icon bearbeiten": 1
-  },
   "components/iconSelector/IconSelectorDialog.tsx": {
-    "TabsTrigger | Emojis": 1,
-    "TabsTrigger | Lucide": 1,
-    "TabsTrigger | Hochladen": 1
-  },
-  "components/iconSelector/IconUpload.tsx": {
-    "p | PNG oder SVG hochladen": 1,
-    "p | Maximal 2 MB": 1,
-    "Button | Datei auswählen": 1
-  },
-  "components/iconSelector/LucideIconSelector.tsx": {
-    "Input.aria-label | Lucide-Icons durchsuchen": 1,
-    "Input.placeholder | Icons durchsuchen …": 1,
-    "span | Farbe": 1,
-    "ColorPicker.label | Iconfarbe": 1,
-    "p | Keine Icons gefunden.": 1
+    "TabsTrigger | Lucide": 1
   },
   "components/ideas/ConvertIdeaDialog.tsx": {
     "DialogTitle | In Seite umwandeln": 1,
@@ -1728,23 +1699,6 @@
     "input.aria-label | Autor des Zitats": 1,
     "input.placeholder | Autor hinzufügen": 1
   },
-  "components/ui/breadcrumb.tsx": {
-    "nav.aria-label | breadcrumb": 1
-  },
-  "components/ui/carousel.tsx": {
-    "span | Previous slide": 1,
-    "span | Next slide": 1
-  },
-  "components/ui/charts/sunburst/breadcrumb.tsx": {
-    "nav.aria-label | Drill-down path": 1
-  },
-  "components/ui/confirm-dialog.tsx": {
-    "Button | Abbrechen": 1
-  },
-  "components/ui/dialog.tsx": {
-    "span | Schließen": 1,
-    "DialogPrimitive.Close | Close": 1
-  },
   "components/ui/link-node.tsx": {
     "ContextMenuItem | Bearbeiten": 1,
     "ContextMenuItem | In neuem Tab öffnen": 1,
@@ -1760,11 +1714,6 @@
     "button | Übernehmen": 1,
     "button | Edit link": 1,
     "a.aria-label | Link in neuem Tab öffnen": 1
-  },
-  "components/ui/list-filter-popover.tsx": {
-    "PopoverTrigger | Filter": 1,
-    "PopoverTitle | Filter": 1,
-    "Button | Filter zurücksetzen": 1
   },
   "components/ui/list-toolbar-button.tsx": {
     "ToolbarSplitButtonPrimary.aria-label | Aufzählung umschalten": 1,
@@ -1783,9 +1732,6 @@
   "components/ui/slash-node.tsx": {
     "InlineComboboxEmpty | Keine Ergebnisse": 1,
     "MarkdownHint.description | Markdown: drei Bindestriche": 1
-  },
-  "components/ui/spinner.tsx": {
-    "Loader2Icon.aria-label | Loading": 1
   },
   "components/ui/toolbar.tsx": {
     "button.aria-label | Liste umschalten": 1,
@@ -1914,10 +1860,6 @@
     "SelectItem | Anfang": 1,
     "SelectItem | Heute": 1,
     "Button | Speichern": 1
-  },
-  "components/views/gantt/GanttTimeline.tsx": {
-    "Gantt.aria-label | Gantt-Diagramm des Projekts": 1,
-    "Gantt.aria-label | Gantt-Diagramm der Sammlung": 1
   },
   "components/views/map/CollectionMapMarkers.tsx": {
     "MapMarker.title | Unbenannt": 1,
@@ -2238,14 +2180,6 @@
     "Button | Wird importiert …": 1,
     "Button | Importieren": 1
   },
-  "components/workspace/PageAddCombobox.tsx": {
-    "Combobox.Empty | Keine Ergebnisse gefunden.": 1,
-    "span | Unbenannt": 1
-  },
-  "components/workspace/PageSearch.tsx": {
-    "CommandEmpty | Keine Ergebnisse gefunden.": 1,
-    "span | Unbenannt": 1
-  },
   "components/workspace/PasskeySettings.tsx": {
     "h2 | Passkeys": 1,
     "p | Melde dich mit deinem Gerät oder Passwortmanager an.": 1,
@@ -2418,9 +2352,6 @@
     "Button | Auswählen": 1,
     "p | Emoji-Auswahl wird geladen …": 1
   },
-  "components/workspace/WorkspaceFilterButton.tsx": {
-    "Button.aria-label | Allgemeine Aufgaben filtern": 1
-  },
   "components/workspace/WorkspaceIconSelector.tsx": {
     "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
     "IconSelectorDialog.title | Workspace-Icon": 1
@@ -2445,9 +2376,6 @@
     "PageSearch.placeholder | Dokumente oder Bibelstellen durchsuchen …": 1,
     "label | Im Modal öffnen": 1,
     "p | Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.": 1
-  },
-  "components/workspace/WorkspaceSelect.tsx": {
-    "span | Workspace auswählen": 1
   },
   "components/workspace/WorkspaceShell.tsx": {
     "DialogTitle | Seitenleiste": 1,

@@ -10,6 +10,7 @@ import {
     subMilliseconds,
 } from 'date-fns';
 import { de } from 'date-fns/locale/de';
+import { deAT } from 'date-fns/locale/de-AT';
 import type { GanttDateRange, GanttEvent } from '@/components/reui/gantt/gantt-types';
 import type { GanttTask } from './ganttRange';
 
@@ -48,10 +49,15 @@ export function scheduleScale(range: { start: Date; end: Date }, width: number) 
     return width / days < 21 ? 'quarter' : 'month';
 }
 
-export function weekLabel({ start, end }: GanttDateRange) {
+export function weekLabel({ start, end }: GanttDateRange, region = 'de-DE') {
     const last = subMilliseconds(end, 1);
-    const lastLabel = format(last, 'd. MMM', { locale: de });
+    if (!region.startsWith('de')) {
+        const dates = new Intl.DateTimeFormat(region, { month: 'short', day: 'numeric' });
+        return dates.formatRange(start, last);
+    }
+    const locale = region === 'de-AT' ? deAT : de;
+    const lastLabel = format(last, 'd. MMM', { locale });
     if (isSameDay(start, last)) return lastLabel;
-    const firstLabel = format(start, isSameMonth(start, last) ? 'd.' : 'd. MMM', { locale: de });
+    const firstLabel = format(start, isSameMonth(start, last) ? 'd.' : 'd. MMM', { locale });
     return [firstLabel, lastLabel].join('–');
 }

@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { colorPalette } from '@/lib/color-palette';
 
@@ -11,6 +12,7 @@ type ColorPickerProps = {
 };
 
 export function ColorPicker({ value, onChange, label, inline = false }: ColorPickerProps) {
+    const { t } = useTranslation('common');
     const [open, setOpen] = useState(false);
     const group = useId();
     const selected = value === null || value === 'default' ? 'default' : value;
@@ -18,9 +20,9 @@ export function ColorPicker({ value, onChange, label, inline = false }: ColorPic
     const swatches = (
         <div role="radiogroup" aria-label={label} className="grid grid-cols-6 gap-2">
             {Object.entries(colorPalette).map(([key, style]) => (
-                <label key={key} className="relative cursor-pointer" title={style.label}>
+                <label key={key} className="relative cursor-pointer" title={t(style.labelKey)}>
                     <input
-                        aria-label={style.label}
+                        aria-label={t(style.labelKey)}
                         checked={selected === key}
                         className="peer sr-only"
                         name={group}
@@ -47,7 +49,7 @@ export function ColorPicker({ value, onChange, label, inline = false }: ColorPic
                     <button
                         type="button"
                         aria-label={label}
-                        title={color ? `${label}: ${color.label}` : label}
+                        title={color ? `${label}: ${t(color.labelKey)}` : label}
                         className={`size-7 shrink-0 rounded-full border border-foreground/15 outline-none transition-shadow hover:ring-2 hover:ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${color?.swatch ?? ''}`}
                         style={!color && value?.startsWith('#') ? { backgroundColor: value } : undefined}
                     />

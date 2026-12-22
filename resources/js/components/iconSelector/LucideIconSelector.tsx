@@ -1,5 +1,6 @@
 import { icons } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -16,6 +17,7 @@ interface LucideIconSelectorProps {
 const lucideIcons = Object.entries(icons);
 
 export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIconSelectorProps) {
+    const { t } = useTranslation('common');
     const [query, setQuery] = useState('');
     const recentContainer = useRef<HTMLDivElement>(null);
     const [visibleRecentCount, setVisibleRecentCount] = useState(0);
@@ -59,15 +61,15 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
         <div className="grid gap-3">
             <div className="flex items-center gap-3">
                 <Input
-                    aria-label="Lucide-Icons durchsuchen"
+                    aria-label={t('icon.search')}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Icons durchsuchen …"
+                    placeholder={t('icon.placeholder')}
                     value={query}
                 />
                 {onColorChange && (
                     <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-                        <span>Farbe</span>
-                        <ColorPicker label="Iconfarbe" value={color ?? null} onChange={onColorChange} />
+                        <span>{t('icon.color')}</span>
+                        <ColorPicker label={t('icon.iconColor')} value={color ?? null} onChange={onColorChange} />
                     </div>
                 )}
             </div>
@@ -80,7 +82,14 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
                         if (!Icon) return null;
                         return (
                             <Button
-                                aria-label={`${name} erneut auswählen${onColorChange && recentColor ? `, ${colorStyle(recentColor).label}` : ''}`}
+                                aria-label={
+                                    onColorChange && recentColor
+                                        ? t('icon.recentWithColor', {
+                                              name,
+                                              color: t(colorStyle(recentColor).labelKey),
+                                          })
+                                        : t('icon.recent', { name })
+                                }
                                 key={`${name}:${recentColor ?? ''}`}
                                 onClick={() => selectIcon(name, onColorChange ? recentColor : null)}
                                 size="icon-lg"
@@ -96,7 +105,7 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
             <div className="grid max-h-96 grid-cols-6 gap-2 overflow-y-auto pr-1 sm:grid-cols-8">
                 {matchingIcons.map(([name, Icon]) => (
                     <Button
-                        aria-label={`${name} auswählen`}
+                        aria-label={t('icon.select', { name })}
                         key={name}
                         onClick={() => selectIcon(name, color ?? null)}
                         size="icon-lg"
@@ -108,7 +117,7 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
                     </Button>
                 ))}
             </div>
-            {matchingIcons.length === 0 && <p className="text-sm text-muted-foreground">Keine Icons gefunden.</p>}
+            {matchingIcons.length === 0 && <p className="text-sm text-muted-foreground">{t('icon.empty')}</p>}
         </div>
     );
 }

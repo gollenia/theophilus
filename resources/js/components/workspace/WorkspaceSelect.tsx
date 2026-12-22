@@ -1,4 +1,5 @@
 import { Globe, Layers, UserRound } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { WorkspaceSummary } from './types';
 import { WorkspaceIcon } from './WorkspaceIcon';
@@ -25,22 +26,29 @@ export function WorkspaceSelect({
     includeGeneral = false,
     includeGlobal = false,
     includePersonal = false,
-    label = 'Workspace auswählen',
+    label,
     className,
 }: WorkspaceSelectProps) {
+    const { t } = useTranslation('common');
     const options = [
         ...(includeAll
             ? [
                   {
                       value: 'all',
-                      name: includeGlobal || includePersonal ? 'Alle Bereiche' : 'Alle Workspaces',
+                      name: includeGlobal || includePersonal ? t('workspace.areas') : t('workspace.all'),
                       icon: <Layers aria-hidden="true" />,
                   },
               ]
             : []),
-        ...(includeGeneral ? [{ value: 'general', name: 'Allgemein', icon: <Globe aria-hidden="true" /> }] : []),
-        ...(includeGlobal ? [{ value: 'global', name: 'Global', icon: <Globe aria-hidden="true" /> }] : []),
-        ...(includePersonal ? [{ value: 'personal', name: 'Persönlich', icon: <UserRound aria-hidden="true" /> }] : []),
+        ...(includeGeneral
+            ? [{ value: 'general', name: t('workspace.general'), icon: <Globe aria-hidden="true" /> }]
+            : []),
+        ...(includeGlobal
+            ? [{ value: 'global', name: t('workspace.global'), icon: <Globe aria-hidden="true" /> }]
+            : []),
+        ...(includePersonal
+            ? [{ value: 'personal', name: t('workspace.personal'), icon: <UserRound aria-hidden="true" /> }]
+            : []),
         ...workspaces.map((workspace) => ({
             value: String(workspace.id),
             name: workspace.name,
@@ -57,10 +65,10 @@ export function WorkspaceSelect({
                 if (next !== null) onChange(next);
             }}
         >
-            <SelectTrigger size={size} aria-label={label} className={className}>
+            <SelectTrigger size={size} aria-label={label ?? t('workspace.choose')} className={className}>
                 <SelectValue className="min-w-0">
                     {selected?.icon}
-                    <span className="truncate">{selected?.name ?? 'Workspace auswählen'}</span>
+                    <span className="truncate">{selected?.name ?? t('workspace.choose')}</span>
                 </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false} align="start" className="min-w-48">

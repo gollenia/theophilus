@@ -3,9 +3,11 @@ import { useRender } from '@base-ui/react/use-render';
 import { cn } from 'cn';
 import { ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
 import type * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<'nav'>) {
-    return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />;
+    const { t } = useTranslation('common');
+    return <nav aria-label={t('breadcrumb')} data-slot="breadcrumb" className={cn(className)} {...props} />;
 }
 
 function BreadcrumbList({ className, ...props }: React.ComponentProps<'ol'>) {

@@ -1,5 +1,6 @@
 import { Combobox } from '@base-ui/react/combobox';
 import { Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { PageSearchOption } from './PageSearch';
 
 export type PageAddComboboxProps = {
@@ -17,7 +18,7 @@ export type PageAddComboboxProps = {
 
 export function PageAddCombobox({
     label,
-    placeholder = 'Seiten suchen …',
+    placeholder,
     query,
     onQueryChange,
     options,
@@ -27,6 +28,7 @@ export function PageAddCombobox({
     autoFocus = false,
     maxLength,
 }: PageAddComboboxProps) {
+    const { t } = useTranslation('common');
     return (
         <Combobox.Root
             items={message ? [] : options}
@@ -58,7 +60,7 @@ export function PageAddCombobox({
                 />
                 <Combobox.Input
                     aria-label={label}
-                    placeholder={placeholder}
+                    placeholder={placeholder ?? t('search.placeholder')}
                     autoFocus={autoFocus}
                     maxLength={maxLength}
                     className="h-9 w-full min-w-0 rounded-md border border-input bg-transparent py-1 pr-3 pl-8 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
@@ -71,7 +73,7 @@ export function PageAddCombobox({
                             {message}
                         </Combobox.Status>
                         <Combobox.Empty className="px-2 py-2 text-sm text-muted-foreground empty:p-0">
-                            {!message && 'Keine Ergebnisse gefunden.'}
+                            {!message && t('search.empty')}
                         </Combobox.Empty>
                         <Combobox.List>
                             {(option: PageSearchOption) => (
@@ -81,7 +83,7 @@ export function PageAddCombobox({
                                     className="flex cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-muted data-highlighted:text-foreground"
                                 >
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate">{option.label || 'Unbenannt'}</span>
+                                        <span className="block truncate">{option.label || t('untitled')}</span>
                                         {option.detail && (
                                             <span className="block truncate text-xs text-muted-foreground">
                                                 {option.detail}

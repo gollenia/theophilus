@@ -1,9 +1,8 @@
 import { Link, router } from '@inertiajs/react';
-import { de } from 'date-fns/locale';
 import { CalendarDays } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CalendarNavigation } from '@/components/calendar/CalendarNavigation';
-import { calendarGerman } from '@/components/calendar/calendarGerman';
+import { useCalendarLocalization } from '@/components/calendar/useCalendarLocalization';
 import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
 import { EventCalendarContent } from '@/components/reui/event-calendar/event-calendar-content';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -33,6 +32,7 @@ export default function CollectionCalendarView({
     properties,
     calendarView,
 }: Props) {
+    const { locale, i18n } = useCalendarLocalization();
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
     const dateProperties = properties.filter((property) => property.type === 'date');
     const property = dateProperties.find((item) => item.id === calendarView?.settings?.property_id);
@@ -87,9 +87,9 @@ export default function CollectionCalendarView({
                         className="h-[min(75vh,900px)] min-h-[500px]"
                         defaultView="month"
                         views={['month', 'week', 'day', 'agenda']}
-                        locale={de}
+                        locale={locale}
                         weekStartsOn={1}
-                        i18n={calendarGerman}
+                        i18n={i18n}
                         events={events}
                         interactions={{ drag: false, resize: false, selectSlot: false }}
                         onEventClick={(occurrence) =>

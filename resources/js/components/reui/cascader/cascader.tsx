@@ -6,6 +6,7 @@ import { useRender } from '@base-ui/react/use-render';
 import { cn } from 'cn';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
     CascaderGetChildren,
     CascaderOnSearch,
@@ -82,6 +83,7 @@ import type {
     CascaderSelectable,
 } from '@/components/reui/cascader/cascader-types';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { cascaderLabels } from '../translations';
 
 /** Stable `filteredItems` for a level swap; a fixed identity cannot loop. */
 const EMPTY: CascaderNode<never>[] = [];
@@ -734,7 +736,11 @@ function Cascader<T>({
     // Shallow-stabilized first: an inline `labels` would republish the context.
     const stableLabelsProp = useShallowStable(labelsProp, shallowEqualRecords);
 
-    const labels = React.useMemo(() => resolveCascaderLabels(stableLabelsProp), [stableLabelsProp]);
+    const { t } = useTranslation('common');
+    const labels = React.useMemo(
+        () => resolveCascaderLabels({ ...cascaderLabels(t), ...stableLabelsProp }),
+        [t, stableLabelsProp],
+    );
 
     useCascaderDevWarnings({
         items,

@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,6 +19,7 @@ type ConfirmDialogProps = {
 };
 
 export function ConfirmDialog({ title, description, confirmLabel, onCancel, onConfirm }: ConfirmDialogProps) {
+    const { t } = useTranslation('common');
     const [busy, setBusy] = useState(false);
     return (
         <Dialog
@@ -33,7 +35,7 @@ export function ConfirmDialog({ title, description, confirmLabel, onCancel, onCo
                 </DialogHeader>
                 <DialogFooter>
                     <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
-                        Abbrechen
+                        {t('cancel')}
                     </Button>
                     <Button
                         type="button"

@@ -1,8 +1,7 @@
 import i18n from 'i18next';
 import { useMemo, useSyncExternalStore } from 'react';
-import { initReactI18next } from 'react-i18next';
 import { createFormatters, type RegionalFormat } from './formatters';
-import { resources } from './resources';
+import type { resources } from './resources';
 
 export type Language = keyof typeof resources;
 export type Preferences = { locale: Language; regional_format: RegionalFormat };
@@ -16,21 +15,8 @@ function subscribe(listener: () => void) {
     return () => listeners.delete(listener);
 }
 
-export async function initializeLocalization(values: Localization) {
-    current = values;
-    await i18n.use(initReactI18next).init({
-        resources,
-        lng: values.locale,
-        fallbackLng: 'de',
-        defaultNS: 'common',
-        interpolation: { escapeValue: false },
-        returnEmptyString: false,
-    });
-    document.documentElement.lang = values.locale;
-}
-
 export function applyLocalization(values: Localization) {
-    if (current.locale === values.locale && current.regional_format === values.regional_format) return;
+    if (current?.locale === values.locale && current.regional_format === values.regional_format) return;
     current = values;
     document.documentElement.lang = values.locale;
     if (i18n.language !== values.locale) void i18n.changeLanguage(values.locale);

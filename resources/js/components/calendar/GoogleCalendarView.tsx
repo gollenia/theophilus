@@ -1,14 +1,13 @@
 import { router } from '@inertiajs/react';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarEventArticles } from '@/components/calendar/CalendarEventArticles';
 import { CalendarNavigation } from '@/components/calendar/CalendarNavigation';
 import { localCalendarDate } from '@/components/calendar/calendarDate';
-import { calendarGerman } from '@/components/calendar/calendarGerman';
 import { type GoogleCalendarInfo, useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { calendarEventKey, type GoogleEvent } from '@/components/calendar/googleCalendarEvents';
 import { toReuiCalendarEvent } from '@/components/calendar/googleCalendarReuiEvents';
+import { useCalendarLocalization } from '@/components/calendar/useCalendarLocalization';
 import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
 import { EventCalendarContent } from '@/components/reui/event-calendar/event-calendar-content';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -28,6 +27,7 @@ export function GoogleCalendarView({
     includeLocal?: boolean;
     onSelectEvent?: (event: GoogleEvent, calendar: GoogleCalendarInfo) => void;
 }) {
+    const { locale, i18n } = useCalendarLocalization();
     const initialAnchor = (initialDate ? localCalendarDate(initialDate) : null) ?? new Date();
     const { revision, openCreate } = useGoogleCalendar();
     const [range, setRange] = useState(() => ({
@@ -83,9 +83,9 @@ export function GoogleCalendarView({
                 defaultDate={initialAnchor}
                 defaultView="month"
                 views={['month', 'week', 'day', 'agenda']}
-                locale={de}
+                locale={locale}
                 weekStartsOn={1}
-                i18n={calendarGerman}
+                i18n={i18n}
                 events={calendarEvents}
                 interactions={{ drag: false, resize: false, selectSlot: false }}
                 onRangeChange={({ range: next }) => {

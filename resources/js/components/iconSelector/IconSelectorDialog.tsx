@@ -1,4 +1,5 @@
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
     Dialog,
@@ -41,6 +42,7 @@ export function IconSelectorDialog({
     enableColor = false,
     initialColor = null,
 }: IconSelectorDialogProps) {
+    const { t } = useTranslation('common');
     const [color, setColor] = useState(initialColor);
     useEffect(() => {
         if (open) setColor(initialColor);
@@ -61,9 +63,9 @@ export function IconSelectorDialog({
                 {preview}
                 <Tabs defaultValue="emoji">
                     <TabsList className="w-full">
-                        <TabsTrigger value="emoji">Emojis</TabsTrigger>
+                        <TabsTrigger value="emoji">{t('icon.emoji')}</TabsTrigger>
                         <TabsTrigger value="lucide">Lucide</TabsTrigger>
-                        {onUploadIcon && <TabsTrigger value="upload">Hochladen</TabsTrigger>}
+                        {onUploadIcon && <TabsTrigger value="upload">{t('icon.upload')}</TabsTrigger>}
                     </TabsList>
                     <TabsContent className="pt-2" value="emoji">
                         <EmojiSelector onSelect={(emoji) => onSelectIcon('emoji', emoji)} />
