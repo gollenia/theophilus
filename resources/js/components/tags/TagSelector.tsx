@@ -141,6 +141,45 @@ export function TagSelector({
         </Dialog>
     );
 }
+function useAssignedTags(articleId: number, target: Target) {
+    const store = useTags();
+    const load = store?.load;
+    useEffect(() => {
+        if (articleId) load?.(articleId);
+    }, [articleId, load]);
+    const links = (store?.map[articleId] ?? []).filter(
+        (l) => !l.orphan && l.kind === target.kind && (!target.block_id || target.block_id === l.block_id),
+    );
+    return { store, links };
+}
+
+export function AssignedTagSelector({
+    articleId,
+    target = { kind: 'article' },
+    close,
+}: {
+    articleId: number;
+    target?: Target;
+    close: () => void;
+}) {
+    const { store, links } = useAssignedTags(articleId, target);
+    if (!store) return null;
+    return (
+        <TagSelector
+            selected={links.map((link) => link.tag_id)}
+            toggle={(tag) =>
+                store.toggle(
+                    articleId,
+                    target,
+                    tag,
+                    links.find((link) => link.tag_id === tag.id),
+                )
+            }
+            close={close}
+        />
+    );
+}
+
 export function AssignedTags({
     articleId,
     target = { kind: 'article' },
@@ -150,16 +189,9 @@ export function AssignedTags({
     target?: Target;
     readOnly?: boolean;
 }) {
-    const store = useTags();
-    const load = store?.load;
-    useEffect(() => {
-        if (articleId) load?.(articleId);
-    }, [articleId, load]);
+    const { store, links } = useAssignedTags(articleId, target);
     const [open, show] = useState(false);
     if (!store) return null;
-    const links = (store.map[articleId] ?? []).filter(
-        (l) => !l.orphan && l.kind === target.kind && (!target.block_id || target.block_id === l.block_id),
-    );
     return (
         <div className="flex min-w-0 flex-wrap items-center gap-1">
             {links.map((link) => {
@@ -193,20 +225,7 @@ export function AssignedTags({
                     <Tags className="size-4" />
                 </Button>
             )}
-            {open && (
-                <TagSelector
-                    selected={links.map((l) => l.tag_id)}
-                    toggle={(t) =>
-                        store.toggle(
-                            articleId,
-                            target,
-                            t,
-                            links.find((l) => l.tag_id === t.id),
-                        )
-                    }
-                    close={() => show(false)}
-                />
-            )}
+            {open && <AssignedTagSelector articleId={articleId} target={target} close={() => show(false)} />}
         </div>
     );
 }

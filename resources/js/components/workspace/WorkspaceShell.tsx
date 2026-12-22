@@ -3,6 +3,7 @@ import { router, usePage, usePoll } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
+import { AssignedTagSelector } from '@/components/tags/TagSelector';
 import { TagProvider } from '@/components/tags/tags';
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
@@ -284,6 +285,7 @@ export function WorkspaceShell({
         openWorkspaceDialog(setOpen);
     }
 
+    const [tagArticleId, setTagArticleId] = useState<number>();
     const [paletteOpen, setPaletteOpen] = useState(false);
     const [settingsOpen, setSettingsOpen] = useState(false);
     useEffect(() => {
@@ -498,11 +500,15 @@ export function WorkspaceShell({
                 </div>
                 <GoogleCalendarEventDialog />
                 {settingsOpen && <SettingsDialog page="profile" onClose={() => setSettingsOpen(false)} />}
+                {tagArticleId && tagArticleId === activeArticleId && (
+                    <AssignedTagSelector articleId={tagArticleId} close={() => setTagArticleId(undefined)} />
+                )}
                 {paletteOpen && (
                     <CommandPalette
                         close={() => setPaletteOpen(false)}
                         pageTitle={activeArticleTitle ?? 'Ohne Titel'}
                         pageActions={{
+                            add_tag: activeArticleId ? () => setTagArticleId(activeArticleId) : undefined,
                             presentation: onOpenPresentation,
                             pdf: onExportPdf,
                             reminder: onSetReminder,

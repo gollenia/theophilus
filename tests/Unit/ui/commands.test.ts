@@ -23,6 +23,15 @@ test('commands match by hidden identifier, German title and partial words', () =
     assert.deepEqual(results('xyz'), []);
 });
 
+test('Tag hinzufügen is a page action and can be found by partial words', () => {
+    const matches = pageCommands.filter(({ title, code }) => matchesCommand(title, code, 'tag hinzu'));
+    assert.deepEqual(
+        matches.map(({ code, title }) => [code, title]),
+        [['add_tag', 'Tag hinzufügen']],
+    );
+    assert.deepEqual(results('tag hinzu'), []);
+});
+
 test('palette shortcut leaves regular search, printing and composing text alone', () => {
     const event = { key: 'K', ctrlKey: true, shiftKey: true } as KeyboardEvent;
     assert.ok(isCommandShortcut(event));

@@ -9,6 +9,7 @@ import {
     ListChecks,
     Presentation,
     Settings,
+    Tags,
 } from 'lucide-react';
 
 export const commands = [
@@ -72,6 +73,12 @@ export function isCommandShortcut(event: KeyboardEvent) {
 }
 
 export const pageCommands = [
+    {
+        code: 'add_tag',
+        title: 'Tag hinzufügen',
+        icon: Tags,
+        description: 'Tags für die aktuelle Seite auswählen oder neu anlegen.',
+    },
     {
         code: 'presentation',
         title: 'Predigtmodus starten',
