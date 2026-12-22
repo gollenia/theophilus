@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.1](https://github.com/gollenia/theophilus/releases/tag/v1.8.1) – 2026-12-22
+
+### Geändert
+
+- Auf Smartphones öffnet sich die Navigation über die volle Breite. Postbox, Kalender, Aufgaben, Ideen und Tags bleiben unten über dem Profil erreichbar, während du durch die Seiten scrollst.
+- Im Profil kannst du dein Bild direkt nach der Auswahl hochladen. Flaggen erleichtern die Auswahl von Sprache und Regionalformat.
+- Die MCP-Einstellungen zeigen Lese- und Schreibrechte für alle Workspaces in einer Tabelle mit farbigen Workspace-Symbolen.
+- Bei fehlgeschlagenen Testmails zeigt der SMTP-Dialog verfügbare Fehlercodes und erkannte, bereinigte Meldungen an. Die Verbindungsart für Port 465 heißt jetzt SSL/TLS.
+
+### Behoben
+
+- Beim Speichern der SMTP-Einstellungen aus einem Dokument heraus konnte eine Weiterleitung fälschlich einen HTTP-405-Fehler auslösen.
+- Lange Menüeinträge in der Benutzerverwaltung bleiben lesbar. Die Löschaktion im Aufgabeninspektor ist farblich hervorgehoben.
+
+### Hinweis zum Update
+
+- Die Migration ergänzt das optionale Feld `smtp_settings.test_error`. Docker Compose führt sie bei aktiviertem `MIGRATE_ON_START` aus. Bei manuellen Updates führe `php artisan migrate --force` aus und starte die Queue-Worker mit der neuen Version neu.
+
 ## [v1.8.0](https://github.com/gollenia/theophilus/releases/tag/v1.8.0) – 2026-12-22
 
 ### Neu
