@@ -2,6 +2,21 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.2](https://github.com/gollenia/theophilus/releases/tag/v1.8.2) – 2026-12-22
+
+### Geändert
+
+- Auf dem Smartphone kannst du die Seitenleiste vom linken Rand hereinziehen und wieder wegwischen. Das Profil sitzt oben, die Einträge im Seitenbaum sind größer.
+- Aufgaben und Unteraufgaben erscheinen auf kleinen Bildschirmen als Karten. Im Projekt kannst du direkt zwischen Liste, Kanban und Gantt wechseln.
+- Im Kalender wechselst du per Wischgeste zwischen Wochen oder Monaten. Eine schmalere Zeitspalte und mehrzeilige Termintitel schaffen Platz in der Wochenansicht.
+- Postbox und Ideen zeigen auf dem Handy zuerst die Liste. Ein Tipp öffnet die Nachricht oder den Editor in voller Breite. Aufgabenerinnerungen enthalten einen Link zur Aufgabe.
+- Tags lassen sich leichter antippen. Die Detailansicht zeigt auch lange Namen vollständig an.
+
+### Behoben
+
+- Beim Zurückgehen zur Postbox werden Lesestatus und Nachrichtenzähler aktualisiert.
+- Beim Verlassen des Ideeneditors wird das Speichern ausstehender Änderungen sofort angestoßen. Suche und Listenposition bleiben beim Zurückgehen erhalten.
+
 ## [v1.8.1](https://github.com/gollenia/theophilus/releases/tag/v1.8.1) – 2026-12-22
 
 ### Geändert
