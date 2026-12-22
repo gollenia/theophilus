@@ -1,11 +1,13 @@
 import { type SortingState, useTable } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { DataGrid, dataGridFeatures } from '@/components/reui/data-grid/data-grid';
 import { DataGridTable } from '@/components/reui/data-grid/data-grid-table';
 import { Button } from '@/components/ui/button';
 import { UserActions } from '@/components/workspace/UserActions';
 import { UserAvatar } from '@/components/workspace/UserAvatar';
+import { useFormatters } from '@/i18n';
 
 export type ManagedUser = {
     id: number;
@@ -41,6 +43,8 @@ function SortHeader({
 }
 
 export function UserTable({ users, currentUserId }: { users: ManagedUser[]; currentUserId: number }) {
+    const { t } = useTranslation(['settings', 'navigation']);
+    const { dateTime } = useFormatters();
     const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
     const columns = useMemo(
         () => [
@@ -48,7 +52,7 @@ export function UserTable({ users, currentUserId }: { users: ManagedUser[]; curr
                 id: 'name',
                 accessorFn: (user: ManagedUser) => user.name,
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Benutzer" column={column} />
+                    <SortHeader label={t('navigation:account.user')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: ManagedUser } }) => {
                     const user = row.original;
@@ -57,9 +61,11 @@ export function UserTable({ users, currentUserId }: { users: ManagedUser[]; curr
                             <UserAvatar user={user} avatarUrl={user.avatar_url} size="sm" />
                             <span className="min-w-0 truncate font-medium">
                                 {user.name}
-                                {user.id === currentUserId ? ' (Du)' : ''}
+                                {user.id === currentUserId ? ` ${t('users.you')}` : ''}
                                 {!user.is_active && (
-                                    <span className="ml-2 text-xs font-normal text-muted-foreground">Inaktiv</span>
+                                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                        {t('users.inactive')}
+                                    </span>
                                 )}
                             </span>
                         </div>
@@ -70,7 +76,7 @@ export function UserTable({ users, currentUserId }: { users: ManagedUser[]; curr
                 id: 'email',
                 accessorFn: (user: ManagedUser) => user.email,
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="E-Mail-Adresse" column={column} />
+                    <SortHeader label={t('account.email')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: ManagedUser } }) => (
                     <span className="text-muted-foreground">{row.original.email}</span>
@@ -80,35 +86,34 @@ export function UserTable({ users, currentUserId }: { users: ManagedUser[]; curr
                 id: 'last_login_at',
                 accessorFn: (user: ManagedUser) => user.last_login_at ?? '',
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Letzter Login" column={column} />
+                    <SortHeader label={t('users.login')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: ManagedUser } }) => (
                     <span className="whitespace-nowrap text-muted-foreground">
-                        {row.original.last_login_at
-                            ? new Date(row.original.last_login_at).toLocaleString('de-AT', {
-                                  dateStyle: 'medium',
-                                  timeStyle: 'short',
-                              })
-                            : '–'}
+                        {row.original.last_login_at ? dateTime(new Date(row.original.last_login_at)) : '–'}
                     </span>
                 ),
             },
             {
                 id: 'role',
-                accessorFn: (user: ManagedUser) => (user.is_admin ? 'Administrator' : 'Benutzer'),
+                accessorFn: (user: ManagedUser) => (user.is_admin ? 'administrator' : 'user'),
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Rolle" column={column} />
+                    <SortHeader label={t('users.role')} column={column} />
                 ),
-                cell: ({ getValue }: { getValue: () => unknown }) => <span>{String(getValue())}</span>,
+                cell: ({ getValue }: { getValue: () => unknown }) => (
+                    <span>
+                        {t(getValue() === 'administrator' ? 'navigation:account.admin' : 'navigation:account.user')}
+                    </span>
+                ),
             },
             {
                 id: 'actions',
-                header: () => <span className="sr-only">Aktionen</span>,
+                header: () => <span className="sr-only">{t('users.actions')}</span>,
                 enableSorting: false,
                 cell: ({ row }: { row: { original: ManagedUser } }) => <UserActions user={row.original} />,
             },
         ],
-        [currentUserId],
+        [currentUserId, dateTime, t],
     );
     const table = useTable({
         features: dataGridFeatures,

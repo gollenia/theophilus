@@ -12,6 +12,7 @@ export function createFormatters(region: RegionalFormat) {
         calendarLocale: calendars[region],
         date: dates.format,
         time: times.format,
+        dateTime: new Intl.DateTimeFormat(region, { dateStyle: 'medium', timeStyle: 'short' }).format,
         number: numbers.format,
         relative: relative.format.bind(relative),
     };

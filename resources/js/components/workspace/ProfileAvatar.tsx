@@ -1,5 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { type FormEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,17 +10,18 @@ import { destroy, store } from '@/routes/profile/avatar';
 import { type SidebarUser, UserAvatar } from './UserAvatar';
 
 export function ProfileAvatar({ user }: { user: SidebarUser }) {
+    const { t } = useTranslation(['settings', 'common']);
     const dialog = useSettingsDialog();
     const form = useForm<{ avatar: File | null }>({ avatar: null });
     const input = useRef<HTMLInputElement>(null);
     const [removing, setRemoving] = useState(false);
     const [uploading, setUploading] = useState(false);
-    const [removeError, setRemoveError] = useState('');
-    const [uploadError, setUploadError] = useState('');
+    const [removeError, setRemoveError] = useState(false);
+    const [uploadError, setUploadError] = useState(false);
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!form.data.avatar) return;
-        setUploadError('');
+        setUploadError(false);
         if (dialog) {
             setUploading(true);
             const data = new FormData();
@@ -31,7 +33,7 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                     dialog.refresh();
                     router.reload({ only: ['auth'] });
                 })
-                .catch(() => setUploadError('Das Profilbild konnte nicht gespeichert werden.'))
+                .catch(() => setUploadError(true))
                 .finally(() => setUploading(false));
             return;
         }
@@ -41,12 +43,12 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                 form.reset();
                 if (input.current) input.current.value = '';
             },
-            onHttpException: () => setUploadError('Das Profilbild konnte nicht gespeichert werden.'),
-            onNetworkError: () => setUploadError('Das Profilbild konnte nicht gespeichert werden.'),
+            onHttpException: () => setUploadError(true),
+            onNetworkError: () => setUploadError(true),
         });
     }
     function remove() {
-        setRemoveError('');
+        setRemoveError(false);
         if (dialog) {
             setRemoving(true);
             void settingsRequest(destroy.url(), 'DELETE')
@@ -54,7 +56,7 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                     dialog.refresh();
                     router.reload({ only: ['auth'] });
                 })
-                .catch(() => setRemoveError('Das Profilbild konnte nicht entfernt werden.'))
+                .catch(() => setRemoveError(true))
                 .finally(() => setRemoving(false));
             return;
         }
@@ -62,16 +64,16 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
             preserveScroll: true,
             onStart: () => setRemoving(true),
             onFinish: () => setRemoving(false),
-            onError: () => setRemoveError('Das Profilbild konnte nicht entfernt werden.'),
-            onHttpException: () => setRemoveError('Das Profilbild konnte nicht entfernt werden.'),
-            onNetworkError: () => setRemoveError('Das Profilbild konnte nicht entfernt werden.'),
+            onError: () => setRemoveError(true),
+            onHttpException: () => setRemoveError(true),
+            onNetworkError: () => setRemoveError(true),
         });
     }
     return (
         <section className="grid gap-4">
             <div className="grid gap-1">
-                <h2 className="font-semibold">Profilbild</h2>
-                <p className="text-sm text-muted-foreground">JPG, PNG oder WebP, höchstens 5 MB.</p>
+                <h2 className="font-semibold">{t('avatar.title')}</h2>
+                <p className="text-sm text-muted-foreground">{t('avatar.hint')}</p>
             </div>
             <div>
                 <form onSubmit={submit} className="space-y-4">
@@ -84,12 +86,12 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                                 disabled={removing || uploading || form.processing}
                                 onClick={remove}
                             >
-                                Bild entfernen
+                                {t('avatar.remove')}
                             </Button>
                         )}
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="profile-avatar">Bild auswählen</Label>
+                        <Label htmlFor="profile-avatar">{t('avatar.select')}</Label>
                         <Input
                             ref={input}
                             id="profile-avatar"
@@ -105,12 +107,12 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                     </div>
                     {removeError && (
                         <p role="alert" className="text-sm text-destructive">
-                            {removeError}
+                            {t('avatar.removeFailed')}
                         </p>
                     )}
                     {uploadError && (
                         <p role="alert" className="text-sm text-destructive">
-                            {uploadError}
+                            {t('avatar.saveFailed')}
                         </p>
                     )}
                     <Button
@@ -118,7 +120,7 @@ export function ProfileAvatar({ user }: { user: SidebarUser }) {
                         variant="outline"
                         disabled={!form.data.avatar || form.processing || uploading || removing}
                     >
-                        {form.processing || uploading ? 'Wird gespeichert …' : 'Profilbild speichern'}
+                        {form.processing || uploading ? t('common:saving') : t('avatar.save')}
                     </Button>
                 </form>
             </div>

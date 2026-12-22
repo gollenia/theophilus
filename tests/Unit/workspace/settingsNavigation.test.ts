@@ -8,7 +8,7 @@ test('administrators can reach personal integrations and user administration fro
         sections.flatMap((section) => section.items.map((item) => item.id)),
         ['profile', 'calendar', 'openai', 'mcp', 'users', 'smtp', 'about'],
     );
-    assert.equal(sections.find((section) => section.label === 'System')?.items[0].id, 'users');
+    assert.equal(sections.find((section) => section.labelKey === 'system')?.items[0].id, 'users');
 });
 
 test('non-administrators see integrations without the user administration link', () => {

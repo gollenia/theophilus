@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Bot, CalendarDays, Info, KeyRound, Mail, UserRound, UsersRound } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { type SettingsPage, settingsNavigationItems } from '@/components/workspace/settingsNavigationItems';
 import { index as administrationUsers } from '@/routes/administration/users';
 import { edit as profileEdit } from '@/routes/profile';
@@ -42,11 +43,14 @@ export function SettingsNavigation({
     isAdmin: boolean;
     onSelect?: (page: SettingsPage) => void;
 }) {
+    const { t } = useTranslation('settings');
     return (
-        <nav aria-label="Einstellungen" className="space-y-5">
+        <nav aria-label={t('title')} className="space-y-5">
             {settingsNavigationItems(isAdmin).map((section) => (
-                <div key={section.label} className="space-y-1">
-                    {section.label && <p className="px-2 text-xs font-medium text-muted-foreground">{section.label}</p>}
+                <div key={section.labelKey ?? section.items[0].id} className="space-y-1">
+                    {section.labelKey && (
+                        <p className="px-2 text-xs font-medium text-muted-foreground">{t(section.labelKey)}</p>
+                    )}
                     {section.items.map((item) => {
                         const Icon = icons[item.id];
                         return (
@@ -66,7 +70,7 @@ export function SettingsNavigation({
                                 }
                             >
                                 <Icon aria-hidden="true" className="size-4 shrink-0" />
-                                {item.label}
+                                {t(item.labelKey)}
                             </Link>
                         );
                     })}

@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'last_admin' => 'Der letzte aktive Administrator kann nicht deaktiviert oder herabgestuft werden.',
+    'google_not_configured' => 'Google Kalender ist noch nicht konfiguriert.',
+    'google_incomplete' => 'Die Verbindung wurde nicht abgeschlossen.',
+    'google_reconnect' => 'Google hat keinen dauerhaften Zugriff erteilt. Bitte verbinde das Konto erneut.',
+    'google_permissions' => 'Bitte erlaube den Zugriff auf Kalender und Termine.',
+    'google_failed' => 'Die Verbindung zu Google Kalender ist fehlgeschlagen. Bitte versuche es erneut oder verbinde dein Konto erneut.',
     'footer' => 'Diese Nachricht wurde von Theophilus versendet.',
     'attachment' => 'Dokument.pdf',
     'untitled' => 'Unbenannt',

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,9 +11,10 @@ import { destroy, registrationOptions, store } from '@/routes/passkey';
 import { update as updatePasskeyName } from '@/routes/profile/passkeys/name';
 
 export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: string }[] }) {
+    const { t } = useTranslation(['settings', 'navigation', 'common']);
     const dialog = useSettingsDialog();
     const [name, setName] = useState('');
-    const [error, setError] = useState('');
+    const [error, setError] = useState<'passkeys.renameFailed' | 'passkeys.removeFailed' | null>(null);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editingName, setEditingName] = useState('');
     const [renaming, setRenaming] = useState(false);
@@ -26,24 +28,24 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
     });
 
     function removePasskey(id: number, passkeyName: string) {
-        if (!window.confirm(`Passkey „${passkeyName}“ entfernen?`)) return;
-        setError('');
+        if (!window.confirm(t('passkeys.confirm', { name: passkeyName }))) return;
+        setError(null);
         if (dialog) {
             void settingsRequest(destroy.url(id), 'DELETE')
                 .then(dialog.refresh)
-                .catch(() => setError('Der Passkey konnte nicht entfernt werden.'));
+                .catch(() => setError('passkeys.removeFailed'));
             return;
         }
         router.delete(destroy.url(id), {
             preserveScroll: true,
-            onError: () => setError('Der Passkey konnte nicht entfernt werden.'),
-            onHttpException: () => setError('Der Passkey konnte nicht entfernt werden.'),
-            onNetworkError: () => setError('Der Passkey konnte nicht entfernt werden.'),
+            onError: () => setError('passkeys.removeFailed'),
+            onHttpException: () => setError('passkeys.removeFailed'),
+            onNetworkError: () => setError('passkeys.removeFailed'),
         });
     }
 
     function renamePasskey(id: number) {
-        setError('');
+        setError(null);
         setRenaming(true);
         if (dialog) {
             void settingsRequest(updatePasskeyName.url(id), 'PATCH', { name: editingName.trim() })
@@ -51,7 +53,7 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                     setEditingId(null);
                     dialog.refresh();
                 })
-                .catch(() => setError('Der Passkey-Name konnte nicht geändert werden.'))
+                .catch(() => setError('passkeys.renameFailed'))
                 .finally(() => setRenaming(false));
             return;
         }
@@ -61,9 +63,9 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
             {
                 preserveScroll: true,
                 onSuccess: () => setEditingId(null),
-                onError: () => setError('Der Passkey-Name konnte nicht geändert werden.'),
-                onHttpException: () => setError('Der Passkey-Name konnte nicht geändert werden.'),
-                onNetworkError: () => setError('Der Passkey-Name konnte nicht geändert werden.'),
+                onError: () => setError('passkeys.renameFailed'),
+                onHttpException: () => setError('passkeys.renameFailed'),
+                onNetworkError: () => setError('passkeys.renameFailed'),
                 onFinish: () => setRenaming(false),
             },
         );
@@ -72,8 +74,8 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
     return (
         <section className="grid gap-4 border-t border-neutral-300 pt-6 dark:border-neutral-700">
             <div className="grid gap-1">
-                <h2 className="font-semibold">Passkeys</h2>
-                <p className="text-sm text-muted-foreground">Melde dich mit deinem Gerät oder Passwortmanager an.</p>
+                <h2 className="font-semibold">{t('passkeys.title')}</h2>
+                <p className="text-sm text-muted-foreground">{t('passkeys.hint')}</p>
             </div>
             {passkeys.length > 0 && (
                 <ul className="grid gap-3">
@@ -88,7 +90,7 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                                     }}
                                 >
                                     <Input
-                                        aria-label="Passkey-Name"
+                                        aria-label={t('passkeys.label')}
                                         autoComplete="off"
                                         maxLength={255}
                                         required
@@ -96,7 +98,7 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                                         onChange={(event) => setEditingName(event.target.value)}
                                     />
                                     <Button type="submit" size="sm" disabled={renaming || !editingName.trim()}>
-                                        Speichern
+                                        {t('common:save')}
                                     </Button>
                                     <Button
                                         type="button"
@@ -105,7 +107,7 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                                         disabled={renaming}
                                         onClick={() => setEditingId(null)}
                                     >
-                                        Abbrechen
+                                        {t('common:cancel')}
                                     </Button>
                                 </form>
                             ) : (
@@ -116,14 +118,14 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                                         size="sm"
                                         variant="ghost"
                                         disabled={registration.isLoading || renaming}
-                                        aria-label={`Passkey ${item.name} umbenennen`}
+                                        aria-label={t('passkeys.rename', { name: item.name })}
                                         onClick={() => {
-                                            setError('');
+                                            setError(null);
                                             setEditingName(item.name);
                                             setEditingId(item.id);
                                         }}
                                     >
-                                        Umbenennen
+                                        {t('navigation:actions.rename')}
                                     </Button>
                                 </>
                             )}
@@ -134,7 +136,7 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                                 variant="outline"
                                 onClick={() => removePasskey(item.id, item.name)}
                             >
-                                Entfernen
+                                {t('navigation:actions.remove')}
                             </Button>
                         </li>
                     ))}
@@ -144,34 +146,32 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
                 className="grid gap-4"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    setError('');
+                    setError(null);
                     void registration.register(name.trim());
                 }}
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="passkey-name">Name des Passkeys</Label>
+                    <Label htmlFor="passkey-name">{t('passkeys.name')}</Label>
                     <Input
                         id="passkey-name"
                         autoComplete="off"
                         maxLength={255}
                         onChange={(event) => setName(event.target.value)}
-                        placeholder="Zum Beispiel: Mein Laptop"
+                        placeholder={t('passkeys.example')}
                         required
                         value={name}
                     />
                 </div>
                 {(error || registration.error) && (
                     <p className="text-sm text-destructive" role="alert">
-                        {error || 'Der Passkey konnte nicht eingerichtet werden. Bitte versuche es erneut.'}
+                        {t(error ?? 'passkeys.failed')}
                     </p>
                 )}
                 <Button disabled={!registration.isSupported || registration.isLoading || !name.trim()} type="submit">
-                    {registration.isLoading ? 'Passkey wird eingerichtet …' : 'Passkey hinzufügen'}
+                    {registration.isLoading ? t('passkeys.busy') : t('passkeys.add')}
                 </Button>
                 {!registration.isSupported && (
-                    <p className="text-sm text-muted-foreground">
-                        Passkeys sind in diesem Browser oder auf dieser Verbindung nicht verfügbar.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{t('passkeys.unavailable')}</p>
                 )}
             </form>
         </section>

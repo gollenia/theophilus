@@ -117,3 +117,15 @@ test('an administrator can grant and revoke administrator access when another re
     $this->actingAs($admin)->patch(route('administration.users.update', $user), ['is_admin' => false, 'is_active' => true])->assertRedirect();
     expect($user->fresh()->is_admin)->toBeFalse();
 });
+
+test('the last administrator sees the account protection message in their language', function (string $locale, string $message) {
+    $admin = User::factory()->create(['is_admin' => true, 'locale' => $locale]);
+
+    $this->actingAs($admin)->patchJson(route('administration.users.update', $admin), [
+        'is_admin' => false,
+        'is_active' => true,
+    ])->assertUnprocessable()->assertJsonPath('errors.is_admin.0', $message);
+})->with([
+    ['de', 'Der letzte aktive Administrator kann nicht deaktiviert oder herabgestuft werden.'],
+    ['en', 'The last active administrator cannot be deactivated or demoted.'],
+]);

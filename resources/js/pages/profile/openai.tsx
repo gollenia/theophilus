@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,22 +17,23 @@ export default function OpenAiSettings({
     configured: boolean;
     workspaces: WorkspaceSummary[];
 }) {
+    const { t } = useTranslation(['settings', 'navigation']);
     const { auth } = usePage<{ auth: { user: { is_admin: boolean } } }>().props;
     const form = useForm({ api_key: '' });
     const dialog = useSettingsDialog();
-    const [requestError, setRequestError] = useState('');
+    const [requestError, setRequestError] = useState<'openai.saveFailed' | 'openai.removeFailed' | null>(null);
     const [saving, setSaving] = useState(false);
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (dialog) {
-            setRequestError('');
+            setRequestError(null);
             setSaving(true);
             void settingsRequest(update.url(), 'PUT', form.data)
                 .then(() => {
                     form.reset('api_key');
                     dialog.refresh();
                 })
-                .catch(() => setRequestError('Der Schlüssel konnte nicht gespeichert werden.'))
+                .catch(() => setRequestError('openai.saveFailed'))
                 .finally(() => setSaving(false));
             return;
         }
@@ -39,31 +41,25 @@ export default function OpenAiSettings({
     }
     return (
         <SettingsPageLayout workspaces={workspaces} current="openai" isAdmin={auth.user.is_admin}>
-            <Head title="Einstellungen – OpenAI" />
+            <Head title={t('openai.page')} />
             <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <h1 className="text-2xl font-semibold">OpenAI</h1>
+                <h1 className="text-2xl font-semibold">{t('openai.title')}</h1>
 
                 <section className="grid gap-4">
                     <div className="grid gap-1">
-                        <p className="text-sm text-muted-foreground">
-                            Hinterlege deinen persönlichen API-Schlüssel für Audiotranskriptionen. Die Nutzung wird über
-                            dein OpenAI-Konto abgerechnet.
-                        </p>
+                        <p className="text-sm text-muted-foreground">{t('openai.hint')}</p>
                     </div>
                     <div className="space-y-4">
                         <p className="text-sm text-muted-foreground">
-                            {configured
-                                ? 'Ein Schlüssel ist gespeichert. Du kannst ihn ersetzen oder entfernen.'
-                                : 'Es ist noch kein Schlüssel gespeichert.'}{' '}
-                            Der Schlüssel wird verschlüsselt gespeichert und nicht erneut angezeigt.
+                            {configured ? t('openai.stored') : t('openai.empty')} {t('openai.secure')}
                         </p>
                         <form onSubmit={submit} className="space-y-3">
                             {requestError && (
                                 <p role="alert" className="text-sm text-destructive">
-                                    {requestError}
+                                    {t(requestError)}
                                 </p>
                             )}
-                            <Label htmlFor="openai-api-key">API-Schlüssel</Label>
+                            <Label htmlFor="openai-api-key">{t('openai.key')}</Label>
                             <Input
                                 id="openai-api-key"
                                 type="password"
@@ -79,7 +75,7 @@ export default function OpenAiSettings({
                             )}
                             <div className="flex gap-2">
                                 <Button type="submit" disabled={saving || form.processing || !form.data.api_key.trim()}>
-                                    Schlüssel speichern
+                                    {t('openai.save')}
                                 </Button>
                                 {configured && (
                                     <Button
@@ -92,16 +88,14 @@ export default function OpenAiSettings({
                                                 return;
                                             }
                                             setSaving(true);
-                                            setRequestError('');
+                                            setRequestError(null);
                                             void settingsRequest(destroy.url(), 'DELETE')
                                                 .then(dialog.refresh)
-                                                .catch(() =>
-                                                    setRequestError('Der Schlüssel konnte nicht entfernt werden.'),
-                                                )
+                                                .catch(() => setRequestError('openai.removeFailed'))
                                                 .finally(() => setSaving(false));
                                         }}
                                     >
-                                        Entfernen
+                                        {t('navigation:actions.remove')}
                                     </Button>
                                 )}
                             </div>

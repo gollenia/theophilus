@@ -25,7 +25,7 @@ export class SettingsRequestError extends Error {
     errors: Record<string, string[]>;
 
     constructor(errors: Record<string, string[]>) {
-        super('Die Einstellung konnte nicht gespeichert werden.');
+        super('Settings request failed');
         this.errors = errors;
     }
 }

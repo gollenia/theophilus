@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { type FormEvent, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +34,7 @@ export default function SmtpSettings({
     testRecipient: string;
     workspaces: WorkspaceSummary[];
 }) {
+    const { t } = useTranslation('settings');
     const form = useForm({
         host: settings?.host ?? '',
         port: settings?.port ?? 587,
@@ -46,7 +48,7 @@ export default function SmtpSettings({
     const dialog = useSettingsDialog();
     const [dialogProcessing, setDialogProcessing] = useState(false);
     const [testStatus, setTestStatus] = useState<TestStatus>(settings?.test_status ?? null);
-    const [statusError, setStatusError] = useState('');
+    const [statusError, setStatusError] = useState(false);
 
     useEffect(() => {
         if (testStatus !== 'pending') return;
@@ -61,10 +63,10 @@ export default function SmtpSettings({
                 const data: { status: TestStatus } = await response.json();
                 if (!cancelled) {
                     setTestStatus(data.status);
-                    setStatusError('');
+                    setStatusError(false);
                 }
             } catch {
-                if (!cancelled) setStatusError('Der Versandstatus konnte nicht abgerufen werden.');
+                if (!cancelled) setStatusError(true);
             }
         };
         void check();
@@ -92,7 +94,7 @@ export default function SmtpSettings({
                                 Object.entries(error.errors).map(([field, messages]) => [field, messages[0]]),
                             ),
                         );
-                    else toast.error('Die SMTP-Einstellungen konnten nicht gespeichert werden.');
+                    else toast.error(t('smtp.saveFailed'));
                 })
                 .finally(() => setDialogProcessing(false));
             return;
@@ -112,12 +114,12 @@ export default function SmtpSettings({
             void settingsRequest(test.url(), 'POST', testForm.data)
                 .then(() => {
                     setTestStatus('pending');
-                    setStatusError('');
+                    setStatusError(false);
                 })
                 .catch((error: unknown) => {
                     if (error instanceof SettingsRequestError && error.errors.recipient)
                         testForm.setError('recipient', error.errors.recipient[0]);
-                    else toast.error('Die Testmail konnte nicht versendet werden.');
+                    else toast.error(t('smtp.sendFailed'));
                 })
                 .finally(() => setDialogProcessing(false));
             return;
@@ -126,24 +128,22 @@ export default function SmtpSettings({
             preserveScroll: true,
             onSuccess: () => {
                 setTestStatus('pending');
-                setStatusError('');
+                setStatusError(false);
             },
         });
     }
     return (
         <SettingsPageLayout workspaces={workspaces} current="smtp" isAdmin={true}>
-            <Head title="Systemeinstellungen – E-Mail" />
+            <Head title={t('smtp.page')} />
             <main className="mx-auto grid max-w-2xl gap-6 px-8 py-12">
                 <div className="grid gap-2">
-                    <h1 className="text-2xl font-semibold">E-Mail</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Konfiguriere den SMTP-Versand für diese Theophilus-Installation.
-                    </p>
+                    <h1 className="text-2xl font-semibold">{t('smtp.title')}</h1>
+                    <p className="text-sm text-muted-foreground">{t('smtp.hint')}</p>
                 </div>
                 <form onSubmit={submit} className="grid gap-4">
                     <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
                         <div className="grid gap-2">
-                            <Label htmlFor="smtp-host">SMTP-Server</Label>
+                            <Label htmlFor="smtp-host">{t('smtp.server')}</Label>
                             <Input
                                 id="smtp-host"
                                 required
@@ -154,7 +154,7 @@ export default function SmtpSettings({
                             {form.errors.host && <p className="text-sm text-destructive">{form.errors.host}</p>}
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="smtp-port">Port</Label>
+                            <Label htmlFor="smtp-port">{t('smtp.port')}</Label>
                             <Input
                                 id="smtp-port"
                                 type="number"
@@ -168,9 +168,9 @@ export default function SmtpSettings({
                         </div>
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="smtp-encryption">Verschlüsselung</Label>
+                        <Label htmlFor="smtp-encryption">{t('smtp.encryption')}</Label>
                         <Select
-                            items={{ starttls: 'STARTTLS (meist Port 587)', tls: 'TLS (meist Port 465)' }}
+                            items={{ starttls: t('smtp.starttls'), tls: t('smtp.tls') }}
                             value={form.data.encryption}
                             onValueChange={(value) => {
                                 if (value === 'starttls' || value === 'tls') form.setData('encryption', value);
@@ -180,14 +180,14 @@ export default function SmtpSettings({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="starttls">STARTTLS (meist Port 587)</SelectItem>
-                                <SelectItem value="tls">TLS (meist Port 465)</SelectItem>
+                                <SelectItem value="starttls">{t('smtp.starttls')}</SelectItem>
+                                <SelectItem value="tls">{t('smtp.tls')}</SelectItem>
                             </SelectContent>
                         </Select>
                         {form.errors.encryption && <p className="text-sm text-destructive">{form.errors.encryption}</p>}
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="smtp-username">Benutzername</Label>
+                        <Label htmlFor="smtp-username">{t('smtp.username')}</Label>
                         <Input
                             id="smtp-username"
                             autoComplete="off"
@@ -197,19 +197,19 @@ export default function SmtpSettings({
                         {form.errors.username && <p className="text-sm text-destructive">{form.errors.username}</p>}
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="smtp-password">Passwort oder API-Schlüssel</Label>
+                        <Label htmlFor="smtp-password">{t('smtp.password')}</Label>
                         <Input
                             id="smtp-password"
                             type="password"
                             autoComplete="new-password"
                             value={form.data.password}
                             onChange={(event) => form.setData('password', event.target.value)}
-                            placeholder={hasPassword ? 'Gespeichert – leer lassen, um es beizubehalten' : ''}
+                            placeholder={hasPassword ? t('smtp.keep') : ''}
                         />
                         {form.errors.password && <p className="text-sm text-destructive">{form.errors.password}</p>}
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="smtp-from-address">Absenderadresse</Label>
+                        <Label htmlFor="smtp-from-address">{t('smtp.address')}</Label>
                         <Input
                             id="smtp-from-address"
                             type="email"
@@ -222,7 +222,7 @@ export default function SmtpSettings({
                         )}
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="smtp-from-name">Absendername</Label>
+                        <Label htmlFor="smtp-from-name">{t('smtp.name')}</Label>
                         <Input
                             id="smtp-from-name"
                             required
@@ -233,21 +233,21 @@ export default function SmtpSettings({
                     </div>
                     <div className="flex items-center justify-between gap-4">
                         <p className="text-sm text-muted-foreground" aria-live="polite">
-                            {form.recentlySuccessful ? 'Einstellungen gespeichert.' : ''}
+                            {form.recentlySuccessful ? t('smtp.saved') : ''}
                         </p>
                         <Button type="submit" disabled={dialogProcessing || form.processing || !form.isDirty}>
-                            Verbindung speichern
+                            {t('smtp.save')}
                         </Button>
                     </div>
                 </form>
                 <section className="grid gap-4 border-t border-neutral-300 pt-6 dark:border-neutral-700">
                     <div className="grid gap-1">
-                        <h2 className="font-semibold">Testmail</h2>
-                        <p className="text-sm text-muted-foreground">Die Testmail wird im Hintergrund versendet.</p>
+                        <h2 className="font-semibold">{t('smtp.test')}</h2>
+                        <p className="text-sm text-muted-foreground">{t('smtp.testHint')}</p>
                     </div>
                     <form className="grid gap-3" onSubmit={sendTest}>
                         <div className="grid gap-2">
-                            <Label htmlFor="smtp-test-recipient">Empfängeradresse</Label>
+                            <Label htmlFor="smtp-test-recipient">{t('smtp.recipient')}</Label>
                             <Input
                                 id="smtp-test-recipient"
                                 type="email"
@@ -265,19 +265,20 @@ export default function SmtpSettings({
                                 variant="outline"
                                 disabled={!settings || form.isDirty || testForm.processing || dialogProcessing}
                             >
-                                Testmail senden
+                                {t('smtp.send')}
                             </Button>
                         </div>
                     </form>
                     <p className="text-sm text-muted-foreground" role="status">
-                        {statusError ||
-                            (testStatus === 'pending'
-                                ? 'Die Testmail wartet auf den Versand …'
-                                : testStatus === 'sent'
-                                  ? 'Der Mailserver hat die Testmail angenommen. Bitte prüfe dein Postfach.'
-                                  : testStatus === 'failed'
-                                    ? 'Die Testmail konnte nicht versendet werden. Bitte prüfe die SMTP-Einstellungen und das Serverprotokoll.'
-                                    : '')}
+                        {statusError
+                            ? t('smtp.statusFailed')
+                            : testStatus === 'pending'
+                              ? t('smtp.pending')
+                              : testStatus === 'sent'
+                                ? t('smtp.accepted')
+                                : testStatus === 'failed'
+                                  ? t('smtp.failed')
+                                  : ''}
                     </p>
                 </section>
             </main>

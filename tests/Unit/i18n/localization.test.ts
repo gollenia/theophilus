@@ -40,6 +40,8 @@ test('missing keys, incomplete plurals, empty strings and changed placeholders f
 test('regional settings control formats without shifting wall time', () => {
     const sample = new Date(2027, 0, 12, 14, 30);
     const at = createFormatters('de-AT');
+    assert.match(at.dateTime(sample), /14:30/);
+    assert.match(createFormatters('en-US').dateTime(sample), /2:30 PM/);
     assert.match(at.date(sample), /Jänner/);
     assert.match(createFormatters('de-DE').date(sample), /Januar/);
     assert.equal(at.time(sample), '14:30');

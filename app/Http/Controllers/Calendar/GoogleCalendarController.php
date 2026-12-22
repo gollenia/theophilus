@@ -33,7 +33,7 @@ class GoogleCalendarController extends Controller
 
     public function connect(Request $request, GoogleCalendar $google): RedirectResponse
     {
-        abort_unless($google->configured(), 503, 'Google Kalender ist noch nicht konfiguriert.');
+        abort_unless($google->configured(), 503, __('messages.google_not_configured'));
         $state = Str::random(64);
         $verifier = Str::random(96);
         $request->session()->put('google_calendar_oauth', ['state' => $state, 'verifier' => $verifier, 'user_id' => $request->user()->id, 'created_at' => now()->timestamp]);
@@ -55,15 +55,15 @@ class GoogleCalendarController extends Controller
             && hash_equals($pending['state'], $request->query('state')) && ($pending['user_id'] ?? null) === $request->user()->id
             && is_int($pending['created_at'] ?? null) && $pending['created_at'] >= now()->subMinutes(10)->timestamp, 403);
         if ($request->query('error') || ! is_string($request->query('code')) || ! $google->configured()) {
-            return redirect()->route('settings.google-calendar.index')->withErrors(['google_calendar' => 'Die Verbindung wurde nicht abgeschlossen.']);
+            return redirect()->route('settings.google-calendar.index')->withErrors(['google_calendar' => __('messages.google_incomplete')]);
         }
         try {
             $tokens = $google->token(['code' => $request->query('code'), 'code_verifier' => $pending['verifier'], 'grant_type' => 'authorization_code', 'redirect_uri' => $google->redirectUri()]);
             if (! is_string($tokens['refresh_token'] ?? null) || $tokens['refresh_token'] === '') {
-                throw ValidationException::withMessages(['google_calendar' => 'Google hat keinen dauerhaften Zugriff erteilt. Bitte verbinde das Konto erneut.']);
+                throw ValidationException::withMessages(['google_calendar' => __('messages.google_reconnect')]);
             }
             if (isset($tokens['scope']) && (! is_string($tokens['scope']) || array_diff(GoogleCalendar::SCOPES, explode(' ', $tokens['scope'])))) {
-                throw ValidationException::withMessages(['google_calendar' => 'Bitte erlaube den Zugriff auf Kalender und Termine.']);
+                throw ValidationException::withMessages(['google_calendar' => __('messages.google_permissions')]);
             }
             GoogleCalendarConnection::query()->updateOrCreate(['user_id' => $request->user()->id], [
                 'access_token' => $tokens['access_token'], 'refresh_token' => $tokens['refresh_token'], 'expires_at' => now()->addSeconds((int) $tokens['expires_in']),

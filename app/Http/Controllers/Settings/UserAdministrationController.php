@@ -75,7 +75,7 @@ class UserAdministrationController extends Controller
             $target = User::query()->lockForUpdate()->findOrFail($user->id);
             if ($target->is_admin && $target->is_active && (! $data['is_admin'] || ! $data['is_active'])) {
                 if (User::query()->where('is_admin', true)->where('is_active', true)->count() <= 1) {
-                    throw ValidationException::withMessages(['is_admin' => 'Der letzte aktive Administrator kann nicht deaktiviert oder herabgestuft werden.']);
+                    throw ValidationException::withMessages(['is_admin' => __('messages.last_admin')]);
                 }
             }
             $target->forceFill($data)->save();

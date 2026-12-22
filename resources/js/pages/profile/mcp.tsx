@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -9,22 +10,23 @@ import { update } from '@/routes/settings/mcp';
 type McpWorkspace = WorkspaceSummary & { mcp_read_enabled: boolean; mcp_write_enabled: boolean };
 
 function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
+    const { t } = useTranslation('settings');
     const [permissions, setPermissions] = useState({
         mcp_read_enabled: workspace.mcp_read_enabled,
         mcp_write_enabled: workspace.mcp_write_enabled,
     });
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(false);
     const owner = workspace.role === 'owner';
     async function change(field: keyof typeof permissions, checked: boolean) {
         const previous = permissions;
         const next = { ...permissions, [field]: checked };
         setPermissions(next);
         setSaving(true);
-        setError('');
+        setError(false);
         const fail = () => {
             setPermissions(previous);
-            setError('Die Einstellung konnte nicht gespeichert werden.');
+            setError(true);
         };
         try {
             const response = await fetch(update.url(workspace), {
@@ -50,14 +52,12 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
                 <WorkspaceIcon workspace={workspace} className="size-6 shrink-0 object-contain text-center text-xl" />
                 <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{workspace.name}</p>
-                    {!owner && (
-                        <p className="text-sm text-muted-foreground">Nur Eigentümer können diese Freigaben ändern.</p>
-                    )}
+                    {!owner && <p className="text-sm text-muted-foreground">{t('mcp.owners')}</p>}
                 </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
                 <label htmlFor={`mcp-read-${workspace.id}`} className="flex items-center justify-between gap-3 text-sm">
-                    <span>Lesen erlauben</span>
+                    <span>{t('mcp.read')}</span>
                     <Switch
                         id={`mcp-read-${workspace.id}`}
                         checked={permissions.mcp_read_enabled}
@@ -69,7 +69,7 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
                     htmlFor={`mcp-write-${workspace.id}`}
                     className="flex items-center justify-between gap-3 text-sm"
                 >
-                    <span>Schreiben erlauben</span>
+                    <span>{t('mcp.write')}</span>
                     <Switch
                         id={`mcp-write-${workspace.id}`}
                         checked={permissions.mcp_write_enabled}
@@ -78,12 +78,10 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
                     />
                 </label>
             </div>
-            {!permissions.mcp_read_enabled && (
-                <p className="text-sm text-muted-foreground">Ohne Lesezugriff ist auch Schreiben gesperrt.</p>
-            )}
+            {!permissions.mcp_read_enabled && <p className="text-sm text-muted-foreground">{t('mcp.requiresRead')}</p>}
             {error && (
                 <p role="alert" className="text-sm text-destructive">
-                    {error}
+                    {t('mcp.failed')}
                 </p>
             )}
         </div>
@@ -91,20 +89,18 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
 }
 
 export default function McpSettings({ workspaces }: { workspaces: McpWorkspace[] }) {
+    const { t } = useTranslation('settings');
     const { auth } = usePage<{ auth: { user: { is_admin: boolean } } }>().props;
     return (
         <SettingsPageLayout workspaces={workspaces} current="mcp" isAdmin={auth.user.is_admin}>
-            <Head title="Einstellungen – MCP" />
+            <Head title={t('mcp.page')} />
             <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <h1 className="text-2xl font-semibold">MCP</h1>
+                <h1 className="text-2xl font-semibold">{t('mcp.title')}</h1>
 
                 <section className="grid gap-4">
                     <div className="grid gap-1">
-                        <h2 className="font-semibold">MCP-Zugriff</h2>
-                        <p className="text-sm text-muted-foreground">
-                            Diese Einstellungen gelten für alle MCP-Verbindungen und alle Benutzer des jeweiligen
-                            Workspaces. Die üblichen Benutzerrechte gelten weiterhin.
-                        </p>
+                        <h2 className="font-semibold">{t('mcp.access')}</h2>
+                        <p className="text-sm text-muted-foreground">{t('mcp.hint')}</p>
                     </div>
                     <div>
                         {workspaces.length ? (
@@ -112,7 +108,7 @@ export default function McpSettings({ workspaces }: { workspaces: McpWorkspace[]
                                 <WorkspacePermissions key={workspace.id} workspace={workspace} />
                             ))
                         ) : (
-                            <p className="text-sm text-muted-foreground">Keine Workspaces vorhanden.</p>
+                            <p className="text-sm text-muted-foreground">{t('mcp.empty')}</p>
                         )}
                     </div>
                 </section>

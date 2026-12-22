@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'last_admin' => 'The last active administrator cannot be deactivated or demoted.',
+    'google_not_configured' => 'Google Calendar has not been configured yet.',
+    'google_incomplete' => 'The connection was not completed.',
+    'google_reconnect' => 'Google did not grant ongoing access. Please reconnect your account.',
+    'google_permissions' => 'Please grant access to calendars and events.',
+    'google_failed' => 'Could not connect to Google Calendar. Please try again or reconnect your account.',
     'footer' => 'This message was sent by Theophilus.',
     'attachment' => 'Document.pdf',
     'untitled' => 'Untitled',

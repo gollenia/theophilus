@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
     SettingsNavigation,
@@ -21,6 +22,7 @@ const pages = {
 type LoadedPage = { component: ComponentType<Record<string, unknown>>; props: Record<string, unknown> };
 
 export function SettingsDialog({ page, onClose }: { page: SettingsPage | null; onClose: () => void }) {
+    const { t } = useTranslation(['settings', 'common']);
     const {
         version,
         props: { auth },
@@ -88,19 +90,19 @@ export function SettingsDialog({ page, onClose }: { page: SettingsPage | null; o
         >
             {page && (
                 <DialogContent className="block h-[min(85dvh,52rem)] w-[calc(100%-2rem)] overflow-hidden p-0 sm:max-w-5xl">
-                    <DialogTitle className="sr-only">Einstellungen</DialogTitle>
-                    <DialogDescription className="sr-only">Persönliche Einstellungen und Verwaltung</DialogDescription>
+                    <DialogTitle className="sr-only">{t('title')}</DialogTitle>
+                    <DialogDescription className="sr-only">{t('description')}</DialogDescription>
                     <div className="flex h-full min-h-0 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
                         <aside className="shrink-0 border-b border-neutral-300 px-4 py-5 md:w-60 md:overflow-y-auto md:border-r md:border-b-0 dark:border-neutral-700">
-                            <h1 className="mb-5 px-2 text-lg font-semibold">Einstellungen</h1>
+                            <h1 className="mb-5 px-2 text-lg font-semibold">{t('title')}</h1>
                             <SettingsNavigation current={current} isAdmin={auth.user.is_admin} onSelect={select} />
                         </aside>
                         <div className="min-w-0 flex-1 md:overflow-y-auto">
                             {error ? (
                                 <p role="alert" className="p-8">
-                                    Die Einstellungen konnten nicht geladen werden.{' '}
+                                    {t('failed')}{' '}
                                     <button type="button" className="underline" onClick={refresh}>
-                                        Erneut versuchen
+                                        {t('common:retry')}
                                     </button>
                                 </p>
                             ) : PageComponent ? (
@@ -109,7 +111,7 @@ export function SettingsDialog({ page, onClose }: { page: SettingsPage | null; o
                                 </SettingsDialogContext.Provider>
                             ) : (
                                 <p className="p-8 text-sm text-muted-foreground" role="status">
-                                    Einstellungen werden geladen …
+                                    {t('loading')}
                                 </p>
                             )}
                         </div>

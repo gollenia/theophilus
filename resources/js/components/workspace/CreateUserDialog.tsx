@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,6 +19,7 @@ import { SettingsRequestError, settingsRequest } from '@/components/workspace/se
 import { store } from '@/routes/administration/users';
 
 export function CreateUserDialog() {
+    const { t } = useTranslation(['settings', 'navigation', 'common']);
     const [open, setOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const dialog = useSettingsDialog();
@@ -56,7 +58,7 @@ export function CreateUserDialog() {
                                 Object.entries(error.errors).map(([field, messages]) => [field, messages[0]]),
                             ),
                         );
-                    else toast.error('Der Benutzer konnte nicht angelegt werden.');
+                    else toast.error(t('users.createFailed'));
                 })
                 .finally(() => setSaving(false));
             return;
@@ -70,21 +72,21 @@ export function CreateUserDialog() {
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger render={<Button type="button" />}>Neu</DialogTrigger>
+            <DialogTrigger render={<Button type="button" />}>{t('users.new')}</DialogTrigger>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Benutzer anlegen</DialogTitle>
-                    <DialogDescription>Erstelle ein neues Benutzerkonto.</DialogDescription>
+                    <DialogTitle>{t('users.create')}</DialogTitle>
+                    <DialogDescription>{t('users.hint')}</DialogDescription>
                 </DialogHeader>
                 <form className="grid gap-4" onSubmit={submit}>
                     {(
                         [
-                            ['name', 'Anzeigename', 'text'],
-                            ['first_name', 'Vorname (optional)', 'text'],
-                            ['last_name', 'Nachname (optional)', 'text'],
-                            ['email', 'E-Mail-Adresse', 'email'],
-                            ['password', 'Passwort', 'password'],
-                            ['password_confirmation', 'Passwort bestätigen', 'password'],
+                            ['name', t('account.display'), 'text'],
+                            ['first_name', t('users.first'), 'text'],
+                            ['last_name', t('users.last'), 'text'],
+                            ['email', t('account.email'), 'email'],
+                            ['password', t('users.password'), 'password'],
+                            ['password_confirmation', t('users.confirm'), 'password'],
                         ] as const
                     ).map(([field, label, type]) => (
                         <div className="grid gap-2" key={field}>
@@ -105,14 +107,14 @@ export function CreateUserDialog() {
                             checked={form.data.is_admin}
                             onChange={(event) => form.setData('is_admin', event.target.checked)}
                         />
-                        Administrator
+                        {t('navigation:account.admin')}
                     </label>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-                            Abbrechen
+                            {t('common:cancel')}
                         </Button>
                         <Button disabled={form.processing || saving} type="submit">
-                            Benutzer anlegen
+                            {t('users.create')}
                         </Button>
                     </DialogFooter>
                 </form>

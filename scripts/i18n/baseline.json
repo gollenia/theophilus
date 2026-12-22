@@ -2033,78 +2033,6 @@
     "div | Zurück": 1,
     "div | Schließen": 1
   },
-  "components/workspace/CreateUserDialog.tsx": {
-    "toast.error | Der Benutzer konnte nicht angelegt werden.": 1,
-    "DialogTrigger | Neu": 1,
-    "DialogTitle | Benutzer anlegen": 1,
-    "DialogDescription | Erstelle ein neues Benutzerkonto.": 1,
-    "label | Administrator": 1,
-    "Button | Abbrechen": 1,
-    "Button | Benutzer anlegen": 1
-  },
-  "components/workspace/PasskeySettings.tsx": {
-    "h2 | Passkeys": 1,
-    "p | Melde dich mit deinem Gerät oder Passwortmanager an.": 1,
-    "Input.aria-label | Passkey-Name": 1,
-    "Button | Speichern": 1,
-    "Button | Abbrechen": 1,
-    "Button | Umbenennen": 1,
-    "Button | Entfernen": 1,
-    "Label | Name des Passkeys": 1,
-    "Input.placeholder | Zum Beispiel: Mein Laptop": 1,
-    "p | Der Passkey konnte nicht eingerichtet werden. Bitte versuche es erneut.": 1,
-    "Button | Passkey wird eingerichtet …": 1,
-    "Button | Passkey hinzufügen": 1,
-    "p | Passkeys sind in diesem Browser oder auf dieser Verbindung nicht verfügbar.": 1
-  },
-  "components/workspace/ProfileAvatar.tsx": {
-    "h2 | Profilbild": 1,
-    "p | JPG, PNG oder WebP, höchstens 5 MB.": 1,
-    "Button | Bild entfernen": 1,
-    "Label | Bild auswählen": 1,
-    "Button | Wird gespeichert …": 1,
-    "Button | Profilbild speichern": 1
-  },
-  "components/workspace/ProfileInformation.tsx": {
-    "h2 | Profil": 1,
-    "p | Der Anzeigename wird an anderen Stellen in Theophilus angezeigt. Vor- und Nachname sind optional.": 1,
-    "Label | Anzeigename": 1,
-    "Label | Vorname": 1,
-    "Label | Nachname": 1,
-    "Label | E-Mail-Adresse": 1
-  },
-  "components/workspace/SettingsDialog.tsx": {
-    "DialogTitle | Einstellungen": 1,
-    "DialogDescription | Persönliche Einstellungen und Verwaltung": 1,
-    "h1 | Einstellungen": 1,
-    "p | Die Einstellungen konnten nicht geladen werden.": 1,
-    "button | Erneut versuchen": 1,
-    "p | Einstellungen werden geladen …": 1
-  },
-  "components/workspace/SettingsNavigation.tsx": {
-    "nav.aria-label | Einstellungen": 1
-  },
-  "components/workspace/SettingsPageLayout.tsx": {
-    "h1 | Einstellungen": 1,
-    "DialogTitle | Einstellungen": 1,
-    "DialogDescription | Persönliche Einstellungen und Verwaltung": 1
-  },
-  "components/workspace/UserActions.tsx": {
-    "toast.error | Der Benutzer konnte nicht geändert werden.": 4,
-    "DropdownMenuItem | Administratorrechte entfernen": 1,
-    "DropdownMenuItem | Zum Administrator machen": 1,
-    "DropdownMenuItem | Deaktivieren": 1,
-    "DropdownMenuItem | Aktivieren": 1
-  },
-  "components/workspace/UserTable.tsx": {
-    "SortHeader.label | Benutzer": 1,
-    "span | (Du)": 1,
-    "span | Inaktiv": 1,
-    "SortHeader.label | E-Mail-Adresse": 1,
-    "SortHeader.label | Letzter Login": 1,
-    "SortHeader.label | Rolle": 1,
-    "span | Aktionen": 1
-  },
   "pages/articles/print.tsx": {
     "Head.title | Dokument": 1,
     "style | @media print { @page { margin: 16mm; } html.dark { --background: #fff; --foreground: #111; --card: #fff; --card-foreground: #111; --popover: #fff; --popover-foreground: #111; --muted: #f3f3f3; --muted-foreground: #555; --border: #ccc; --primary: #111; --primary-foreground: #fff; --accent: #eee; --accent-foreground: #111; color-scheme: light; } .print-toolbar { display: none !important; } .print-document { max-width: none !important; padding: 0 !important; color: #111; background: #fff; } .print-document * { overflow: visible !important; } .print-document img, .print-document svg { max-width: 100% !important; height: auto; } .print-document table { max-width: 100%; } .print-document figure, .print-document tr { break-inside: avoid; } }": 1,
@@ -2222,85 +2150,14 @@
     "li | Keine passenden Artikel gefunden.": 1
   },
   "pages/profile/about.tsx": {
-    "Head.title | Über Theophilus": 1,
-    "h1 | Über": 1,
     "h2 | Theophilus": 1,
-    "p | Version": 1,
-    "p | Entwicklungsversion": 1,
-    "p | Dein persönlicher Arbeitsbereich für Dokumente, Wissen und Ideen.": 1,
-    "dt | Lizenz": 1,
-    "dd | MIT": 1,
-    "dt | Projekt": 1,
-    "a | Quellcode auf GitHub": 1,
-    "dt | Änderungen": 1,
-    "a | Veröffentlichungen": 1
-  },
-  "pages/profile/google-calendar.tsx": {
-    "Head.title | Einstellungen – Google Kalender": 1,
-    "h1 | Google Kalender": 1,
-    "p | Verbinde dein eigenes Google-Konto, um deine Kalender anzuzeigen und Termine zu erstellen.": 1,
-    "p | Die Google-Verbindung ist noch nicht eingerichtet. Ein Administrator muss die Google-Client-ID und das Client-Secret konfigurieren. Die autorisierte Weiterleitungs-URI lautet:": 1,
-    "p | Dein Google-Konto ist verbunden.": 1,
-    "Button | Kalender öffnen": 1,
-    "toast.error | Die Verbindung konnte nicht getrennt werden.": 1,
-    "Button | Verbindung trennen": 1,
-    "a | Mit Google verbinden": 1,
-    "Button | Mit Google verbinden": 1
-  },
-  "pages/profile/mcp.tsx": {
-    "p | Nur Eigentümer können diese Freigaben ändern.": 1,
-    "span | Lesen erlauben": 1,
-    "span | Schreiben erlauben": 1,
-    "p | Ohne Lesezugriff ist auch Schreiben gesperrt.": 1,
-    "Head.title | Einstellungen – MCP": 1,
-    "h1 | MCP": 1,
-    "h2 | MCP-Zugriff": 1,
-    "p | Diese Einstellungen gelten für alle MCP-Verbindungen und alle Benutzer des jeweiligen Workspaces. Die üblichen Benutzerrechte gelten weiterhin.": 1,
-    "p | Keine Workspaces vorhanden.": 1
+    "dd | MIT": 1
   },
   "pages/profile/openai.tsx": {
-    "Head.title | Einstellungen – OpenAI": 1,
-    "h1 | OpenAI": 1,
-    "p | Hinterlege deinen persönlichen API-Schlüssel für Audiotranskriptionen. Die Nutzung wird über dein OpenAI-Konto abgerechnet.": 1,
-    "p | Ein Schlüssel ist gespeichert. Du kannst ihn ersetzen oder entfernen.": 1,
-    "p | Es ist noch kein Schlüssel gespeichert.": 1,
-    "p | Der Schlüssel wird verschlüsselt gespeichert und nicht erneut angezeigt.": 1,
-    "Label | API-Schlüssel": 1,
-    "Input.placeholder | sk-…": 1,
-    "Button | Schlüssel speichern": 1,
-    "Button | Entfernen": 1
+    "Input.placeholder | sk-…": 1
   },
   "pages/profile/smtp.tsx": {
-    "toast.error | Die SMTP-Einstellungen konnten nicht gespeichert werden.": 1,
-    "toast.error | Die Testmail konnte nicht versendet werden.": 1,
-    "Head.title | Systemeinstellungen – E-Mail": 1,
-    "h1 | E-Mail": 1,
-    "p | Konfiguriere den SMTP-Versand für diese Theophilus-Installation.": 1,
-    "Label | SMTP-Server": 1,
-    "Input.placeholder | smtp.example.com": 1,
-    "Label | Port": 1,
-    "Label | Verschlüsselung": 1,
-    "SelectItem | STARTTLS (meist Port 587)": 1,
-    "SelectItem | TLS (meist Port 465)": 1,
-    "Label | Benutzername": 1,
-    "Label | Passwort oder API-Schlüssel": 1,
-    "Input.placeholder | Gespeichert – leer lassen, um es beizubehalten": 1,
-    "Label | Absenderadresse": 1,
-    "Label | Absendername": 1,
-    "p | Einstellungen gespeichert.": 1,
-    "Button | Verbindung speichern": 1,
-    "h2 | Testmail": 1,
-    "p | Die Testmail wird im Hintergrund versendet.": 1,
-    "Label | Empfängeradresse": 1,
-    "Button | Testmail senden": 1,
-    "p | Die Testmail wartet auf den Versand …": 1,
-    "p | Der Mailserver hat die Testmail angenommen. Bitte prüfe dein Postfach.": 1,
-    "p | Die Testmail konnte nicht versendet werden. Bitte prüfe die SMTP-Einstellungen und das Serverprotokoll.": 1
-  },
-  "pages/profile/users.tsx": {
-    "Head.title | Systemeinstellungen – Benutzerverwaltung": 1,
-    "h1 | Benutzerverwaltung": 1,
-    "h2 | Benutzer": 1
+    "Input.placeholder | smtp.example.com": 1
   },
   "pages/shared-pages/show.tsx": {
     "Head.title | Dokument": 1,

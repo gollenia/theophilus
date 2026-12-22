@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { SettingsNavigation } from '@/components/workspace/SettingsNavigation';
 import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
@@ -19,12 +20,13 @@ export function SettingsPageLayout({
     workspaces: WorkspaceSummary[];
     isAdmin: boolean;
 }) {
+    const { t } = useTranslation('settings');
     const dialog = useSettingsDialog();
 
     const content = (
         <div className="flex h-full min-h-0 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
             <aside className="shrink-0 border-b border-neutral-300 px-4 py-5 md:w-60 md:overflow-y-auto md:border-r md:border-b-0 dark:border-neutral-700">
-                <h1 className="mb-5 px-2 text-lg font-semibold">Einstellungen</h1>
+                <h1 className="mb-5 px-2 text-lg font-semibold">{t('title')}</h1>
                 <SettingsNavigation current={current} isAdmin={isAdmin} />
             </aside>
             <div className="min-w-0 flex-1 md:overflow-y-auto">{children}</div>
@@ -40,8 +42,8 @@ export function SettingsPageLayout({
                 }}
             >
                 <DialogContent className="block h-[min(85dvh,52rem)] w-[calc(100%-2rem)] overflow-hidden p-0 sm:max-w-5xl">
-                    <DialogTitle className="sr-only">Einstellungen</DialogTitle>
-                    <DialogDescription className="sr-only">Persönliche Einstellungen und Verwaltung</DialogDescription>
+                    <DialogTitle className="sr-only">{t('title')}</DialogTitle>
+                    <DialogDescription className="sr-only">{t('description')}</DialogDescription>
                     {content}
                 </DialogContent>
             </Dialog>

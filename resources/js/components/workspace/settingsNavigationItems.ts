@@ -1,29 +1,27 @@
 export type SettingsPage = 'profile' | 'users' | 'mcp' | 'calendar' | 'openai' | 'smtp' | 'about';
 
-export function settingsNavigationItems(
-    isAdmin: boolean,
-): { label: string; items: { id: SettingsPage; label: string }[] }[] {
+export function settingsNavigationItems(isAdmin: boolean) {
     return [
         {
-            label: 'Persönlich',
+            labelKey: 'personal',
             items: [
-                { id: 'profile', label: 'Profil und Anmeldung' },
-                { id: 'calendar', label: 'Google Kalender' },
-                { id: 'openai', label: 'OpenAI' },
+                { id: 'profile', labelKey: 'profile' },
+                { id: 'calendar', labelKey: 'calendar.title' },
+                { id: 'openai', labelKey: 'openai.title' },
             ],
         },
-        { label: 'Workspaces', items: [{ id: 'mcp', label: 'MCP' }] },
+        { labelKey: 'workspaces', items: [{ id: 'mcp', labelKey: 'mcp.title' }] },
         ...(isAdmin
             ? [
                   {
-                      label: 'System',
+                      labelKey: 'system',
                       items: [
-                          { id: 'users' as const, label: 'Benutzerverwaltung' },
-                          { id: 'smtp' as const, label: 'E-Mail' },
+                          { id: 'users', labelKey: 'users.title' },
+                          { id: 'smtp', labelKey: 'smtp.title' },
                       ],
-                  },
+                  } as const,
               ]
             : []),
-        { label: '', items: [{ id: 'about', label: 'Über' }] },
-    ];
+        { labelKey: null, items: [{ id: 'about', labelKey: 'about.title' }] },
+    ] as const;
 }

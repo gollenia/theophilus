@@ -43,7 +43,7 @@ class GoogleCalendar
             // Return a generic message without exposing credentials or upstream responses.
         }
 
-        throw ValidationException::withMessages(['google_calendar' => 'Die Verbindung zu Google Kalender ist fehlgeschlagen. Bitte versuche es erneut oder verbinde dein Konto erneut.']);
+        throw ValidationException::withMessages(['google_calendar' => __('messages.google_failed')]);
     }
 
     private function accessToken(User $user): string

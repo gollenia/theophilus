@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
@@ -19,20 +20,19 @@ export default function GoogleCalendarSettings({
     redirectUri: string;
     workspaces: WorkspaceSummary[];
 }) {
+    const { t } = useTranslation('settings');
     const { auth, errors } = usePage<{ auth: { user: { is_admin: boolean } }; errors: { google_calendar?: string } }>()
         .props;
     const dialog = useSettingsDialog();
     return (
         <SettingsPageLayout workspaces={workspaces} current="calendar" isAdmin={auth.user.is_admin}>
-            <Head title="Einstellungen – Google Kalender" />
+            <Head title={t('calendar.page')} />
             <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <h1 className="text-2xl font-semibold">Google Kalender</h1>
+                <h1 className="text-2xl font-semibold">{t('calendar.title')}</h1>
 
                 <section className="grid gap-4">
                     <div className="grid gap-1">
-                        <p className="text-sm text-muted-foreground">
-                            Verbinde dein eigenes Google-Konto, um deine Kalender anzuzeigen und Termine zu erstellen.
-                        </p>
+                        <p className="text-sm text-muted-foreground">{t('calendar.hint')}</p>
                     </div>
                     <div className="space-y-4">
                         {errors.google_calendar && (
@@ -42,17 +42,15 @@ export default function GoogleCalendarSettings({
                         )}
                         {!configured && (
                             <p className="text-sm text-muted-foreground">
-                                Die Google-Verbindung ist noch nicht eingerichtet. Ein Administrator muss die
-                                Google-Client-ID und das Client-Secret konfigurieren. Die autorisierte
-                                Weiterleitungs-URI lautet: <code className="break-all">{redirectUri}</code>
+                                {t('calendar.setup')} <code className="break-all">{redirectUri}</code>
                             </p>
                         )}
                         {connected ? (
                             <>
-                                <p className="text-sm">Dein Google-Konto ist verbunden.</p>
+                                <p className="text-sm">{t('calendar.connected')}</p>
                                 <div className="flex flex-wrap gap-2">
                                     <Button render={<a href={calendarIndex.url()} target="_top" />}>
-                                        Kalender öffnen
+                                        {t('calendar.open')}
                                     </Button>
                                     <Button
                                         variant="outline"
@@ -63,13 +61,11 @@ export default function GoogleCalendarSettings({
                                                           dialog.refresh();
                                                           router.reload({ only: ['googleCalendarConnected'] });
                                                       })
-                                                      .catch(() =>
-                                                          toast.error('Die Verbindung konnte nicht getrennt werden.'),
-                                                      )
+                                                      .catch(() => toast.error(t('calendar.failed')))
                                                 : router.delete(disconnect.url())
                                         }
                                     >
-                                        Verbindung trennen
+                                        {t('calendar.disconnect')}
                                     </Button>
                                 </div>
                             </>
@@ -77,12 +73,12 @@ export default function GoogleCalendarSettings({
                             <Button
                                 render={
                                     <a href={connect.url()} target="_top">
-                                        Mit Google verbinden
+                                        {t('calendar.connect')}
                                     </a>
                                 }
                             />
                         ) : (
-                            <Button disabled>Mit Google verbinden</Button>
+                            <Button disabled>{t('calendar.connect')}</Button>
                         )}
                     </div>
                 </section>
