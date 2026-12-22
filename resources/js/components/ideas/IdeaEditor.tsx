@@ -114,13 +114,13 @@ export function IdeaEditor({
                         if (!editor.api.some({ at: [], match: { type: KEYS.slashInput } })) onChange(value);
                     }}
                 >
-                    <div className="sticky top-0 z-10 flex items-center border-b border-neutral-300 bg-background p-1 md:px-4 dark:border-neutral-700">
+                    <div className="sticky top-0 max-md:top-14 z-10 flex items-center border-b border-neutral-300 bg-background p-1 md:px-4 dark:border-neutral-700">
                         {buttons.map(({ icon: Icon, label, run }) => (
                             <Button
                                 key={label}
                                 variant="ghost"
                                 size="icon-sm"
-                                className="flex-1 rounded-none bg-neutral-100 md:flex-none md:rounded-md md:bg-transparent dark:bg-neutral-800 md:dark:bg-transparent"
+                                className="flex-1 max-md:h-11 rounded-none bg-neutral-100 md:flex-none md:rounded-md md:bg-transparent dark:bg-neutral-800 md:dark:bg-transparent"
                                 title={label}
                                 aria-label={label}
                                 onMouseDown={(event) => event.preventDefault()}
@@ -133,7 +133,7 @@ export function IdeaEditor({
                             </Button>
                         ))}
                     </div>
-                    <EditorContainer className="mx-auto !h-auto max-w-3xl overflow-visible px-6 py-6 md:px-10">
+                    <EditorContainer className="mx-auto !h-auto max-w-3xl overflow-visible px-6 py-6 max-md:px-4 max-md:py-4 md:px-10">
                         <Editor
                             variant="none"
                             className="min-h-[55svh] outline-none"

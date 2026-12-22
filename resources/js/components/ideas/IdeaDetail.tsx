@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { ChevronLeft, FileOutput, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileOutput, Trash2 } from 'lucide-react';
 import { type Ref, useImperativeHandle, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
@@ -51,16 +51,19 @@ export function IdeaDetail({
         }
     }
     return (
-        <section className="min-w-0" inert={switching || deleting}>
-            <div className="flex min-h-14 items-center gap-2 border-b border-neutral-300 px-3 md:px-5 dark:border-neutral-700">
+        <section
+            className="min-w-0 max-md:col-start-1 max-md:row-start-1 max-md:h-[calc(100dvh-3.5rem)] max-md:overflow-y-auto"
+            inert={switching || deleting}
+        >
+            <div className="flex min-h-14 items-center max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-background gap-2 border-b border-neutral-300 px-3 md:px-5 dark:border-neutral-700">
                 <Button
-                    className="md:hidden"
+                    className="-ml-2 h-11 md:hidden"
                     variant="ghost"
-                    size="icon-sm"
+                    size="sm"
                     aria-label={tLib('backIdeas')}
                     onClick={back}
                 >
-                    <ChevronLeft />
+                    <ArrowLeft /> {tLib('ideas')}
                 </Button>
                 <span className="mr-auto truncate text-xs text-muted-foreground" aria-live="polite">
                     {draft.error
@@ -74,15 +77,18 @@ export function IdeaDetail({
                 <Button
                     variant="outline"
                     size="sm"
+                    className="max-md:size-11"
+                    aria-label={tLib('convert')}
                     disabled={busy || deleting || draft.saving || !draft.title || !!draft.error}
                     onClick={() => setDialog(true)}
                 >
                     <FileOutput />
-                    {tLib('convert')}
+                    <span className="max-md:hidden">{tLib('convert')}</span>
                 </Button>
                 <Button
                     variant="ghost"
                     size="icon-sm"
+                    className="max-md:size-11"
                     aria-label={tLib('deleteIdea')}
                     disabled={busy || deleting}
                     onClick={remove}

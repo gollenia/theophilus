@@ -102,7 +102,8 @@ export function useIdeaDraft(idea: Idea, userId: number, onSaved: () => void) {
                 .catch(() => {});
         });
         return () => {
-            window.clearTimeout(timeout.current);
+            // Browser history navigation can unmount the editor before the debounce fires.
+            void flush().catch(() => {});
             window.removeEventListener('beforeunload', unload);
             guard();
             remove();

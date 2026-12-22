@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import i18n from 'i18next';
 import { Lightbulb } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { IdeaDetail } from '@/components/ideas/IdeaDetail';
 import { IdeaList } from '@/components/ideas/IdeaList';
 import type { Idea } from '@/components/ideas/useIdeaDraft';
+import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { request } from '@/lib/json-request';
 import { page, show, store } from '@/routes/ideas';
@@ -13,34 +14,46 @@ import { page, show, store } from '@/routes/ideas';
 export default function Ideas({ userId, workspaces }: { userId: number; workspaces: WorkspaceSummary[] }) {
     const { t: tLib } = useTranslation('library');
 
+    const mobile = useMobileSidebar();
     const [selected, setSelected] = useState<Idea | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [refresh, setRefresh] = useState(0);
     const detail = useRef<{ flush: () => Promise<number> }>(null);
     const saved = useCallback(() => setRefresh((value) => value + 1), []);
-    const open = useCallback(async (id?: string | null) => {
+    async function open(id?: string | null) {
         setBusy(true);
         setError('');
         try {
             await detail.current?.flush();
             const idea = id === null ? null : await request<Idea>(id ? show(id) : store());
             setSelected(idea);
-            window.history.replaceState(
-                window.history.state,
-                '',
-                idea ? page.url({ query: { idea: idea.id } }) : page.url(),
-            );
+            const url = idea ? page.url({ query: { idea: idea.id } }) : page.url();
+            const visit = { url, preserveState: true, preserveScroll: true };
+            if (idea && mobile && !selected) router.push(visit);
+            else router.replace(visit);
         } catch (e) {
             setError(e instanceof Error ? e.message : i18n.t('library:openIdeaError'));
         } finally {
             setBusy(false);
         }
-    }, []);
+    }
     useEffect(() => {
         const initial = new URLSearchParams(location.search).get('idea');
-        if (initial) void open(initial);
-    }, [open]);
+        if (!initial) return;
+        const controller = new AbortController();
+        setBusy(true);
+        request<Idea>(show(initial), undefined, controller.signal)
+            .then(setSelected)
+            .catch((e) => {
+                if (!controller.signal.aborted)
+                    setError(e instanceof Error ? e.message : i18n.t('library:openIdeaError'));
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setBusy(false);
+            });
+        return () => controller.abort();
+    }, []);
     return (
         <>
             <Head title={tLib('ideas')} />
@@ -50,8 +63,10 @@ export default function Ideas({ userId, workspaces }: { userId: number; workspac
                         {error}
                     </p>
                 )}
-                <div className="grid min-h-[calc(100svh-3.5rem)] bg-background md:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 min-h-[calc(100svh-3.5rem)] bg-background md:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
                     <IdeaList
+                        mobile={mobile}
+                        userId={userId}
                         refresh={refresh}
                         selected={selected?.id}
                         busy={busy}
