@@ -18,7 +18,7 @@ export function AddSubtask({ save, close }: { save: (title: string) => Promise<b
     const [saving, setSaving] = useState(false);
     return (
         <form
-            className="flex items-center gap-2 py-3"
+            className="flex items-center gap-2 py-3 max-md:flex-wrap max-md:justify-end max-md:[&>button]:h-11"
             onSubmit={async (e) => {
                 e.preventDefault();
                 if (!title.trim() || saving) return;
@@ -29,6 +29,7 @@ export function AddSubtask({ save, close }: { save: (title: string) => Promise<b
         >
             <Input
                 ref={focusTitle}
+                className="max-md:h-11 max-md:basis-full"
                 aria-label={tPlan('newSubtask')}
                 placeholder={tPlan('subtaskTitle')}
                 value={title}
@@ -41,7 +42,7 @@ export function AddSubtask({ save, close }: { save: (title: string) => Promise<b
             <Button type="submit" disabled={saving || !title.trim()}>
                 {tPlan('add')}
             </Button>
-            <Button variant="ghost" onClick={close}>
+            <Button type="button" variant="ghost" onClick={close}>
                 {tPlan('cancel')}
             </Button>
         </form>
@@ -93,7 +94,7 @@ export function ProjectBoard({
             </span>
         );
         const blockers = dependencies && (
-            <span className="flex min-w-0 items-center gap-1" title={dependencies}>
+            <span className="flex min-w-0 max-w-full items-center gap-1" title={dependencies}>
                 {item.is_blocked && (
                     <LockKeyhole className="shrink-0 text-amber-600" size={14} aria-label={tPlan('blocked')} />
                 )}
@@ -116,10 +117,12 @@ export function ProjectBoard({
                     disabled={locked}
                     title={locked ? tPlan('blockedHint') : undefined}
                     onClick={() => edit(item, { completed: !item.completed })}
-                    className={`grid size-5 shrink-0 place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-50 ${item.completed ? 'bg-foreground text-background' : 'border-neutral-400'}`}
+                    className={`grid size-5 shrink-0 max-md:relative max-md:size-6 max-md:after:absolute max-md:after:-inset-2 place-items-center rounded-full border disabled:cursor-not-allowed disabled:opacity-50 ${item.completed ? 'bg-foreground text-background' : 'border-neutral-400'}`}
                 >
                     {item.completed ? (
                         <Check size={14} />
+                    ) : locked ? (
+                        <LockKeyhole size={13} />
                     ) : item.status === 'in_progress' ? (
                         <CircleDashed size={13} />
                     ) : null}
@@ -138,7 +141,7 @@ export function ProjectBoard({
                     <button
                         type="button"
                         onClick={() => open(item)}
-                        className={`min-w-0 flex-1 text-left font-medium wrap-anywhere hover:underline ${item.completed ? 'text-muted-foreground line-through' : ''}`}
+                        className={`min-w-0 flex-1 text-left font-medium max-md:min-h-11 max-md:text-[17px] wrap-anywhere hover:underline ${item.completed ? 'text-muted-foreground line-through' : ''}`}
                     >
                         {item.title}
                     </button>
@@ -148,7 +151,7 @@ export function ProjectBoard({
                         size="icon-xs"
                         variant="ghost"
                         aria-label={tPlan('rename')}
-                        className="text-muted-foreground pointer-fine:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+                        className="text-muted-foreground max-md:size-11 md:pointer-fine:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
                         onClick={() => rename(item.id)}
                     >
                         <Pencil />
@@ -161,7 +164,7 @@ export function ProjectBoard({
                 className={
                     board
                         ? 'rounded-lg border border-neutral-300 bg-background p-3 shadow-xs dark:border-neutral-700'
-                        : 'group/row border-b border-neutral-300 py-4 dark:border-neutral-700'
+                        : 'group/row border-b border-neutral-300 py-4 dark:border-neutral-700 max-md:mt-3 max-md:rounded-xl max-md:border max-md:bg-card max-md:py-2 max-md:px-3'
                 }
             >
                 <div className={board ? '' : `grid ${grid}`}>
@@ -184,7 +187,7 @@ export function ProjectBoard({
                 <button
                     type="button"
                     onClick={() => open(item)}
-                    className={`mt-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-xs text-muted-foreground ${board ? '' : '@[46rem]/project:hidden'}`}
+                    className={`mt-2 max-md:mt-0 max-md:pl-8 max-md:min-h-11 max-md:text-sm flex w-full flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-xs text-muted-foreground ${board ? '' : '@[46rem]/project:hidden'}`}
                 >
                     {progress}
                     {(item.start_date || item.due_date) && (

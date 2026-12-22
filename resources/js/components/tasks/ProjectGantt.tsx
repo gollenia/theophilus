@@ -29,7 +29,7 @@ export function ProjectGantt({
             {tasks.length > 0 && (
                 <>
                     <div className="my-4 flex justify-end">
-                        <ButtonGroup aria-label={tPlan('period')}>
+                        <ButtonGroup aria-label={tPlan('period')} className="max-md:w-full">
                             {[
                                 [0, tPlan('full')],
                                 [1, tPlan('months', { count: 1 })],
@@ -39,6 +39,7 @@ export function ProjectGantt({
                                 <Button
                                     key={value}
                                     size="sm"
+                                    className="max-md:flex-1 max-md:px-1 max-md:h-11 max-md:text-xs"
                                     aria-pressed={months === value}
                                     variant={months === value ? 'default' : 'outline'}
                                     onClick={() => setMonths(Number(value))}

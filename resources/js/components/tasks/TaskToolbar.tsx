@@ -1,7 +1,18 @@
-import { ArrowDownWideNarrow, Columns3, List, Plus, Search } from 'lucide-react';
+import { ArrowDownWideNarrow, Columns3, Ellipsis, List, Plus, Search, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { ListFilterPopover } from '@/components/ui/list-filter-popover';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -9,7 +20,14 @@ import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
 import { defaults, taskTabs } from './taskFilters';
 import { sortLabels, type TaskSort } from './taskSorting';
 import { statuses, type Tag } from './tasks';
+
+const views = [
+    ['list', List],
+    ['kanban', Columns3],
+] as const;
+
 export function TaskToolbar({
+    mobile,
     sort,
     onSort,
     sortDisabled,
@@ -21,6 +39,7 @@ export function TaskToolbar({
     tags,
     create,
 }: {
+    mobile: boolean;
     sort: TaskSort;
     onSort: (sort: TaskSort) => void;
     sortDisabled: boolean;
@@ -34,50 +53,187 @@ export function TaskToolbar({
 }) {
     const { t: tPlan } = useTranslation('planning');
 
+    const [searchOpen, setSearchOpen] = useState(Boolean(search));
+    const input = useRef<HTMLInputElement>(null);
+    const filter = (
+        <ListFilterPopover
+            compact={mobile}
+            active={!!(filters.status || filters.tag || filters.workspace)}
+            onReset={() => {
+                onSearch('');
+                set({ ...defaults, view: filters.view, tab: filters.tab });
+            }}
+        >
+            <div className="grid gap-1">
+                {tPlan('workspace')}
+                <WorkspaceSelect
+                    className="w-full"
+                    workspaces={workspaces}
+                    value={filters.workspace || 'all'}
+                    includeAll
+                    includeGeneral
+                    onChange={(workspace) => set({ ...filters, workspace: workspace === 'all' ? '' : workspace })}
+                />
+            </div>
+            {(
+                [
+                    ['tag', tPlan('tag'), tags.map((t) => [String(t.id), t.name])],
+                    [
+                        'status',
+                        tPlan('status'),
+                        Object.entries(statuses)
+                            .map(([id, key]) => [id, tPlan(key)])
+                            .filter(([key]) => key !== 'completed'),
+                    ],
+                ] as const
+            ).map(([field, label, options]) =>
+                field === 'status' && filters.tab === 'completed' ? null : (
+                    <label className="grid gap-1" key={field}>
+                        {label}
+                        <select
+                            className="rounded-md border bg-background p-2"
+                            value={filters[field]}
+                            onChange={(e) => set({ ...filters, [field]: e.target.value })}
+                        >
+                            <option value="">{tPlan('all')}</option>
+                            {options.map(([id, name]) => (
+                                <option value={id} key={id}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                ),
+            )}
+        </ListFilterPopover>
+    );
+    const searchField = (
+        <div className="relative md:ml-auto md:w-52">
+            <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+                type="search"
+                ref={input}
+                aria-label={tPlan('searchTasks')}
+                placeholder={tPlan('searchPlaceholder')}
+                className="h-11 md:h-8 border-neutral-300 pl-8 dark:border-neutral-700"
+                value={search}
+                onChange={(event) => onSearch(event.target.value)}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape' && search) {
+                        event.stopPropagation();
+                        onSearch('');
+                    }
+                }}
+            />
+        </div>
+    );
     return (
-        <header className="flex flex-col gap-5 border-b border-neutral-300 pb-3 dark:border-neutral-700">
-            <div className="flex flex-wrap items-center gap-3">
-                <h1 className="mr-auto text-xl font-semibold tracking-tight">{tPlan('myTasks')}</h1>
-                <ButtonGroup aria-label={tPlan('view')} className="shrink-0">
-                    <Button
-                        size="sm"
-                        variant={filters.view === 'list' ? 'default' : 'outline'}
-                        aria-pressed={filters.view === 'list'}
-                        onClick={() => set({ ...filters, view: 'list' })}
-                    >
-                        <List /> {tPlan('list')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant={filters.view === 'kanban' ? 'default' : 'outline'}
-                        aria-pressed={filters.view === 'kanban'}
-                        onClick={() => set({ ...filters, view: 'kanban' })}
-                    >
-                        <Columns3 /> {tPlan('kanban')}
-                    </Button>
-                </ButtonGroup>
-                <label className="flex items-center gap-1 text-sm">
-                    <ArrowDownWideNarrow size={16} />
-                    <select
-                        className="bg-background py-1"
-                        aria-label={tPlan('sort')}
-                        value={sort}
-                        disabled={sortDisabled}
-                        onChange={(event) => onSort(event.target.value as TaskSort)}
-                    >
-                        {Object.entries(sortLabels).map(([key, label]) => (
-                            <option key={key} value={key}>
-                                {tPlan(label)}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <Button onClick={create}>
+        <header className="flex flex-col gap-1 md:gap-5 md:border-b md:border-neutral-300 md:pb-3 dark:md:border-neutral-700">
+            <div className="flex items-center md:flex-wrap md:gap-3">
+                <h1 className="mr-auto min-w-0 text-xl font-semibold tracking-tight">{tPlan('myTasks')}</h1>
+                {mobile ? (
+                    <>
+                        <Button
+                            size="icon"
+                            className="size-11"
+                            variant="ghost"
+                            aria-expanded={searchOpen}
+                            aria-label={tPlan('searchTasks')}
+                            onClick={() => {
+                                if (searchOpen) onSearch('');
+                                flushSync(() => setSearchOpen(!searchOpen));
+                                if (!searchOpen) input.current?.focus();
+                            }}
+                        >
+                            {searchOpen ? <X className="size-5" /> : <Search className="size-5" />}
+                        </Button>
+                        {filter}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                render={
+                                    <Button
+                                        size="icon"
+                                        className="-mr-2 size-11"
+                                        variant="ghost"
+                                        aria-label={tPlan('menu')}
+                                    />
+                                }
+                            >
+                                <Ellipsis className="size-5" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56 [&_[role=menuitemradio]]:min-h-11">
+                                <DropdownMenuRadioGroup
+                                    value={filters.view}
+                                    onValueChange={(view) => set({ ...filters, view })}
+                                >
+                                    <DropdownMenuLabel>{tPlan('view')}</DropdownMenuLabel>
+                                    {views.map(([view, Icon]) => (
+                                        <DropdownMenuRadioItem key={view} value={view}>
+                                            <Icon /> {tPlan(view)}
+                                        </DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuRadioGroup
+                                    value={sort}
+                                    onValueChange={(value) => onSort(value as TaskSort)}
+                                >
+                                    <DropdownMenuLabel>{tPlan('sort')}</DropdownMenuLabel>
+                                    {Object.entries(sortLabels).map(([key, label]) => (
+                                        <DropdownMenuRadioItem key={key} value={key} disabled={sortDisabled}>
+                                            {tPlan(label)}
+                                        </DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </>
+                ) : (
+                    <>
+                        <ButtonGroup aria-label={tPlan('view')} className="shrink-0">
+                            {views.map(([view, Icon]) => (
+                                <Button
+                                    key={view}
+                                    size="sm"
+                                    variant={filters.view === view ? 'default' : 'outline'}
+                                    aria-pressed={filters.view === view}
+                                    onClick={() => set({ ...filters, view })}
+                                >
+                                    <Icon /> {tPlan(view)}
+                                </Button>
+                            ))}
+                        </ButtonGroup>
+                        <label className="flex items-center gap-1 text-sm">
+                            <ArrowDownWideNarrow size={16} />
+                            <select
+                                className="bg-background py-1"
+                                aria-label={tPlan('sort')}
+                                value={sort}
+                                disabled={sortDisabled}
+                                onChange={(event) => onSort(event.target.value as TaskSort)}
+                            >
+                                {Object.entries(sortLabels).map(([key, label]) => (
+                                    <option key={key} value={key}>
+                                        {tPlan(label)}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </>
+                )}
+                <Button
+                    onClick={create}
+                    className="max-md:fixed max-md:right-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:h-12 max-md:rounded-full max-md:px-5 max-md:shadow-md"
+                >
                     <Plus />
                     {tPlan('newTask')}
                 </Button>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm sm:gap-5">
+            {mobile && searchOpen && searchField}
+            <div className="flex flex-wrap items-center gap-4 text-base md:gap-5 md:text-sm">
                 {taskTabs.map((tab) => (
                     <button
                         type="button"
@@ -85,85 +241,21 @@ export function TaskToolbar({
                         aria-pressed={tab === filters.tab}
                         className={
                             tab === filters.tab
-                                ? 'font-semibold underline underline-offset-8'
-                                : 'text-muted-foreground hover:text-foreground'
+                                ? 'max-md:min-h-11 font-semibold underline underline-offset-8 max-md:decoration-2'
+                                : 'max-md:min-h-11 text-muted-foreground hover:text-foreground'
                         }
                         onClick={() => set({ ...filters, tab, status: '' })}
                     >
                         {tPlan(tab)}
                     </button>
                 ))}
-                <div className="relative ml-auto w-[calc(100%-6rem)] sm:w-52">
-                    <Search
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        type="search"
-                        aria-label={tPlan('searchTasks')}
-                        placeholder={tPlan('searchPlaceholder')}
-                        className="h-8 border-neutral-300 pl-8 dark:border-neutral-700"
-                        value={search}
-                        onChange={(event) => onSearch(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape' && search) {
-                                event.stopPropagation();
-                                onSearch('');
-                            }
-                        }}
-                    />
-                </div>
-                <ListFilterPopover
-                    active={!!(filters.status || filters.tag || filters.workspace)}
-                    onReset={() => {
-                        onSearch('');
-                        set({ ...defaults, view: filters.view, tab: filters.tab });
-                    }}
-                >
-                    <div className="grid gap-1">
-                        {tPlan('workspace')}
-                        <WorkspaceSelect
-                            className="w-full"
-                            workspaces={workspaces}
-                            value={filters.workspace || 'all'}
-                            includeAll
-                            includeGeneral
-                            onChange={(workspace) =>
-                                set({ ...filters, workspace: workspace === 'all' ? '' : workspace })
-                            }
-                        />
-                    </div>
-                    {(
-                        [
-                            ['tag', tPlan('tag'), tags.map((t) => [String(t.id), t.name])],
-                            [
-                                'status',
-                                tPlan('status'),
-                                Object.entries(statuses)
-                                    .map(([id, key]) => [id, tPlan(key)])
-                                    .filter(([key]) => key !== 'completed'),
-                            ],
-                        ] as const
-                    ).map(([field, label, options]) =>
-                        field === 'status' && filters.tab === 'completed' ? null : (
-                            <label className="grid gap-1" key={field}>
-                                {label}
-                                <select
-                                    className="rounded-md border bg-background p-2"
-                                    value={filters[field]}
-                                    onChange={(e) => set({ ...filters, [field]: e.target.value })}
-                                >
-                                    <option value="">{tPlan('all')}</option>
-                                    {options.map(([id, name]) => (
-                                        <option value={id} key={id}>
-                                            {name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                        ),
-                    )}
-                </ListFilterPopover>
+
+                {!mobile && (
+                    <>
+                        {searchField}
+                        {filter}
+                    </>
+                )}
             </div>
         </header>
     );

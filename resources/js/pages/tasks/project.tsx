@@ -92,10 +92,10 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
             }
         >
             <Head title={task?.title ?? tPlan('project')} />
-            <div className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-8 sm:py-10">
+            <div className="mx-auto max-w-screen-2xl px-4 pb-20 pt-2 md:px-8 md:py-10">
                 <Link
                     href={back}
-                    className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+                    className="mb-6 max-md:mb-2 max-md:min-h-11 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft size={16} />
                     {tPlan('myTasks')}
@@ -114,25 +114,28 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                 ) : (
                     <>
                         <header className="space-y-3">
-                            <div className="flex items-start justify-between gap-3">
-                                <h1 className="text-2xl font-semibold wrap-anywhere">{task.title}</h1>
+                            <div className="flex items-start justify-between gap-3 max-md:items-center">
+                                <h1 className="min-w-0 text-2xl font-semibold wrap-anywhere max-md:text-xl">
+                                    {task.title}
+                                </h1>
                                 <Button
                                     size="icon"
+                                    className="max-md:size-11"
                                     variant="ghost"
                                     title={tPlan('projectSettings')}
                                     aria-label={tPlan('projectSettings')}
                                     onClick={() => select('settings')}
                                 >
-                                    <Settings2 />
+                                    <Settings2 className="max-md:size-5" />
                                 </Button>
                             </div>
                             {task.description && (
-                                <p className="max-w-prose text-sm whitespace-pre-wrap text-muted-foreground">
+                                <p className="max-w-prose wrap-anywhere text-sm whitespace-pre-wrap text-muted-foreground">
                                     {task.description}
                                 </p>
                             )}
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                                <span>{workspace?.name ?? tPlan('general')}</span>
+                                <span className="min-w-0 truncate">{workspace?.name ?? tPlan('general')}</span>
                                 <TaskMetadata task={task} board={false} />
                                 {task.due_date && (
                                     <span className="ml-auto flex items-center gap-1">
@@ -154,12 +157,13 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                 {tPlan('progressCount', { done, count: total })}
                             </div>
                         </header>
-                        <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-300 pb-4 dark:border-neutral-700">
-                            <ButtonGroup aria-label={tPlan('projectView')}>
+                        <div className="mt-7 max-md:mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-300 pb-4 dark:border-neutral-700">
+                            <ButtonGroup aria-label={tPlan('projectView')} className="max-md:min-w-0 max-md:flex-1">
                                 {views.map(([key, label, Icon]) => (
                                     <Button
                                         key={key}
                                         size="sm"
+                                        className="max-md:h-11 max-md:flex-1 max-md:px-1 max-md:gap-1"
                                         aria-pressed={key === view}
                                         variant={key === view ? 'default' : 'outline'}
                                         onClick={() =>
@@ -172,14 +176,19 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                             })
                                         }
                                     >
-                                        <Icon />
+                                        <Icon className="max-[380px]:hidden" />
                                         {tPlan(label)}
                                     </Button>
                                 ))}
                             </ButtonGroup>
-                            <Button size="sm" aria-label={tPlan('addSubtask')} onClick={() => add('pending')}>
+                            <Button
+                                size="sm"
+                                className="max-md:size-11 max-md:p-0"
+                                aria-label={tPlan('addSubtask')}
+                                onClick={() => add('pending')}
+                            >
                                 <Plus />
-                                <span className="hidden sm:inline">{tPlan('subtask')}</span>
+                                <span className="hidden md:inline">{tPlan('subtask')}</span>
                             </Button>
                         </div>
                         {creating && (

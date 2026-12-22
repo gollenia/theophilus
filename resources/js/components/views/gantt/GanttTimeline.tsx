@@ -79,7 +79,7 @@ export function GanttTimeline({
     const today = useMemo(() => new Date(), []);
     const editable = project && !!onSchedule;
     const { range_start, range_end, visible_months, initial_position } = settings;
-    const { events, resources, range } = useMemo(() => {
+    const { events, resources, range, firstStart } = useMemo(() => {
         const bounds = ganttRange(tasks, { range_start, range_end }, today, !historical && !project);
         if (editable) {
             bounds[0].setDate(bounds[0].getDate() - 5);
@@ -87,18 +87,24 @@ export function GanttTimeline({
         }
         const visible = clipGanttTasks(tasks, bounds);
         return {
+            firstStart: visible.reduce<Date | undefined>(
+                (first, task) => (!first || task.start < first ? task.start : first),
+                undefined,
+            ),
             events: visible.map((t) => scheduleEvent(t, editable)),
             resources: visible.map((t) => ({ id: t.id, title: t.name })),
             range: scheduleWindow(bounds, project ? visible_months : null),
         };
     }, [tasks, range_start, range_end, today, historical, project, visible_months, editable]);
+    const compactProject = project && viewport.width < 525;
     const treeWidth = Math.min(210, Math.round(viewport.width * 0.4));
     const width = Math.min(
         100000,
         ganttWidth(viewport.width - treeWidth + 210, [range.start, range.end], visible_months) - 210,
     );
     const scale = scheduleScale(range, width);
-    const center = initial_position === 'today' && today >= range.start && today < range.end ? today : range.start;
+    const start = compactProject && editable && firstStart ? firstStart : range.start;
+    const center = initial_position === 'today' && today >= range.start && today < range.end ? today : start;
     return (
         <div ref={container} className="w-full min-w-0">
             <Gantt
@@ -113,8 +119,14 @@ export function GanttTimeline({
                 date={range.start}
                 fixedRange={range}
                 initialCenter={center}
-                treePanel={{ width: treeWidth, minWidth: 100, nameColumnWidth: treeWidth, resizable: false }}
-                metrics={{ trackWidthRem: width / viewport.rem }}
+                treePanel={{
+                    width: treeWidth,
+                    minWidth: 100,
+                    ...(compactProject && { maxWidth: treeWidth }),
+                    nameColumnWidth: treeWidth,
+                    resizable: false,
+                }}
+                metrics={{ trackWidthRem: width / viewport.rem, ...(compactProject && { minTimelineWidth: 140 }) }}
                 rowCheckboxes={false}
                 infiniteScroll={false}
                 zoomControl={false}

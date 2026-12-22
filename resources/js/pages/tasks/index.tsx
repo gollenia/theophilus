@@ -12,6 +12,7 @@ import { compareTasks } from '@/components/tasks/taskSorting';
 import { type Task, today } from '@/components/tasks/tasks';
 import { useTasks } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
+import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { page, project } from '@/routes/tasks';
 
@@ -19,6 +20,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
     const { t: tPlan, i18n } = useTranslation('planning');
 
     const store = useTasks();
+    const mobile = useMobileSidebar();
 
     const [subtaskTarget, setSubtaskTarget] = useState<number | null>(null);
     const url = usePage().url;
@@ -90,6 +92,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                 projectUrl={project.url(t.id, {
                     query: { ...Object.fromEntries(query), task: null, q: search || null },
                 })}
+                mobile={mobile}
                 board={board}
                 task={t}
                 workspace={workspaces.find((w) => w.id === t.workspace_id)}
@@ -138,9 +141,10 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
         >
             <Head title={tPlan('myTasks')} />
             <div
-                className={`mx-auto flex ${board ? 'max-w-screen-2xl' : 'max-w-4xl'} flex-col px-4 py-6 sm:px-8 sm:py-10`}
+                className={`mx-auto flex ${board ? 'max-w-screen-2xl' : 'max-w-4xl'} flex-col px-4 py-3 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:py-10`}
             >
                 <TaskToolbar
+                    mobile={mobile}
                     sort={sort}
                     sortDisabled={store.loading || store.savingSort}
                     onSort={(value) => store.changeSort(view, value)}
@@ -182,7 +186,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                                 {term ? tPlan('noResults') : tPlan('empty')}
                             </div>
                         )}
-                        <QuickTask workspace={workspace} store={store} open={open} />
+                        {!mobile && <QuickTask workspace={workspace} store={store} open={open} />}
                     </>
                 )}
                 {store.busy > 0 && (
