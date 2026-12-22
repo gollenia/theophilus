@@ -117,7 +117,7 @@
         "port": "Port",
         "encryption": "Verschlüsselung",
         "starttls": "STARTTLS (meist Port 587)",
-        "tls": "TLS (meist Port 465)",
+        "tls": "SSL/TLS (Port 465)",
         "username": "Benutzername",
         "password": "Passwort oder API-Schlüssel",
         "keep": "Gespeichert – leer lassen, um es beizubehalten",

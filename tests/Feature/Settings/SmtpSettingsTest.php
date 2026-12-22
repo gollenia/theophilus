@@ -7,6 +7,7 @@ use App\Notifications\QueuedResetPassword;
 use App\Notifications\QueuedVerifyEmail;
 use App\Services\LocalizationContext;
 use App\Services\SmtpConfiguration;
+use App\Services\SmtpTestError;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 function smtpAdmin(): User
 {
@@ -46,6 +48,17 @@ test('smtp credentials are encrypted and never returned to the browser', functio
         ->component('profile/smtp')->where('hasPassword', true)->missing('settings.password'));
     $this->put(route('settings.smtp.update'), [...smtpData(), 'password' => '', 'from_name' => 'Changed'])->assertRedirect();
     expect(SmtpSettings::query()->findOrFail(1)->password)->toBe('smtp-secret');
+});
+
+test('smtp dialog saves and queues a test without redirecting to the open document', function () {
+    Queue::fake();
+    $this->actingAs(smtpAdmin())->from('/d/abcdefghijklmnopqrstuv');
+
+    $this->putJson(route('settings.smtp.update'), smtpData())->assertNoContent();
+    $this->assertDatabaseHas('smtp_settings', ['id' => 1, 'host' => 'smtp.example.com']);
+
+    $this->postJson(route('settings.smtp.test'), ['recipient' => 'test@example.com'])->assertNoContent();
+    Queue::assertPushed(SendSmtpTestMail::class, 1);
 });
 
 test('rejects invalid smtp configuration', function () {
@@ -136,3 +149,33 @@ test('smtp jobs resolve current administrator preferences on every attempt and s
         ['de', 'de-AT', 'Die Verbindung funktioniert'],
     ]);
 });
+
+test('only safe SMTP diagnostics reach the status and the reopened dialog', function () {
+    Queue::fake();
+    $id = (string) Str::uuid();
+    $settings = SmtpSettings::query()->create(['id' => 1, ...smtpData(), 'test_id' => $id, 'test_status' => 'pending']);
+    $job = new SendSmtpTestMail($id, 'private@example.com');
+    $exception = new TransportException('Failed to authenticate on SMTP server with username "smtp-user". Authenticator "LOGIN" returned "Expected response code "235" but got code "535", with message "535 5.7.8 Authentication failed for private@example.com password=smtp-secret".', 535);
+    $exception->appendDebug("AUTH LOGIN\r\n".base64_encode('smtp-secret'));
+    $job->failed($exception);
+    $expected = '535 5.7.8 Authentication failed';
+    expect($settings->fresh()->test_error)->toBe($expected);
+    $this->actingAs(smtpAdmin())->getJson(route('settings.smtp.status'))
+        ->assertExactJson(['status' => 'failed', 'error' => $expected]);
+    $this->get(route('settings.smtp.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('settings.test_error', $expected)->missing('settings.password'));
+
+    $this->postJson(route('settings.smtp.test'), ['recipient' => 'test@example.com'])->assertNoContent();
+    $job->failed($exception);
+    $this->getJson(route('settings.smtp.status'))->assertExactJson(['status' => 'pending', 'error' => null]);
+});
+
+test('smtp diagnostics never expose arbitrary reply text or internal exceptions', function (Throwable $exception, ?string $expected) {
+    expect(SmtpTestError::describe($exception))->toBe($expected);
+})->with([
+    [new TransportException('553 Relaying disallowed as private@example.org'), '553 Relaying disallowed'],
+    [new TransportException("550 5.7.1 token=abcdef\r\nAUTH PLAIN secret"), '550 5.7.1'],
+    [new TransportException('Connection could not be established with host "ssl://secret:465": Connection refused'), 'Connection refused'],
+    [new TransportException('Unknown problem: secret'), null],
+    [new RuntimeException('535 Authentication failed for private@example.com'), null],
+]);

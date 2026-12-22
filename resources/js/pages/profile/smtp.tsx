@@ -21,6 +21,7 @@ type Settings = {
     from_address: string;
     from_name: string;
     test_status: TestStatus;
+    test_error: string | null;
 };
 
 export default function SmtpSettings({
@@ -48,6 +49,7 @@ export default function SmtpSettings({
     const dialog = useSettingsDialog();
     const [dialogProcessing, setDialogProcessing] = useState(false);
     const [testStatus, setTestStatus] = useState<TestStatus>(settings?.test_status ?? null);
+    const [testError, setTestError] = useState(settings?.test_error);
     const [statusError, setStatusError] = useState(false);
 
     useEffect(() => {
@@ -60,8 +62,9 @@ export default function SmtpSettings({
                     cache: 'no-store',
                 });
                 if (!response.ok) throw new Error('status');
-                const data: { status: TestStatus } = await response.json();
+                const data: { status: TestStatus; error: string | null } = await response.json();
                 if (!cancelled) {
+                    setTestError(data.error);
                     setTestStatus(data.status);
                     setStatusError(false);
                 }
@@ -113,6 +116,7 @@ export default function SmtpSettings({
             setDialogProcessing(true);
             void settingsRequest(test.url(), 'POST', testForm.data)
                 .then(() => {
+                    setTestError(null);
                     setTestStatus('pending');
                     setStatusError(false);
                 })
@@ -270,15 +274,23 @@ export default function SmtpSettings({
                         </div>
                     </form>
                     <p className="text-sm text-muted-foreground" role="status">
-                        {statusError
-                            ? t('smtp.statusFailed')
-                            : testStatus === 'pending'
-                              ? t('smtp.pending')
-                              : testStatus === 'sent'
-                                ? t('smtp.accepted')
-                                : testStatus === 'failed'
-                                  ? t('smtp.failed')
-                                  : ''}
+                        {statusError ? (
+                            t('smtp.statusFailed')
+                        ) : testStatus === 'pending' ? (
+                            t('smtp.pending')
+                        ) : testStatus === 'sent' ? (
+                            t('smtp.accepted')
+                        ) : testStatus === 'failed' ? (
+                            testError ? (
+                                <span className="block wrap-anywhere text-destructive">
+                                    {t('smtp.sendFailed')} <code dir="ltr">{testError}</code>
+                                </span>
+                            ) : (
+                                t('smtp.failed')
+                            )
+                        ) : (
+                            ''
+                        )}
                     </p>
                 </section>
             </main>

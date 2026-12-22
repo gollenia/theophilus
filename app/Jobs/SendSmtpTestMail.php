@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\SmtpSettings;
 use App\Models\User;
 use App\Services\LocalizationContext;
+use App\Services\SmtpTestError;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
@@ -36,11 +37,14 @@ class SendSmtpTestMail implements ShouldQueue
             },
         ));
 
-        SmtpSettings::query()->whereKey(1)->where('test_id', $this->testId)->update(['test_status' => 'sent']);
+        SmtpSettings::query()->whereKey(1)->where('test_id', $this->testId)->update(['test_status' => 'sent', 'test_error' => null]);
     }
 
     public function failed(?Throwable $exception): void
     {
-        SmtpSettings::query()->whereKey(1)->where('test_id', $this->testId)->update(['test_status' => 'failed']);
+        SmtpSettings::query()->whereKey(1)->where('test_id', $this->testId)->update([
+            'test_status' => 'failed',
+            'test_error' => SmtpTestError::describe($exception),
+        ]);
     }
 }

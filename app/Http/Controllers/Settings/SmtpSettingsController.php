@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -22,14 +23,14 @@ class SmtpSettingsController extends Controller
         $settings = SmtpSettings::query()->find(1);
 
         return Inertia::render('profile/smtp', [
-            'settings' => $settings?->only(['host', 'port', 'encryption', 'username', 'from_address', 'from_name', 'test_status']),
+            'settings' => $settings?->only(['host', 'port', 'encryption', 'username', 'from_address', 'from_name', 'test_status', 'test_error']),
             'hasPassword' => filled($settings?->password),
             'testRecipient' => $user->email,
             'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request): RedirectResponse|HttpResponse
     {
         $this->admin($request);
         $data = $request->validate([
@@ -46,26 +47,30 @@ class SmtpSettingsController extends Controller
         }
         SmtpSettings::query()->updateOrCreate(['id' => 1], $data);
 
-        return back()->with('success', 'SMTP-Einstellungen gespeichert.');
+        return $request->wantsJson()
+            ? response()->noContent()
+            : back()->with('success', 'SMTP-Einstellungen gespeichert.');
     }
 
-    public function test(Request $request): RedirectResponse
+    public function test(Request $request): RedirectResponse|HttpResponse
     {
         $this->admin($request);
         $data = $request->validate(['recipient' => ['required', 'email', 'max:255']]);
         $settings = SmtpSettings::query()->findOrFail(1);
         $id = (string) Str::uuid();
-        $settings->forceFill(['test_id' => $id, 'test_status' => 'pending'])->save();
+        $settings->forceFill(['test_id' => $id, 'test_status' => 'pending', 'test_error' => null])->save();
         SendSmtpTestMail::dispatch($id, $data['recipient'], $request->user()->id);
 
-        return back();
+        return $request->wantsJson() ? response()->noContent() : back();
     }
 
     public function status(Request $request): JsonResponse
     {
         $this->admin($request);
 
-        return response()->json(['status' => SmtpSettings::query()->find(1)?->test_status]);
+        $settings = SmtpSettings::query()->find(1, ['test_status', 'test_error']);
+
+        return response()->json(['status' => $settings?->test_status, 'error' => $settings?->test_error]);
     }
 
     private function admin(Request $request): User
