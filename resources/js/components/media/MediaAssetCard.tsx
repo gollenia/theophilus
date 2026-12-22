@@ -1,5 +1,6 @@
 import { Ellipsis, FileText, FolderInput, Maximize2, Trash2 } from 'lucide-react';
 import { type DragEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { MediaAssetTableCells } from '@/components/media/MediaAssetTableCells';
 import { MediaMovePopover } from '@/components/media/MediaMovePopover';
@@ -50,26 +51,28 @@ function MenuItems({
     onUsage: () => void;
     onDelete: () => void;
 }) {
+    const { t: tLib } = useTranslation('library');
+
     const Item = type === 'context' ? ContextMenuItem : DropdownMenuItem;
     const Separator = type === 'context' ? ContextMenuSeparator : DropdownMenuSeparator;
     return (
         <>
             <Item onClick={onOpen}>
-                <Maximize2 /> Öffnen
+                <Maximize2 /> {tLib('open')}
             </Item>
             {canEdit && (
                 <Item onClick={onMove}>
-                    <FolderInput /> Verschieben nach …
+                    <FolderInput /> {tLib('move')}
                 </Item>
             )}
             <Item disabled={asset.usages.length === 0} onClick={onUsage}>
-                <FileText /> Verwendung anzeigen
+                <FileText /> {tLib('showUsage')}
             </Item>
             {canEdit && (
                 <>
                     <Separator />
                     <Item variant="destructive" disabled={asset.usages.length > 0} onClick={onDelete}>
-                        <Trash2 /> Löschen
+                        <Trash2 /> {tLib('delete')}
                     </Item>
                 </>
             )}
@@ -98,6 +101,7 @@ export function MediaAssetCard({
     onUsage: () => void;
     onDelete: () => void;
 }) {
+    const { t: tLib } = useTranslation('library');
     const anchor = useRef<HTMLElement>(null);
     const [moveOpen, setMoveOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
@@ -125,7 +129,7 @@ export function MediaAssetCard({
                         type="button"
                         size="icon-sm"
                         variant={view === 'grid' ? 'secondary' : 'ghost'}
-                        aria-label={`Aktionen für ${asset.name}`}
+                        aria-label={tLib('actionsFor', { name: asset.name })}
                         className={
                             view === 'grid'
                                 ? 'absolute top-2 right-2 opacity-100 shadow-sm [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:data-[popup-open]:opacity-100'
@@ -174,7 +178,7 @@ export function MediaAssetCard({
                                     onClick={onOpen}
                                     draggable={false}
                                     className="block w-full overflow-hidden bg-muted"
-                                    aria-label={`${asset.name} öffnen`}
+                                    aria-label={tLib('openNamed', { name: asset.name })}
                                 >
                                     {image}
                                 </button>
@@ -194,9 +198,7 @@ export function MediaAssetCard({
                                             className="text-left text-xs text-muted-foreground underline-offset-2 hover:underline"
                                             onClick={onUsage}
                                         >
-                                            {asset.usages.length === 1
-                                                ? 'In 1 Artikel verwendet'
-                                                : `In ${asset.usages.length} Artikeln verwendet`}
+                                            {tLib('usage', { count: asset.usages.length })}
                                         </button>
                                     )}
                                 </div>

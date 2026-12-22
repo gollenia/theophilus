@@ -1,4 +1,6 @@
+import i18n from 'i18next';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -27,6 +29,8 @@ export function ConvertIdeaDialog({
     close: () => void;
     submit: (data: Destination) => Promise<void>;
 }) {
+    const { t: tLib } = useTranslation('library');
+
     const [title, setTitle] = useState(initialTitle);
     const [workspace, setWorkspace] = useState(String(workspaces[0]?.id ?? ''));
     const [parent, setParent] = useState('root');
@@ -42,7 +46,7 @@ export function ConvertIdeaDialog({
         request<typeof items>(parents(Number(workspace)), undefined, controller.signal)
             .then(setItems)
             .catch(() => {
-                if (!controller.signal.aborted) setError('Seiten konnten nicht geladen werden.');
+                if (!controller.signal.aborted) setError(i18n.t('library:loadPages'));
             });
         return () => controller.abort();
     }, [workspace]);
@@ -55,16 +59,13 @@ export function ConvertIdeaDialog({
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>In Seite umwandeln</DialogTitle>
-                    <DialogDescription>
-                        Die Idee verschwindet aus deiner privaten Liste. Die Seite und ihre Aufnahmen sind im
-                        Ziel-Workspace für dessen Mitglieder zugänglich.
-                    </DialogDescription>
+                    <DialogTitle>{tLib('convert')}</DialogTitle>
+                    <DialogDescription>{tLib('conversionHint')}</DialogDescription>
                 </DialogHeader>
                 {workspace ? (
                     <>
                         <Input
-                            aria-label="Seitentitel"
+                            aria-label={tLib('pageTitle')}
                             maxLength={255}
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
@@ -76,17 +77,17 @@ export function ConvertIdeaDialog({
                             onChange={setWorkspace}
                         />
                         <PagePicker
-                            label="Übergeordnete Seite"
+                            label={tLib('parentPage')}
                             value={parent}
                             onChange={setParent}
                             options={[
-                                { value: 'root', label: 'Oberste Ebene' },
+                                { value: 'root', label: tLib('root') },
                                 ...items.map((item) => ({ label: item.title, value: String(item.id) })),
                             ]}
                         />
                     </>
                 ) : (
-                    <p className="text-sm">Du brauchst einen Workspace mit Schreibzugriff.</p>
+                    <p className="text-sm">{tLib('needWorkspace')}</p>
                 )}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
@@ -95,7 +96,7 @@ export function ConvertIdeaDialog({
                 )}
                 <DialogFooter>
                     <Button variant="outline" disabled={busy} onClick={close}>
-                        Abbrechen
+                        {tLib('cancel')}
                     </Button>
                     <Button
                         disabled={!workspace || busy || !title.trim()}
@@ -108,12 +109,12 @@ export function ConvertIdeaDialog({
                                     parent_id: parent === 'root' ? null : Number(parent),
                                 });
                             } catch (e) {
-                                setError(e instanceof Error ? e.message : 'Umwandeln fehlgeschlagen.');
+                                setError(e instanceof Error ? e.message : tLib('convertError'));
                                 setBusy(false);
                             }
                         }}
                     >
-                        In Seite umwandeln
+                        {tLib('convert')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

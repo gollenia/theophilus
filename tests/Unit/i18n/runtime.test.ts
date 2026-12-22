@@ -158,3 +158,23 @@ test('dashboard previews and chart examples switch languages while saved chart l
     assert.equal(catalog().bible.label, 'Bible passage');
     assert.match(renderToStaticMarkup(catalog().chart.preview), /Entries per month/);
 });
+
+test('tag scopes, idea screens and library counts follow language changes', async () => {
+    const translations = i18n.createInstance();
+    await translations.init({ resources, lng: 'en' });
+    const library = translations.getFixedT(null, 'library');
+    const common = translations.getFixedT(null, 'common');
+    assert.equal(common('workspace.personal'), 'Personal');
+    assert.equal(common('tags.new'), 'New tag');
+    assert.equal(library('ideasHint'), 'Search ideas…');
+    assert.equal(library('pickIdea'), 'Select an idea or create a new one.');
+    assert.equal(library('documents', { count: 1 }), '1 document');
+    assert.equal(library('usage', { count: 2 }), 'Used in 2 articles');
+    assert.equal(library('personal_notification'), 'Personal notification');
+    await translations.changeLanguage('de');
+    assert.equal(common('workspace.personal'), 'Persönlich');
+    assert.equal(common('tags.new'), 'Neuer Tag');
+    assert.equal(library('ideas'), 'Ideen');
+    assert.equal(library('usage', { count: 1 }), 'In 1 Artikel verwendet');
+    assert.equal(library('documents', { count: 2 }), '2 Dokumente');
+});

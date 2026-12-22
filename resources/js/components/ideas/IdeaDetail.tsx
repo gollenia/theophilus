@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { ChevronLeft, FileOutput, Trash2 } from 'lucide-react';
 import { type Ref, useImperativeHandle, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { Button } from '@/components/ui/button';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -27,6 +28,8 @@ export function IdeaDetail({
     back: () => void;
     ref: Ref<{ flush: () => Promise<number> }>;
 }) {
+    const { t: tLib } = useTranslation('library');
+
     const draft = useIdeaDraft(idea, userId, onSaved);
     const [dialog, setDialog] = useState(false);
     const [error, setError] = useState('');
@@ -34,7 +37,7 @@ export function IdeaDetail({
     const { busy } = useAudioRecorder();
     useImperativeHandle(ref, () => ({ flush: draft.flush }), [draft.flush]);
     async function remove() {
-        if (!window.confirm('Idee und zugehörige Aufnahmen endgültig löschen?')) return;
+        if (!window.confirm(tLib('deleteIdeaConfirm'))) return;
         setDeleting(true);
         try {
             const version = await draft.flush();
@@ -43,7 +46,7 @@ export function IdeaDetail({
             onSaved();
             back();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.');
+            setError(e instanceof Error ? e.message : tLib('deleteError'));
             setDeleting(false);
         }
     }
@@ -54,19 +57,19 @@ export function IdeaDetail({
                     className="md:hidden"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Zurück zu Ideen"
+                    aria-label={tLib('backIdeas')}
                     onClick={back}
                 >
                     <ChevronLeft />
                 </Button>
                 <span className="mr-auto truncate text-xs text-muted-foreground" aria-live="polite">
                     {draft.error
-                        ? 'Nicht gespeichert'
+                        ? tLib('unsaved')
                         : draft.saving
-                          ? 'Speichert …'
+                          ? tLib('saving')
                           : draft.title
-                            ? 'Gespeichert'
-                            : 'Neue Idee'}
+                            ? tLib('saved')
+                            : tLib('newIdea')}
                 </span>
                 <Button
                     variant="outline"
@@ -75,12 +78,12 @@ export function IdeaDetail({
                     onClick={() => setDialog(true)}
                 >
                     <FileOutput />
-                    In Seite umwandeln
+                    {tLib('convert')}
                 </Button>
                 <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Idee löschen"
+                    aria-label={tLib('deleteIdea')}
                     disabled={busy || deleting}
                     onClick={remove}
                 >
@@ -93,21 +96,19 @@ export function IdeaDetail({
                     {draft.error && (
                         <>
                             <Button variant="outline" size="sm" onClick={() => void draft.flush().catch(() => {})}>
-                                Erneut versuchen
+                                {tLib('retry')}
                             </Button>
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => {
-                                    if (
-                                        window.confirm('Lokale Änderungen verwerfen und gespeicherte Idee neu laden?')
-                                    ) {
+                                    if (window.confirm(tLib('discardIdea'))) {
                                         draft.discard();
                                         window.location.reload();
                                     }
                                 }}
                             >
-                                Neu laden
+                                {tLib('reload')}
                             </Button>
                         </>
                     )}

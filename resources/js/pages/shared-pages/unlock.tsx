@@ -1,20 +1,21 @@
 import { Form, Head } from '@inertiajs/react';
 import { LockKeyhole } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { unlock } from '@/routes/shared-pages';
 
 export default function UnlockSharedPage({ token }: { token: string }) {
+    const { t: tLib } = useTranslation('library');
+
     return (
         <main className="flex min-h-screen items-center justify-center bg-background px-6">
-            <Head title="Geschütztes Dokument" />
+            <Head title={tLib('protected')} />
             <div className="w-full max-w-sm space-y-5">
                 <LockKeyhole className="size-6 text-muted-foreground" />
                 <div>
-                    <h1 className="text-xl font-semibold">Geschütztes Dokument</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Gib das Passwort ein, um das Dokument anzusehen.
-                    </p>
+                    <h1 className="text-xl font-semibold">{tLib('protected')}</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">{tLib('passwordHint')}</p>
                 </div>
                 <Form action={unlock.url(token)} method="post" className="space-y-3">
                     {({ errors, processing }) => (
@@ -24,7 +25,7 @@ export default function UnlockSharedPage({ token }: { token: string }) {
                                 name="password"
                                 autoFocus
                                 autoComplete="current-password"
-                                aria-label="Passwort"
+                                aria-label={tLib('password')}
                                 required
                             />
                             {errors.password && (
@@ -33,7 +34,7 @@ export default function UnlockSharedPage({ token }: { token: string }) {
                                 </p>
                             )}
                             <Button type="submit" disabled={processing}>
-                                Dokument öffnen
+                                {tLib('openDocument')}
                             </Button>
                         </>
                     )}

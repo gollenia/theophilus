@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
+import i18n from 'i18next';
 import type { Value } from 'platejs';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
 import { request } from '@/lib/json-request';
 import { registerUpdateGuard } from '@/lib/update-guards';
 import { update } from '@/routes/ideas';
@@ -53,7 +55,7 @@ export function useIdeaDraft(idea: Idea, userId: number, onSaved: () => void) {
             }
             onSaved();
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.');
+            setError(e instanceof Error ? e.message : i18n.t('library:saveError'));
             throw e;
         } finally {
             setSaving(false);

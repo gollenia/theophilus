@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import i18n from 'i18next';
 import { useEffect } from 'react';
 import { realtime } from '@/lib/realtime';
 import { index as inboxIndex } from '@/routes/inbox';
@@ -12,6 +13,7 @@ function notify(userId: number, itemId: number) {
     if (!hasNewMessage(userId, itemId)) return;
     showInboxBrowserNotification({
         hidden: document.hidden,
+        body: i18n.t('library:notificationBody'),
         notificationApi: typeof Notification === 'undefined' ? undefined : Notification,
         userId,
         itemId,

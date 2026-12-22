@@ -1,5 +1,7 @@
+import i18n from 'i18next';
 import { Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { WorkspaceFileIcon } from '@/components/files/WorkspaceFileIcon';
 import { type FolderSelection, FolderTree, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { Button } from '@/components/ui/button';
@@ -20,6 +22,8 @@ export function FilePicker({
     onOpenChange: (open: boolean) => void;
     onSelect: (file: PickerFile) => void;
 }) {
+    const { t: tLib } = useTranslation('library');
+
     const [files, setFiles] = useState<PickerFile[] | null>(null);
     const [folders, setFolders] = useState<MediaFolder[]>([]);
     const [extensions, setExtensions] = useState<string[]>([]);
@@ -50,7 +54,7 @@ export function FilePicker({
                 setExtensions(data.acceptedExtensions);
             })
             .catch(() => {
-                if (!controller.signal.aborted) setError('Die Dateibibliothek konnte nicht geladen werden.');
+                if (!controller.signal.aborted) setError(i18n.t('library:loadFileError'));
             });
         return () => {
             controller.abort();
@@ -83,13 +87,12 @@ export function FilePicker({
             });
             if (!response.ok) {
                 const body = await response.json().catch(() => null);
-                throw new Error(body?.errors?.file?.[0] ?? 'Die Datei konnte nicht hochgeladen werden.');
+                throw new Error(body?.errors?.file?.[0] ?? tLib('uploadError'));
             }
             const result = (await response.json()) as PickerFile;
             if (!controller.signal.aborted) onSelect(result);
         } catch (reason) {
-            if (!controller.signal.aborted)
-                setError(reason instanceof Error ? reason.message : 'Die Datei konnte nicht hochgeladen werden.');
+            if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : tLib('uploadError'));
         } finally {
             if (uploadController.current === controller) uploadController.current = null;
             setUploading(false);
@@ -99,8 +102,8 @@ export function FilePicker({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Datei auswählen</DialogTitle>
-                    <DialogDescription>Wähle eine Datei aus dem Workspace oder lade eine neue hoch.</DialogDescription>
+                    <DialogTitle>{tLib('selectFile')}</DialogTitle>
+                    <DialogDescription>{tLib('chooseFile')}</DialogDescription>
                 </DialogHeader>
                 <div className="flex gap-2">
                     <div className="relative min-w-0 flex-1">
@@ -109,9 +112,9 @@ export function FilePicker({
                             className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                         />
                         <Input
-                            aria-label="Dateien durchsuchen"
+                            aria-label={tLib('searchFiles')}
                             className="pl-9"
-                            placeholder="Dateien durchsuchen …"
+                            placeholder={tLib('filesHint')}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
@@ -120,7 +123,7 @@ export function FilePicker({
                         ref={fileInput}
                         type="file"
                         className="sr-only"
-                        aria-label="Datei hochladen"
+                        aria-label={tLib('uploadFile')}
                         accept={extensions.map((extension) => `.${extension}`).join(',')}
                         onChange={(event) => {
                             const file = event.target.files?.[0];
@@ -135,7 +138,7 @@ export function FilePicker({
                         onClick={() => fileInput.current?.click()}
                     >
                         <Upload />
-                        {uploading ? 'Wird hochgeladen …' : 'Hochladen'}
+                        {uploading ? tLib('uploading') : tLib('upload')}
                     </Button>
                 </div>
                 <div className="grid max-h-[50vh] gap-4 overflow-hidden sm:grid-cols-[10rem_minmax(0,1fr)]">
@@ -144,8 +147,8 @@ export function FilePicker({
                             folders={folders}
                             selected={selected}
                             onSelect={setSelected}
-                            allLabel="Alle Dateien"
-                            ariaLabel="Dateiordner"
+                            allLabel={tLib('allFiles')}
+                            ariaLabel={tLib('fileFolder')}
                             dragType="application/x-workspace-file"
                         />
                     </div>
@@ -156,7 +159,7 @@ export function FilePicker({
                             </p>
                         )}
                         {files === null ? (
-                            !error && <p className="text-sm text-muted-foreground">Dateien werden geladen …</p>
+                            !error && <p className="text-sm text-muted-foreground">{tLib('loadingFiles')}</p>
                         ) : visible?.length ? (
                             <div className="space-y-1">
                                 {visible.map((file) => (
@@ -181,7 +184,7 @@ export function FilePicker({
                             </div>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                {search ? 'Keine passenden Dateien gefunden.' : 'Noch keine Dateien vorhanden.'}
+                                {search ? tLib('noMatchingFiles') : tLib('noFiles')}
                             </p>
                         )}
                     </div>

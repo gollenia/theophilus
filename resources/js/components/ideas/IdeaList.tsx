@@ -1,16 +1,19 @@
+import { isToday } from 'date-fns';
 import { AudioLines, Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useFormatters } from '@/i18n';
 import { request } from '@/lib/json-request';
 import { index } from '@/routes/ideas';
 
 type Row = { id: string; title: string; preview: string; updated_at: string; has_audio: boolean };
-function dateLabel(date: string) {
+function dateLabel(date: string, region: string) {
     const time = new Date(date);
-    return time.toLocaleDateString() === new Date().toLocaleDateString()
-        ? time.toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })
-        : time.toLocaleDateString('de', { day: 'numeric', month: 'short' });
+    return isToday(time)
+        ? time.toLocaleTimeString(region, { hour: '2-digit', minute: '2-digit' })
+        : time.toLocaleDateString(region, { day: 'numeric', month: 'short' });
 }
 export function IdeaList({
     refresh,
@@ -23,6 +26,9 @@ export function IdeaList({
     open: (id?: string) => void;
     busy: boolean;
 }) {
+    const { t: tLib } = useTranslation('library');
+
+    const { region } = useFormatters();
     const [query, setQuery] = useState('');
     const [pagination, setPagination] = useState({ page: 1, refresh });
     const setPage = (page: number) => setPagination({ page, refresh });
@@ -74,11 +80,11 @@ export function IdeaList({
         >
             <div className="sticky top-0 z-10 border-b border-neutral-300 bg-background px-4 pb-4 dark:border-neutral-700">
                 <div className="flex h-14 items-center justify-between">
-                    <h1 className="font-semibold text-lg">Ideen</h1>
+                    <h1 className="font-semibold text-lg">{tLib('ideas')}</h1>
                     <Button
                         size="icon-sm"
-                        aria-label="Neue Idee"
-                        title="Neue Idee"
+                        aria-label={tLib('newIdea')}
+                        title={tLib('newIdea')}
                         disabled={busy}
                         onClick={() => {
                             setQuery('');
@@ -94,8 +100,8 @@ export function IdeaList({
                     <Input
                         type="search"
                         className="pl-9"
-                        placeholder="Ideen durchsuchen …"
-                        aria-label="Ideen durchsuchen"
+                        placeholder={tLib('ideasHint')}
+                        aria-label={tLib('searchIdeas')}
                         maxLength={200}
                         value={query}
                         onChange={(e) => {
@@ -116,11 +122,11 @@ export function IdeaList({
                 >
                     <span className="flex items-center gap-2">
                         {item.has_audio && (
-                            <AudioLines aria-label="Audio" className="size-4 shrink-0 text-muted-foreground" />
+                            <AudioLines aria-label={tLib('audio')} className="size-4 shrink-0 text-muted-foreground" />
                         )}
                         <span className="flex-1 truncate text-sm font-medium">{item.title}</span>
                         <time className="text-xs text-muted-foreground" dateTime={item.updated_at}>
-                            {dateLabel(item.updated_at)}
+                            {dateLabel(item.updated_at, region)}
                         </time>
                     </span>
                     {item.preview && item.preview !== item.title && (
@@ -130,7 +136,7 @@ export function IdeaList({
             ))}
             {error ? (
                 <Button variant="ghost" onClick={() => setPagination({ ...pagination })}>
-                    Erneut laden
+                    {tLib('reloadList')}
                 </Button>
             ) : loading ? (
                 <div className="mx-4 mt-4 h-10 animate-pulse rounded bg-muted" />
@@ -140,13 +146,11 @@ export function IdeaList({
                     className="w-full"
                     onClick={() => setPage(pagination.refresh === refresh ? pagination.page + 1 : 2)}
                 >
-                    Mehr laden
+                    {tLib('more')}
                 </Button>
             ) : (
                 !rows.length && (
-                    <p className="p-4 text-sm text-muted-foreground">
-                        {query ? 'Keine passenden Ideen.' : 'Mit + hältst du deinen ersten Gedanken fest.'}
-                    </p>
+                    <p className="p-4 text-sm text-muted-foreground">{query ? tLib('noIdeas') : tLib('firstIdea')}</p>
                 )
             )}
         </aside>

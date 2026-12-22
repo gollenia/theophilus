@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import type { Value } from 'platejs';
+import { useTranslation } from 'react-i18next';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import type { Annotation } from '@/components/editor/annotations';
 import { StaticAnnotationsContext } from '@/components/editor/static/annotation-base-kit';
@@ -28,11 +29,13 @@ export default function SharedPage({
     fontFamily: DocumentFont;
     annotations: Annotation[];
 }) {
+    const { t: tLib } = useTranslation('library');
+
     return (
         <main
             className={`mx-auto ${annotations.length ? 'max-w-5xl' : 'max-w-3xl'} px-6 py-12 sm:px-10 ${documentFontClasses[fontFamily] ?? ''}`}
         >
-            <Head title={article.title || 'Dokument'} />
+            <Head title={article.title || tLib('document')} />
             {article.cover_media_id && (
                 <img
                     className="mb-8 h-48 w-full rounded-lg object-cover sm:h-60"
@@ -41,12 +44,12 @@ export default function SharedPage({
                     alt=""
                 />
             )}
-            <p className="mb-6 text-xs text-muted-foreground">Geteiltes Dokument · Nur lesen</p>
+            <p className="mb-6 text-xs text-muted-foreground">{tLib('shared')}</p>
             <div className="mb-8 flex items-center gap-3">
                 {article.icon_type && (
                     <ArticleIcon article={article} uploadUrl={icon.url(token)} className="size-10 shrink-0" />
                 )}
-                <h1 className="min-w-0 break-words text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
+                <h1 className="min-w-0 break-words text-3xl font-semibold">{article.title || tLib('untitled')}</h1>
             </div>
             <StaticImageContext.Provider value={{ workspace: { slug: '' }, article: { id: 0 }, publicToken: token }}>
                 <StaticAnnotationsContext.Provider value={annotations}>

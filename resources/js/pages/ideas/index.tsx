@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
+import i18n from 'i18next';
 import { Lightbulb } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IdeaDetail } from '@/components/ideas/IdeaDetail';
 import { IdeaList } from '@/components/ideas/IdeaList';
 import type { Idea } from '@/components/ideas/useIdeaDraft';
@@ -9,6 +11,8 @@ import { request } from '@/lib/json-request';
 import { page, show, store } from '@/routes/ideas';
 
 export default function Ideas({ userId, workspaces }: { userId: number; workspaces: WorkspaceSummary[] }) {
+    const { t: tLib } = useTranslation('library');
+
     const [selected, setSelected] = useState<Idea | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -28,7 +32,7 @@ export default function Ideas({ userId, workspaces }: { userId: number; workspac
                 idea ? page.url({ query: { idea: idea.id } }) : page.url(),
             );
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Idee konnte nicht geöffnet werden.');
+            setError(e instanceof Error ? e.message : i18n.t('library:openIdeaError'));
         } finally {
             setBusy(false);
         }
@@ -39,7 +43,7 @@ export default function Ideas({ userId, workspaces }: { userId: number; workspac
     }, [open]);
     return (
         <>
-            <Head title="Ideen" />
+            <Head title={tLib('ideas')} />
             <WorkspaceShell workspaces={workspaces}>
                 {error && (
                     <p role="alert" className="p-3 text-sm text-destructive">
@@ -69,7 +73,7 @@ export default function Ideas({ userId, workspaces }: { userId: number; workspac
                     ) : (
                         <div className="hidden flex-col items-center justify-center gap-3 text-muted-foreground md:flex">
                             <Lightbulb className="size-8" strokeWidth={1.4} />
-                            <p className="text-sm">Wähle eine Idee aus oder erstelle eine neue.</p>
+                            <p className="text-sm">{tLib('pickIdea')}</p>
                         </div>
                     )}
                 </div>

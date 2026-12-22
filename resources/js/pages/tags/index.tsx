@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Globe, Pencil, Plus, Search, SquareCheck, Tags, Trash2, UserRound } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TagBadge } from '@/components/tags/TagBadge';
 import { TagEditor } from '@/components/tags/TagEditor';
 import { api, scopeName, type Tag, tagError, useTags } from '@/components/tags/tags';
@@ -15,9 +16,8 @@ import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 
-const types = { article: 'Artikel', task: 'Aufgabe', block: 'Block', text: 'Textstelle', label: 'Inline-Tag' };
 type Hit = {
-    kind: keyof typeof types;
+    kind: 'article' | 'task' | 'block' | 'text' | 'label';
     id: number;
     title: string;
     workspace?: string;
@@ -39,6 +39,16 @@ export default function TagsPage({ workspaces, ...data }: Props) {
     );
 }
 function Overview({ selectedId, hits, workspaces }: Props) {
+    const { t: tLib } = useTranslation('library');
+
+    const { t: common } = useTranslation('common');
+    const types: Record<Hit['kind'], string> = {
+        article: tLib('article'),
+        task: tLib('task'),
+        block: tLib('block'),
+        text: tLib('textPassage'),
+        label: tLib('inlineTag'),
+    };
     const store = useTags();
     const [filter, set] = useState('');
     const [scope, choose] = useState('all');
@@ -58,8 +68,8 @@ function Overview({ selectedId, hits, workspaces }: Props) {
         grouped.set(key, group);
     }
     const groups = [
-        { key: 'global', name: 'Global', icon: <Globe aria-hidden className="size-4" /> },
-        { key: 'personal', name: 'Persönlich', icon: <UserRound aria-hidden className="size-4" /> },
+        { key: 'global', name: common('workspace.global'), icon: <Globe aria-hidden className="size-4" /> },
+        { key: 'personal', name: common('workspace.personal'), icon: <UserRound aria-hidden className="size-4" /> },
         ...workspaces.map((workspace) => ({
             key: String(workspace.id),
             name: workspace.name,
@@ -88,14 +98,19 @@ function Overview({ selectedId, hits, workspaces }: Props) {
             return null;
         return (
             <div className="flex items-center">
-                <Button variant="ghost" size="icon-sm" aria-label={`${tag.name} bearbeiten`} onClick={() => edit(tag)}>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={tLib('editNamed', { name: tag.name })}
+                    onClick={() => edit(tag)}
+                >
                     <Pencil />
                 </Button>
                 {role !== 'editor' && (
                     <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`${tag.name} löschen`}
+                        aria-label={tLib('deleteNamed', { name: tag.name })}
                         onClick={() => setDeleting(tag)}
                     >
                         <Trash2 />
@@ -106,11 +121,11 @@ function Overview({ selectedId, hits, workspaces }: Props) {
     }
     return (
         <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-8">
-            <Head title={current?.name ?? 'Tags'} />
+            <Head title={current?.name ?? tLib('tags')} />
             {selectedId && (
                 <Link href="/tags" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                     <ArrowLeft className="size-4" />
-                    Alle Tags
+                    {tLib('allTags')}
                 </Link>
             )}
             <header className="flex flex-wrap items-center justify-between gap-3">
@@ -125,7 +140,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                 ) : (
                     <h1 className="flex items-center gap-2 text-2xl font-semibold">
                         <Tags />
-                        Tags
+                        {tLib('tags')}
                     </h1>
                 )}
                 {!selectedId && (
@@ -142,7 +157,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                         }
                     >
                         <Plus />
-                        Neuer Tag
+                        {common('tags.new')}
                     </Button>
                 )}
             </header>
@@ -155,15 +170,15 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                     <Input
                         type="search"
                         className={`pl-8 ${selectedId ? 'h-8 border-neutral-300 dark:border-neutral-700' : ''}`}
-                        aria-label="Suche"
-                        placeholder={selectedId ? 'Fundstellen suchen …' : 'Tags suchen …'}
+                        aria-label={tLib('search')}
+                        placeholder={selectedId ? tLib('hitsHint') : common('tags.placeholder')}
                         value={filter}
                         onChange={(e) => set(e.target.value)}
                     />
                 </div>
                 {!selectedId ? (
                     <WorkspaceSelect
-                        label="Bereich"
+                        label={common('tags.scope')}
                         className="max-w-full"
                         workspaces={workspaces}
                         includeAll
@@ -183,7 +198,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                     >
                         {hitSpaces.size > 0 && (
                             <div className="grid gap-1">
-                                Workspace
+                                {tLib('workspace')}
                                 <WorkspaceSelect
                                     className="w-full"
                                     workspaces={[...hitSpaces.values()]}
@@ -194,13 +209,13 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                             </div>
                         )}
                         <div className="grid gap-1">
-                            Typ
+                            {tLib('type')}
                             <Select value={kind} onValueChange={(value) => value && select(value)}>
-                                <SelectTrigger className="w-full" aria-label="Typ">
-                                    <SelectValue>{types[kind as keyof typeof types] ?? 'Alle Typen'}</SelectValue>
+                                <SelectTrigger className="w-full" aria-label={tLib('type')}>
+                                    <SelectValue>{types[kind as keyof typeof types] ?? tLib('allTypes')}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent alignItemWithTrigger={false}>
-                                    <SelectItem value="all">Alle Typen</SelectItem>
+                                    <SelectItem value="all">{tLib('allTypes')}</SelectItem>
                                     {Object.entries(types).map(([key, name]) => (
                                         <SelectItem key={key} value={key}>
                                             {name}
@@ -240,7 +255,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                     })}
                 </div>
             ) : (
-                <ul aria-label="Fundstellen">
+                <ul aria-label={tLib('hits')}>
                     {results.map((h) => {
                         const space = h.workspace_id ? hitSpaces.get(h.workspace_id) : undefined;
                         const active = scope === String(h.workspace_id);
@@ -268,7 +283,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                                         </span>
                                         <span className="min-w-0">
                                             <span className="block font-medium wrap-anywhere">
-                                                {h.title || 'Ohne Titel'}
+                                                {h.title || tLib('noTitle')}
                                             </span>
                                             <span className="mt-1 block text-sm text-muted-foreground wrap-anywhere">
                                                 {[types[h.kind], space?.name].filter(Boolean).join(' · ')}
@@ -290,9 +305,9 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                                 </div>
                                 {h.orphan && (
                                     <div className="ml-8 flex flex-wrap items-center gap-3 text-sm">
-                                        <span className="text-amber-600">Verwaist</span>
+                                        <span className="text-amber-600">{tLib('orphaned')}</span>
                                         <Link className="underline" href={h.url}>
-                                            Neu zuordnen
+                                            {tLib('reassign')}
                                         </Link>
                                         <Button
                                             variant="link"
@@ -308,7 +323,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                                                 }
                                             }}
                                         >
-                                            Entfernen
+                                            {tLib('remove')}
                                         </Button>
                                     </div>
                                 )}
@@ -319,14 +334,14 @@ function Overview({ selectedId, hits, workspaces }: Props) {
             )}
             {!(selectedId ? results.length : grouped.size) && (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                    {selectedId ? 'Keine Fundstellen' : 'Keine Tags gefunden'}
+                    {selectedId ? tLib('noHits') : tLib('noTags')}
                 </p>
             )}
             {deleting && (
                 <ConfirmDialog
-                    title="Tag löschen?"
-                    description={`„${deleting.name}“ und alle zugehörigen Verknüpfungen werden gelöscht. Die verknüpften Inhalte bleiben erhalten.`}
-                    confirmLabel="Tag löschen"
+                    title={tLib('confirmDeleteTag')}
+                    description={tLib('deleteTagHint', { name: deleting.name })}
+                    confirmLabel={tLib('deleteTag')}
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
                         try {

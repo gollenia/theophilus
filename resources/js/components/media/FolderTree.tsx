@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import {
     Archive,
     ArchiveRestore,
@@ -33,7 +34,7 @@ export function folderFromUrl(url: string): FolderSelection {
     return 'all';
 }
 export function folderPath(folders: MediaFolder[], folderId: number | null): string {
-    if (folderId === null) return 'Unsortiert';
+    if (folderId === null) return i18n.t('library:unsorted');
     const parts: string[] = [];
     const seen = new Set<number>();
     let current: number | null = folderId;
@@ -44,7 +45,7 @@ export function folderPath(folders: MediaFolder[], folderId: number | null): str
         parts.unshift(folder.name);
         current = folder.parent_id;
     }
-    return parts.join(' / ') || 'Unsortiert';
+    return parts.join(' / ') || i18n.t('library:unsorted');
 }
 type Node = { name: string; selection: FolderSelection; folder?: MediaFolder };
 type Props = {

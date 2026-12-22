@@ -1,13 +1,8 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import type { MediaAsset } from '@/components/media/MediaAssetCard';
-
-function formatSize(size: number | null): string {
-    if (size === null) return '–';
-    if (size < 1024) return `${size} B`;
-    if (size < 1048576) return `${(size / 1024).toLocaleString('de-AT', { maximumFractionDigits: 1 })} KB`;
-    return `${(size / 1048576).toLocaleString('de-AT', { maximumFractionDigits: 1 })} MB`;
-}
+import { useFormatters } from '@/i18n';
 
 export function MediaAssetTableCells({
     asset,
@@ -24,6 +19,8 @@ export function MediaAssetTableCells({
     onOpen: () => void;
     onUsage: () => void;
 }) {
+    const { t: tLib } = useTranslation('library');
+    const { region, fileSize } = useFormatters();
     const folder = folderPath(folders, asset.folder_id);
     return (
         <>
@@ -44,9 +41,9 @@ export function MediaAssetTableCells({
                 {folder}
             </td>
             <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{asset.mime_type ?? '–'}</td>
-            <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{formatSize(asset.size)}</td>
+            <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{fileSize(asset.size)}</td>
             <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
-                {asset.created_at ? new Date(asset.created_at).toLocaleDateString('de-AT') : '–'}
+                {asset.created_at ? new Date(asset.created_at).toLocaleDateString(region) : '–'}
             </td>
             <td className="whitespace-nowrap px-3 py-2">
                 {asset.usages.length > 0 ? (
@@ -54,7 +51,7 @@ export function MediaAssetTableCells({
                         type="button"
                         onClick={onUsage}
                         className="text-muted-foreground hover:underline"
-                        aria-label={`${asset.usages.length} Verwendungen anzeigen`}
+                        aria-label={tLib('showUsages', { count: asset.usages.length })}
                     >
                         {asset.usages.length}
                     </button>

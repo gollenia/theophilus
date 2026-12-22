@@ -63,3 +63,12 @@ test('the fallback language supplies untranslated labels', async () => {
     });
     assert.equal(instance.t('test'), 'Beispiel');
 });
+
+test('file and media sizes use the chosen regional format', () => {
+    const at = createFormatters('de-AT');
+    assert.equal(at.fileSize(null), '–');
+    assert.equal(at.fileSize(0), '0 B');
+    assert.equal(at.fileSize(1536), '1,5 KB');
+    assert.equal(at.fileSize(1572864), '1,5 MB');
+    assert.equal(createFormatters('en-US').fileSize(1572864), '1.5 MB');
+});

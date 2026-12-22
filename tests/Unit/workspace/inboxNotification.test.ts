@@ -39,6 +39,7 @@ test('only new background messages with permission create a notification and ope
     let opened = 0;
     const api = FakeNotification as unknown as typeof Notification;
     const options = {
+        body: 'New message',
         notificationApi: api,
         userId: 7,
         itemId: 10,
@@ -55,6 +56,7 @@ test('only new background messages with permission create a notification and ope
     showInboxBrowserNotification({ ...options, itemId: 11, hidden: true });
     showInboxBrowserNotification({ ...options, notificationApi: undefined, hidden: true });
     assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].options?.body, 'New message');
     assert.equal(notifications[0].options?.tag, 'inbox-7-10');
     notifications[0].onclick?.();
     assert.equal(notifications[0].closed, true);
@@ -70,6 +72,7 @@ test('browsers requiring a service worker use the fallback', async () => {
     }
     let fallbackOptions: NotificationOptions | undefined;
     showInboxBrowserNotification({
+        body: 'Neue Nachricht',
         hidden: true,
         notificationApi: UnsupportedNotification as unknown as typeof Notification,
         userId: 1,
@@ -79,5 +82,6 @@ test('browsers requiring a service worker use the fallback', async () => {
             fallbackOptions = options;
         },
     });
+    assert.equal(fallbackOptions?.body, 'Neue Nachricht');
     assert.equal(fallbackOptions?.tag, 'inbox-1-2');
 });

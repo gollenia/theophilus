@@ -1,6 +1,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ExternalLink, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MediaAsset } from '@/components/media/MediaAssetCard';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +34,8 @@ export function MediaLightbox({
     workspace: WorkspaceSummary;
     onClose: () => void;
 }) {
+    const { t: tLib } = useTranslation('library');
+
     const initialIndex = Math.max(
         0,
         assets.findIndex((asset) => asset.id === initialAssetId),
@@ -70,10 +73,8 @@ export function MediaLightbox({
                         }
                     }}
                 >
-                    <DialogTitle className="sr-only">Bildvorschau</DialogTitle>
-                    <DialogDescription className="sr-only">
-                        Mit den Pfeiltasten oder durch Wischen zwischen den Bildern wechseln.
-                    </DialogDescription>
+                    <DialogTitle className="sr-only">{tLib('preview')}</DialogTitle>
+                    <DialogDescription className="sr-only">{tLib('swipe')}</DialogDescription>
                     <div className="flex min-w-0 items-center gap-3 px-4 py-3 sm:px-6">
                         <div className="min-w-0 flex-1" aria-live="polite">
                             <p className="truncate text-sm font-medium">{selectedAsset?.name}</p>
@@ -93,7 +94,7 @@ export function MediaLightbox({
                                         rel="noreferrer"
                                     />
                                 }
-                                aria-label="Originalbild in neuem Tab öffnen"
+                                aria-label={tLib('openOriginal')}
                             >
                                 <ExternalLink />
                             </Button>
@@ -106,7 +107,7 @@ export function MediaLightbox({
                                     className="text-white hover:bg-white/15 hover:text-white"
                                 />
                             }
-                            aria-label="Bildvorschau schließen"
+                            aria-label={tLib('closePreview')}
                         >
                             <X />
                         </DialogClose>
@@ -115,7 +116,7 @@ export function MediaLightbox({
                         opts={{ startIndex: initialIndex }}
                         setApi={setApi}
                         className="min-h-0 flex-1"
-                        aria-label="Bilder"
+                        aria-label={tLib('images')}
                     >
                         <CarouselContent className="ml-0">
                             {assets.map((asset, index) => (
@@ -139,12 +140,12 @@ export function MediaLightbox({
                         <CarouselPrevious
                             variant="ghost"
                             className="left-2 text-white hover:bg-white/15 hover:text-white disabled:opacity-30 sm:left-4"
-                            aria-label="Vorheriges Bild"
+                            aria-label={tLib('previousImage')}
                         />
                         <CarouselNext
                             variant="ghost"
                             className="right-2 text-white hover:bg-white/15 hover:text-white disabled:opacity-30 sm:right-4"
-                            aria-label="Nächstes Bild"
+                            aria-label={tLib('nextImage')}
                         />
                     </Carousel>
                 </DialogPrimitive.Popup>

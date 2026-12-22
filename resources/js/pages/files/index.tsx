@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FileText, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FilesTable, type WorkspaceFile } from '@/components/files/FilesTable';
 import { folderFromUrl, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ type Props = {
 };
 
 export default function FilesIndex({ workspace, workspaces, articles, files, folders, acceptedExtensions }: Props) {
+    const { t: tLib } = useTranslation('library');
+
     const selectedFolder = folderFromUrl(usePage().url);
     const [search, setSearch] = useState('');
     const [error, setError] = useState('');
@@ -40,29 +43,27 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
         router.patch(
             move.url({ workspace, workspaceFile: file.id }),
             { folder_id: folderId },
-            { preserveScroll: true, onError: () => setError('Die Datei konnte nicht verschoben werden.') },
+            { preserveScroll: true, onError: () => setError(tLib('moveFileError')) },
         );
     }
     function deleteFile(file: WorkspaceFile) {
-        if (!window.confirm(`„${file.original_name}“ endgültig löschen?`)) return;
+        if (!window.confirm(tLib('deleteAsset', { name: file.original_name }))) return;
         setError('');
         router.delete(destroy.url({ workspace, workspaceFile: file.id }), {
             preserveScroll: true,
-            onError: (errors) => setError(errors.file ?? 'Die Datei konnte nicht gelöscht werden.'),
+            onError: (errors) => setError(errors.file ?? tLib('deleteFileError')),
         });
     }
     return (
         <>
-            <Head title="Dateien" />
+            <Head title={tLib('files')} />
             <WorkspaceShell workspace={workspace} workspaces={workspaces} articles={articles}>
                 <section className="mx-auto max-w-6xl px-6 py-10 sm:px-10">
                     <div className="flex flex-wrap items-end justify-between gap-5">
                         <div className="space-y-1">
-                            <h1 className="text-2xl font-semibold tracking-tight">Dateien</h1>
-                            <p className="text-sm text-muted-foreground">Dateien aus diesem Workspace.</p>
-                            <p className="text-xs text-muted-foreground">
-                                PDF, Office, Archive, GPX und weitere Formate · bis zu 50 MB pro Datei.
-                            </p>
+                            <h1 className="text-2xl font-semibold tracking-tight">{tLib('files')}</h1>
+                            <p className="text-sm text-muted-foreground">{tLib('filesDescription')}</p>
+                            <p className="text-xs text-muted-foreground">{tLib('formats')}</p>
                         </div>
                         {canEdit && (
                             <>
@@ -71,7 +72,7 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                                     type="file"
                                     accept={acceptedExtensions.map((extension) => `.${extension}`).join(',')}
                                     className="sr-only"
-                                    aria-label="Datei auswählen"
+                                    aria-label={tLib('selectFile')}
                                     onChange={(event) => {
                                         const file = event.target.files?.[0];
                                         if (!file) return;
@@ -87,15 +88,14 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                                                 if (input.current) input.current.value = '';
                                             },
                                             onError: (errors) => {
-                                                if (!errors.file)
-                                                    setError('Die Datei konnte nicht hochgeladen werden.');
+                                                if (!errors.file) setError(tLib('uploadError'));
                                             },
                                         });
                                     }}
                                 />
                                 <Button type="button" disabled={form.processing} onClick={() => input.current?.click()}>
                                     <Upload />
-                                    {form.processing ? 'Wird hochgeladen …' : 'Datei hochladen'}
+                                    {form.processing ? tLib('uploading') : tLib('uploadFile')}
                                 </Button>
                             </>
                         )}
@@ -105,9 +105,9 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                                 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                             />
                             <Input
-                                aria-label="Dateien durchsuchen"
+                                aria-label={tLib('searchFiles')}
                                 className="pl-9"
-                                placeholder="Dateien durchsuchen …"
+                                placeholder={tLib('filesHint')}
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
                             />
@@ -127,15 +127,13 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                         {typeof selectedFolder === 'number'
                             ? folderPath(folders, selectedFolder)
                             : selectedFolder === 'unfiled'
-                              ? 'Unsortiert'
-                              : 'Alle Dateien'}
+                              ? tLib('unsorted')
+                              : tLib('allFiles')}
                     </p>
                     {filtered.length === 0 ? (
                         <div className="mt-12 flex flex-col items-center gap-3 text-center text-muted-foreground">
                             <FileText aria-hidden="true" className="size-8" />
-                            <p className="text-sm">
-                                {query ? 'Keine passenden Dateien gefunden.' : 'Noch keine Dateien vorhanden.'}
-                            </p>
+                            <p className="text-sm">{query ? tLib('noMatchingFiles') : tLib('noFiles')}</p>
                         </div>
                     ) : (
                         <FilesTable
@@ -158,7 +156,7 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                 >
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Verwendet in</DialogTitle>
+                            <DialogTitle>{tLib('usedIn')}</DialogTitle>
                             <DialogDescription>{selectedFile?.original_name}</DialogDescription>
                         </DialogHeader>
                         <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
@@ -166,14 +164,14 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                                 <li key={usage.id}>
                                     {usage.deleted ? (
                                         <span className="text-muted-foreground">
-                                            {usage.title || 'Unbenannt'} (Papierkorb)
+                                            {usage.title || tLib('untitled')} {tLib('trash')}
                                         </span>
                                     ) : (
                                         <Link
                                             className="text-primary hover:underline"
                                             href={showArticle.url({ workspace, article: usage.id })}
                                         >
-                                            {usage.title || 'Unbenannt'}
+                                            {usage.title || tLib('untitled')}
                                         </Link>
                                     )}
                                 </li>

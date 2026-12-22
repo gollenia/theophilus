@@ -9,6 +9,12 @@ export function createFormatters(region: RegionalFormat) {
     const numbers = new Intl.NumberFormat(region);
     const relative = new Intl.RelativeTimeFormat(region, { numeric: 'auto' });
     return {
+        fileSize: (bytes: number | null) => {
+            if (bytes === null) return '–';
+            if (bytes < 1024) return `${bytes} B`;
+            const mb = bytes >= 1048576;
+            return `${(bytes / (mb ? 1048576 : 1024)).toLocaleString(region, { maximumFractionDigits: 1 })} ${mb ? 'MB' : 'KB'}`;
+        },
         calendarDay: (day?: string | null, year: 'numeric' | '2-digit' | false = '2-digit') =>
             day
                 ? new Date(`${day}T12:00:00`).toLocaleDateString(region, {

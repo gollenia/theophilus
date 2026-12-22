@@ -50,6 +50,8 @@ export function IdeaEditor({
     onChange: (value: Value) => void;
     focus: boolean;
 }) {
+    const { t: tLib } = useTranslation('library');
+
     const { t: tEditor } = useTranslation('editor');
 
     const editor = usePlateEditor({ plugins, value: content });
@@ -100,8 +102,8 @@ export function IdeaEditor({
             label: tEditor('checklist'),
             run: () => commands.find((item) => item.value === KEYS.listTodo)?.run(),
         },
-        { icon: Mic, label: 'Audio hinzufügen', run: actions.openAudio },
-        { icon: Ellipsis, label: 'Weitere Blöcke', run: () => setSheet(true) },
+        { icon: Mic, label: tLib('addAudio'), run: actions.openAudio },
+        { icon: Ellipsis, label: tLib('moreBlocks'), run: () => setSheet(true) },
     ];
     return (
         <IdeaId.Provider value={id}>
@@ -136,8 +138,8 @@ export function IdeaEditor({
                             variant="none"
                             className="min-h-[55svh] outline-none"
                             autoFocus={focus}
-                            placeholder="Was geht dir durch den Kopf?"
-                            aria-label="Idee bearbeiten"
+                            placeholder={tLib('ideaHint')}
+                            aria-label={tLib('editIdea')}
                             onPaste={(event) => {
                                 event.preventDefault();
                                 editor.tf.insertText(event.clipboardData.getData('text/plain'));
@@ -163,7 +165,7 @@ export function IdeaEditor({
                     <AudioSourceDialog
                         open={audio}
                         onOpenChange={setAudio}
-                        target={{ ideaId: id, title: title || 'Neue Idee' }}
+                        target={{ ideaId: id, title: title || tLib('newIdea') }}
                         onSelect={addAudio}
                     />
                 </Plate>

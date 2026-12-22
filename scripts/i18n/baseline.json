@@ -47,103 +47,8 @@
   "components/editor/static/presentation.tsx": {
     "style | .presentation-content { font-size: calc(1rem * var(--presentation-scale)); } .presentation-content .text-xs { font-size: calc(.75rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-sm { font-size: calc(.875rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-base { font-size: calc(1rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-lg { font-size: calc(1.125rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-xl { font-size: calc(1.25rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-2xl { font-size: calc(1.5rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-3xl { font-size: calc(1.875rem * var(--presentation-scale)); line-height: normal; } .presentation-content .text-4xl { font-size: calc(2.25rem * var(--presentation-scale)); line-height: normal; }": 1
   },
-  "components/files/FilePicker.tsx": {
-    "DialogTitle | Datei auswählen": 1,
-    "DialogDescription | Wähle eine Datei aus dem Workspace oder lade eine neue hoch.": 1,
-    "Input.aria-label | Dateien durchsuchen": 1,
-    "Input.placeholder | Dateien durchsuchen …": 1,
-    "input.aria-label | Datei hochladen": 1,
-    "Button | Wird hochgeladen …": 1,
-    "Button | Hochladen": 1,
-    "p | Dateien werden geladen …": 1,
-    "p | Keine passenden Dateien gefunden.": 1,
-    "p | Noch keine Dateien vorhanden.": 1
-  },
-  "components/files/FilesTable.tsx": {
-    "SortHeader.label | Name": 1,
-    "SortHeader.label | Typ": 1,
-    "SortHeader.label | Größe": 1,
-    "SortHeader.label | Ordner": 1,
-    "SortHeader.label | Hochgeladen": 1,
-    "SortHeader.label | Verwendung": 1,
-    "button | 1 Dokument": 1,
-    "ContextMenuItem | Herunterladen": 1,
-    "ContextMenuItem | Link kopieren": 1,
-    "ContextMenuItem | Verwendung anzeigen": 1,
-    "ContextMenuSubTrigger | Verschieben nach": 1,
-    "ContextMenuItem | Unsortiert": 1,
-    "ContextMenuItem | Löschen": 1
-  },
   "components/iconSelector/IconSelectorDialog.tsx": {
     "TabsTrigger | Lucide": 1
-  },
-  "components/ideas/ConvertIdeaDialog.tsx": {
-    "DialogTitle | In Seite umwandeln": 1,
-    "DialogDescription | Die Idee verschwindet aus deiner privaten Liste. Die Seite und ihre Aufnahmen sind im Ziel-Workspace für dessen Mitglieder zugänglich.": 1,
-    "Input.aria-label | Seitentitel": 1,
-    "PagePicker.label | Übergeordnete Seite": 1,
-    "p | Du brauchst einen Workspace mit Schreibzugriff.": 1,
-    "Button | Abbrechen": 1,
-    "Button | In Seite umwandeln": 1
-  },
-  "components/ideas/IdeaDetail.tsx": {
-    "window.confirm | Idee und zugehörige Aufnahmen endgültig löschen?": 1,
-    "Button.aria-label | Zurück zu Ideen": 1,
-    "span | Nicht gespeichert": 1,
-    "span | Speichert …": 1,
-    "span | Gespeichert": 1,
-    "span | Neue Idee": 1,
-    "Button | In Seite umwandeln": 1,
-    "Button.aria-label | Idee löschen": 1,
-    "Button | Erneut versuchen": 1,
-    "window.confirm | Lokale Änderungen verwerfen und gespeicherte Idee neu laden?": 1,
-    "Button | Neu laden": 1
-  },
-  "components/ideas/IdeaEditor.tsx": {
-    "Editor.placeholder | Was geht dir durch den Kopf?": 1,
-    "Editor.aria-label | Idee bearbeiten": 1
-  },
-  "components/ideas/IdeaList.tsx": {
-    "h1 | Ideen": 1,
-    "Button.aria-label | Neue Idee": 1,
-    "Button.title | Neue Idee": 1,
-    "Input.placeholder | Ideen durchsuchen …": 1,
-    "Input.aria-label | Ideen durchsuchen": 1,
-    "AudioLines.aria-label | Audio": 1,
-    "Button | Erneut laden": 1,
-    "Button | Mehr laden": 1,
-    "p | Keine passenden Ideen.": 1,
-    "p | Mit + hältst du deinen ersten Gedanken fest.": 1
-  },
-  "components/inbox/InboxNotificationPermission.tsx": {
-    "p | Browser-Benachrichtigungen sind in den Browsereinstellungen blockiert.": 1,
-    "Button | Browser-Benachrichtigungen aktivieren": 1,
-    "p | Die Freigabe konnte nicht angefragt werden.": 1
-  },
-  "components/inbox/InboxPanel.tsx": {
-    "window.confirm | Diesen Vorschlag ablehnen?": 1,
-    "nav.aria-label | Posteingang": 1,
-    "span | Nicht mehr verfügbar": 1,
-    "span | Ungelesen": 1,
-    "p | Dein Posteingang ist leer.": 1,
-    "p | Wähle einen Eintrag aus.": 1,
-    "h2 | Nicht mehr verfügbar": 1,
-    "Button.aria-label | Vorschlag ablehnen": 1,
-    "Button.aria-label | Eintrag entfernen": 1,
-    "Button.title | Vorschlag ablehnen": 1,
-    "Button.title | Eintrag entfernen": 1,
-    "p | Dieser Inhalt ist nicht mehr verfügbar oder du hast keinen Zugriff mehr.": 1,
-    "p | Dieses Dokument wird erst nach deiner Freigabe angelegt.": 1,
-    "p | Diese Änderung wird erst nach deiner Freigabe übernommen.": 1,
-    "p | Vorgeschlagenes Dokument-Icon:": 1,
-    "h3 | Bisheriger Inhalt": 1,
-    "h3 | Vorschlag": 1,
-    "p | Du hast keinen Schreibzugriff mehr.": 1,
-    "Button | Freigeben": 1,
-    "Button | Freigeben und öffnen": 1,
-    "Button | Aufgabe öffnen": 1,
-    "Button | Dokument öffnen": 1,
-    "Button | Workspace öffnen": 1
   },
   "components/landing/chat-feedback-dialog.tsx": {
     "DialogTitle | Wie zufrieden warst du mit unserem KI-Assistenten?": 1,
@@ -267,41 +172,6 @@
   "components/map/MapCanvas.tsx": {
     "img.alt | Maptoolkit": 1
   },
-  "components/media/MediaAssetCard.tsx": {
-    "Item | Öffnen": 1,
-    "Item | Verschieben nach …": 1,
-    "Item | Verwendung anzeigen": 1,
-    "Item | Löschen": 1,
-    "button | In 1 Artikel verwendet": 1
-  },
-  "components/media/MediaLightbox.tsx": {
-    "DialogTitle | Bildvorschau": 1,
-    "DialogDescription | Mit den Pfeiltasten oder durch Wischen zwischen den Bildern wechseln.": 1,
-    "Button.aria-label | Originalbild in neuem Tab öffnen": 1,
-    "DialogClose.aria-label | Bildvorschau schließen": 1,
-    "Carousel.aria-label | Bilder": 1,
-    "CarouselPrevious.aria-label | Vorheriges Bild": 1,
-    "CarouselNext.aria-label | Nächstes Bild": 1
-  },
-  "components/media/MediaMovePopover.tsx": {
-    "PopoverTitle | Verschieben nach": 1,
-    "Input.aria-label | Ordner suchen": 1,
-    "Input.placeholder | Ordner suchen …": 1,
-    "fieldset.aria-label | Zielordner": 1,
-    "span | Unsortiert": 1,
-    "span | Aktuell": 2,
-    "p | Keine Ordner gefunden.": 1
-  },
-  "components/media/MediaPicker.tsx": {
-    "DialogTitle | Bild auswählen": 1,
-    "DialogDescription | Wähle ein Bild aus der Medienbibliothek oder lade ein neues hoch.": 1,
-    "Input.aria-label | Medien durchsuchen": 1,
-    "Input.placeholder | Medien durchsuchen …": 1,
-    "Button | Hochladen": 1,
-    "p | Medien werden geladen …": 1,
-    "p | Keine passenden Medien gefunden.": 1,
-    "p | Noch keine Medien vorhanden.": 1
-  },
   "components/reui/cascader/cascader-nav.tsx": {
     "span | &hellip;": 2
   },
@@ -348,60 +218,6 @@
     "CardDescription | Erstelle das erste Administratorkonto mit dem Einrichtungsschlüssel aus der Serverkonfiguration.": 1,
     "Button | Einrichtung abschließen": 1
   },
-  "pages/files/index.tsx": {
-    "Head.title | Dateien": 1,
-    "h1 | Dateien": 1,
-    "p | Dateien aus diesem Workspace.": 1,
-    "p | PDF, Office, Archive, GPX und weitere Formate · bis zu 50 MB pro Datei.": 1,
-    "input.aria-label | Datei auswählen": 1,
-    "Button | Wird hochgeladen …": 1,
-    "Button | Datei hochladen": 1,
-    "Input.aria-label | Dateien durchsuchen": 1,
-    "Input.placeholder | Dateien durchsuchen …": 1,
-    "p | Unsortiert": 1,
-    "p | Alle Dateien": 1,
-    "p | Keine passenden Dateien gefunden.": 1,
-    "p | Noch keine Dateien vorhanden.": 1,
-    "DialogTitle | Verwendet in": 1,
-    "span | Unbenannt": 1,
-    "span | (Papierkorb)": 1,
-    "Link | Unbenannt": 1
-  },
-  "pages/ideas/index.tsx": {
-    "Head.title | Ideen": 1,
-    "p | Wähle eine Idee aus oder erstelle eine neue.": 1
-  },
-  "pages/inbox/index.tsx": {
-    "Head.title | Posteingang": 1
-  },
-  "pages/media/index.tsx": {
-    "Head.title | Medien": 1,
-    "h1 | Medien": 1,
-    "Input.aria-label | Medien durchsuchen": 1,
-    "Input.placeholder | Medien durchsuchen …": 1,
-    "input.aria-label | Bilddatei auswählen": 1,
-    "Button | Wird hochgeladen …": 1,
-    "Button | Bild hochladen": 1,
-    "p | Unsortiert": 1,
-    "p | Alle Medien": 1,
-    "ButtonGroup.aria-label | Ansicht wählen": 1,
-    "Button.aria-label | Kachelansicht": 1,
-    "Button.aria-label | Tabellenansicht": 1,
-    "p | Keine passenden Medien gefunden.": 1,
-    "p | Noch keine Medien vorhanden.": 1,
-    "th | Name": 1,
-    "th | Ordner": 1,
-    "th | Typ": 1,
-    "th | Größe": 1,
-    "th | Hochgeladen": 1,
-    "th | Verwendet": 1,
-    "span | Aktionen": 1,
-    "DialogTitle | Verwendet in": 1,
-    "Input.aria-label | Artikel durchsuchen": 1,
-    "Input.placeholder | Artikel durchsuchen …": 1,
-    "span | (Papierkorb)": 1,
-    "li | Keine passenden Artikel gefunden.": 1
-  },
   "pages/profile/about.tsx": {
     "h2 | Theophilus": 1,
     "dd | MIT": 1
@@ -411,49 +227,5 @@
   },
   "pages/profile/smtp.tsx": {
     "Input.placeholder | smtp.example.com": 1
-  },
-  "pages/shared-pages/show.tsx": {
-    "Head.title | Dokument": 1,
-    "p | Geteiltes Dokument · Nur lesen": 1,
-    "h1 | Unbenannt": 1
-  },
-  "pages/shared-pages/unlock.tsx": {
-    "Head.title | Geschütztes Dokument": 1,
-    "h1 | Geschütztes Dokument": 1,
-    "p | Gib das Passwort ein, um das Dokument anzusehen.": 1,
-    "Input.aria-label | Passwort": 1,
-    "Button | Dokument öffnen": 1
-  },
-  "pages/tags/index.tsx": {
-    "Head.title | Tags": 1,
-    "Link | Alle Tags": 1,
-    "h1 | Tags": 1,
-    "Button | Neuer Tag": 1,
-    "Input.aria-label | Suche": 1,
-    "Input.placeholder | Fundstellen suchen …": 1,
-    "Input.placeholder | Tags suchen …": 1,
-    "WorkspaceSelect.label | Bereich": 1,
-    "div | Workspace": 1,
-    "div | Typ": 1,
-    "SelectTrigger.aria-label | Typ": 1,
-    "SelectValue | Alle Typen": 1,
-    "SelectItem | Alle Typen": 1,
-    "ul.aria-label | Fundstellen": 1,
-    "span | Ohne Titel": 1,
-    "span | Verwaist": 1,
-    "Link | Neu zuordnen": 1,
-    "Button | Entfernen": 1,
-    "p | Keine Fundstellen": 1,
-    "p | Keine Tags gefunden": 1,
-    "ConfirmDialog.title | Tag löschen?": 1,
-    "ConfirmDialog.confirmLabel | Tag löschen": 1
-  },
-  "pages/templates/index.tsx": {
-    "Head.title | Vorlagen": 1,
-    "h1 | Vorlagen": 1,
-    "Button | Neue Vorlage": 1,
-    "p | Noch keine Vorlagen vorhanden.": 1,
-    "Link | Unbenannt": 1,
-    "Button | Löschen": 1
   }
 }

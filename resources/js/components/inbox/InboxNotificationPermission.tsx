@@ -1,8 +1,11 @@
 import { BellRing } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
 export function InboxNotificationPermission() {
+    const { t: tLib } = useTranslation('library');
+
     const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
     const [error, setError] = useState(false);
     useEffect(() => {
@@ -18,7 +21,7 @@ export function InboxNotificationPermission() {
     if (permission === 'denied') {
         return (
             <p className="border-b border-neutral-300 px-4 py-3 text-xs text-muted-foreground dark:border-neutral-700">
-                Browser-Benachrichtigungen sind in den Browsereinstellungen blockiert.
+                {tLib('blocked')}
             </p>
         );
     }
@@ -36,11 +39,11 @@ export function InboxNotificationPermission() {
                         .catch(() => setError(true));
                 }}
             >
-                <BellRing aria-hidden="true" /> Browser-Benachrichtigungen aktivieren
+                <BellRing aria-hidden="true" /> {tLib('allowNotifications')}
             </Button>
             {error && (
                 <p role="alert" className="px-2 text-xs text-destructive">
-                    Die Freigabe konnte nicht angefragt werden.
+                    {tLib('permissionError')}
                 </p>
             )}
         </div>

@@ -4,6 +4,7 @@ type NotificationConstructor = Pick<typeof Notification, 'permission'> & {
 
 export function showInboxBrowserNotification({
     hidden,
+    body,
     notificationApi,
     userId,
     itemId,
@@ -11,6 +12,7 @@ export function showInboxBrowserNotification({
     fallback,
 }: {
     hidden: boolean;
+    body: string;
     notificationApi?: NotificationConstructor;
     userId: number;
     itemId: number;
@@ -19,7 +21,7 @@ export function showInboxBrowserNotification({
 }): void {
     if (!hidden || !notificationApi || notificationApi.permission !== 'granted') return;
     const options: NotificationOptions = {
-        body: 'Du hast eine neue Nachricht im Posteingang.',
+        body,
         icon: '/apple-touch-icon.png',
         tag: `inbox-${userId}-${itemId}`,
         data: { type: 'theophilus-inbox' },

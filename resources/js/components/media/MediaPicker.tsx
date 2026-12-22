@@ -1,5 +1,7 @@
+import i18n from 'i18next';
 import { ImagePlus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type FolderSelection, FolderTree, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,6 +19,8 @@ type Props = {
 };
 
 export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload }: Props) {
+    const { t: tLib } = useTranslation('library');
+
     const [items, setItems] = useState<Item[] | null>(null);
     const [search, setSearch] = useState('');
     const [error, setError] = useState('');
@@ -43,7 +47,7 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
                 setItems(data.assets);
             })
             .catch(() => {
-                if (!controller.signal.aborted) setError('Die Medienbibliothek konnte nicht geladen werden.');
+                if (!controller.signal.aborted) setError(i18n.t('library:loadMediaError'));
             });
         return () => controller.abort();
     }, [open, workspace.slug]);
@@ -58,10 +62,8 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Bild auswählen</DialogTitle>
-                    <DialogDescription>
-                        Wähle ein Bild aus der Medienbibliothek oder lade ein neues hoch.
-                    </DialogDescription>
+                    <DialogTitle>{tLib('selectImage')}</DialogTitle>
+                    <DialogDescription>{tLib('chooseImage')}</DialogDescription>
                 </DialogHeader>
                 <div className="flex gap-2">
                     <div className="relative min-w-0 flex-1">
@@ -70,15 +72,15 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
                             className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                         />
                         <Input
-                            aria-label="Medien durchsuchen"
+                            aria-label={tLib('searchMedia')}
                             className="pl-9"
-                            placeholder="Medien durchsuchen …"
+                            placeholder={tLib('mediaHint')}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
                     </div>
                     <Button variant="outline" type="button" onClick={onUpload}>
-                        <ImagePlus /> Hochladen
+                        <ImagePlus /> {tLib('upload')}
                     </Button>
                 </div>
                 <div className="grid max-h-[50vh] gap-4 overflow-hidden sm:grid-cols-[10rem_minmax(0,1fr)]">
@@ -91,7 +93,7 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
                                 {error}
                             </p>
                         ) : items === null ? (
-                            <p className="text-sm text-muted-foreground">Medien werden geladen …</p>
+                            <p className="text-sm text-muted-foreground">{tLib('loadingMedia')}</p>
                         ) : visible?.length ? (
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 {visible.map((item) => (
@@ -123,7 +125,7 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
                             </div>
                         ) : (
                             <p className="text-sm text-muted-foreground">
-                                {search ? 'Keine passenden Medien gefunden.' : 'Noch keine Medien vorhanden.'}
+                                {search ? tLib('noMatchingMedia') : tLib('noMedia')}
                             </p>
                         )}
                     </div>

@@ -1,6 +1,7 @@
 import { type SortingState, useTable } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, Folder, FolderInput, Link2, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { WorkspaceFileIcon } from '@/components/files/WorkspaceFileIcon';
 import { folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { DataGrid, dataGridFeatures } from '@/components/reui/data-grid/data-grid';
@@ -16,6 +17,7 @@ import {
     ContextMenuSubTrigger,
     ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { useFormatters } from '@/i18n';
 import { download } from '@/routes/files';
 
 export type WorkspaceFile = {
@@ -28,11 +30,6 @@ export type WorkspaceFile = {
     usages: { id: number; title: string; deleted: boolean }[];
 };
 
-function fileSize(bytes: number) {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('de-AT', { maximumFractionDigits: 1 })} KB`;
-    return `${(bytes / (1024 * 1024)).toLocaleString('de-AT', { maximumFractionDigits: 1 })} MB`;
-}
 function SortHeader({
     label,
     column,
@@ -75,6 +72,9 @@ export function FilesTable({
     onShowUsage: (file: WorkspaceFile) => void;
     onError: (message: string) => void;
 }) {
+    const { t: tLib } = useTranslation('library');
+
+    const { region, fileSize } = useFormatters();
     const [sorting, setSorting] = useState<SortingState>([{ id: 'created_at', desc: true }]);
     const [contextFileId, setContextFileId] = useState<number | null>(null);
     const contextFile = files.find((file) => file.id === contextFileId);
@@ -84,7 +84,7 @@ export function FilesTable({
                 id: 'name',
                 accessorFn: (file: WorkspaceFile) => file.original_name,
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Name" column={column} />
+                    <SortHeader label={tLib('name')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: WorkspaceFile } }) => {
                     const file = row.original;
@@ -115,7 +115,7 @@ export function FilesTable({
                 accessorFn: (file: WorkspaceFile) =>
                     file.original_name.includes('.') ? (file.original_name.split('.').pop()?.toUpperCase() ?? '') : '',
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Typ" column={column} />
+                    <SortHeader label={tLib('type')} column={column} />
                 ),
                 cell: ({ getValue }: { getValue: () => unknown }) => (
                     <span className="text-muted-foreground">{String(getValue()) || '–'}</span>
@@ -125,7 +125,7 @@ export function FilesTable({
                 id: 'size',
                 accessorFn: (file: WorkspaceFile) => Number(file.size),
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Größe" column={column} />
+                    <SortHeader label={tLib('size')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: WorkspaceFile } }) => (
                     <span className="whitespace-nowrap text-muted-foreground">{fileSize(row.original.size)}</span>
@@ -135,7 +135,7 @@ export function FilesTable({
                 id: 'folder',
                 accessorFn: (file: WorkspaceFile) => folderPath(folders, file.folder_id),
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Ordner" column={column} />
+                    <SortHeader label={tLib('folder')} column={column} />
                 ),
                 cell: ({ getValue }: { getValue: () => unknown }) => (
                     <span className="block truncate text-muted-foreground" title={String(getValue())}>
@@ -147,11 +147,11 @@ export function FilesTable({
                 id: 'created_at',
                 accessorFn: (file: WorkspaceFile) => file.created_at,
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Hochgeladen" column={column} />
+                    <SortHeader label={tLib('uploaded')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: WorkspaceFile } }) => (
                     <span className="whitespace-nowrap text-muted-foreground">
-                        {new Date(row.original.created_at).toLocaleDateString('de-AT')}
+                        {new Date(row.original.created_at).toLocaleDateString(region)}
                     </span>
                 ),
             },
@@ -159,7 +159,7 @@ export function FilesTable({
                 id: 'usages',
                 accessorFn: (file: WorkspaceFile) => file.usages.length,
                 header: ({ column }: { column: Parameters<typeof SortHeader>[0]['column'] }) => (
-                    <SortHeader label="Verwendung" column={column} />
+                    <SortHeader label={tLib('usage')} column={column} />
                 ),
                 cell: ({ row }: { row: { original: WorkspaceFile } }) =>
                     row.original.usages.length ? (
@@ -168,16 +168,14 @@ export function FilesTable({
                             className="text-sm text-muted-foreground underline-offset-2 hover:underline"
                             onClick={() => onShowUsage(row.original)}
                         >
-                            {row.original.usages.length === 1
-                                ? '1 Dokument'
-                                : `${row.original.usages.length} Dokumente`}
+                            {tLib('documents', { count: row.original.usages.length })}
                         </button>
                     ) : (
                         <span className="text-muted-foreground">–</span>
                     ),
             },
         ],
-        [canEdit, folders, onShowUsage, workspace],
+        [canEdit, folders, onShowUsage, workspace, region, fileSize, tLib],
     );
     const table = useTable({
         features: dataGridFeatures,
@@ -194,7 +192,7 @@ export function FilesTable({
                 new URL(download.url({ workspace, workspaceFile: file.id }), window.location.origin).href,
             );
         } catch {
-            onError('Der Dateilink konnte nicht kopiert werden.');
+            onError(tLib('copyError'));
         }
     }
     return (
@@ -232,28 +230,28 @@ export function FilesTable({
             {contextFile && (
                 <ContextMenuContent>
                     <ContextMenuItem render={<a href={download.url({ workspace, workspaceFile: contextFile.id })} />}>
-                        <Download /> Herunterladen
+                        <Download /> {tLib('download')}
                     </ContextMenuItem>
                     <ContextMenuItem onClick={() => void copyLink(contextFile)}>
-                        <Link2 /> Link kopieren
+                        <Link2 /> {tLib('copyLink')}
                     </ContextMenuItem>
                     {contextFile.usages.length > 0 && (
                         <ContextMenuItem onClick={() => window.setTimeout(() => onShowUsage(contextFile), 0)}>
-                            <FileText /> Verwendung anzeigen
+                            <FileText /> {tLib('showUsage')}
                         </ContextMenuItem>
                     )}
                     {canEdit && (
                         <>
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger>
-                                    <FolderInput className="mr-2" /> Verschieben nach
+                                    <FolderInput className="mr-2" /> {tLib('moveTo')}
                                 </ContextMenuSubTrigger>
                                 <ContextMenuSubContent>
                                     <ContextMenuItem
                                         disabled={contextFile.folder_id === null}
                                         onClick={() => onMove(contextFile, null)}
                                     >
-                                        <Folder /> Unsortiert
+                                        <Folder /> {tLib('unsorted')}
                                     </ContextMenuItem>
                                     {folders.map((folder) => (
                                         <ContextMenuItem
@@ -272,7 +270,7 @@ export function FilesTable({
                                 disabled={contextFile.usages.length > 0}
                                 onClick={() => window.setTimeout(() => onDelete(contextFile), 0)}
                             >
-                                <Trash2 /> Löschen
+                                <Trash2 /> {tLib('delete')}
                             </ContextMenuItem>
                         </>
                     )}

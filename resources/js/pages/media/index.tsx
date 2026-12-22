@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ImageOff, LayoutGrid, List, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { folderFromUrl, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { type MediaAsset, MediaAssetCard } from '@/components/media/MediaAssetCard';
 import { MediaLightbox } from '@/components/media/MediaLightbox';
@@ -21,6 +22,8 @@ interface Props {
 }
 
 export default function MediaIndex({ workspace, workspaces, articles, assets, folders }: Props) {
+    const { t: tLib } = useTranslation('library');
+
     const [search, setSearch] = useState('');
     const [view, setView] = useState<'grid' | 'table'>(() => {
         try {
@@ -46,7 +49,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
     );
     function moveItem(kind: 'asset' | 'folder', id: number, folderId: number | null) {
         setDeleteError('');
-        const onError = () => setDeleteError('Verschieben nicht möglich. Prüfe den Zielordner.');
+        const onError = () => setDeleteError(tLib('moveError'));
         if (kind === 'asset')
             router.patch(
                 move.url({ workspace, mediaAsset: id }),
@@ -74,11 +77,11 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                 setSelectedAssetId(asset.id);
             }}
             onDelete={() => {
-                if (!window.confirm(`„${asset.name}“ endgültig löschen?`)) return;
+                if (!window.confirm(tLib('deleteAsset', { name: asset.name }))) return;
                 setDeleteError('');
                 router.delete(destroy.url({ workspace, mediaAsset: asset.id }), {
                     preserveScroll: true,
-                    onError: (errors) => setDeleteError(errors.media ?? 'Das Medium konnte nicht gelöscht werden.'),
+                    onError: (errors) => setDeleteError(errors.media ?? tLib('deleteMediaError')),
                 });
             }}
         />
@@ -94,12 +97,12 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
 
     return (
         <>
-            <Head title="Medien" />
+            <Head title={tLib('media')} />
             <WorkspaceShell workspace={workspace} workspaces={workspaces} articles={articles}>
                 <section className="mx-auto max-w-6xl px-6 py-10 sm:px-10">
                     <div className="flex flex-wrap items-end justify-between gap-5">
                         <div className="space-y-1">
-                            <h1 className="text-2xl font-semibold tracking-tight">Medien</h1>
+                            <h1 className="text-2xl font-semibold tracking-tight">{tLib('media')}</h1>
                         </div>
                         <div className="flex w-full items-center gap-2 sm:w-auto">
                             <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
@@ -108,9 +111,9 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                     className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <Input
-                                    aria-label="Medien durchsuchen"
+                                    aria-label={tLib('searchMedia')}
                                     className="pl-9"
-                                    placeholder="Medien durchsuchen …"
+                                    placeholder={tLib('mediaHint')}
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
                                 />
@@ -122,7 +125,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                         type="file"
                                         accept="image/jpeg,image/png,image/webp"
                                         className="sr-only"
-                                        aria-label="Bilddatei auswählen"
+                                        aria-label={tLib('chooseImageFile')}
                                         onChange={(event) => {
                                             const file = event.target.files?.[0];
                                             if (!file) return;
@@ -145,7 +148,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                         onClick={() => fileInput.current?.click()}
                                     >
                                         <Upload />
-                                        {form.processing ? 'Wird hochgeladen …' : 'Bild hochladen'}
+                                        {form.processing ? tLib('uploading') : tLib('uploadImage')}
                                     </Button>
                                 </>
                             )}
@@ -166,15 +169,15 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                             {typeof selectedFolder === 'number'
                                 ? folderPath(folders, selectedFolder)
                                 : selectedFolder === 'unfiled'
-                                  ? 'Unsortiert'
-                                  : 'Alle Medien'}
+                                  ? tLib('unsorted')
+                                  : tLib('allMedia')}
                         </p>
-                        <ButtonGroup aria-label="Ansicht wählen">
+                        <ButtonGroup aria-label={tLib('chooseView')}>
                             <Button
                                 type="button"
                                 size="icon-sm"
                                 variant={view === 'grid' ? 'secondary' : 'outline'}
-                                aria-label="Kachelansicht"
+                                aria-label={tLib('gridView')}
                                 aria-pressed={view === 'grid'}
                                 onClick={() => changeView('grid')}
                             >
@@ -184,7 +187,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                 type="button"
                                 size="icon-sm"
                                 variant={view === 'table' ? 'secondary' : 'outline'}
-                                aria-label="Tabellenansicht"
+                                aria-label={tLib('tableView')}
                                 aria-pressed={view === 'table'}
                                 onClick={() => changeView('table')}
                             >
@@ -196,9 +199,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                         {filtered.length === 0 ? (
                             <div className="mt-12 flex flex-col items-center gap-3 text-center text-muted-foreground">
                                 <ImageOff aria-hidden="true" className="size-8" />
-                                <p className="text-sm">
-                                    {query ? 'Keine passenden Medien gefunden.' : 'Noch keine Medien vorhanden.'}
-                                </p>
+                                <p className="text-sm">{query ? tLib('noMatchingMedia') : tLib('noMedia')}</p>
                             </div>
                         ) : view === 'grid' ? (
                             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{items}</ul>
@@ -208,25 +209,25 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                     <thead className="text-xs text-muted-foreground">
                                         <tr>
                                             <th scope="col" className="px-3 py-3 font-medium">
-                                                Name
+                                                {tLib('name')}
                                             </th>
                                             <th scope="col" className="px-3 py-3 font-medium">
-                                                Ordner
+                                                {tLib('folder')}
                                             </th>
                                             <th scope="col" className="px-3 py-3 font-medium">
-                                                Typ
+                                                {tLib('type')}
                                             </th>
                                             <th scope="col" className="px-3 py-3 font-medium">
-                                                Größe
+                                                {tLib('size')}
                                             </th>
                                             <th scope="col" className="px-3 py-3 font-medium">
-                                                Hochgeladen
+                                                {tLib('uploaded')}
                                             </th>
                                             <th scope="col" className="px-3 py-3 font-medium">
-                                                Verwendet
+                                                {tLib('used')}
                                             </th>
                                             <th scope="col" className="px-2 py-3">
-                                                <span className="sr-only">Aktionen</span>
+                                                <span className="sr-only">{tLib('actions')}</span>
                                             </th>
                                         </tr>
                                     </thead>
@@ -252,12 +253,12 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                 >
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Verwendet in</DialogTitle>
+                            <DialogTitle>{tLib('usedIn')}</DialogTitle>
                             <DialogDescription>{selectedAsset?.name}</DialogDescription>
                         </DialogHeader>
                         <Input
-                            aria-label="Artikel durchsuchen"
-                            placeholder="Artikel durchsuchen …"
+                            aria-label={tLib('searchArticles')}
+                            placeholder={tLib('articlesHint')}
                             value={usageSearch}
                             onChange={(event) => setUsageSearch(event.target.value)}
                         />
@@ -265,7 +266,9 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                             {filteredUsages.map((usage) => (
                                 <li key={usage.id} className="rounded-md px-2 py-1.5 text-sm">
                                     {usage.deleted ? (
-                                        <span className="text-muted-foreground">{usage.title} (Papierkorb)</span>
+                                        <span className="text-muted-foreground">
+                                            {usage.title} {tLib('trash')}
+                                        </span>
                                     ) : (
                                         <Link
                                             className="block hover:underline"
@@ -277,9 +280,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                                 </li>
                             ))}
                             {filteredUsages.length === 0 && (
-                                <li className="px-2 py-1.5 text-sm text-muted-foreground">
-                                    Keine passenden Artikel gefunden.
-                                </li>
+                                <li className="px-2 py-1.5 text-sm text-muted-foreground">{tLib('noArticles')}</li>
                             )}
                         </ul>
                     </DialogContent>
