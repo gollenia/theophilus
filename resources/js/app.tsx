@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { AudioRecorderProvider } from '@/components/editor/audio-recorder-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { updateInboxAppBadge } from '@/components/workspace/inboxAppBadge';
+import { applyLocalization, initializeLocalization, type Localization } from '@/i18n';
 import { registerServiceWorker } from '@/lib/service-worker';
 import { initializeTheme } from '@/lib/theme';
 
@@ -23,7 +24,12 @@ void createInertiaApp({
 
         return page().then((module) => module.default);
     },
-    setup({ el, App, props }) {
+    async setup({ el, App, props }) {
+        await initializeLocalization(props.initialPage.props.localization as Localization);
+        router.on('success', ({ detail }) => {
+            const values = detail.page.props.localization as Localization | undefined;
+            if (values) applyLocalization(values);
+        });
         const updateBadge = (pageProps: Record<string, unknown>) => {
             void updateInboxAppBadge(pageProps.inboxUnreadCount, navigator);
         };

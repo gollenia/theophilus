@@ -1,0 +1,11 @@
+{
+    "title": "Einstellungen",
+    "profile": "Profil und Anmeldung",
+    "localization": {
+        "title": "Sprache und Region",
+        "language": "Sprache",
+        "format": "Regionales Format",
+        "preview": "Vorschau",
+        "partial": "Die englische Übersetzung ist noch nicht vollständig. Einige Bereiche bleiben auf Deutsch."
+    }
+}

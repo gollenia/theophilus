@@ -1,0 +1,11 @@
+{
+    "title": "Settings",
+    "profile": "Profile and sign-in",
+    "localization": {
+        "title": "Language and region",
+        "language": "Language",
+        "format": "Regional format",
+        "preview": "Preview",
+        "partial": "The English translation is still in progress. Some areas will appear in German."
+    }
+}
