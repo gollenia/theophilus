@@ -15,6 +15,7 @@ import {
     Tags,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GoogleCalendarSidebar } from '@/components/calendar/GoogleCalendarSidebar';
 import { type FolderSelection, FolderTree, folderFromUrl, type MediaFolder } from '@/components/media/FolderTree';
 import { DocumentTree } from '@/components/tree/DocumentTree';
@@ -89,6 +90,7 @@ export function WorkspaceSidebar({
     workspace,
     workspaces,
 }: WorkspaceSidebarProps) {
+    const { t } = useTranslation('navigation');
     const page = usePage();
     const [sidebarWidth, setSidebarWidth] = useState(() => {
         try {
@@ -159,7 +161,7 @@ export function WorkspaceSidebar({
         const callbacks = {
             preserveScroll: true,
             onSuccess: () => setFolderRefresh((value: number) => value + 1),
-            onError: () => setFolderError('Verschieben nicht möglich. Prüfe den Zielordner.'),
+            onError: () => setFolderError(t('folders.moveFailed')),
         };
         if (kind === 'asset')
             router.patch(moveMedia.url({ workspace, mediaAsset: id }), { folder_id: folderId }, callbacks);
@@ -172,22 +174,17 @@ export function WorkspaceSidebar({
         const callbacks = {
             preserveScroll: true,
             onSuccess: () => setFolderRefresh((value: number) => value + 1),
-            onError: () =>
-                setFolderError(
-                    action === 'delete'
-                        ? 'Nur leere Ordner können gelöscht werden.'
-                        : 'Der Ordner konnte nicht gespeichert werden.',
-                ),
+            onError: () => setFolderError(action === 'delete' ? t('folders.notEmpty') : t('folders.saveFailed')),
         };
         if (action === 'create') {
-            const name = window.prompt('Name des neuen Unterordners:');
+            const name = window.prompt(t('folders.newChild'));
             if (name?.trim())
                 router.post(createFolder.url({ workspace }), { name: name.trim(), parent_id: folder.id }, callbacks);
         } else if (action === 'rename') {
-            const name = window.prompt('Neuer Ordnername:', folder.name);
+            const name = window.prompt(t('folders.rename'), folder.name);
             if (name?.trim())
                 router.patch(updateFolder.url({ workspace, mediaFolder: folder.id }), { name: name.trim() }, callbacks);
-        } else if (window.confirm(`Ordner „${folder.name}“ löschen?`)) {
+        } else if (window.confirm(t('folders.confirm', { name: folder.name }))) {
             router.delete(deleteFolder.url({ workspace, mediaFolder: folder.id }), {
                 ...callbacks,
                 onSuccess: () => {
@@ -200,7 +197,7 @@ export function WorkspaceSidebar({
 
     function createRootFolder() {
         if (!workspace) return;
-        const name = window.prompt('Name des neuen Ordners:');
+        const name = window.prompt(t('folders.new'));
         if (!name?.trim()) return;
         setFolderError('');
         router.post(
@@ -212,10 +209,11 @@ export function WorkspaceSidebar({
                     setMediaExpanded(true);
                     setFolderRefresh((value) => value + 1);
                 },
-                onError: () => setFolderError('Der Ordner konnte nicht erstellt werden.'),
+                onError: () => setFolderError(t('folders.createFailed')),
             },
         );
     }
+    const toggleLabel = t(isMobile ? 'sidebar.close' : isCollapsed ? 'sidebar.expand' : 'sidebar.collapse');
     return (
         <aside
             className={`sticky top-0 flex h-svh max-w-full shrink-0 flex-col self-start border-r border-stone-200 bg-stone-50 p-3 dark:border-border dark:bg-card ${isCollapsed ? 'w-14' : isMobile ? 'w-72' : ''}`}
@@ -226,22 +224,10 @@ export function WorkspaceSidebar({
             )}
             <div className="flex items-center justify-between gap-1">
                 <Button
-                    aria-label={
-                        isMobile
-                            ? 'Seitenleiste schließen'
-                            : isCollapsed
-                              ? 'Seitenleiste ausklappen'
-                              : 'Seitenleiste einklappen'
-                    }
+                    aria-label={toggleLabel}
                     onClick={onToggleCollapsed}
                     size="icon-sm"
-                    title={
-                        isMobile
-                            ? 'Seitenleiste schließen'
-                            : isCollapsed
-                              ? 'Seitenleiste ausklappen'
-                              : 'Seitenleiste einklappen'
-                    }
+                    title={toggleLabel}
                     variant="ghost"
                 >
                     {isCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
@@ -249,9 +235,9 @@ export function WorkspaceSidebar({
                 {!isCollapsed && (
                     <div className="flex items-center gap-1">
                         <Button
-                            aria-label={unreadCount ? `Posteingang, ${unreadCount} ungelesen` : 'Posteingang'}
+                            aria-label={unreadCount ? t('sidebar.unread', { count: unreadCount }) : t('sidebar.inbox')}
                             size="icon-sm"
-                            title="Posteingang"
+                            title={t('sidebar.inbox')}
                             variant="ghost"
                             className="relative"
                             render={<Link href={inboxIndex()} />}
@@ -265,17 +251,17 @@ export function WorkspaceSidebar({
                             )}
                         </Button>
                         <Button
-                            aria-label="Kalender"
+                            aria-label={t('sidebar.calendar')}
                             size="icon-sm"
-                            title="Kalender"
+                            title={t('sidebar.calendar')}
                             variant="ghost"
                             render={<Link href={calendarIndex()} />}
                         >
                             <CalendarDays aria-hidden="true" />
                         </Button>
                         <Button
-                            aria-label="Aufgaben"
-                            title="Aufgaben"
+                            aria-label={t('sidebar.tasks')}
+                            title={t('sidebar.tasks')}
                             size="icon-sm"
                             variant={page.component.startsWith('tasks/') ? 'secondary' : 'ghost'}
                             render={
@@ -288,8 +274,8 @@ export function WorkspaceSidebar({
                             <ListChecks aria-hidden="true" />
                         </Button>
                         <Button
-                            aria-label="Ideen"
-                            title="Ideen"
+                            aria-label={t('sidebar.ideas')}
+                            title={t('sidebar.ideas')}
                             size="icon-sm"
                             variant={page.component.startsWith('ideas/') ? 'secondary' : 'ghost'}
                             render={
@@ -302,8 +288,8 @@ export function WorkspaceSidebar({
                             <Lightbulb aria-hidden="true" />
                         </Button>
                         <Button
-                            aria-label="Tags"
-                            title="Tags"
+                            aria-label={t('sidebar.tags')}
+                            title={t('sidebar.tags')}
                             size="icon-sm"
                             variant={page.component.startsWith('tags/') ? 'secondary' : 'ghost'}
                             render={
@@ -341,8 +327,8 @@ export function WorkspaceSidebar({
                     <SharedArticleList activeArticleId={activeArticleId} />
                     {workspace && isMember && <FavoriteList workspace={workspace} activeArticleId={activeArticleId} />}
                     {workspace && isMember && (
-                        <SidebarSection title="Dokumente" sectionKey="documents">
-                            <nav aria-label="Dokumente" className="mt-2">
+                        <SidebarSection title={t('sidebar.documents')} sectionKey="documents">
+                            <nav aria-label={t('sidebar.documents')} className="mt-2">
                                 <DocumentTree
                                     moveArticleRequest={moveArticleRequest}
                                     onMoveArticleRequestHandled={onMoveArticleRequestHandled}
@@ -361,7 +347,7 @@ export function WorkspaceSidebar({
                         </SidebarSection>
                     )}
                     {workspace && isMember && (
-                        <SidebarSection title="Extras" sectionKey="extras" className="mt-6">
+                        <SidebarSection title={t('sidebar.extras')} sectionKey="extras" className="mt-6">
                             <ContextMenu>
                                 <ContextMenuTrigger>
                                     <div className="mt-2 flex items-center">
@@ -369,7 +355,9 @@ export function WorkspaceSidebar({
                                             type="button"
                                             className="flex size-6 items-center justify-center"
                                             aria-label={
-                                                templatesExpanded ? 'Vorlagen einklappen' : 'Vorlagen ausklappen'
+                                                templatesExpanded
+                                                    ? t('sidebar.collapseTemplates')
+                                                    : t('sidebar.expandTemplates')
                                             }
                                             aria-expanded={templatesExpanded}
                                             onClick={() => setTemplatesExpanded((open) => !open)}
@@ -384,14 +372,14 @@ export function WorkspaceSidebar({
                                             href={templatesIndex.url({ workspace })}
                                             className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50"
                                         >
-                                            <FileStack className="size-4" aria-hidden="true" /> Vorlagen
+                                            <FileStack className="size-4" aria-hidden="true" /> {t('sidebar.templates')}
                                         </Link>
                                     </div>
                                 </ContextMenuTrigger>
                                 {workspace.role !== 'viewer' && (
                                     <ContextMenuContent>
                                         <ContextMenuItem onClick={() => router.post(createTemplate.url({ workspace }))}>
-                                            <FilePlus2 /> Neue Vorlage
+                                            <FilePlus2 /> {t('sidebar.newTemplate')}
                                         </ContextMenuItem>
                                     </ContextMenuContent>
                                 )}
@@ -410,7 +398,7 @@ export function WorkspaceSidebar({
                                             type="button"
                                             className="flex size-6 items-center justify-center"
                                             aria-label={
-                                                mediaExpanded ? 'Medienordner einklappen' : 'Medienordner ausklappen'
+                                                mediaExpanded ? t('folders.collapseMedia') : t('folders.expandMedia')
                                             }
                                             aria-expanded={mediaExpanded}
                                             onClick={() => setMediaExpanded((open) => !open)}
@@ -427,14 +415,14 @@ export function WorkspaceSidebar({
                                             className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm"
                                         >
                                             <Image aria-hidden="true" className="size-4" />
-                                            Medien
+                                            {t('sidebar.media')}
                                         </Link>
                                     </div>
                                 </ContextMenuTrigger>
                                 {workspace.role !== 'viewer' && (
                                     <ContextMenuContent>
                                         <ContextMenuItem onClick={createRootFolder}>
-                                            <FolderPlus /> Ordner erstellen
+                                            <FolderPlus /> {t('folders.create')}
                                         </ContextMenuItem>
                                     </ContextMenuContent>
                                 )}

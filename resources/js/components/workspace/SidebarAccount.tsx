@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { LogOut, Settings, SquareTerminal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -11,10 +12,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Kbd } from '@/components/ui/kbd';
-
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { logout } from '@/routes';
 import { type SidebarUser, UserAvatar } from './UserAvatar';
+import { useShortcutModifier } from './useShortcutModifier';
 
 export function SidebarAccount({
     collapsed,
@@ -23,6 +24,8 @@ export function SidebarAccount({
     collapsed: boolean;
     openPanel: (panel: 'commands' | 'settings') => void;
 }) {
+    const { t } = useTranslation('navigation');
+    const modifier = useShortcutModifier();
     const {
         auth: { user },
     } = usePage<{ auth: { user: SidebarUser } }>().props;
@@ -34,7 +37,7 @@ export function SidebarAccount({
                     type="button"
                     variant="ghost"
                     size={collapsed ? 'icon-sm' : 'lg'}
-                    aria-label="Benutzermenü öffnen"
+                    aria-label={t('account.open')}
                     className={collapsed ? 'p-0' : 'h-12 w-full justify-start gap-2 px-2'}
                 >
                     <UserAvatar user={user} />
@@ -42,7 +45,7 @@ export function SidebarAccount({
                         <span className="grid min-w-0 flex-1 text-left leading-tight">
                             <span className="truncate text-sm font-medium">{user.name}</span>
                             <span className="truncate text-xs font-normal text-muted-foreground">
-                                {user.is_admin ? 'Administrator' : 'Benutzer'}
+                                {user.is_admin ? t('account.admin') : t('account.user')}
                             </span>
                         </span>
                     )}
@@ -72,15 +75,16 @@ export function SidebarAccount({
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => window.setTimeout(() => openPanel('commands'), 0)}>
-                            <SquareTerminal /> Befehle <Kbd className="ml-auto">Strg ⇧ K</Kbd>
+                            <SquareTerminal /> {t('account.commands')}{' '}
+                            <Kbd className="ml-auto">{`${modifier} ⇧ K`}</Kbd>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => window.setTimeout(() => openPanel('settings'), 0)}>
-                            <Settings /> Einstellungen
+                            <Settings /> {t('account.settings')}
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" render={<Link as="button" href={logout()} method="post" />}>
-                        <LogOut /> Abmelden
+                        <LogOut /> {t('account.logout')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

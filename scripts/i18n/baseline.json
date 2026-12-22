@@ -153,22 +153,6 @@
     "Button | Termin erstellen": 1,
     "DialogTitle | Neuer Termin": 1
   },
-  "components/calendar/GoogleCalendarList.tsx": {
-    "SidebarSection.title | Kalender": 1,
-    "Link | Google Kalender verbinden": 1,
-    "p | Kalender werden geladen …": 1,
-    "nav.aria-label | Kalender": 1,
-    "span | Alle Kalender": 1,
-    "p | Keine Kalender gefunden.": 1
-  },
-  "components/calendar/GoogleCalendarSidebar.tsx": {
-    "SidebarSection.title | Termine": 1,
-    "Link | Google Kalender verbinden": 1,
-    "p | Termine werden geladen …": 1,
-    "nav.aria-label | Kommende Termine": 1,
-    "span | Termin": 1,
-    "p | Keine kommenden Termine.": 1
-  },
   "components/calendar/GoogleCalendarView.tsx": {
     "p | Lokale Termine konnten nicht geladen werden.": 1,
     "DialogTitle | Termin": 1,
@@ -1413,15 +1397,6 @@
   "components/map/MapStyleSelect.tsx": {
     "SelectTrigger.aria-label | Kartenstil": 1
   },
-  "components/media/FolderTree.tsx": {
-    "button.aria-label | zuklappen": 1,
-    "button.aria-label | aufklappen": 1,
-    "ContextMenuItem | Unterordner erstellen": 1,
-    "ContextMenuItem | Umbenennen": 1,
-    "ContextMenuSubTrigger | Verschieben nach": 1,
-    "ContextMenuItem | Oberste Ebene": 1,
-    "ContextMenuItem | Ordner löschen": 1
-  },
   "components/media/MediaAssetCard.tsx": {
     "Item | Öffnen": 1,
     "Item | Verschieben nach …": 1,
@@ -2108,18 +2083,6 @@
     "p | “ vorhanden.": 1,
     "h3 | Ohne Wert ·": 1
   },
-  "components/workspace/CollectionNavigator.tsx": {
-    "button.aria-label | Sammlungsnavigation schließen": 1,
-    "Button.aria-label | Sammlungsnavigation schließen": 1,
-    "Input.aria-label | Sammlungseinträge suchen": 1,
-    "Input.placeholder | Einträge suchen …": 1,
-    "nav.aria-label | Sammlungseinträge": 1,
-    "span | Unbenannt": 1,
-    "p | Einträge werden geladen …": 1,
-    "p | Keine Einträge gefunden.": 1,
-    "div | Die Einträge konnten nicht geladen werden.": 1,
-    "Button | Erneut versuchen": 1
-  },
   "components/workspace/CommandPalette.tsx": {
     "toast.error | Die Idee konnte nicht angelegt werden.": 1,
     "toast.error | Die Seite konnte nicht erstellt werden.": 1,
@@ -2142,10 +2105,6 @@
     "div | Zurück": 1,
     "div | Schließen": 1
   },
-  "components/workspace/ConnectionIndicator.tsx": {
-    "ConnectionIcon.label | Echtzeitverbindung unterbrochen": 1,
-    "ConnectionIcon.label | Keine Verbindung": 1
-  },
   "components/workspace/CreateUserDialog.tsx": {
     "toast.error | Der Benutzer konnte nicht angelegt werden.": 1,
     "DialogTrigger | Neu": 1,
@@ -2154,24 +2113,6 @@
     "label | Administrator": 1,
     "Button | Abbrechen": 1,
     "Button | Benutzer anlegen": 1
-  },
-  "components/workspace/FavoriteList.tsx": {
-    "SidebarSection.title | Angepinnt": 1,
-    "nav.aria-label | Angepinnt": 1,
-    "span | Unbenannt": 1,
-    "ContextMenuItem | In neuem Tab öffnen": 1,
-    "ContextMenuItem | Umbenennen": 1,
-    "DialogTitle | Angepinntes konnte nicht aktualisiert werden": 1,
-    "DialogDescription | Bitte versuche es erneut.": 1
-  },
-  "components/workspace/FileSidebar.tsx": {
-    "window.prompt | Name des neuen Unterordners:": 1,
-    "window.prompt | Neuer Ordnername:": 1,
-    "window.prompt | Name des neuen Ordners:": 1,
-    "button.aria-label | Dateiordner einklappen": 1,
-    "button.aria-label | Dateiordner ausklappen": 1,
-    "Link | Dateien": 1,
-    "ContextMenuItem | Ordner erstellen": 1
   },
   "components/workspace/ImportDocumentDialog.tsx": {
     "DialogTitle | Dokument importieren": 1,
@@ -2210,11 +2151,6 @@
     "Label | Vorname": 1,
     "Label | Nachname": 1,
     "Label | E-Mail-Adresse": 1
-  },
-  "components/workspace/RecentWorkspaceArticles.tsx": {
-    "h2 | Zuletzt geöffnet": 1,
-    "p | Du hast noch keine Dokumente geöffnet.": 1,
-    "span | Unbenannt": 1
   },
   "components/workspace/SearchFiltersBar.tsx": {
     "PopoverTrigger | Datum aktiv": 1,
@@ -2268,29 +2204,6 @@
     "h3 | Zugriff": 1,
     "span | Eigentümer": 1
   },
-  "components/workspace/SharedArticleList.tsx": {
-    "SidebarSection.title | Geteilt": 1,
-    "nav.aria-label | Geteilte Inhalte": 1,
-    "span | Unbenannt": 1,
-    "ContextMenuItem | In neuem Tab öffnen": 1,
-    "ContextMenuSubTrigger | In Workspace übernehmen": 1,
-    "ContextMenuItem | Kein eigener Workspace vorhanden": 1,
-    "window.confirm | Diese Freigabe entfernen?": 1,
-    "ContextMenuItem | Entfernen": 1,
-    "DialogTitle | Aktion fehlgeschlagen": 1
-  },
-  "components/workspace/SidebarAccount.tsx": {
-    "Button.aria-label | Benutzermenü öffnen": 1,
-    "span | Administrator": 1,
-    "span | Benutzer": 1,
-    "DropdownMenuItem | Befehle": 1,
-    "Kbd | Strg ⇧ K": 1,
-    "DropdownMenuItem | Einstellungen": 1,
-    "DropdownMenuItem | Abmelden": 1
-  },
-  "components/workspace/SidebarResizeHandle.tsx": {
-    "hr.aria-label | Breite der Seitenleiste ändern": 1
-  },
   "components/workspace/TemplateChoiceDialog.tsx": {
     "DialogTitle | Vorlage auswählen": 1,
     "DialogDescription | Wähle eine Vorlage oder beginne mit einem leeren Dokument.": 1,
@@ -2313,21 +2226,9 @@
     "SortHeader.label | Rolle": 1,
     "span | Aktionen": 1
   },
-  "components/workspace/WorkspaceBreadcrumbs.tsx": {
-    "Breadcrumb.aria-label | Breadcrumb": 1,
-    "DropdownMenuTrigger.aria-label | Übergeordnete Seiten": 1
-  },
   "components/workspace/WorkspaceColorPicker.tsx": {
     "legend | Farbe": 1,
     "ColorPicker.label | Workspace-Farbe": 1
-  },
-  "components/workspace/WorkspaceCreateMenu.tsx": {
-    "Button.aria-label | Neu erstellen": 1,
-    "Button.title | Neu erstellen": 1,
-    "DropdownMenuItem | Neuer Termin": 1,
-    "DropdownMenuItem | Neuer Workspace": 1,
-    "DropdownMenuItem | Neue Seite": 1,
-    "DropdownMenuItem | Neue Sammlung": 1
   },
   "components/workspace/WorkspaceDialogs.tsx": {
     "DialogTitle | Neuen Workspace erstellen": 1,
@@ -2356,19 +2257,7 @@
     "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
     "IconSelectorDialog.title | Workspace-Icon": 1
   },
-  "components/workspace/WorkspaceList.tsx": {
-    "SidebarSection.title | Workspaces": 1,
-    "Link.aria-label | Alle Workspaces anzeigen": 1,
-    "Link | Alle": 1,
-    "ContextMenuItem | Teilen": 1,
-    "ContextMenuItem | Workspace bearbeiten": 1,
-    "ContextMenuItem | Icon ändern": 1,
-    "ContextMenuItem | Workspace löschen": 1,
-    "Link | Alle Workspaces anzeigen": 1
-  },
   "components/workspace/WorkspaceSearch.tsx": {
-    "Button | Suchen": 1,
-    "Kbd | ⌘ K": 1,
     "CommandDialog.description | Durchsuche Dokumente im aktuellen Workspace.": 1,
     "CommandDialog.description | Durchsuche deine Dokumente und Bibelstellen.": 1,
     "CommandDialog.title | Dokumente durchsuchen": 1,
@@ -2376,58 +2265,6 @@
     "PageSearch.placeholder | Dokumente oder Bibelstellen durchsuchen …": 1,
     "label | Im Modal öffnen": 1,
     "p | Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.": 1
-  },
-  "components/workspace/WorkspaceShell.tsx": {
-    "DialogTitle | Seitenleiste": 1,
-    "DialogClose | Seitenleiste schließen": 1
-  },
-  "components/workspace/WorkspaceSidebar.tsx": {
-    "window.prompt | Name des neuen Unterordners:": 1,
-    "window.prompt | Neuer Ordnername:": 1,
-    "window.prompt | Name des neuen Ordners:": 1,
-    "Button.aria-label | Seitenleiste schließen": 1,
-    "Button.aria-label | Seitenleiste ausklappen": 1,
-    "Button.aria-label | Seitenleiste einklappen": 1,
-    "Button.title | Seitenleiste schließen": 1,
-    "Button.title | Seitenleiste ausklappen": 1,
-    "Button.title | Seitenleiste einklappen": 1,
-    "Button.aria-label | Posteingang": 1,
-    "Button.title | Posteingang": 1,
-    "Button.aria-label | Kalender": 1,
-    "Button.title | Kalender": 1,
-    "Button.aria-label | Aufgaben": 1,
-    "Button.title | Aufgaben": 1,
-    "Button.aria-label | Ideen": 1,
-    "Button.title | Ideen": 1,
-    "Button.aria-label | Tags": 1,
-    "Button.title | Tags": 1,
-    "SidebarSection.title | Dokumente": 1,
-    "nav.aria-label | Dokumente": 1,
-    "SidebarSection.title | Extras": 1,
-    "button.aria-label | Vorlagen einklappen": 1,
-    "button.aria-label | Vorlagen ausklappen": 1,
-    "Link | Vorlagen": 1,
-    "ContextMenuItem | Neue Vorlage": 1,
-    "button.aria-label | Medienordner einklappen": 1,
-    "button.aria-label | Medienordner ausklappen": 1,
-    "Link | Medien": 1,
-    "ContextMenuItem | Ordner erstellen": 1
-  },
-  "components/workspace/WorkspaceTopbar.tsx": {
-    "Button.aria-label | Seitenleiste öffnen": 1,
-    "Button.aria-label | Sammlungsnavigation umschalten": 1,
-    "Button.title | Sammlungsnavigation": 1,
-    "Switch.aria-label | Darkmode": 1,
-    "Switch.title | Darkmode umschalten (Strg+Alt+D)": 1,
-    "span.aria-label | Ursprünglich über MCP erstellt": 1,
-    "span.title | Ursprünglich über MCP erstellt": 1,
-    "Button.aria-label | Weitere Dokumentaktionen": 1,
-    "Button.title | Weitere Dokumentaktionen": 1,
-    "DropdownMenuItem | Vortragsmodus": 1,
-    "DropdownMenuItem | Als PDF exportieren": 1,
-    "DropdownMenuItem | Drucken": 1,
-    "Button.aria-label | Inspector umschalten": 1,
-    "Button.title | Inspector umschalten (Strg+Alt+I)": 1
   },
   "components/workspace/WriteAccessSwitch.tsx": {
     "label | Schreibzugriff": 1,

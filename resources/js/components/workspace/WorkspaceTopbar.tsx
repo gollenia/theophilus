@@ -12,6 +12,7 @@ import {
     Sun,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -24,6 +25,7 @@ import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { isDarkMode, setDarkMode, subscribeToThemeChanges } from '@/lib/theme';
 import { print as printArticle } from '@/routes/articles';
+import { useShortcutModifier } from './useShortcutModifier';
 import { WorkspaceBreadcrumbs } from './WorkspaceBreadcrumbs';
 
 interface WorkspaceTopbarProps {
@@ -61,6 +63,8 @@ export function WorkspaceTopbar({
     onOpenMobileSidebar,
     mobileSidebarOpen,
 }: WorkspaceTopbarProps) {
+    const { t } = useTranslation('navigation');
+    const modifier = useShortcutModifier();
     const { url } = usePage();
     const darkMode = useSyncExternalStore(subscribeToThemeChanges, isDarkMode, () => false);
     useEffect(() => {
@@ -82,7 +86,7 @@ export function WorkspaceTopbar({
                     size="icon-sm"
                     className="shrink-0 md:hidden"
                     onClick={onOpenMobileSidebar}
-                    aria-label="Seitenleiste öffnen"
+                    aria-label={t('sidebar.open')}
                     aria-expanded={mobileSidebarOpen}
                     aria-controls="mobile-workspace-sidebar"
                 >
@@ -94,10 +98,10 @@ export function WorkspaceTopbar({
                         variant="ghost"
                         size="icon-sm"
                         onClick={onToggleCollectionNavigation}
-                        aria-label="Sammlungsnavigation umschalten"
+                        aria-label={t('collection.toggle')}
                         aria-controls="collection-navigation"
                         aria-expanded={collectionNavigationOpen}
-                        title="Sammlungsnavigation"
+                        title={t('collection.navigation')}
                     >
                         <PanelLeft aria-hidden="true" />
                     </Button>
@@ -116,9 +120,9 @@ export function WorkspaceTopbar({
                 <div className="flex items-center gap-2 px-2 text-muted-foreground">
                     <Sun aria-hidden="true" className="size-4" />
                     <Switch
-                        aria-label="Darkmode"
+                        aria-label={t('topbar.dark')}
                         aria-keyshortcuts="Control+Alt+D Meta+Alt+D"
-                        title="Darkmode umschalten (Strg+Alt+D)"
+                        title={t('topbar.toggleDark', { modifier })}
                         checked={darkMode}
                         onCheckedChange={setDarkMode}
                     />
@@ -127,8 +131,8 @@ export function WorkspaceTopbar({
                 {mcpCreated && (
                     <span
                         role="img"
-                        aria-label="Ursprünglich über MCP erstellt"
-                        title="Ursprünglich über MCP erstellt"
+                        aria-label={t('topbar.mcp')}
+                        title={t('topbar.mcp')}
                         className="flex size-9 items-center justify-center text-muted-foreground"
                     >
                         <Sparkles aria-hidden="true" className="size-4" />
@@ -142,8 +146,8 @@ export function WorkspaceTopbar({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    aria-label="Weitere Dokumentaktionen"
-                                    title="Weitere Dokumentaktionen"
+                                    aria-label={t('topbar.more')}
+                                    title={t('topbar.more')}
                                 />
                             }
                         >
@@ -152,12 +156,12 @@ export function WorkspaceTopbar({
                         <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-1rem)]">
                             {onOpenPresentation && (
                                 <DropdownMenuItem onClick={onOpenPresentation}>
-                                    <Presentation aria-hidden="true" /> Vortragsmodus
+                                    <Presentation aria-hidden="true" /> {t('topbar.present')}
                                 </DropdownMenuItem>
                             )}
                             {onExportPdf && (
                                 <DropdownMenuItem onClick={onExportPdf}>
-                                    <FileDown aria-hidden="true" /> Als PDF exportieren
+                                    <FileDown aria-hidden="true" /> {t('topbar.pdf')}
                                 </DropdownMenuItem>
                             )}
                             {workspace && activeArticleId && (
@@ -171,7 +175,7 @@ export function WorkspaceTopbar({
                                         />
                                     }
                                 >
-                                    <Printer aria-hidden="true" /> Drucken
+                                    <Printer aria-hidden="true" /> {t('topbar.print')}
                                 </DropdownMenuItem>
                             )}
                         </DropdownMenuContent>
@@ -182,9 +186,9 @@ export function WorkspaceTopbar({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Inspector umschalten"
+                        aria-label={t('topbar.inspector')}
                         aria-keyshortcuts="Control+Alt+I Meta+Alt+I"
-                        title="Inspector umschalten (Strg+Alt+I)"
+                        title={t('topbar.toggleInspector', { modifier })}
                         aria-expanded={inspectorOpen}
                         onClick={onToggleInspector}
                     >

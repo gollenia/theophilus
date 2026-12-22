@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Separator } from '@/components/ui/separator';
 import { show as articleIcon } from '@/routes/articles/icon';
@@ -16,14 +17,15 @@ export type RecentWorkspaceArticle = {
 };
 
 export function RecentWorkspaceArticles({ articles }: { articles: RecentWorkspaceArticle[] }) {
+    const { t } = useTranslation('navigation');
     return (
         <section aria-labelledby="recent-articles-title" className="mt-10">
             <Separator className="bg-neutral-300 dark:bg-neutral-700" />
             <h2 id="recent-articles-title" className="mt-8 text-xl font-semibold tracking-tight">
-                Zuletzt geöffnet
+                {t('sidebar.recent')}
             </h2>
             {articles.length === 0 ? (
-                <p className="mt-4 text-sm text-muted-foreground">Du hast noch keine Dokumente geöffnet.</p>
+                <p className="mt-4 text-sm text-muted-foreground">{t('sidebar.noRecent')}</p>
             ) : (
                 <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {articles.map((article) => (
@@ -43,7 +45,7 @@ export function RecentWorkspaceArticles({ articles }: { articles: RecentWorkspac
                                 </span>
                                 <span className="min-w-0">
                                     <span className="block truncate text-sm font-medium">
-                                        {article.title || 'Unbenannt'}
+                                        {article.title || t('unnamed')}
                                     </span>
                                     <span className="block truncate text-xs text-muted-foreground">
                                         {article.workspace.name}

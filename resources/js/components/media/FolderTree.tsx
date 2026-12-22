@@ -11,6 +11,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -67,10 +68,13 @@ export function FolderTree({
     onDropItem,
     onFolderAction,
     indentationOffset = 0,
-    allLabel = 'Alle Medien',
-    ariaLabel = 'Medienordner',
+    allLabel: customAllLabel,
+    ariaLabel: customAriaLabel,
     dragType = 'application/x-media-item',
 }: Props) {
+    const { t } = useTranslation('navigation');
+    const allLabel = customAllLabel ?? t('folders.allMedia');
+    const ariaLabel = customAriaLabel ?? t('folders.media');
     const [expanded, setExpanded] = useState<string[]>([]);
     const [dragTarget, setDragTarget] = useState<string | null>(null);
 
@@ -97,9 +101,9 @@ export function FolderTree({
         return [
             { id: 'all', data: { name: allLabel, selection: 'all' } },
             ...children(null),
-            { id: 'unfiled', data: { name: 'Unsortiert', selection: 'unfiled' } },
+            { id: 'unfiled', data: { name: t('folders.unsorted'), selection: 'unfiled' } },
         ];
-    }, [folders, allLabel]);
+    }, [folders, allLabel, t]);
 
     useEffect(() => {
         if (typeof selected !== 'number') return;
@@ -177,7 +181,7 @@ export function FolderTree({
                     type="button"
                     className="flex size-4 shrink-0 items-center justify-center"
                     tabIndex={hasChildren ? 0 : -1}
-                    aria-label={`${node.data.name} ${isExpanded ? 'zuklappen' : 'aufklappen'}`}
+                    aria-label={t(isExpanded ? 'folders.collapse' : 'folders.expand', { name: node.data.name })}
                     onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
                     }}
@@ -223,18 +227,18 @@ export function FolderTree({
                             onFolderAction('create', folder);
                         }}
                     >
-                        <FolderPlus aria-hidden="true" /> Unterordner erstellen
+                        <FolderPlus aria-hidden="true" /> {t('folders.subfolder')}
                     </ContextMenuItem>
                     <ContextMenuItem onClick={() => onFolderAction('rename', folder)}>
-                        <Pencil aria-hidden="true" /> Umbenennen
+                        <Pencil aria-hidden="true" /> {t('actions.rename')}
                     </ContextMenuItem>
                     <ContextMenuSub>
                         <ContextMenuSubTrigger>
-                            <FolderInput aria-hidden="true" className="mr-2" /> Verschieben nach
+                            <FolderInput aria-hidden="true" className="mr-2" /> {t('folders.moveTo')}
                         </ContextMenuSubTrigger>
                         <ContextMenuSubContent>
                             <ContextMenuItem onClick={() => onDropItem?.('folder', folder.id, null)}>
-                                <ArchiveRestore aria-hidden="true" /> Oberste Ebene
+                                <ArchiveRestore aria-hidden="true" /> {t('folders.root')}
                             </ContextMenuItem>
                             {folders
                                 .filter((item) => item.id !== folder.id)
@@ -249,7 +253,7 @@ export function FolderTree({
                         </ContextMenuSubContent>
                     </ContextMenuSub>
                     <ContextMenuItem variant="destructive" onClick={() => onFolderAction('delete', folder)}>
-                        <Trash2 aria-hidden="true" /> Ordner löschen
+                        <Trash2 aria-hidden="true" /> {t('folders.delete')}
                     </ContextMenuItem>
                 </ContextMenuContent>
             </ContextMenu>

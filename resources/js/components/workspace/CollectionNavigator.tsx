@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { PanelLeftClose, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export function CollectionNavigator({ workspace, collection, activeId, open, onClose }: Props) {
+    const { t } = useTranslation(['navigation', 'common']);
     const [query, setQuery] = useState('');
     const [entries, setEntries] = useState<Entry[]>([]);
     const [loading, setLoading] = useState(false);
@@ -92,13 +94,13 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
         <>
             <button
                 type="button"
-                aria-label="Sammlungsnavigation schließen"
+                aria-label={t('collection.close')}
                 className="fixed inset-0 z-30 bg-black/30 lg:hidden"
                 onClick={onClose}
             />
             <aside
                 id="collection-navigation"
-                aria-label={`Einträge in ${collection.name}`}
+                aria-label={t('collection.entries', { name: collection.name })}
                 className="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[90vw] flex-col border-r border-neutral-300 bg-background shadow-lg lg:sticky lg:top-0 lg:h-svh lg:shrink-0 lg:self-start lg:shadow-none dark:border-neutral-700"
             >
                 <div className="flex items-center gap-1 border-b border-neutral-300 px-3 py-2 dark:border-neutral-700">
@@ -113,7 +115,7 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
                         variant="ghost"
                         size="icon-sm"
                         onClick={onClose}
-                        aria-label="Sammlungsnavigation schließen"
+                        aria-label={t('collection.close')}
                     >
                         <PanelLeftClose />
                     </Button>
@@ -133,12 +135,12 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
                                 setQuery('');
                             }
                         }}
-                        aria-label="Sammlungseinträge suchen"
-                        placeholder="Einträge suchen …"
+                        aria-label={t('collection.search')}
+                        placeholder={t('collection.placeholder')}
                         className="pl-8"
                     />
                 </div>
-                <nav aria-label="Sammlungseinträge" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+                <nav aria-label={t('collection.list')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
                     {visibleEntries.map((entry) => (
                         <Link
                             key={entry.id}
@@ -154,27 +156,27 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
                                 uploadUrl={articleIcon.url({ workspace, article: entry })}
                                 loading="lazy"
                             />
-                            <span className="truncate">{entry.title || 'Unbenannt'}</span>
+                            <span className="truncate">{entry.title || t('unnamed')}</span>
                         </Link>
                     ))}
                     {loading && (
                         <p role="status" className="px-2 py-3 text-sm text-muted-foreground">
-                            Einträge werden geladen …
+                            {t('collection.loading')}
                         </p>
                     )}
                     {!loading && !error && visibleEntries.length === 0 && (
-                        <p className="px-2 py-3 text-sm text-muted-foreground">Keine Einträge gefunden.</p>
+                        <p className="px-2 py-3 text-sm text-muted-foreground">{t('collection.empty')}</p>
                     )}
                     {error && (
                         <div role="alert" className="px-2 py-3 text-sm text-destructive">
-                            Die Einträge konnten nicht geladen werden.{' '}
+                            {t('collection.failed')}{' '}
                             <Button
                                 type="button"
                                 variant="link"
                                 size="sm"
                                 onClick={() => setRetry((value) => value + 1)}
                             >
-                                Erneut versuchen
+                                {t('common:retry')}
                             </Button>
                         </div>
                     )}

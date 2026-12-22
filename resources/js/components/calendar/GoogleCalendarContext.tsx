@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { calendarListCache, clearCalendarData } from '@/components/calendar/calendarDataCache';
 import { calendars as calendarsRoute } from '@/routes/google-calendar';
 
@@ -30,6 +31,7 @@ const Context = createContext<CalendarContext | null>(null);
 const emptyCalendars: GoogleCalendarInfo[] = [];
 
 export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
+    const { t } = useTranslation('navigation');
     const page = usePage<{ googleCalendarConnected?: boolean; auth: { user: { id: number } | null } }>();
     const connected = page.props.googleCalendarConnected ?? false;
     const userId = page.props.auth.user?.id ?? null;
@@ -39,7 +41,8 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
     }));
     const calendars = calendarState.userId === userId && connected ? calendarState.data : emptyCalendars;
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [failed, setFailed] = useState(false);
+    const error = failed ? t('events.calendarsFailed') : '';
     const [revision, setRevision] = useState(0);
     const [revalidation, setRevalidation] = useState(0);
     const [createOpen, setCreateOpen] = useState(false);
@@ -69,7 +72,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
         if (!connected || userId === null) {
             clearCalendarData();
             setCalendarState({ userId, data: [] });
-            setError('');
+            setFailed(false);
             setLoading(false);
             return;
         }
@@ -78,7 +81,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
         const cached = calendarListCache.read(key);
         setCalendarState({ userId, data: cached ?? [] });
         setLoading(!cached);
-        setError('');
+        setFailed(false);
         calendarListCache
             .load(key, async () => {
                 const response = await fetch(calendarsRoute.url(), { headers: { Accept: 'application/json' } });
@@ -90,7 +93,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
                 if (active) setCalendarState({ userId, data });
             })
             .catch(() => {
-                if (active) setError('Kalender konnten nicht geladen werden.');
+                if (active) setFailed(true);
             })
             .finally(() => {
                 if (active) setLoading(false);

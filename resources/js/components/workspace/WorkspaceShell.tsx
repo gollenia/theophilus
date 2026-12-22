@@ -1,6 +1,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
 import { AssignedTagSelector } from '@/components/tags/TagSelector';
@@ -81,6 +82,7 @@ export function WorkspaceShell({
     workspace,
     workspaces,
 }: WorkspaceShellProps) {
+    const { t } = useTranslation('navigation');
     const page = usePage();
     useInboxSound();
     useInboxTitle(typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0);
@@ -148,14 +150,14 @@ export function WorkspaceShell({
                 storeCollectionEntry.url({ workspace, collection: collectionId }),
                 { open_after_create: true, template_id: templateId },
                 {
-                    onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
+                    onError: () => setShortcutError(t('actions.createFailed')),
                     onFinish: () => {
                         creatingShortcutEntry.current = false;
                     },
                 },
             );
         },
-        [workspace],
+        [workspace, t],
     );
 
     const createArticle = useCallback(
@@ -167,14 +169,14 @@ export function WorkspaceShell({
                 storeArticle.url(workspace),
                 { parent_id: parent?.id ?? null },
                 {
-                    onError: () => setShortcutError('Das Dokument konnte nicht erstellt werden.'),
+                    onError: () => setShortcutError(t('actions.createFailed')),
                     onFinish: () => {
                         creatingShortcutEntry.current = false;
                     },
                 },
             );
         },
-        [workspace],
+        [workspace, t],
     );
 
     useEffect(() => {
@@ -372,9 +374,9 @@ export function WorkspaceShell({
                                     id="mobile-workspace-sidebar"
                                     className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
                                 >
-                                    <DialogTitle className="sr-only">Seitenleiste</DialogTitle>
+                                    <DialogTitle className="sr-only">{t('sidebar.title')}</DialogTitle>
                                     {sidebar}
-                                    <DialogClose className="sr-only">Seitenleiste schließen</DialogClose>
+                                    <DialogClose className="sr-only">{t('sidebar.close')}</DialogClose>
                                 </DialogPrimitive.Popup>
                             </DialogPortal>
                         </Dialog>
@@ -485,7 +487,7 @@ export function WorkspaceShell({
                 {paletteOpen && (
                     <CommandPalette
                         close={() => setPaletteOpen(false)}
-                        pageTitle={activeArticleTitle ?? 'Ohne Titel'}
+                        pageTitle={activeArticleTitle ?? t('untitled')}
                         pageActions={{
                             add_tag: activeArticleId ? () => setTagArticleId(activeArticleId) : undefined,
                             presentation: onOpenPresentation,

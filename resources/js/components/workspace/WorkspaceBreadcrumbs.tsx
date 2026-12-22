@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Folder } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import {
     Breadcrumb,
@@ -49,6 +50,7 @@ function CrumbLabel({ title, icon }: Crumb) {
 }
 
 export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPage, articleTitle }: Props) {
+    const { t } = useTranslation('navigation');
     const { component, props } = usePage<{ workspace?: WorkspaceSummary; article?: Resource; collection?: Resource }>();
     const home: Crumb = {
         title: workspace.name,
@@ -86,7 +88,7 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
         const id = node.resource_id;
         const article = node.type === 'article';
         parents.push({
-            title: node.title || 'Unbenannt',
+            title: node.title || t('unnamed'),
             icon: iconFor(node.type, id, node, true),
             href: article
                 ? showArticle.url({ workspace, article: id })
@@ -99,7 +101,7 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
     const current: Crumb | null =
         currentNode || articleTitle !== undefined
             ? {
-                  title: articleTitle || currentNode?.title || 'Unbenannt',
+                  title: articleTitle || currentNode?.title || t('unnamed'),
                   icon: iconFor(
                       isCollectionPage ? 'collection' : 'article',
                       resource?.id ?? currentNode?.resource_id,
@@ -111,13 +113,13 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
 
     const deep = parents.length > 3;
     return (
-        <Breadcrumb aria-label="Breadcrumb" className="@container min-w-0 flex-1 overflow-hidden">
+        <Breadcrumb className="@container min-w-0 flex-1 overflow-hidden">
             <BreadcrumbList className="flex-nowrap gap-1.5 sm:gap-1.5">
                 {current && (
                     <BreadcrumbItem className={deep ? 'shrink-0' : 'shrink-0 @md:hidden'}>
                         <DropdownMenu>
                             <DropdownMenuTrigger
-                                aria-label="Übergeordnete Seiten"
+                                aria-label={t('topbar.parents')}
                                 className="rounded p-1 hover:bg-muted hover:text-foreground"
                             >
                                 <BreadcrumbEllipsis />

@@ -1,5 +1,6 @@
 import { CloudOff } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 
 function subscribeToNetwork(callback: () => void) {
     window.addEventListener('online', callback);
@@ -19,9 +20,10 @@ export function useOnline() {
 }
 
 export function ConnectionIndicator({ disconnected }: { disconnected: boolean }) {
+    const { t } = useTranslation('navigation');
     const online = useOnline();
     if (online && !disconnected) return null;
-    return <ConnectionIcon label={online ? 'Echtzeitverbindung unterbrochen' : 'Keine Verbindung'} />;
+    return <ConnectionIcon label={online ? t('topbar.disconnected') : t('topbar.offline')} />;
 }
 
 export function ConnectionIcon({ label, title = label }: { label: string; title?: string }) {

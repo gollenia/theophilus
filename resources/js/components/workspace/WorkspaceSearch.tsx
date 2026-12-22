@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { bibleTranslationName } from '@/components/editor/bible-translations';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch } from '@/routes/articles';
 import { index as globalSearch } from '@/routes/global-search';
 import { show as showPublicArticle } from '@/routes/public-articles';
+import { useShortcutModifier } from './useShortcutModifier';
 
 interface WorkspaceSearchProps {
     workspace?: WorkspaceSummary;
@@ -36,6 +38,8 @@ export function WorkspaceSearch({
     openInModal,
     onOpenInModalChange,
 }: WorkspaceSearchProps) {
+    const { t } = useTranslation('navigation');
+    const modifier = useShortcutModifier();
     const modalSwitchId = useId();
     const { component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
     const [internalOpen, setInternalOpen] = useState(false);
@@ -141,8 +145,8 @@ export function WorkspaceSearch({
                     variant="outline"
                 >
                     <Search aria-hidden="true" />
-                    Suchen
-                    <Kbd className="ml-auto">⌘ K</Kbd>
+                    {t('sidebar.search')}
+                    <Kbd className="ml-auto">{`${modifier} K`}</Kbd>
                 </Button>
             )}
             <CommandDialog

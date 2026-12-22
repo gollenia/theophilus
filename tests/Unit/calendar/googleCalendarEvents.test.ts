@@ -99,4 +99,8 @@ test('sidebar event dates stay compact across today, the next week and later dat
     assert.equal(formatEventStart(timed(2026, 7, 21), now), 'Di 9:30');
     assert.equal(formatEventStart(timed(2026, 7, 22), now), '22.07.');
     assert.equal(formatEventStart(allDay('2027-01-02'), now), '02.01.');
+    assert.equal(formatEventStart(timed(2026, 7, 15), now, 'en-US'), 'Wed 9:30 AM');
+    assert.equal(formatEventStart(allDay('2026-07-15'), now, 'en-GB'), 'Wed');
+    assert.equal(formatEventStart(allDay('2027-01-02'), now, 'en-US'), '01/02');
+    assert.equal(formatEventStart(allDay('2027-01-02'), now, 'en-GB'), '02/01');
 });

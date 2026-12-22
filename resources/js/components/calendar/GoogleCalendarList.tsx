@@ -1,11 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import { CalendarDays } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { SidebarSection } from '@/components/workspace/SidebarSection';
 import { index as calendarIndex } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 
 export function GoogleCalendarList() {
+    const { t } = useTranslation('navigation');
     const { connected, calendars, loading, error } = useGoogleCalendar();
     const page = usePage();
     const params = new URL(page.url, 'http://localhost').searchParams;
@@ -13,29 +15,29 @@ export function GoogleCalendarList() {
     const showAll = params.get('all') === '1' || !selected;
 
     return (
-        <SidebarSection title="Kalender" sectionKey="calendars">
+        <SidebarSection title={t('sidebar.calendar')} sectionKey="calendars">
             {!connected ? (
                 <Link
                     href={calendarSettings()}
                     className="block px-2.5 py-1 text-xs text-muted-foreground hover:underline"
                 >
-                    Google Kalender verbinden
+                    {t('events.connect')}
                 </Link>
             ) : error ? (
                 <p role="alert" className="px-2.5 py-1 text-xs text-destructive">
                     {error}
                 </p>
             ) : loading && calendars.length === 0 ? (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">Kalender werden geladen …</p>
+                <p className="px-2.5 py-1 text-xs text-muted-foreground">{t('events.calendarsLoading')}</p>
             ) : calendars.length ? (
-                <nav aria-label="Kalender" className="mt-2 grid gap-0.5">
+                <nav aria-label={t('sidebar.calendar')} className="mt-2 grid gap-0.5">
                     <Link
                         href={calendarIndex.url({ query: { all: '1' } })}
                         aria-current={showAll ? 'page' : undefined}
                         className={`flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm hover:bg-accent/50 ${showAll ? 'bg-accent font-medium' : ''}`}
                     >
                         <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate">Alle Kalender</span>
+                        <span className="truncate">{t('events.all')}</span>
                     </Link>
                     {calendars.map((calendar) => (
                         <Link
@@ -53,7 +55,7 @@ export function GoogleCalendarList() {
                     ))}
                 </nav>
             ) : (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">Keine Kalender gefunden.</p>
+                <p className="px-2.5 py-1 text-xs text-muted-foreground">{t('events.none')}</p>
             )}
         </SidebarSection>
     );

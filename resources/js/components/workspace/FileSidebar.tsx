@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Files, FolderPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type FolderSelection, FolderTree, folderFromUrl, type MediaFolder } from '@/components/media/FolderTree';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -8,6 +9,7 @@ import { index, move, options } from '@/routes/files';
 import { destroy, store, update } from '@/routes/files/folders';
 
 export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
+    const { t } = useTranslation('navigation');
     const page = usePage();
     const active = page.component === 'files/index';
     const [expanded, setExpanded] = useState(true);
@@ -50,7 +52,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
         const callbacks = {
             preserveScroll: true,
             onSuccess: () => setRefresh((value: number) => value + 1),
-            onError: () => setError('Verschieben nicht möglich. Prüfe den Zielordner.'),
+            onError: () => setError(t('folders.moveFailed')),
         };
         if (kind === 'asset')
             router.patch(move.url({ workspace, workspaceFile: id }), { folder_id: folderId }, callbacks);
@@ -61,22 +63,17 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
         const callbacks = {
             preserveScroll: true,
             onSuccess: () => setRefresh((value: number) => value + 1),
-            onError: () =>
-                setError(
-                    action === 'delete'
-                        ? 'Nur leere Ordner können gelöscht werden.'
-                        : 'Der Ordner konnte nicht gespeichert werden.',
-                ),
+            onError: () => setError(action === 'delete' ? t('folders.notEmpty') : t('folders.saveFailed')),
         };
         if (action === 'create') {
-            const name = window.prompt('Name des neuen Unterordners:');
+            const name = window.prompt(t('folders.newChild'));
             if (name?.trim())
                 router.post(store.url({ workspace }), { name: name.trim(), parent_id: folder.id }, callbacks);
         } else if (action === 'rename') {
-            const name = window.prompt('Neuer Ordnername:', folder.name);
+            const name = window.prompt(t('folders.rename'), folder.name);
             if (name?.trim())
                 router.patch(update.url({ workspace, fileFolder: folder.id }), { name: name.trim() }, callbacks);
-        } else if (window.confirm(`Ordner „${folder.name}“ löschen?`)) {
+        } else if (window.confirm(t('folders.confirm', { name: folder.name }))) {
             router.delete(destroy.url({ workspace, fileFolder: folder.id }), {
                 ...callbacks,
                 onSuccess: () => {
@@ -87,7 +84,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
         }
     }
     function createFolder() {
-        const name = window.prompt('Name des neuen Ordners:');
+        const name = window.prompt(t('folders.new'));
         if (!name?.trim()) return;
         setError('');
         router.post(
@@ -99,7 +96,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                     setExpanded(true);
                     setRefresh((value) => value + 1);
                 },
-                onError: () => setError('Der Ordner konnte nicht erstellt werden.'),
+                onError: () => setError(t('folders.createFailed')),
             },
         );
     }
@@ -111,7 +108,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                         <button
                             type="button"
                             className="flex size-6 items-center justify-center"
-                            aria-label={expanded ? 'Dateiordner einklappen' : 'Dateiordner ausklappen'}
+                            aria-label={expanded ? t('folders.collapseFiles') : t('folders.expandFiles')}
                             aria-expanded={expanded}
                             onClick={() => setExpanded((open) => !open)}
                         >
@@ -123,14 +120,14 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                             className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50"
                         >
                             <Files aria-hidden="true" className="size-4" />
-                            Dateien
+                            {t('sidebar.files')}
                         </Link>
                     </div>
                 </ContextMenuTrigger>
                 {workspace.role !== 'viewer' && (
                     <ContextMenuContent>
                         <ContextMenuItem onClick={createFolder}>
-                            <FolderPlus /> Ordner erstellen
+                            <FolderPlus /> {t('folders.create')}
                         </ContextMenuItem>
                     </ContextMenuContent>
                 )}
@@ -145,8 +142,8 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                         editable={workspace.role !== 'viewer'}
                         onDropItem={moveItem}
                         onFolderAction={folderAction}
-                        allLabel="Alle Dateien"
-                        ariaLabel="Dateiordner"
+                        allLabel={t('folders.allFiles')}
+                        ariaLabel={t('folders.files')}
                         dragType="application/x-workspace-file"
                     />
                     {error && (

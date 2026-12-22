@@ -1,18 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 
-let cachedModifier: '⌘' | 'Strg' | undefined;
-
-function getModifier(): '⌘' | 'Strg' {
-    if (cachedModifier === undefined) {
-        cachedModifier = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Strg';
-    }
-    return cachedModifier;
-}
-
-function subscribe(): () => void {
-    return () => {};
-}
-
-export function useShortcutModifier(): '⌘' | 'Strg' {
-    return useSyncExternalStore(subscribe, getModifier, () => 'Strg');
+export function useShortcutModifier() {
+    const { t } = useTranslation('navigation');
+    const apple =
+        typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    return apple ? '⌘' : t('control');
 }

@@ -1,11 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { upcomingEventsCache } from '@/components/calendar/calendarDataCache';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarList } from '@/components/calendar/GoogleCalendarList';
 import type { GoogleEvent } from '@/components/calendar/googleCalendarEvents';
 import { eventDate, formatEventStart, nextEvents, type UpcomingEvent } from '@/components/calendar/upcomingEvents';
 import { SidebarSection } from '@/components/workspace/SidebarSection';
+import { useLocalization } from '@/i18n';
 import { index as calendarIndex, upcoming } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 
@@ -15,6 +17,8 @@ export function GoogleCalendarSidebar() {
 }
 
 function UpcomingEventsSidebar() {
+    const { t } = useTranslation('navigation');
+    const { regional_format: region } = useLocalization();
     const { connected, userId, calendars, loading, error, revision } = useGoogleCalendar();
     const cacheKey = JSON.stringify([userId, calendars]);
     const [eventState, setEventState] = useState<{ key: string; data: UpcomingEvent[] }>(() => ({
@@ -23,7 +27,7 @@ function UpcomingEventsSidebar() {
     }));
     const events = connected && eventState.key === cacheKey ? eventState.data : [];
     const [eventsLoading, setEventsLoading] = useState(false);
-    const [eventsError, setEventsError] = useState('');
+    const [eventsError, setEventsError] = useState(false);
     const [refresh, setRefresh] = useState(0);
 
     useEffect(() => {
@@ -41,14 +45,14 @@ function UpcomingEventsSidebar() {
     useEffect(() => {
         if (!connected || userId === null || calendars.length === 0) {
             setEventsLoading(false);
-            setEventsError('');
+            setEventsError(false);
             return;
         }
         let active = true;
         const cached = upcomingEventsCache.read(cacheKey);
         setEventState({ key: cacheKey, data: cached ?? [] });
         setEventsLoading(!cached);
-        setEventsError('');
+        setEventsError(false);
         upcomingEventsCache
             .load(cacheKey, async () => {
                 const results = await Promise.all(
@@ -67,7 +71,7 @@ function UpcomingEventsSidebar() {
                 if (active) setEventState({ key: cacheKey, data: events });
             })
             .catch(() => {
-                if (active) setEventsError('Termine konnten nicht geladen werden.');
+                if (active) setEventsError(true);
             })
             .finally(() => {
                 if (active) setEventsLoading(false);
@@ -78,22 +82,22 @@ function UpcomingEventsSidebar() {
     }, [connected, userId, cacheKey, revision, refresh]);
 
     return (
-        <SidebarSection title="Termine" sectionKey="appointments">
+        <SidebarSection title={t('events.title')} sectionKey="appointments">
             {!connected ? (
                 <Link
                     href={calendarSettings()}
                     className="block px-2.5 py-1 text-xs text-muted-foreground hover:underline"
                 >
-                    Google Kalender verbinden
+                    {t('events.connect')}
                 </Link>
             ) : error || eventsError ? (
                 <p role="alert" className="px-2.5 py-1 text-xs text-destructive">
-                    {error || eventsError}
+                    {error || t('events.failed')}
                 </p>
             ) : (loading || eventsLoading) && events.length === 0 ? (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">Termine werden geladen …</p>
+                <p className="px-2.5 py-1 text-xs text-muted-foreground">{t('events.loading')}</p>
             ) : events.length ? (
-                <nav aria-label="Kommende Termine" className="mt-2 grid gap-0.5">
+                <nav aria-label={t('events.upcoming')} className="mt-2 grid gap-0.5">
                     {events.map(({ event, calendar }) => (
                         <Link
                             key={`${calendar.id}:${event.id}`}
@@ -106,13 +110,17 @@ function UpcomingEventsSidebar() {
                                 className="size-2.5 shrink-0 rounded-sm bg-muted-foreground"
                                 style={calendar.color ? { backgroundColor: calendar.color } : undefined}
                             />
-                            <span className="min-w-0 flex-1 truncate text-sm">{event.summary || 'Termin'}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">{formatEventStart(event)}</span>
+                            <span className="min-w-0 flex-1 truncate text-sm">
+                                {event.summary || t('events.event')}
+                            </span>
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                                {formatEventStart(event, undefined, region)}
+                            </span>
                         </Link>
                     ))}
                 </nav>
             ) : (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">Keine kommenden Termine.</p>
+                <p className="px-2.5 py-1 text-xs text-muted-foreground">{t('events.empty')}</p>
             )}
         </SidebarSection>
     );

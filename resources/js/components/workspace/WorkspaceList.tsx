@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { MoreHorizontal, PencilLine, Settings2, Share2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -31,22 +32,23 @@ export function WorkspaceList({
     onEditIcon,
     workspaces,
 }: WorkspaceListProps) {
+    const { t } = useTranslation('navigation');
     const displayedWorkspaces = workspaces.slice(0, 4);
     const [sharing, setSharing] = useState<WorkspaceSummary | null>(null);
 
     return (
         <>
             <SidebarSection
-                title="Workspaces"
+                title={t('actions.workspaces')}
                 sectionKey="workspaces"
                 action={
                     <div className="flex items-center">
                         <Link
-                            aria-label="Alle Workspaces anzeigen"
+                            aria-label={t('actions.showAll')}
                             className="px-2.5 text-xs text-muted-foreground hover:text-foreground"
                             href={workspacesIndex()}
                         >
-                            Alle
+                            {t('actions.all')}
                         </Link>
                         {createMenu}
                     </div>
@@ -73,22 +75,22 @@ export function WorkspaceList({
                                 <ContextMenuTrigger>{workspaceLink}</ContextMenuTrigger>
                                 <ContextMenuContent className="w-52">
                                     <ContextMenuItem onClick={() => window.setTimeout(() => setSharing(item), 0)}>
-                                        <Share2 /> Teilen
+                                        <Share2 /> {t('actions.share')}
                                     </ContextMenuItem>
                                     <ContextMenuItem onClick={() => window.setTimeout(() => onEdit(item), 0)}>
                                         <Settings2 />
-                                        Workspace bearbeiten
+                                        {t('actions.edit')}
                                     </ContextMenuItem>
                                     <ContextMenuItem onClick={() => window.setTimeout(() => onEditIcon(item), 0)}>
                                         <PencilLine />
-                                        Icon ändern
+                                        {t('actions.icon')}
                                     </ContextMenuItem>
                                     <ContextMenuSeparator />
                                     <ContextMenuItem
                                         onClick={() => window.setTimeout(() => onDelete(item), 0)}
                                         variant="destructive"
                                     >
-                                        Workspace löschen
+                                        {t('actions.delete')}
                                     </ContextMenuItem>
                                 </ContextMenuContent>
                             </ContextMenu>
@@ -101,7 +103,7 @@ export function WorkspaceList({
                         href={workspacesIndex()}
                     >
                         <MoreHorizontal aria-hidden="true" className="size-4" />
-                        Alle Workspaces anzeigen
+                        {t('actions.showAll')}
                     </Link>
                 )}
             </SidebarSection>

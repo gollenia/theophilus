@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { maxSidebarWidth, minSidebarWidth } from './sidebarWidth';
 
 export function SidebarResizeHandle({
@@ -8,11 +9,12 @@ export function SidebarResizeHandle({
     width: number;
     onWidthChange: (width: number) => void;
 }) {
+    const { t } = useTranslation('navigation');
     const drag = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
 
     return (
         <hr
-            aria-label="Breite der Seitenleiste ändern"
+            aria-label={t('sidebar.resize')}
             aria-orientation="vertical"
             aria-valuemin={minSidebarWidth}
             aria-valuemax={maxSidebarWidth}

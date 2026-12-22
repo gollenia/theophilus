@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Copy, ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import {
     ContextMenu,
@@ -30,6 +31,7 @@ type SharedArticle = {
 };
 
 export function SharedArticleList({ activeArticleId }: { activeArticleId?: number }) {
+    const { t } = useTranslation('navigation');
     const {
         sharedArticles = [],
         sharedWorkspaces = [],
@@ -42,8 +44,8 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
     const [error, setError] = useState('');
     if (sharedArticles.length === 0 && sharedWorkspaces.length === 0) return null;
     return (
-        <SidebarSection title="Geteilt" sectionKey="shared">
-            <nav aria-label="Geteilte Inhalte" className="mt-2 grid gap-0.5">
+        <SidebarSection title={t('sidebar.shared')} sectionKey="shared">
+            <nav aria-label={t('sidebar.sharedContent')} className="mt-2 grid gap-0.5">
                 {sharedWorkspaces.map((workspace) => (
                     <Link
                         key={`workspace-${workspace.id}`}
@@ -60,7 +62,7 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
                             <Link
                                 href={showArticle({ workspace: article.workspace.slug, article: article.id })}
                                 aria-current={activeArticleId === article.id ? 'page' : undefined}
-                                title={`${article.workspace.name}${article.inviter ? ` · Geteilt von ${article.inviter}` : ''}`}
+                                title={`${article.workspace.name}${article.inviter ? ` · ${t('sidebar.sharedBy', { name: article.inviter })}` : ''}`}
                                 className={`flex min-w-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm hover:bg-accent/50 ${activeArticleId === article.id ? 'bg-accent font-medium' : ''}`}
                             >
                                 <ArticleIcon
@@ -70,7 +72,7 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
                                         article: article.id,
                                     })}
                                 />
-                                <span className="truncate">{article.title || 'Unbenannt'}</span>
+                                <span className="truncate">{article.title || t('unnamed')}</span>
                             </Link>
                         </ContextMenuTrigger>
                         <ContextMenuContent>
@@ -86,15 +88,15 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
                                     />
                                 }
                             >
-                                <ExternalLink /> In neuem Tab öffnen
+                                <ExternalLink /> {t('actions.newTab')}
                             </ContextMenuItem>
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger>
-                                    <Copy /> In Workspace übernehmen
+                                    <Copy /> {t('sidebar.copyTo')}
                                 </ContextMenuSubTrigger>
                                 <ContextMenuSubContent>
                                     {ownedWorkspaces.length === 0 ? (
-                                        <ContextMenuItem disabled>Kein eigener Workspace vorhanden</ContextMenuItem>
+                                        <ContextMenuItem disabled>{t('sidebar.noWorkspace')}</ContextMenuItem>
                                     ) : (
                                         ownedWorkspaces.map((workspace) => (
                                             <ContextMenuItem
@@ -105,10 +107,7 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
                                                         { target_workspace_id: workspace.id },
                                                         {
                                                             onError: (errors) =>
-                                                                setError(
-                                                                    errors.adopt ||
-                                                                        'Das Dokument konnte nicht übernommen werden.',
-                                                                ),
+                                                                setError(errors.adopt || t('sidebar.copyFailed')),
                                                         },
                                                     )
                                                 }
@@ -122,13 +121,13 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
                             <ContextMenuItem
                                 variant="destructive"
                                 onClick={() => {
-                                    if (window.confirm('Diese Freigabe entfernen?'))
+                                    if (window.confirm(t('sidebar.removeShare')))
                                         router.delete(leave.url({ article: article.id }), {
-                                            onError: () => setError('Die Freigabe konnte nicht entfernt werden.'),
+                                            onError: () => setError(t('sidebar.removeFailed')),
                                         });
                                 }}
                             >
-                                <Trash2 /> Entfernen
+                                <Trash2 /> {t('actions.remove')}
                             </ContextMenuItem>
                         </ContextMenuContent>
                     </ContextMenu>
@@ -142,7 +141,7 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Aktion fehlgeschlagen</DialogTitle>
+                        <DialogTitle>{t('actions.failed')}</DialogTitle>
                         <DialogDescription>{error}</DialogDescription>
                     </DialogHeader>
                 </DialogContent>

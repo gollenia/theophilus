@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ExternalLink, Pencil } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { FavoriteMenuItem } from '@/components/tree/FavoriteMenuItem';
 import { TreeNodeDialogs } from '@/components/tree/TreeNodeDialogs';
@@ -19,6 +20,7 @@ export function FavoriteList({
     workspace: WorkspaceSummary;
     activeArticleId?: number;
 }) {
+    const { t } = useTranslation('navigation');
     const { component, props } = usePage<{ favorites?: FavoriteArticle[]; workspace?: WorkspaceSummary }>();
     const [renaming, setRenaming] = useState<FavoriteArticle | null>(null);
     const [favoriteError, setFavoriteError] = useState(false);
@@ -26,8 +28,8 @@ export function FavoriteList({
     if (favorites.length === 0) return null;
 
     return (
-        <SidebarSection title="Angepinnt" sectionKey="favorites">
-            <nav aria-label="Angepinnt" className="mt-2 grid gap-0.5">
+        <SidebarSection title={t('sidebar.pinned')} sectionKey="favorites">
+            <nav aria-label={t('sidebar.pinned')} className="mt-2 grid gap-0.5">
                 {favorites.map((article) => (
                     <ContextMenu key={article.id}>
                         <ContextMenuTrigger>
@@ -41,7 +43,7 @@ export function FavoriteList({
                                     article={article}
                                     uploadUrl={showArticleIcon.url({ workspace, article })}
                                 />
-                                <span className="truncate">{article.title || 'Unbenannt'}</span>
+                                <span className="truncate">{article.title || t('unnamed')}</span>
                             </Link>
                         </ContextMenuTrigger>
                         <ContextMenuContent>
@@ -60,12 +62,12 @@ export function FavoriteList({
                                 }
                             >
                                 <ExternalLink aria-hidden="true" className="size-4" />
-                                In neuem Tab öffnen
+                                {t('actions.newTab')}
                             </ContextMenuItem>
                             {(workspace.role === 'owner' || workspace.role === 'editor') && (
                                 <ContextMenuItem onClick={() => window.setTimeout(() => setRenaming(article), 0)}>
                                     <Pencil aria-hidden="true" className="size-4" />
-                                    Umbenennen
+                                    {t('actions.rename')}
                                 </ContextMenuItem>
                             )}
                         </ContextMenuContent>
@@ -87,8 +89,8 @@ export function FavoriteList({
             <Dialog open={favoriteError} onOpenChange={setFavoriteError}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Angepinntes konnte nicht aktualisiert werden</DialogTitle>
-                        <DialogDescription>Bitte versuche es erneut.</DialogDescription>
+                        <DialogTitle>{t('sidebar.pinFailed')}</DialogTitle>
+                        <DialogDescription>{t('actions.tryAgain')}</DialogDescription>
                     </DialogHeader>
                 </DialogContent>
             </Dialog>
