@@ -8,6 +8,12 @@ export type Preferences = { locale: Language; regional_format: RegionalFormat };
 export type Localization = Preferences & { languages: Language[]; formats: RegionalFormat[] };
 
 const listeners = new Set<() => void>();
+const defaults: Localization = {
+    locale: 'de',
+    regional_format: 'de-AT',
+    languages: ['de', 'en'],
+    formats: ['de-AT', 'de-DE', 'de-CH', 'en-GB', 'en-US'],
+};
 let current: Localization;
 
 function subscribe(listener: () => void) {
@@ -24,7 +30,11 @@ export function applyLocalization(values: Localization) {
 }
 
 export function useLocalization() {
-    return useSyncExternalStore(subscribe, () => current);
+    return useSyncExternalStore(
+        subscribe,
+        () => current ?? defaults,
+        () => defaults,
+    );
 }
 
 export function useFormatters() {

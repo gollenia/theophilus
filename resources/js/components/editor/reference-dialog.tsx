@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { TElement, Value } from 'platejs';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { articleReferenceBlockUrl, articleReferencePrintUrl } from '@/components/editor/article-reference-routes';
 import { parseArticleLink } from '@/components/editor/block-link';
 import { type PropertyBlockData, PropertyBlockDataContext } from '@/components/editor/property-block';
@@ -20,6 +21,8 @@ export function ReferenceDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { version } = usePage();
     const [result, setResult] = useState<{
         title: string;
@@ -81,24 +84,22 @@ export function ReferenceDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
-                <DialogTitle>{result?.title ?? (reference?.block ? 'Block' : 'Seite')}</DialogTitle>
-                <DialogDescription>
-                    Vorschau des verlinkten {reference?.block ? 'Blocks' : 'Dokuments'}.
-                </DialogDescription>
+                <DialogTitle>{result?.title ?? (reference?.block ? tEditor('block') : tEditor('page'))}</DialogTitle>
+                <DialogDescription>{tEditor(reference?.block ? 'previewBlock' : 'previewDocument')}</DialogDescription>
                 {failed ? (
-                    <p role="alert">Der Inhalt ist nicht verfügbar oder du hast keinen Zugriff.</p>
+                    <p role="alert">{tEditor('contentAccessDenied')}</p>
                 ) : result && reference ? (
                     <StaticImageContext.Provider
                         value={{ workspace: { slug: result.workspace }, article: { id: result.article } }}
                     >
-                        <Suspense fallback={<p role="status">Inhalt wird geladen …</p>}>
+                        <Suspense fallback={<p role="status">{tEditor('loadingContent')}</p>}>
                             <PropertyBlockDataContext.Provider value={result.properties}>
                                 <StaticContent value={result.content} />
                             </PropertyBlockDataContext.Provider>
                         </Suspense>
                     </StaticImageContext.Provider>
                 ) : (
-                    <p role="status">Inhalt wird geladen …</p>
+                    <p role="status">{tEditor('loadingContent')}</p>
                 )}
             </DialogContent>
         </Dialog>

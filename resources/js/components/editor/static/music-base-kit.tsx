@@ -1,12 +1,15 @@
 import { createSlatePlugin } from 'platejs';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { formatMusic } from '@/components/editor/music';
 import { MusicSongView } from '@/components/editor/music-song-view';
 import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
 
 function MusicBlockStatic(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [semitones, setSemitones] = useState(0);
     const source = typeof props.element.chordpro === 'string' ? props.element.chordpro : '';
     const key = typeof props.element.musicKey === 'string' ? props.element.musicKey : null;
@@ -39,12 +42,12 @@ function MusicBlockStatic(props: SlateElementProps) {
                 <div className="space-y-3 p-3">
                     {invalid ? (
                         <p role="alert" className="text-sm text-destructive">
-                            Der ChordPro-Text konnte nicht angezeigt werden.
+                            {tEditor('couldNotDisplayChordproText')}
                         </p>
                     ) : song?.text ? (
                         <MusicSongView song={song} />
                     ) : (
-                        <p className="text-sm text-muted-foreground">Noch kein Liedtext vorhanden.</p>
+                        <p className="text-sm text-muted-foreground">{tEditor('noLyricsYet')}</p>
                     )}
                 </div>
             </BlockEditToolbar>

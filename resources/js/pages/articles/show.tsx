@@ -1,7 +1,9 @@
 import { Head, router } from '@inertiajs/react';
+import i18n from 'i18next';
 import type { TElement, Value } from 'platejs';
 import type { PlateEditor as EditorInstance } from 'platejs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArticleCoverImage } from '@/components/article/ArticleCoverImage';
 import { ArticleInspector } from '@/components/article/ArticleInspector';
 import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
@@ -88,11 +90,11 @@ function ArticleContent({
     document,
     propertyInspector,
 }: ArticleShowProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     useDocumentFavicon(article, showArticleIcon.url({ workspace, article }));
     const annotations = useAnnotations(workspace, article);
-    const { toggleFavorite } = useFavorite(workspace, article, () =>
-        toast.error('Angepinntes konnte nicht aktualisiert werden.'),
-    );
+    const { toggleFavorite } = useFavorite(workspace, article, () => toast.error(tEditor('couldNotUpdatePinnedItems')));
     const [presentationTitle, setPresentationTitle] = useState(article.title);
     const [renaming, setRenaming] = useState(false);
     // biome-ignore lint/correctness/useExhaustiveDependencies: Close the dialog when navigating to another article.
@@ -314,11 +316,11 @@ function ArticleContent({
                                     : getDocumentOutline(document?.content ?? []),
                             onNavigateHeading: (heading) => presentationRef.current?.navigateToHeading(heading),
                             getTemplateSnapshot: () => {
-                                if (!presentationRef.current) throw new Error('Der Editor ist noch nicht bereit.');
+                                if (!presentationRef.current) throw new Error(i18n.t('editor:editorNotReady'));
                                 return presentationRef.current.contentSnapshot();
                             },
                             onApplyTemplate: async (value, signal, snapshot) => {
-                                if (!presentationRef.current) throw new Error('Der Editor ist noch nicht bereit.');
+                                if (!presentationRef.current) throw new Error(i18n.t('editor:editorNotReady'));
                                 await presentationRef.current.applyTemplate(value, signal, snapshot);
                             },
                             ...layout,
@@ -383,9 +385,9 @@ function ArticleContent({
                         await navigator.clipboard.writeText(
                             new URL(showPublicArticle.url(article.public_id), location.origin).href,
                         );
-                        toast.success('Seitenlink kopiert.');
+                        toast.success(tEditor('pageLinkCopied'));
                     } catch {
-                        toast.error('Seitenlink konnte nicht kopiert werden.');
+                        toast.error(tEditor('couldNotCopyThePageLink'));
                     }
                 }}
                 onOpenPresentation={() => presentationRef.current?.openPresentation()}

@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import type { Value } from 'platejs';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { getPrintReadiness } from '@/components/editor/print-readiness';
 import { type PropertyBlockData, PropertyBlockDataContext } from '@/components/editor/property-block';
@@ -23,6 +24,8 @@ export default function PrintArticle({
     fontFamily: DocumentFont;
     propertyInspector: PropertyBlockData;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const root = useRef<HTMLElement>(null);
     const [fontsReady, setFontsReady] = useState(false);
     const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -82,7 +85,7 @@ export default function PrintArticle({
 
     return (
         <>
-            <Head title={article.title || 'Dokument'} />
+            <Head title={article.title || tEditor('document')} />
             <style>{`
                 @media print {
                     @page { margin: 16mm; }
@@ -97,24 +100,24 @@ export default function PrintArticle({
             `}</style>
             <div className="print-toolbar sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background px-6 py-3">
                 <Button type="button" variant="outline" onClick={closePreview}>
-                    Zurück
+                    {tEditor('back')}
                 </Button>
                 <Button type="button" disabled={state !== 'ready'} onClick={() => window.print()}>
-                    Drucken
+                    {tEditor('print')}
                 </Button>
                 <p className="text-sm text-muted-foreground" role={state === 'error' ? 'alert' : 'status'}>
                     {state === 'loading'
-                        ? 'Dokument wird für den Druck vorbereitet …'
+                        ? tEditor('preparingDocumentForPrinting')
                         : state === 'error'
-                          ? 'Ein Inhalt konnte nicht geladen werden. Bitte lade die Seite erneut.'
-                          : 'Im Druckdialog kannst du auch „Als PDF speichern“ wählen. Gedruckt wird der zuletzt gespeicherte Stand.'}
+                          ? tEditor('couldNotLoadSomeContentReload')
+                          : tEditor('printPdfHint')}
                 </p>
             </div>
             <main
                 ref={root}
                 className={`print-document mx-auto max-w-3xl px-6 py-12 sm:px-10 ${documentFontClasses[fontFamily]}`}
             >
-                <h1 className="mb-6 text-3xl font-semibold">{article.title || 'Unbenannt'}</h1>
+                <h1 className="mb-6 text-3xl font-semibold">{article.title || tEditor('unnamed')}</h1>
                 <StaticImageContext.Provider value={{ workspace, article, original: true }}>
                     <PropertyBlockDataContext.Provider
                         value={

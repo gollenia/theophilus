@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { PropertyBlockContent } from '@/components/editor/property-block';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,8 @@ import { Button } from '@/components/ui/button';
 export const PropertyBlockContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 
 function PropertyBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const selectProperty = useContext(PropertyBlockContext);
     return (
@@ -25,8 +28,8 @@ function PropertyBlock(props: PlateElementProps) {
                                 size="icon-sm"
                                 variant="ghost"
                                 className="size-7"
-                                aria-label="Property im Inspektor bearbeiten"
-                                title="Im Inspektor bearbeiten"
+                                aria-label={tEditor('editPropertyInInspector')}
+                                title={tEditor('editInInspector')}
                                 onMouseDown={(event) => event.preventDefault()}
                                 onClick={() => {
                                     const path = props.editor.api.findPath(props.element);

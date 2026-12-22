@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { annotationColor } from '@/components/editor/annotations';
 
 export function AnnotationDraft({
@@ -12,6 +13,8 @@ export function AnnotationDraft({
     onSave: (body: string) => Promise<void>;
     onCancel: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const input = useRef<HTMLTextAreaElement>(null);
     const cancelled = useRef(false);
     const saving = useRef(false);
@@ -35,7 +38,7 @@ export function AnnotationDraft({
         try {
             await onSave(trimmed);
         } catch {
-            setError('Speichern fehlgeschlagen. Bitte erneut versuchen.');
+            setError(tEditor('couldNotSavePleaseTryAgain'));
         } finally {
             saving.current = false;
             setBusy(false);
@@ -45,8 +48,8 @@ export function AnnotationDraft({
         <div data-annotation contentEditable={false} className={`border-l-2 p-3 ${annotationColor('yellow').border}`}>
             <textarea
                 ref={input}
-                aria-label="Neue Randnotiz"
-                placeholder="Randnotiz schreiben …"
+                aria-label={tEditor('newMarginNote')}
+                placeholder={tEditor('writeAMarginNote')}
                 rows={3}
                 maxLength={10000}
                 value={text}

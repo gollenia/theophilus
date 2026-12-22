@@ -1,10 +1,13 @@
 import { TogglePlugin, useToggleButton, useToggleButtonState } from '@platejs/toggle/react';
 import { ChevronDown } from 'lucide-react';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
+import { useTranslation } from 'react-i18next';
 import { useToggleFrames } from '@/components/editor/toggle-frame';
 import { Button } from '@/components/ui/button';
 
 function ToggleElement(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const frames = useToggleFrames(props.editor, props.element);
     const state = useToggleButtonState(String(props.element.id));
     const { buttonProps, open } = useToggleButton(state);
@@ -21,7 +24,7 @@ function ToggleElement(props: PlateElementProps) {
                 variant="ghost"
                 size="icon-sm"
                 contentEditable={false}
-                aria-label={open ? 'Inhalt zuklappen' : 'Inhalt aufklappen'}
+                aria-label={open ? tEditor('collapseContent') : tEditor('expandContent')}
                 aria-expanded={open}
                 className="absolute top-2 right-1 text-muted-foreground"
             >

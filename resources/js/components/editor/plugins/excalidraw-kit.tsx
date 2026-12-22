@@ -3,9 +3,12 @@ import type { TExcalidrawElement } from '@platejs/excalidraw';
 import { ExcalidrawPlugin } from '@platejs/excalidraw/react';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { type ComponentType, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import '@excalidraw/excalidraw/index.css';
 
 function ExcalidrawElement(props: PlateElementProps<TExcalidrawElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const [Excalidraw, setExcalidraw] = useState<ComponentType<ExcalidrawProps> | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -65,10 +68,10 @@ function ExcalidrawElement(props: PlateElementProps<TExcalidrawElement>) {
                     />
                 ) : loadFailed ? (
                     <p role="alert" className="p-4 text-sm text-muted-foreground">
-                        Die Zeichenfläche konnte nicht geladen werden. Bitte lade die Seite neu.
+                        {tEditor('canvasLoadFailed')}
                     </p>
                 ) : (
-                    <p className="p-4 text-sm text-muted-foreground">Zeichenfläche wird geladen …</p>
+                    <p className="p-4 text-sm text-muted-foreground">{tEditor('loadingCanvas')}</p>
                 )}
             </div>
             {props.children}

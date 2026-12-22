@@ -1,6 +1,7 @@
 import { Workflow as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getMermaidLook, type MermaidLook } from '@/components/editor/mermaid-look';
 import { getMermaidTheme, type MermaidTheme, mermaidThemes } from '@/components/editor/mermaid-theme';
 import type { SelectedTable } from '@/components/editor/table-inspector';
@@ -18,6 +19,8 @@ export function MermaidInspector({
     canEdit: boolean;
     onChange: (mermaid: SelectedTable | null) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const inputId = useId();
     const lookId = useId();
     const themeId = useId();
@@ -34,14 +37,14 @@ export function MermaidInspector({
         if (updated) onChange({ editor, element: updated[0] });
     }
     return (
-        <InspectorSection title="Mermaid" icon={<SectionIcon />}>
+        <InspectorSection title={tEditor('mermaid')} icon={<SectionIcon />}>
             <div className="grid min-w-0 gap-3">
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={lookId}>Look</FieldLabel>
+                    <FieldLabel htmlFor={lookId}>{tEditor('look')}</FieldLabel>
                     <Select
                         value={getMermaidLook(element.look)}
                         disabled={!canEdit}
-                        items={{ classic: 'Classic', neo: 'Neo', handDrawn: 'Handgezeichnet' }}
+                        items={{ classic: tEditor('classic'), neo: tEditor('neo'), handDrawn: tEditor('handDrawn') }}
                         onValueChange={(value) => {
                             if (value) update({ look: getMermaidLook(value) });
                         }}
@@ -50,15 +53,15 @@ export function MermaidInspector({
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="classic">Classic</SelectItem>
-                            <SelectItem value="neo">Neo</SelectItem>
-                            <SelectItem value="handDrawn">Handgezeichnet</SelectItem>
+                            <SelectItem value="classic">{tEditor('classic')}</SelectItem>
+                            <SelectItem value="neo">{tEditor('neo')}</SelectItem>
+                            <SelectItem value="handDrawn">{tEditor('handDrawn')}</SelectItem>
                         </SelectContent>
                     </Select>
-                    <FieldDescription>Look-Einstellungen im Mermaid-Code haben Vorrang.</FieldDescription>
+                    <FieldDescription>{tEditor('mermaidLookOverride')}</FieldDescription>
                 </Field>
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={themeId}>Theme</FieldLabel>
+                    <FieldLabel htmlFor={themeId}>{tEditor('theme')}</FieldLabel>
                     <Select
                         value={getMermaidTheme(element.theme)}
                         disabled={!canEdit}
@@ -78,10 +81,10 @@ export function MermaidInspector({
                             ))}
                         </SelectContent>
                     </Select>
-                    <FieldDescription>Theme-Einstellungen im Mermaid-Code haben Vorrang.</FieldDescription>
+                    <FieldDescription>{tEditor('mermaidThemeOverride')}</FieldDescription>
                 </Field>
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={inputId}>Mermaid-Code</FieldLabel>
+                    <FieldLabel htmlFor={inputId}>{tEditor('mermaidCode')}</FieldLabel>
                     <Textarea
                         id={inputId}
                         value={typeof element.source === 'string' ? element.source : ''}
@@ -91,7 +94,7 @@ export function MermaidInspector({
                         className="font-mono text-sm"
                         onChange={(event) => update({ source: event.target.value })}
                     />
-                    <FieldDescription>Die Vorschau im Dokument wird beim Schreiben aktualisiert.</FieldDescription>
+                    <FieldDescription>{tEditor('previewUpdateHint')}</FieldDescription>
                 </Field>
             </div>
         </InspectorSection>

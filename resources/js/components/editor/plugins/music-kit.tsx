@@ -1,5 +1,6 @@
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { formatMusic } from '@/components/editor/music';
 import { MusicEditorDialog, musicKeys } from '@/components/editor/music-editor-dialog';
@@ -7,6 +8,8 @@ import { MusicSongView } from '@/components/editor/music-song-view';
 import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
 
 function MusicBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const source = typeof props.element.chordpro === 'string' ? props.element.chordpro : '';
     const [editing, setEditing] = useState(!source);
@@ -51,12 +54,12 @@ function MusicBlock(props: PlateElementProps) {
                 <div className="space-y-3 p-3">
                     {invalid ? (
                         <p role="alert" className="text-sm text-destructive">
-                            Der ChordPro-Text konnte nicht angezeigt werden.
+                            {tEditor('couldNotDisplayChordproText')}
                         </p>
                     ) : preview && song ? (
                         <MusicSongView song={song} />
                     ) : (
-                        <p className="text-sm text-muted-foreground">Noch kein Liedtext vorhanden.</p>
+                        <p className="text-sm text-muted-foreground">{tEditor('noLyricsYet')}</p>
                     )}
                 </div>
             </BlockEditToolbar>

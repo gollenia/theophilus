@@ -1,18 +1,19 @@
 import { TocPlugin, useTocElement, useTocElementState } from '@platejs/toc/react';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
+import { useTranslation } from 'react-i18next';
 
 function TocElement(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const state = useTocElementState();
     const { props: navigation } = useTocElement(state);
 
     return (
         <PlateElement {...props} className="my-3">
-            <nav contentEditable={false} aria-label="Inhaltsverzeichnis" className="space-y-1">
-                <p className="text-sm font-semibold">Inhaltsverzeichnis</p>
+            <nav contentEditable={false} aria-label={tEditor('tableOfContents')} className="space-y-1">
+                <p className="text-sm font-semibold">{tEditor('tableOfContents')}</p>
                 {state.headingList.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        Füge Überschriften hinzu, um das Inhaltsverzeichnis zu erstellen.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{tEditor('addHeadingsToCreateATable')}</p>
                 ) : (
                     state.headingList.map((heading) => (
                         <button

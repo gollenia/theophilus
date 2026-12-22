@@ -1,9 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
+import i18n from 'i18next';
 import { Settings2 } from 'lucide-react';
 import { createSlatePlugin } from 'platejs';
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { useContext, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -29,6 +31,8 @@ interface ChildArticle {
 }
 
 function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { component, props } = usePage<{
         workspace?: WorkspaceSummary;
         article?: { id: number };
@@ -52,7 +56,7 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
             signal: controller.signal,
         })
             .then((response) => {
-                if (!response.ok) throw new Error('Die Unterseiten konnten nicht geladen werden.');
+                if (!response.ok) throw new Error(i18n.t('editor:childrenFailed'));
                 return response.json() as Promise<{ children: ChildArticle[] }>;
             })
             .then((data) => {
@@ -65,12 +69,12 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
     }, [key, source, useCurrentPage, workspaceSlug]);
 
     if (!workspace || (!useCurrentPage && result?.key === key && result.children === null)) {
-        return <p className="text-sm text-muted-foreground">Die gewählte Seite ist nicht verfügbar.</p>;
+        return <p className="text-sm text-muted-foreground">{tEditor('theSelectedPageIsUnavailable')}</p>;
     }
     if (!useCurrentPage && result?.key !== key) {
         return (
             <p data-print-loading className="text-sm text-muted-foreground">
-                Unterseiten werden geladen …
+                {tEditor('loadingSubpages')}
             </p>
         );
     }
@@ -79,7 +83,7 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
     if (children.length === 0) {
         return (
             <p className="rounded-lg border border-dashed border-neutral-300 p-4 dark:border-border text-sm text-muted-foreground">
-                Keine Unterseiten vorhanden.
+                {tEditor('noSubpagesYet')}
             </p>
         );
     }
@@ -115,7 +119,7 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
                                 )}
                                 className="size-5 shrink-0 object-contain text-muted-foreground"
                             />
-                            <p className="min-w-0 truncate font-medium">{child.title || 'Unbenannt'}</p>
+                            <p className="min-w-0 truncate font-medium">{child.title || tEditor('unnamed')}</p>
                         </div>
                         {child.summary && (
                             <p className="whitespace-pre-wrap text-sm text-muted-foreground">{child.summary}</p>
@@ -128,6 +132,8 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
 }
 
 function ChildPagesElement(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const selectBlock = useContext(BlockSettingsContext);
     const cards = <ChildPageCards sourceArticleId={props.element.sourceArticleId} />;
@@ -145,8 +151,8 @@ function ChildPagesElement(props: PlateElementProps) {
                                 size="icon-sm"
                                 variant="ghost"
                                 className="size-7"
-                                aria-label="Ausgangsseite im Inspektor auswählen"
-                                title="Ausgangsseite auswählen"
+                                aria-label={tEditor('selectParentPageInInspector')}
+                                title={tEditor('selectParentPage')}
                                 onMouseDown={(event) => event.preventDefault()}
                                 onClick={() => {
                                     const path = props.editor.api.findPath(props.element);

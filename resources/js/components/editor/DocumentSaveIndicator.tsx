@@ -1,4 +1,5 @@
 import { CircleAlert, CloudOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ConnectionIcon, useOnline } from '@/components/workspace/ConnectionIndicator';
 import { documentConnectionMessage, documentConnectionReason } from './document-connection';
 import { documentSaveIndicator } from './document-save-indicator';
@@ -15,15 +16,18 @@ export type DocumentSaveIndicatorProps = {
 };
 
 export function DocumentSaveIndicator(props: DocumentSaveIndicatorProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { state, serverRequestFailed, disconnected, refreshFailed, retry } = props;
     const online = useOnline();
     const indicator = documentSaveIndicator(state, online, serverRequestFailed, disconnected, refreshFailed);
     if (!indicator) return null;
-    const { icon, label } = indicator;
+    const { icon } = indicator;
+    const label = tEditor(indicator.label);
     const reason = documentConnectionReason(online, serverRequestFailed);
-    const title = reason ? [label, documentConnectionMessage({ ...props, reason }).detail].join('. ') : label;
+    const title = reason ? [label, tEditor(documentConnectionMessage({ ...props, reason }).detail)].join('. ') : label;
     if (online && serverRequestFailed && retry) {
-        const action = `${title} Erneut speichern`;
+        const action = tEditor('retrySave', { title });
         return (
             <button
                 type="button"

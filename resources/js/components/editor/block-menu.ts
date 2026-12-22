@@ -6,6 +6,7 @@ import { toggleColumnGroup } from '@platejs/layout';
 import { insertEquation } from '@platejs/math';
 import { TablePlugin } from '@platejs/table/react';
 import { insertToc } from '@platejs/toc';
+import type { TFunction } from 'i18next';
 import {
     Blocks,
     BookOpen,
@@ -66,18 +67,18 @@ export type BlockCommand = {
 };
 
 const blocks = [
-    { label: 'Text', type: KEYS.p, icon: Pilcrow },
-    { label: 'Überschrift 1', type: KEYS.h1, icon: Heading1 },
-    { label: 'Überschrift 2', type: KEYS.h2, icon: Heading2 },
-    { label: 'Überschrift 3', type: KEYS.h3, icon: Heading3 },
-    { label: 'Überschrift 4', type: KEYS.h4, icon: Heading4 },
-    { label: 'Überschrift 5', type: KEYS.h5, icon: Heading5 },
-    { label: 'Blockzitat', type: KEYS.blockquote, icon: Quote },
-    { label: 'Aufzählung', type: KEYS.ul, icon: List },
-    { label: 'Nummerierte Liste', type: KEYS.ol, icon: ListOrdered },
-    { label: 'Aufgabenliste', type: KEYS.listTodo, icon: ListChecks },
-    { label: 'Aufklappblock', type: KEYS.toggle, icon: ChevronRight },
-];
+    { label: 'text', type: KEYS.p, icon: Pilcrow },
+    { label: 'heading1', type: KEYS.h1, icon: Heading1 },
+    { label: 'heading2', type: KEYS.h2, icon: Heading2 },
+    { label: 'heading3', type: KEYS.h3, icon: Heading3 },
+    { label: 'heading4', type: KEYS.h4, icon: Heading4 },
+    { label: 'heading5', type: KEYS.h5, icon: Heading5 },
+    { label: 'blockQuote', type: KEYS.blockquote, icon: Quote },
+    { label: 'bulletList', type: KEYS.ul, icon: List },
+    { label: 'numberedList', type: KEYS.ol, icon: ListOrdered },
+    { label: 'checklist', type: KEYS.listTodo, icon: ListChecks },
+    { label: 'toggle', type: KEYS.toggle, icon: ChevronRight },
+] as const;
 
 const markdownHints: Record<string, string> = {
     [KEYS.h1]: '#',
@@ -93,19 +94,20 @@ const markdownHints: Record<string, string> = {
 
 const marks = [
     {
-        label: 'Hochgestellt',
+        label: 'superscript',
         mark: 'superscript',
         icon: Superscript,
         keywords: ['superscript'],
     },
-    { label: 'Tiefgestellt', mark: 'subscript', icon: Subscript, keywords: ['subscript'] },
-    { label: 'Inline-Code', mark: 'code', icon: Code2, keywords: ['inline code'] },
-    { label: 'Tastatur', mark: 'kbd', icon: Keyboard, keywords: ['keyboard', 'taste', 'kbd'] },
-];
+    { label: 'subscript', mark: 'subscript', icon: Subscript, keywords: ['subscript'] },
+    { label: 'inlineCode', mark: 'code', icon: Code2, keywords: ['inline code'] },
+    { label: 'keyboard', mark: 'kbd', icon: Keyboard, keywords: ['keyboard', 'taste', 'kbd'] },
+] as const;
 
 export function blockMenu(
     editor: PlateEditor,
     actions: ContextType<typeof SlashActions>,
+    t: TFunction<'editor'>,
 ): { label: string; items: BlockCommand[] }[] {
     const insert =
         (type: string, props: Record<string, string> = {}) =>
@@ -113,9 +115,11 @@ export function blockMenu(
             insertSlashBlock(editor, () =>
                 editor.tf.insertNodes({ type, ...props, children: [{ text: '' }] }, { select: true }),
             );
-    const groups: { label: string; items: BlockCommand[] }[] = [
+    type Label = keyof Omit<typeof import('../../locales/de/editor.json'), 'palette'>;
+    type Item = Omit<BlockCommand, 'label'> & { label: Label };
+    const definitions: { label: Label; items: Item[] }[] = [
         {
-            label: 'Text und Layout',
+            label: 'textAndLayout',
             items: [
                 ...blocks.map(({ label, type, icon }) => ({
                     label,
@@ -128,7 +132,7 @@ export function blockMenu(
                 ...(actions.openTag
                     ? [
                           {
-                              label: 'Tag',
+                              label: 'tag' as const,
                               value: 'tag-label',
                               icon: Tag,
                               keywords: ['label', 'etikett'],
@@ -139,7 +143,7 @@ export function blockMenu(
                 ...marks.map(({ label, mark, icon, keywords }) => ({
                     label,
                     icon,
-                    keywords,
+                    keywords: [...keywords],
                     value: `inline-${mark}`,
                     run: () => {
                         if (mark === 'superscript') editor.tf.removeMark('subscript');
@@ -149,7 +153,7 @@ export function blockMenu(
                 })),
                 {
                     value: 'horizontal-rule',
-                    label: 'Trennlinie',
+                    label: 'divider',
                     icon: Minus,
                     hint: '---',
                     keywords: ['linie', 'trennstrich', 'divider', 'horizontal'],
@@ -157,48 +161,48 @@ export function blockMenu(
                 },
                 {
                     value: 'code-block',
-                    label: 'Code',
+                    label: 'code',
                     icon: Code2,
                     run: () => insertSlashBlock(editor, () => insertCodeBlock(editor)),
                 },
                 {
                     value: 'columns-2',
-                    label: '2 Spalten',
+                    label: '2Columns',
                     icon: Columns2,
                     keywords: ['spalten', 'columns'],
                     run: () => insertSlashBlock(editor, () => toggleColumnGroup(editor, { columns: 2 })),
                 },
                 {
                     value: 'columns-3',
-                    label: '3 Spalten',
+                    label: '3Columns',
                     icon: Columns3,
                     keywords: ['spalten', 'columns'],
                     run: () => insertSlashBlock(editor, () => toggleColumnGroup(editor, { columns: 3 })),
                 },
                 {
                     value: 'toc',
-                    label: 'Inhaltsverzeichnis',
+                    label: 'tableOfContents',
                     icon: ListTree,
                     keywords: ['inhalt', 'übersicht', 'toc'],
                     run: () => insertSlashBlock(editor, () => insertToc(editor, { select: true })),
                 },
                 {
                     value: 'equation',
-                    label: 'Formel',
+                    label: 'equation',
                     icon: Radical,
                     keywords: ['latex', 'mathematik', 'gleichung'],
                     run: () => insertSlashBlock(editor, () => insertEquation(editor, { select: true })),
                 },
                 {
                     value: 'callout',
-                    label: 'Callout',
+                    label: 'callout',
                     icon: Lightbulb,
                     keywords: ['hinweis', 'info'],
                     run: () => insertSlashBlock(editor, () => insertCallout(editor, { icon: '💡', select: true })),
                 },
                 {
                     value: 'table',
-                    label: 'Tabelle',
+                    label: 'table',
                     icon: Table,
                     run: () =>
                         insertSlashBlock(editor, () =>
@@ -208,34 +212,34 @@ export function blockMenu(
             ],
         },
         {
-            label: 'Links und Verweise',
+            label: 'linksAndReferences',
             items: [
                 {
                     value: 'footnote',
-                    label: 'Fußnote',
+                    label: 'footnote',
                     icon: Footprints,
                     keywords: ['fussnote', 'footnote'],
                     run: () => insertFootnote(editor),
                 },
-                { value: 'link', label: 'Link', icon: Link, run: actions.openLink },
+                { value: 'link', label: 'link', icon: Link, run: actions.openLink },
                 {
                     value: 'block-reference',
-                    label: 'Blockreferenz',
+                    label: 'blockreferenz',
                     icon: Blocks,
                     keywords: ['block', 'referenz', 'einbinden'],
                     run: insert('block_embed', { url: '' }),
                 },
                 {
                     value: 'child-pages',
-                    label: 'Unterseiten als Karten',
+                    label: 'subpageCards',
                     icon: LayoutGrid,
                     keywords: ['unterseiten', 'karten', 'übersicht'],
                     run: insert('child_pages'),
                 },
-                { value: 'verweis', label: 'Verweis', icon: FileText, run: () => actions.openReference() },
+                { value: 'verweis', label: 'reference', icon: FileText, run: () => actions.openReference() },
                 {
                     value: 'bibelstelle',
-                    label: 'Bibelstelle',
+                    label: 'biblePassage',
                     icon: BookOpen,
                     keywords: ['bibel', 'bible', 'vers'],
                     run: actions.openBible,
@@ -243,68 +247,68 @@ export function blockMenu(
             ],
         },
         {
-            label: 'Einbettungen',
+            label: 'embeds',
             items: [
-                { value: 'image', label: 'Bild', icon: Image, run: actions.openImage },
+                { value: 'image', label: 'image', icon: Image, run: actions.openImage },
                 {
                     value: 'datei',
-                    label: 'Datei',
+                    label: 'file',
                     icon: FileDown,
                     keywords: ['download', 'file', 'anhang', 'pdf'],
                     run: actions.openFile,
                 },
                 {
                     value: 'audio',
-                    label: 'Audio',
+                    label: 'audio',
                     icon: Headphones,
                     keywords: ['aufnahme', 'mikrofon', 'mp3'],
                     run: actions.openAudio,
                 },
                 {
                     value: 'youtube',
-                    label: 'YouTube-Video',
+                    label: 'youtubeVideo',
                     icon: Video,
                     keywords: ['video', 'einbetten'],
                     run: insert(KEYS.mediaEmbed, { url: '' }),
                 },
                 {
                     value: 'music',
-                    label: 'Musik',
+                    label: 'music',
                     icon: Music,
                     keywords: ['musik', 'lied', 'akkorde', 'chordpro'],
                     run: insert('music', { chordpro: '' }),
                 },
                 {
                     value: 'excalidraw',
-                    label: 'Zeichnung',
+                    label: 'drawing',
                     icon: PencilRuler,
                     keywords: ['excalidraw', 'skizze', 'diagramm'],
                     run: () => insertSlashBlock(editor, () => insertExcalidraw(editor, {}, { select: true })),
                 },
                 {
                     value: 'mermaid',
-                    label: 'Mermaid',
+                    label: 'mermaid',
                     icon: GitFork,
                     keywords: ['diagramm', 'flussdiagramm', 'flowchart'],
                     run: insert('mermaid', { source: MERMAID_EXAMPLE }),
                 },
                 {
                     value: 'chart',
-                    label: 'Diagramm',
+                    label: 'chart',
                     icon: ChartNoAxesColumn,
                     keywords: ['chart', 'diagramm', 'daten', 'balken'],
                     run: insert('chart', { source: 'manual' }),
                 },
                 {
                     value: 'project_block',
-                    label: 'Projekt',
+                    label: 'project',
                     icon: FolderKanban,
                     keywords: ['project', 'aufgabe', 'tasks', 'unteraufgaben', 'gantt'],
                     run: insert('project_block', { view: 'overview' }),
                 },
                 {
                     value: 'property_block',
-                    label: 'Property',
+                    label: 'property',
                     icon: ListFilter,
                     keywords: ['eigenschaft', 'collection', 'wert'],
                     run: insert('property_block'),
@@ -312,6 +316,16 @@ export function blockMenu(
             ],
         },
     ];
+    const groups = definitions.map((group) => ({
+        label: t(group.label),
+        items: group.items.map((item) => ({
+            ...item,
+            label: t(item.label),
+            keywords: [
+                ...new Set([...(item.keywords ?? []), t(item.label, { lng: 'de' }), t(item.label, { lng: 'en' })]),
+            ],
+        })),
+    }));
     if (!actions.ideas) return groups;
     const allowed = new Set<string>([
         ...blocks.map((block) => block.type).filter((type) => type !== KEYS.toggle),

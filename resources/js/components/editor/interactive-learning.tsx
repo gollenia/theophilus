@@ -1,5 +1,6 @@
 import { type BaseComponentProps, useBoundProp } from '@json-render/react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,8 @@ import { Label } from '@/components/ui/label';
 type TextQuestion = { question: string; suffix?: string; value: string; correct: string };
 const normalized = (value: string) => value.trim().normalize('NFC').toLocaleLowerCase('de');
 export function InteractiveTextQuiz({ props, bindings }: BaseComponentProps<TextQuestion>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const id = useId();
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const [checked, setChecked] = useState(false);
@@ -34,13 +37,13 @@ export function InteractiveTextQuiz({ props, bindings }: BaseComponentProps<Text
                 disabled={!value?.trim()}
                 onClick={() => setChecked(true)}
             >
-                Prüfen
+                {tEditor('check')}
             </Button>
             {checked && (
                 <p role="status" className="text-sm">
                     {normalized(value ?? '') === normalized(props.correct)
-                        ? 'Richtig!'
-                        : 'Noch nicht richtig. Versuch es noch einmal.'}
+                        ? tEditor('correct')
+                        : tEditor('notQuiteTryAgain')}
                 </p>
             )}
         </div>
@@ -52,6 +55,8 @@ export function InteractiveMultiQuiz({
     props,
     bindings,
 }: BaseComponentProps<{ question: string; value: string[]; options: Option[]; correct: string[] }>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const id = useId();
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const [checked, setChecked] = useState(false);
@@ -87,7 +92,7 @@ export function InteractiveMultiQuiz({
                     disabled={!selected.length}
                     onClick={() => setChecked(true)}
                 >
-                    Prüfen
+                    {tEditor('check')}
                 </Button>
                 <Button
                     type="button"
@@ -98,12 +103,12 @@ export function InteractiveMultiQuiz({
                         setChecked(false);
                     }}
                 >
-                    Zurücksetzen
+                    {tEditor('reset')}
                 </Button>
             </div>
             {checked && (
                 <p role="status" className="text-sm">
-                    {correct ? 'Richtig!' : 'Noch nicht richtig. Versuch es noch einmal.'}
+                    {correct ? tEditor('correct') : tEditor('notQuiteTryAgain')}
                 </p>
             )}
         </fieldset>

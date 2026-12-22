@@ -1,4 +1,5 @@
 import { DndPlugin, useDraggable, useDropLine } from '@platejs/dnd';
+import i18n from 'i18next';
 import {
     ArrowDown,
     ArrowUp,
@@ -26,6 +27,7 @@ import {
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { useTranslation } from 'react-i18next';
 import { AnnotationDraft } from '@/components/editor/annotation-draft';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
 import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
@@ -107,6 +109,8 @@ function useToolbarTop(editor: PlateEditor, element: TElement) {
 }
 
 function CommentMarker({ element, top }: { element: TElement; top: number }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const {
         annotations,
         showInline,
@@ -174,8 +178,8 @@ function CommentMarker({ element, top }: { element: TElement; top: number }) {
                     render={
                         <button
                             type="button"
-                            aria-label={`${items.length} Randnotizen anzeigen`}
-                            title="Randnotizen anzeigen"
+                            aria-label={tEditor('notesCount', { count: items.length })}
+                            title={tEditor('showMarginNotes')}
                             style={{ top }}
                             className={`absolute right-full flex size-6 -translate-x-12 items-center justify-center border-l-2 bg-white text-stone-800 hover:opacity-80 ${annotationColor(items[0]?.annotation_color ?? 'yellow').border}`}
                         />
@@ -233,6 +237,8 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
 }
 
 function DraggableBlock({ children, editor, element }: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const tagActions = useContext(TagActions);
     const modifier = useShortcutModifier();
     const frames = useToggleFrames(editor, element);
@@ -270,7 +276,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             else {
                 const anchor = editor.api.start(path);
                 const focus = editor.api.end([end - 1]);
-                if (!anchor || !focus) throw new Error('Der Block konnte nicht ausgewählt werden.');
+                if (!anchor || !focus) throw new Error(tEditor('couldNotSelectTheBlock'));
                 editor.tf.select({ anchor, focus });
             }
             editor.tf.focus();
@@ -297,7 +303,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                 }
             }
         } catch {
-            setClipboardError('Kopieren nicht möglich. Bitte die Zwischenablage im Browser freigeben.');
+            setClipboardError(tEditor('couldNotCopyAllowClipboardAccess'));
         }
     }
 
@@ -389,8 +395,8 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                 <IconSelectorDialog
                     open={markerOpen}
                     onOpenChange={setMarkerOpen}
-                    title="Blockmarker"
-                    description="Wähle ein Emoji oder ein Lucide-Symbol."
+                    title={tEditor('blockMarker')}
+                    description={tEditor('chooseAnEmojiOrALucide')}
                     enableColor
                     initialColor={marker?.color ?? null}
                     onSelectIcon={(type, icon, color) => {
@@ -415,7 +421,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             >
                 <button
                     type="button"
-                    aria-label="Block hinzufügen"
+                    aria-label={tEditor('addBlock')}
                     className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => runBlockAction('insert-below')}
@@ -428,7 +434,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                             <button
                                 ref={handleRef}
                                 type="button"
-                                aria-label="Blockmenü öffnen oder Block verschieben"
+                                aria-label={tEditor('openBlockMenuOrDragBlock')}
                                 className="flex size-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
                             >
                                 <GripVertical className="size-4" />
@@ -442,18 +448,18 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                     >
                         {convertible && (
                             <DropdownMenuSub>
-                                <DropdownMenuSubTrigger>Umwandeln in</DropdownMenuSubTrigger>
+                                <DropdownMenuSubTrigger>{tEditor('turnInto')}</DropdownMenuSubTrigger>
                                 <DropdownMenuSubContent>
                                     {[
-                                        { label: 'Text', type: KEYS.p },
+                                        { label: tEditor('text'), type: KEYS.p },
                                         ...KEYS.heading.map((type, index) => ({
-                                            label: `Überschrift ${index + 1}`,
+                                            label: tEditor('heading', { level: index + 1 }),
                                             type,
                                         })),
-                                        { label: 'Aufzählung', type: KEYS.ul },
-                                        { label: 'Nummerierte Liste', type: KEYS.ol },
-                                        { label: 'Aufgabenliste', type: KEYS.listTodo },
-                                        { label: 'Zitat', type: KEYS.blockquote },
+                                        { label: tEditor('bulletList'), type: KEYS.ul },
+                                        { label: tEditor('numberedList'), type: KEYS.ol },
+                                        { label: tEditor('checklist'), type: KEYS.listTodo },
+                                        { label: tEditor('quote'), type: KEYS.blockquote },
                                     ].map(({ label, type }) => (
                                         <DropdownMenuItem key={type} onClick={() => convertBlock(type)}>
                                             {label}
@@ -464,7 +470,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem onClick={() => convertList(element)}>
                                                 <FolderKanban />
-                                                Projekt
+                                                {tEditor('project')}
                                             </DropdownMenuItem>
                                         </>
                                     )}
@@ -473,7 +479,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                         )}
                         {plainParagraphText(element) !== null && (
                             <DropdownMenuItem onClick={() => smoothBlock(element)}>
-                                <Sparkles /> Text glätten
+                                <Sparkles /> {tEditor('polishText')}
                             </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
@@ -485,7 +491,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 }
                             }}
                         >
-                            <MessageSquare /> Randnotiz hinzufügen
+                            <MessageSquare /> {tEditor('addMarginNote')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() => {
@@ -494,7 +500,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 window.setTimeout(() => setMarkerOpen(true), 0);
                             }}
                         >
-                            <Bookmark /> {marker ? 'Blockmarker ändern' : 'Blockmarker hinzufügen'}
+                            <Bookmark /> {marker ? tEditor('changeBlockMarker') : tEditor('addBlockMarker')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             disabled={typeof element.id !== 'string'}
@@ -503,14 +509,12 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 setClipboardError('');
                                 void copyBlockLink(element.id).catch((error: unknown) => {
                                     setClipboardError(
-                                        error instanceof Error
-                                            ? error.message
-                                            : 'Der Blocklink konnte nicht kopiert werden.',
+                                        error instanceof Error ? error.message : i18n.t('editor:blockLinkFailed'),
                                     );
                                 });
                             }}
                         >
-                            <Link2 /> Blocklink kopieren
+                            <Link2 /> {tEditor('copyBlockLink')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             disabled={typeof element.id !== 'string'}
@@ -519,38 +523,38 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                             }}
                         >
                             <Tags />
-                            Block-Tags
+                            {tEditor('blockTags')}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => runBlockAction('duplicate')}>
-                            <Copy /> Duplizieren
+                            <Copy /> {tEditor('duplicate')}
                             <DropdownMenuShortcut>{modifier}+Alt+⇧+D</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => runBlockAction('insert-above')}>
-                            <Plus /> Block darüber einfügen
+                            <Plus /> {tEditor('insertBlockAbove')}
                             <DropdownMenuShortcut>{modifier}+Alt+⇧+↑</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => runBlockAction('insert-below')}>
-                            <Plus /> Block darunter einfügen
+                            <Plus /> {tEditor('insertBlockBelow')}
                             <DropdownMenuShortcut>{modifier}+Alt+⇧+↓</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void copyBlock()}>
-                            <Clipboard /> Kopieren
+                            <Clipboard /> {tEditor('copy')}
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void copyBlock(true)}>
-                            <Scissors /> Ausschneiden
+                            <Scissors /> {tEditor('cut')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem disabled={cannotMove(-1)} onClick={() => runBlockAction('move-up')}>
-                            <ArrowUp /> Nach oben verschieben
+                            <ArrowUp /> {tEditor('moveUp')}
                             <DropdownMenuShortcut>{modifier}+Alt+↑</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuItem disabled={cannotMove(1)} onClick={() => runBlockAction('move-down')}>
-                            <ArrowDown /> Nach unten verschieben
+                            <ArrowDown /> {tEditor('moveDown')}
                             <DropdownMenuShortcut>{modifier}+Alt+↓</DropdownMenuShortcut>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onClick={() => runBlockAction('delete')}>
-                            <Trash2 /> Block löschen
+                            <Trash2 /> {tEditor('deleteBlock')}
                             <DropdownMenuShortcut>{modifier}+Alt+⌫</DropdownMenuShortcut>
                         </DropdownMenuItem>
                     </DropdownMenuContent>

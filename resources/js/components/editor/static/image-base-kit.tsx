@@ -2,6 +2,7 @@ import { BaseImagePlugin } from '@platejs/media';
 import { NodeApi, type TElement } from 'platejs';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { imageLinkUrl } from '@/components/editor/image-link';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show } from '@/routes/articles/media';
@@ -15,6 +16,8 @@ export const StaticImageContext = createContext<{
 } | null>(null);
 
 function ImageElementStatic(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const context = useContext(StaticImageContext);
     const element = props.element;
     const assetId = Number(element.asset_id);
@@ -55,7 +58,7 @@ function ImageElementStatic(props: SlateElementProps) {
             >
                 {image &&
                     (link ? (
-                        <a href={link} aria-label={String(element.alt || 'Bildlink öffnen')}>
+                        <a href={link} aria-label={String(element.alt || tEditor('openImageLink'))}>
                             {image}
                         </a>
                     ) : (

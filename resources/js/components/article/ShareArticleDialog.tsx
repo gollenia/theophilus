@@ -1,5 +1,6 @@
 import { Info, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PublicShareSettings } from '@/components/article/PublicShareSettings';
 import { ShareByEmail } from '@/components/article/ShareByEmail';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -28,11 +29,13 @@ export function ShareArticleDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [users, setUsers] = useState<User[]>([]);
     const [shares, setShares] = useState<Share[]>([]);
     const [userId, setUserId] = useState('');
     const [permission, setPermission] = useState<Permission>('view');
-    const [error, setError] = useState('');
+    const [error, setError] = useState<'' | 'couldNotLoadSharingPermissions' | 'shareSaveFailed'>('');
     const [busy, setBusy] = useState(false);
     const [publicLinkEnabled, setPublicLinkEnabled] = useState(false);
     const params = { workspace: workspace.slug, article: article.id };
@@ -47,7 +50,7 @@ export function ShareArticleDialog({
         if (open) {
             setError('');
             setUserId('');
-            void load().catch(() => setError('Freigaben konnten nicht geladen werden.'));
+            void load().catch(() => setError('couldNotLoadSharingPermissions'));
         }
     }, [open, load]);
     async function mutate(url: string, method: string, data?: object) {
@@ -58,7 +61,7 @@ export function ShareArticleDialog({
             await load();
             setUserId('');
         } catch {
-            setError('Die Freigabe konnte nicht gespeichert werden. Bitte versuche es erneut.');
+            setError('shareSaveFailed');
         } finally {
             setBusy(false);
         }
@@ -68,21 +71,19 @@ export function ShareArticleDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto sm:max-w-xl">
                 <DialogHeader className="border-b border-neutral-300 pb-5 dark:border-neutral-700">
-                    <DialogTitle className="text-lg font-semibold">Dokument teilen</DialogTitle>
-                    <DialogDescription className="sr-only">
-                        Teile das Dokument mit Personen oder über einen öffentlichen Leselink.
-                    </DialogDescription>
+                    <DialogTitle className="text-lg font-semibold">{tEditor('shareDocument')}</DialogTitle>
+                    <DialogDescription className="sr-only">{tEditor('shareDocumentHint')}</DialogDescription>
                     <div className="flex min-w-0 items-center gap-3 pt-3 pr-8">
                         <ArticleIcon
                             article={article}
                             uploadUrl={showArticleIcon.url({ workspace, article })}
                             className="size-5 shrink-0 text-muted-foreground"
                         />
-                        <span className="truncate text-base font-semibold">{article.title || 'Unbenannt'}</span>
+                        <span className="truncate text-base font-semibold">{article.title || tEditor('unnamed')}</span>
                     </div>
                 </DialogHeader>
                 <section className="space-y-4 py-5">
-                    <h3 className="font-semibold">Personen</h3>
+                    <h3 className="font-semibold">{tEditor('people')}</h3>
                     <div className="flex flex-wrap items-center gap-2">
                         <Select
                             items={Object.fromEntries(
@@ -91,8 +92,8 @@ export function ShareArticleDialog({
                             value={userId}
                             onValueChange={(value) => setUserId(value ?? '')}
                         >
-                            <SelectTrigger aria-label="Nutzer auswählen" className="min-w-0 flex-1">
-                                <SelectValue placeholder="Nutzer auswählen" />
+                            <SelectTrigger aria-label={tEditor('selectUser')} className="min-w-0 flex-1">
+                                <SelectValue placeholder={tEditor('selectUser')} />
                             </SelectTrigger>
                             <SelectContent>
                                 {available.map((user) => (
@@ -108,7 +109,7 @@ export function ShareArticleDialog({
                                 void mutate(store.url(params), 'POST', { user_id: Number(userId), permission })
                             }
                         >
-                            Teilen
+                            {tEditor('share')}
                         </Button>
                         <div className="w-full sm:w-auto">
                             <WriteAccessSwitch
@@ -123,8 +124,8 @@ export function ShareArticleDialog({
                             <Users aria-hidden="true" className="size-5" />
                         </span>
                         <div className="min-w-0">
-                            <p className="font-medium">Workspace-Mitglieder</p>
-                            <p className="text-sm text-muted-foreground">Gemäß Workspace-Berechtigungen</p>
+                            <p className="font-medium">{tEditor('workspaceMembers')}</p>
+                            <p className="text-sm text-muted-foreground">{tEditor('basedOnWorkspacePermissions')}</p>
                         </div>
                     </div>
                     {shares.map((share) => (
@@ -135,12 +136,14 @@ export function ShareArticleDialog({
                                 </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0 flex-1">
-                                <p className="truncate font-medium">{share.recipient?.name ?? 'Unbekannter Nutzer'}</p>
+                                <p className="truncate font-medium">
+                                    {share.recipient?.name ?? tEditor('unknownUser')}
+                                </p>
                                 <p className="truncate text-sm text-muted-foreground">{share.recipient?.email}</p>
                             </div>
                             <WriteAccessSwitch
                                 checked={share.permission === 'edit'}
-                                recipient={share.recipient?.name ?? 'Nutzer'}
+                                recipient={share.recipient?.name ?? tEditor('user')}
                                 onCheckedChange={(checked) =>
                                     void mutate(update.url({ ...params, articleShare: share.id }), 'PATCH', {
                                         permission: checked ? 'edit' : 'view',
@@ -152,7 +155,7 @@ export function ShareArticleDialog({
                                 variant="ghost"
                                 size="icon-sm"
                                 disabled={busy}
-                                aria-label={`Freigabe für ${share.recipient?.name ?? 'Nutzer'} entfernen`}
+                                aria-label={tEditor('revoke', { name: share.recipient?.name ?? tEditor('user') })}
                                 onClick={() =>
                                     void mutate(destroy.url({ ...params, articleShare: share.id }), 'DELETE')
                                 }
@@ -163,7 +166,7 @@ export function ShareArticleDialog({
                     ))}
                     {error && (
                         <p role="alert" className="text-sm text-destructive">
-                            {error}
+                            {tEditor(error)}
                         </p>
                     )}
                 </section>
@@ -181,11 +184,11 @@ export function ShareArticleDialog({
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-300 pt-5 dark:border-neutral-700">
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Info aria-hidden="true" className="size-4 shrink-0" /> Unterseiten werden nicht automatisch
-                        freigegeben.
+                        <Info aria-hidden="true" className="size-4 shrink-0" />{' '}
+                        {tEditor('subpagesAreNotSharedAutomatically')}
                     </p>
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                        Fertig
+                        {tEditor('done')}
                     </Button>
                 </div>
             </DialogContent>

@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getChartSettings, getManualChartData } from '@/components/editor/chart-block-data';
 import { ChartBlockPreview } from '@/components/editor/chart-block-preview';
 import { ImageContext } from '@/components/editor/plugins/image-kit';
@@ -9,6 +10,8 @@ import { Button } from '@/components/ui/button';
 
 export const ChartBlockContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 function ChartBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const selectChart = useContext(ChartBlockContext);
     const imageContext = useContext(ImageContext);
@@ -33,8 +36,8 @@ function ChartBlock(props: PlateElementProps) {
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="Diagramm im Inspektor bearbeiten"
-                        title="Im Inspektor bearbeiten"
+                        aria-label={tEditor('editChartInInspector')}
+                        title={tEditor('editInInspector')}
                         className="absolute top-0 right-0 bg-background/80 opacity-0 focus-visible:opacity-100 group-hover/chart:opacity-100"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={select}

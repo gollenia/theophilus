@@ -2,12 +2,15 @@ import { Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FileDownload } from '@/components/editor/file-download';
 import { ImageContext } from '@/components/editor/plugins/image-kit';
 import { Button } from '@/components/ui/button';
 
 export const FileBlockContext = createContext<(element: TElement) => void>(() => {});
 function FileBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const context = useContext(ImageContext);
     const edit = useContext(FileBlockContext);
     const readOnly = useReadOnly();
@@ -19,7 +22,7 @@ function FileBlock(props: PlateElementProps) {
                     workspace={context?.workspace}
                     article={context?.article}
                     fileId={Number(element.file_id)}
-                    name={typeof element.name === 'string' ? element.name : 'Datei'}
+                    name={typeof element.name === 'string' ? element.name : tEditor('file')}
                     size={typeof element.size === 'number' ? element.size : undefined}
                 />
                 {!readOnly && (
@@ -27,8 +30,8 @@ function FileBlock(props: PlateElementProps) {
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        title="Datei ändern"
-                        aria-label="Datei ändern"
+                        title={tEditor('changeFile')}
+                        aria-label={tEditor('changeFile')}
                         className="absolute top-2 right-10 bg-background opacity-0 focus-visible:opacity-100 group-hover/file:opacity-100"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => edit(element)}

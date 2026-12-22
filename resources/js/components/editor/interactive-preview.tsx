@@ -1,6 +1,7 @@
 import { defineCatalog } from '@json-render/core';
 import { defineRegistry, JSONUIProvider, Renderer } from '@json-render/react';
 import { schema } from '@json-render/react/schema';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
     InteractiveChart,
@@ -248,11 +249,13 @@ const { registry } = defineRegistry(catalog, {
 });
 
 export function InteractivePreview({ spec: value, schemaVersion }: { spec: unknown; schemaVersion: unknown }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const spec = schemaVersion === 1 ? parseInteractiveSpec(value) : null;
     if (!spec)
         return (
             <p role="alert" className="text-sm text-muted-foreground">
-                Der interaktive Inhalt kann nicht angezeigt werden.
+                {tEditor('couldNotDisplayTheInteractiveContent')}
             </p>
         );
     return (

@@ -18,6 +18,7 @@ import type { TLinkElement } from 'platejs';
 import { KEYS } from 'platejs';
 import { useEditorRef, useEditorSelection, usePluginOption } from 'platejs/react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { SlashActions } from '@/components/editor/slash-actions-context';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -31,6 +32,8 @@ const inputVariants = cva(
 );
 
 export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarState }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = useEditorRef();
     const actions = React.useContext(SlashActions);
     const [error, setError] = React.useState(false);
@@ -94,7 +97,7 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
                     <Link className="size-4" />
                 </div>
 
-                <FloatingLinkUrlInput className={inputVariants()} placeholder="URL eingeben" data-plate-focus />
+                <FloatingLinkUrlInput className={inputVariants()} placeholder={tEditor('enterUrl')} data-plate-focus />
             </div>
             {actions.canSearchPages && (
                 <button
@@ -106,7 +109,7 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
                         editor.getApi(LinkPlugin).floatingLink.hide();
                     }}
                 >
-                    <FileSearch aria-hidden="true" /> Seite suchen
+                    <FileSearch aria-hidden="true" /> {tEditor('searchPages')}
                 </button>
             )}
             <Separator className="my-1" />
@@ -116,14 +119,14 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
                 </div>
                 <input
                     className={inputVariants()}
-                    placeholder="Angezeigter Text"
+                    placeholder={tEditor('displayText')}
                     data-plate-focus
                     {...textInputProps}
                 />
             </div>
             {error && (
                 <p role="alert" className="px-2 py-1 text-xs text-destructive">
-                    Bitte gib eine gültige URL ein.
+                    {tEditor('enterAValidUrl')}
                 </p>
             )}
             <button
@@ -131,7 +134,7 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
                 className={buttonVariants({ size: 'sm', variant: 'secondary' })}
                 onMouseDown={(event) => event.preventDefault()}
             >
-                Übernehmen
+                {tEditor('apply')}
             </button>
         </form>
     );
@@ -141,7 +144,7 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
     ) : (
         <div className="box-content flex items-center">
             <button className={buttonVariants({ size: 'sm', variant: 'ghost' })} type="button" {...editButtonProps}>
-                Edit link
+                {tEditor('editLink')}
             </button>
 
             <Separator orientation="vertical" />
@@ -177,6 +180,8 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
 }
 
 function LinkOpenButton() {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = useEditorRef();
     const selection = useEditorSelection();
 
@@ -206,7 +211,7 @@ function LinkOpenButton() {
                 size: 'sm',
                 variant: 'ghost',
             })}
-            aria-label="Link in neuem Tab öffnen"
+            aria-label={tEditor('openLinkInNewTab')}
             target="_blank"
             rel="noopener noreferrer"
         >

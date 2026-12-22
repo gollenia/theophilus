@@ -1,6 +1,7 @@
 import { MathRules } from '@platejs/math';
 import { EquationPlugin, InlineEquationPlugin, useEquationElement } from '@platejs/math/react';
 import katex from 'katex';
+import { useTranslation } from 'react-i18next';
 import 'katex/contrib/mhchem';
 import type { TElement, TEquationElement } from 'platejs';
 import { type PlateEditor, PlateElement, type PlateElementProps } from 'platejs/react';
@@ -9,6 +10,8 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 export const EquationContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 
 function EquationElement(props: PlateElementProps<TEquationElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const selectEquation = useContext(EquationContext);
     const expression = String(props.element.texExpression ?? '');
     const katexRef = useRef<HTMLDivElement>(null);
@@ -29,7 +32,7 @@ function EquationElement(props: PlateElementProps<TEquationElement>) {
             <div contentEditable={false} className="relative rounded-md hover:bg-muted/50">
                 <button
                     type="button"
-                    aria-label="Formel im Inspektor bearbeiten"
+                    aria-label={tEditor('editEquationInInspector')}
                     className="absolute inset-0 w-full cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-ring"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={select}
@@ -37,7 +40,7 @@ function EquationElement(props: PlateElementProps<TEquationElement>) {
                 <div ref={katexRef} className="pointer-events-none overflow-x-auto text-center" />
                 {!expression && (
                     <p className="pointer-events-none p-3 text-sm text-muted-foreground">
-                        Formel im Inspektor eingeben.
+                        {tEditor('enterAnEquationInTheInspector')}
                     </p>
                 )}
             </div>
@@ -47,6 +50,8 @@ function EquationElement(props: PlateElementProps<TEquationElement>) {
 }
 
 function InlineEquationElement(props: PlateElementProps<TEquationElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const selectEquation = useContext(EquationContext);
     const expression = String(props.element.texExpression ?? '');
     const katexRef = useRef<HTMLSpanElement>(null);
@@ -59,7 +64,7 @@ function InlineEquationElement(props: PlateElementProps<TEquationElement>) {
             <span contentEditable={false} className="relative inline-block rounded-sm hover:bg-muted/50">
                 <button
                     type="button"
-                    aria-label="Formel im Inspektor bearbeiten"
+                    aria-label={tEditor('editEquationInInspector')}
                     className="absolute inset-0 w-full cursor-pointer"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {

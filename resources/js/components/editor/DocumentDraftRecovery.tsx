@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { DocumentDraft } from '@/components/editor/document-drafts';
 import { Button } from '@/components/ui/button';
+import { useFormatters } from '@/i18n';
 
 function draftText(value: unknown): string {
     if (typeof value !== 'object' || value === null) return '';
@@ -32,29 +34,27 @@ export function DocumentDraftRecovery({
     restore: (draft: DocumentDraft) => boolean;
     discard: (draft: DocumentDraft) => Promise<void>;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+    const { dateTime } = useFormatters();
+
     const [message, setMessage] = useState('');
     if (drafts.length === 0) return null;
     return (
         <details className="mb-3 text-sm text-muted-foreground">
             <summary className="w-fit cursor-pointer hover:text-foreground">
-                {drafts.length === 1 ? 'Lokalen Entwurf prüfen' : `${drafts.length} lokale Entwürfe prüfen`}
+                {tEditor('drafts', { count: drafts.length })}
             </summary>
             <div className="mt-2 space-y-3 rounded-md border border-border p-3 text-foreground">
                 {drafts.map((draft) => {
                     const compatible = draft.baseVersion === currentVersion;
                     return (
                         <div key={draft.id} className="space-y-2 border-t border-border pt-2 first:border-0 first:pt-0">
-                            <p>Stand: {new Date(draft.updatedAt).toLocaleString('de-AT')}</p>
-                            {!compatible && (
-                                <p>
-                                    Die Serverversion wurde inzwischen geändert. Der Entwurf wird nicht automatisch
-                                    übernommen.
-                                </p>
-                            )}
+                            <p>{tEditor('lastUpdated', { date: dateTime(new Date(draft.updatedAt)) })}</p>
+                            {!compatible && <p>{tEditor('serverVersionChanged')}</p>}
                             <details>
-                                <summary className="cursor-pointer underline">Text des Entwurfs ansehen</summary>
+                                <summary className="cursor-pointer underline">{tEditor('viewDraftText')}</summary>
                                 <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-background p-2 text-foreground">
-                                    {draftText(draft.content) || 'Dieser Entwurf enthält keinen einfachen Text.'}
+                                    {draftText(draft.content) || tEditor('thisDraftContainsNoPlainText')}
                                 </pre>
                             </details>
                             <div className="flex flex-wrap gap-2">
@@ -65,27 +65,27 @@ export function DocumentDraftRecovery({
                                         onClick={() =>
                                             setMessage(
                                                 restore(draft)
-                                                    ? 'Entwurf wiederhergestellt. Die ursprüngliche lokale Sicherung bleibt bis zum Verwerfen erhalten.'
-                                                    : 'Bitte sichere zuerst die aktuellen Änderungen und versuche es erneut.',
+                                                    ? tEditor('draftRestoredHint')
+                                                    : tEditor('saveBeforeRestore'),
                                             )
                                         }
                                     >
-                                        Wiederherstellen
+                                        {tEditor('restore')}
                                     </Button>
                                 )}
                                 <Button type="button" variant="outline" size="sm" onClick={() => downloadDraft(draft)}>
-                                    Entwurf als JSON herunterladen
+                                    {tEditor('downloadDraftAsJson')}
                                 </Button>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => {
-                                        if (window.confirm('Diesen lokalen Entwurf endgültig verwerfen?'))
+                                        if (window.confirm(tEditor('permanentlyDiscardThisLocalDraft')))
                                             void discard(draft);
                                     }}
                                 >
-                                    Verwerfen
+                                    {tEditor('discard')}
                                 </Button>
                             </div>
                         </div>

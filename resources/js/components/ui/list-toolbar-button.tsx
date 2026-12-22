@@ -5,6 +5,7 @@ import { useIndentTodoToolBarButton, useIndentTodoToolBarButtonState } from '@pl
 import { List, ListOrdered, ListTodoIcon } from 'lucide-react';
 import { useEditorRef, useEditorSelector } from 'platejs/react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
     DropdownMenu,
@@ -17,6 +18,8 @@ import {
 import { ToolbarButton, ToolbarSplitButton, ToolbarSplitButtonPrimary, ToolbarSplitButtonSecondary } from './toolbar';
 
 export function BulletedListToolbarButton() {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = useEditorRef();
     const [open, setOpen] = React.useState(false);
 
@@ -28,7 +31,7 @@ export function BulletedListToolbarButton() {
     return (
         <ToolbarSplitButton pressed={open}>
             <ToolbarSplitButtonPrimary
-                aria-label="Aufzählung umschalten"
+                aria-label={tEditor('toggleBulletList')}
                 aria-pressed={pressed}
                 className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
                 onClick={() => {
@@ -42,7 +45,9 @@ export function BulletedListToolbarButton() {
             </ToolbarSplitButtonPrimary>
 
             <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
-                <DropdownMenuTrigger render={<ToolbarSplitButtonSecondary aria-label="Aufzählungsoptionen" />} />
+                <DropdownMenuTrigger
+                    render={<ToolbarSplitButtonSecondary aria-label={tEditor('bulletListOptions')} />}
+                />
 
                 <DropdownMenuContent align="start" alignOffset={-32}>
                     <DropdownMenuGroup>
@@ -55,7 +60,7 @@ export function BulletedListToolbarButton() {
                         >
                             <div className="flex items-center gap-2">
                                 <div className="size-2 rounded-full border border-current bg-current" />
-                                Default
+                                {tEditor('bulletDefault')}
                             </div>
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -67,7 +72,7 @@ export function BulletedListToolbarButton() {
                         >
                             <div className="flex items-center gap-2">
                                 <div className="size-2 rounded-full border border-current" />
-                                Circle
+                                {tEditor('bulletCircle')}
                             </div>
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -79,7 +84,7 @@ export function BulletedListToolbarButton() {
                         >
                             <div className="flex items-center gap-2">
                                 <div className="size-2 border border-current bg-current" />
-                                Square
+                                {tEditor('bulletSquare')}
                             </div>
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
@@ -90,6 +95,8 @@ export function BulletedListToolbarButton() {
 }
 
 export function NumberedListToolbarButton() {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = useEditorRef();
     const [open, setOpen] = React.useState(false);
 
@@ -108,7 +115,7 @@ export function NumberedListToolbarButton() {
     return (
         <ToolbarSplitButton pressed={open}>
             <ToolbarSplitButtonPrimary
-                aria-label="Nummerierte Liste umschalten"
+                aria-label={tEditor('toggleNumberedList')}
                 aria-pressed={pressed}
                 className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
                 onClick={() =>
@@ -123,7 +130,7 @@ export function NumberedListToolbarButton() {
 
             <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
                 <DropdownMenuTrigger
-                    render={<ToolbarSplitButtonSecondary aria-label="Optionen für nummerierte Listen" />}
+                    render={<ToolbarSplitButtonSecondary aria-label={tEditor('numberedListOptions')} />}
                 />
 
                 <DropdownMenuContent align="start" alignOffset={-32}>
@@ -135,7 +142,7 @@ export function NumberedListToolbarButton() {
                                 })
                             }
                         >
-                            Decimal (1, 2, 3)
+                            {tEditor('decimal123')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() =>
@@ -144,7 +151,7 @@ export function NumberedListToolbarButton() {
                                 })
                             }
                         >
-                            Lower Alpha (a, b, c)
+                            {tEditor('lowercaseLettersABC')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() =>
@@ -153,7 +160,7 @@ export function NumberedListToolbarButton() {
                                 })
                             }
                         >
-                            Upper Alpha (A, B, C)
+                            {tEditor('uppercaseLettersABC')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() =>
@@ -162,7 +169,7 @@ export function NumberedListToolbarButton() {
                                 })
                             }
                         >
-                            Lower Roman (i, ii, iii)
+                            {tEditor('lowercaseRomanIIiIii')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() =>
@@ -171,7 +178,7 @@ export function NumberedListToolbarButton() {
                                 })
                             }
                         >
-                            Upper Roman (I, II, III)
+                            {tEditor('uppercaseRomanIIiIii')}
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                 </DropdownMenuContent>

@@ -3,6 +3,7 @@ import { ColumnItemPlugin, ColumnPlugin } from '@platejs/layout/react';
 import type { TColumnElement, TColumnGroupElement } from 'platejs';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, type PointerEvent, useContext, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type ResizeContext = {
     widths: number[];
@@ -77,6 +78,8 @@ function ColumnGroup(props: PlateElementProps<TColumnGroupElement>) {
 }
 
 function Column(props: PlateElementProps<TColumnElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const context = useContext(ColumnResizeContext);
     const readOnly = useReadOnly();
     const path = props.editor.api.findPath(props.element);
@@ -93,8 +96,8 @@ function Column(props: PlateElementProps<TColumnElement>) {
                 <button
                     type="button"
                     contentEditable={false}
-                    aria-label={`Breite von Spalte ${index + 1} ändern`}
-                    title="Spaltenbreite ändern"
+                    aria-label={tEditor('columnWidth', { index: index + 1 })}
+                    title={tEditor('resizeColumn')}
                     className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none rounded opacity-0 hover:bg-ring/40 hover:opacity-100 focus-visible:bg-ring/40 focus-visible:opacity-100"
                     onPointerDown={(event) => context.begin(index, event)}
                     onPointerMove={context.move}

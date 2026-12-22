@@ -1,18 +1,13 @@
 import { Blocks, Check, Link2, Paintbrush, PanelsTopLeft } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { parseBlockLink } from '@/components/editor/block-link';
 import { type BlockReferenceDesign, blockReferenceDesign } from '@/components/editor/block-reference-design';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
-
-const options = [
-    { value: 'link', label: 'Nur Link', icon: Link2 },
-    { value: 'seamless', label: 'Seamless', icon: Blocks },
-    { value: 'accordion', label: 'Accordion', icon: PanelsTopLeft },
-] as const;
 
 export function BlockReferenceInspector({
     block,
@@ -23,6 +18,13 @@ export function BlockReferenceInspector({
     canEdit: boolean;
     onChange: (block: SelectedBlock) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+    const options = [
+        { value: 'link', label: tEditor('linkOnly'), icon: Link2 },
+        { value: 'seamless', label: tEditor('seamless'), icon: Blocks },
+        { value: 'accordion', label: tEditor('accordion'), icon: PanelsTopLeft },
+    ] as const;
+
     const { editor, element } = block;
     const inputId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -41,14 +43,14 @@ export function BlockReferenceInspector({
     }
     return (
         <>
-            <InspectorSection title="Blocklink" icon={<Link2 />}>
+            <InspectorSection title={tEditor('blockLink')} icon={<Link2 />}>
                 <form
                     className="flex gap-2 pt-2"
                     onSubmit={(event) => {
                         event.preventDefault();
                         const url = inputRef.current?.value.trim() ?? '';
                         if (!parseBlockLink(url)) {
-                            setError('Bitte gib einen gültigen Blocklink dieser Anwendung ein.');
+                            setError(tEditor('invalidBlockLink'));
                             return;
                         }
                         update({ url });
@@ -56,7 +58,7 @@ export function BlockReferenceInspector({
                     }}
                 >
                     <label className="sr-only" htmlFor={inputId}>
-                        Blocklink
+                        {tEditor('blockLink')}
                     </label>
                     <Input
                         key={`${element.id}:${element.url}`}
@@ -70,7 +72,7 @@ export function BlockReferenceInspector({
                         size="icon"
                         variant="outline"
                         disabled={!canEdit}
-                        aria-label="Blocklink speichern"
+                        aria-label={tEditor('saveBlockLink')}
                     >
                         <Check />
                     </Button>
@@ -81,8 +83,8 @@ export function BlockReferenceInspector({
                     </p>
                 )}
             </InspectorSection>
-            <InspectorSection title="Design" icon={<Paintbrush />}>
-                <fieldset className="grid grid-cols-3 gap-2 pt-2" aria-label="Darstellung des Blockverweises">
+            <InspectorSection title={tEditor('design')} icon={<Paintbrush />}>
+                <fieldset className="grid grid-cols-3 gap-2 pt-2" aria-label={tEditor('blockReferenceAppearance')}>
                     {options.map(({ value, label, icon: Icon }) => (
                         <Button
                             key={value}

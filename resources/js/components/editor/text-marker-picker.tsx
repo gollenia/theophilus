@@ -1,9 +1,12 @@
 import { Highlighter } from 'lucide-react';
 import { useEditorRef } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { annotationColors } from '@/components/editor/annotations';
 
 export function TextMarkerPicker() {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = useEditorRef();
     const [open, setOpen] = useState(false);
     const pickerRef = useRef<HTMLDivElement>(null);
@@ -33,8 +36,8 @@ export function TextMarkerPicker() {
             <button
                 ref={triggerRef}
                 type="button"
-                aria-label="Textmarker"
-                title="Textmarker"
+                aria-label={tEditor('highlighter')}
+                title={tEditor('highlighter')}
                 aria-expanded={open}
                 aria-controls={open ? 'editor-marker-colors' : undefined}
                 className="rounded p-2 hover:bg-accent"
@@ -45,7 +48,7 @@ export function TextMarkerPicker() {
             {open && (
                 <fieldset
                     id="editor-marker-colors"
-                    aria-label="Textmarkerfarbe auswählen"
+                    aria-label={tEditor('chooseHighlightColor')}
                     className="absolute top-full right-0 z-50 mt-2 w-44 rounded-md border bg-popover p-2 text-popover-foreground shadow-md"
                 >
                     <button
@@ -53,7 +56,7 @@ export function TextMarkerPicker() {
                         className="w-full rounded px-2 py-1 text-left text-sm hover:bg-accent"
                         onClick={() => setMarker(null)}
                     >
-                        Markierung entfernen
+                        {tEditor('removeHighlight')}
                     </button>
                     <div className="mt-1 grid grid-cols-3 gap-1">
                         {Object.keys(annotationColors).map((name) => (

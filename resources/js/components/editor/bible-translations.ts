@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useEffect, useState } from 'react';
 import { show } from '@/routes/bible';
 
@@ -31,11 +32,11 @@ function loadTranslations(): Promise<BibleTranslation[]> {
             headers: { Accept: 'application/json' },
         })
             .then((response) => {
-                if (!response.ok) throw new Error('Übersetzungen nicht verfügbar');
+                if (!response.ok) throw new Error(i18n.t('editor:translationsUnavailable'));
                 return response.json();
             })
             .then((data: { translations?: BibleTranslation[] }) => {
-                if (!Array.isArray(data.translations)) throw new Error('Ungültige Übersetzungen');
+                if (!Array.isArray(data.translations)) throw new Error(i18n.t('editor:invalidTranslations'));
                 const translations = fallbackTranslations.map((fallback) => {
                     const metadata = data.translations?.find((item) => item.translation === fallback.translation);
                     return metadata && (metadata.direction === 'ltr' || metadata.direction === 'rtl')

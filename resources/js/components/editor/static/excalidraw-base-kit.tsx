@@ -2,8 +2,11 @@ import type { BinaryFiles } from '@excalidraw/excalidraw/types';
 import { BaseExcalidrawPlugin, type TExcalidrawElement } from '@platejs/excalidraw';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 function ExcalidrawStatic(props: SlateElementProps<TExcalidrawElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const container = useRef<HTMLDivElement>(null);
     const [status, setStatus] = useState<'loading' | 'empty' | 'ready' | 'error'>('loading');
     const data = props.element.data as
@@ -42,7 +45,7 @@ function ExcalidrawStatic(props: SlateElementProps<TExcalidrawElement>) {
     }, [data]);
     return (
         <SlateElement {...props} className="my-3">
-            <div ref={container} role="img" aria-label="Zeichnung" />
+            <div ref={container} role="img" aria-label={tEditor('drawing')} />
             {status !== 'ready' && (
                 <p
                     className="text-sm text-muted-foreground"
@@ -50,10 +53,10 @@ function ExcalidrawStatic(props: SlateElementProps<TExcalidrawElement>) {
                     data-print-loading={status === 'loading' ? '' : undefined}
                 >
                     {status === 'loading'
-                        ? 'Zeichnung wird geladen …'
+                        ? tEditor('loadingDrawing')
                         : status === 'empty'
-                          ? 'Noch keine Zeichnung vorhanden.'
-                          : 'Zeichnung konnte nicht angezeigt werden.'}
+                          ? tEditor('noDrawingYet')
+                          : tEditor('couldNotDisplayTheDrawing')}
                 </p>
             )}
             {props.children}

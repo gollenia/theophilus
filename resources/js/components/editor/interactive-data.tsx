@@ -1,5 +1,6 @@
 import { type BaseComponentProps, useBoundProp } from '@json-render/react';
 import { useId, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 
@@ -8,6 +9,8 @@ export function InteractiveDataTable({
     props,
     bindings,
 }: BaseComponentProps<{ label: string; rows: Row[]; columns: { key: string; label: string }[]; editable?: boolean }>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [boundRows, setRows] = useBoundProp(props.rows, bindings?.rows);
     const rows = boundRows ?? props.rows;
     const id = useId();
@@ -35,13 +38,13 @@ export function InteractiveDataTable({
                                 <td key={column.key} className="px-2 py-1">
                                     {props.editable && typeof row[column.key] === 'boolean' ? (
                                         <Checkbox
-                                            aria-label={`${column.label}, Zeile ${index + 1}`}
+                                            aria-label={tEditor('dataRow', { column: column.label, index: index + 1 })}
                                             checked={row[column.key] as boolean}
                                             onCheckedChange={(value) => updateRow(index, column.key, value)}
                                         />
                                     ) : props.editable ? (
                                         <Input
-                                            aria-label={`${column.label}, Zeile ${index + 1}`}
+                                            aria-label={tEditor('dataRow', { column: column.label, index: index + 1 })}
                                             type={typeof row[column.key] === 'number' ? 'number' : 'text'}
                                             value={String(row[column.key] ?? '')}
                                             maxLength={200}

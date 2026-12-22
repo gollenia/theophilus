@@ -1,12 +1,13 @@
 import { format, parseISO, startOfDay } from 'date-fns';
-import { de } from 'date-fns/locale';
 import { Bell, CalendarDays, ChevronDown, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
+import { useFormatters } from '@/i18n';
 import { show, update } from '@/routes/articles/reminder';
 
 export function ArticleReminder({
@@ -18,13 +19,16 @@ export function ArticleReminder({
     article: number;
     focusReminder?: (input: HTMLButtonElement) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+    const { calendarLocale } = useFormatters();
+
     const input = useRef<HTMLButtonElement>(null);
     const [saved, setSaved] = useState<string>();
     const [date, setDate] = useState('');
     const [open, setOpen] = useState(false);
     const selected = date ? parseISO(date) : undefined;
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<'' | 'couldNotLoadTheReminder' | 'couldNotSaveTheReminder'>('');
     const [attempt, retry] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
@@ -42,7 +46,7 @@ export function ArticleReminder({
                 setDate(data.date ?? '');
             })
             .catch(() => {
-                if (!controller.signal.aborted) setError('Erinnerung konnte nicht geladen werden.');
+                if (!controller.signal.aborted) setError('couldNotLoadTheReminder');
             });
         return () => controller.abort();
     }, [workspace, article, attempt]);
@@ -65,14 +69,14 @@ export function ArticleReminder({
             setSaved(value);
             setDate(value);
         } catch {
-            setError('Erinnerung konnte nicht gespeichert werden.');
+            setError('couldNotSaveTheReminder');
         } finally {
             setSaving(false);
         }
     }
 
     return (
-        <InspectorSection title="Erinnerung" icon={<Bell />}>
+        <InspectorSection title={tEditor('reminder')} icon={<Bell />}>
             <form
                 className="grid gap-2"
                 onSubmit={(event) => {
@@ -88,7 +92,7 @@ export function ArticleReminder({
                                     type="button"
                                     ref={input}
                                     variant="outline"
-                                    aria-label="Erinnerungsdatum"
+                                    aria-label={tEditor('reminderDate')}
                                     disabled={saving || saved === undefined}
                                     className="h-10 min-w-0 flex-1 justify-start rounded-full px-3 text-muted-foreground"
                                 />
@@ -96,7 +100,7 @@ export function ArticleReminder({
                         >
                             <CalendarDays />
                             <span className="truncate">
-                                {selected ? format(selected, 'd. MMMM yyyy', { locale: de }) : 'Datum auswählen'}
+                                {selected ? format(selected, 'PPP', { locale: calendarLocale }) : tEditor('chooseDate')}
                             </span>
                             <ChevronDown className="ml-auto" />
                         </PopoverTrigger>
@@ -104,7 +108,6 @@ export function ArticleReminder({
                             <Calendar
                                 mode="single"
                                 autoFocus
-                                locale={de}
                                 defaultMonth={selected}
                                 selected={selected}
                                 disabled={{ before: startOfDay(new Date()) }}
@@ -121,28 +124,28 @@ export function ArticleReminder({
                             size="icon-sm"
                             variant="ghost"
                             disabled={saving}
-                            aria-label="Erinnerung entfernen"
-                            title="Erinnerung entfernen"
+                            aria-label={tEditor('removeReminder')}
+                            title={tEditor('removeReminder')}
                             onClick={() => save('')}
                         >
                             <X />
                         </Button>
                     )}
                 </div>
-                <p className="text-xs text-muted-foreground">Nur für dich sichtbar.</p>
+                <p className="text-xs text-muted-foreground">{tEditor('onlyVisibleToYou')}</p>
                 {saved !== undefined && date !== saved && (
                     <Button type="submit" size="sm" disabled={saving}>
-                        {date ? 'Erinnerung speichern' : 'Erinnerung entfernen'}
+                        {date ? tEditor('saveReminder') : tEditor('removeReminder')}
                     </Button>
                 )}
                 {error && (
                     <p role="alert" className="text-xs text-destructive">
-                        {error}
+                        {tEditor(error)}
                     </p>
                 )}
                 {error && saved === undefined && (
                     <Button variant="outline" type="button" size="sm" onClick={() => retry((n) => n + 1)}>
-                        Erneut laden
+                        {tEditor('reload')}
                     </Button>
                 )}
             </form>

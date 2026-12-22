@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { createSlatePlugin, type Value } from 'platejs';
 import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ToggleFrameBorders, toggleFrameClass } from '@/components/editor/toggle-frame';
 import {
     type ToggleFrameSegment,
@@ -41,6 +42,8 @@ export function StaticToggleProvider({ value, children }: { value: Value; childr
 }
 
 function StaticToggle(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const state = useContext(StaticToggleContext);
     const index = props.path[0];
     const open = state?.open.has(index) ?? true;
@@ -52,7 +55,7 @@ function StaticToggle(props: SlateElementProps) {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={open ? 'Inhalt zuklappen' : 'Inhalt aufklappen'}
+                    aria-label={open ? tEditor('collapseContent') : tEditor('expandContent')}
                     aria-expanded={open}
                     onClick={() => state.toggle(index)}
                     className="absolute top-2 right-1 text-muted-foreground print:hidden"

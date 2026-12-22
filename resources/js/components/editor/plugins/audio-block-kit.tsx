@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AudioPlayer } from '@/components/editor/audio-player';
 import { AudioTranscription } from '@/components/editor/audio-transcription';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
@@ -10,6 +11,8 @@ import { Button } from '@/components/ui/button';
 
 export const AudioBlockContext = createContext<(element: TElement) => void>(() => {});
 function AudioBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const context = useContext(ImageContext);
     const edit = useContext(AudioBlockContext);
     const readOnly = useReadOnly();
@@ -55,8 +58,8 @@ function AudioBlock(props: PlateElementProps) {
                                     size="icon-sm"
                                     variant="ghost"
                                     className="size-7"
-                                    title="Audio ändern"
-                                    aria-label="Audio ändern"
+                                    title={tEditor('changeAudio')}
+                                    aria-label={tEditor('changeAudio')}
                                     onMouseDown={(event) => event.preventDefault()}
                                     onClick={() => edit(element)}
                                 >

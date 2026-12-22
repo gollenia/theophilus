@@ -2,11 +2,13 @@ import { Link } from '@inertiajs/react';
 import { CalendarDays, ExternalLink, FolderKanban, LockKeyhole, Settings2 } from 'lucide-react';
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { lazy, Suspense, useContext, useMemo } from 'react';
-import { completionLocked, displayDay, projectSchedule } from '@/components/tasks/projectTasks';
+import { useTranslation } from 'react-i18next';
+import { completionLocked, projectSchedule } from '@/components/tasks/projectTasks';
 import { SubtaskColor } from '@/components/tasks/SubtaskColor';
 import type { Task } from '@/components/tasks/tasks';
 import type { TaskStore } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
+import { useFormatters } from '@/i18n';
 import { project } from '@/routes/tasks';
 import { BlockSettingsContext } from './block-settings-context';
 import { useProjectBlocks } from './project-block-data';
@@ -16,6 +18,7 @@ const GanttTimeline = lazy(() =>
 );
 
 function Schedule({ task }: { task: Task }) {
+    const { t: tEditor } = useTranslation('editor');
     const { tasks, missing } = useMemo(() => projectSchedule(task.subtasks), [task.subtasks]);
     return (
         <>
@@ -25,13 +28,16 @@ function Schedule({ task }: { task: Task }) {
                 </Suspense>
             )}
             {missing.length > 0 && (
-                <p className="text-xs text-muted-foreground">Ohne vollständigen Zeitraum: {missing.length}</p>
+                <p className="text-xs text-muted-foreground">{tEditor('incompleteDates', { count: missing.length })}</p>
             )}
         </>
     );
 }
 
 function Overview({ task }: { task: Task }) {
+    const { shortDate, percent: formatPercent } = useFormatters();
+    const { t: tEditor } = useTranslation('editor');
+
     const items = task.subtasks;
     const percent = Math.round(items.reduce((sum, item) => sum + item.progress, 0) / items.length);
     return (
@@ -40,16 +46,16 @@ function Overview({ task }: { task: Task }) {
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <div className="h-full bg-foreground" style={{ width: `${percent}%` }} />
                 </div>
-                <span className="text-sm tabular-nums">{percent} %</span>
+                <span className="text-sm tabular-nums">{formatPercent(percent / 100)}</span>
             </div>
             <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                 <span>
-                    {items.filter((item) => item.completed).length} von {items.length} Unteraufgaben erledigt
+                    {tEditor('progress', { count: items.length, done: items.filter((item) => item.completed).length })}
                 </span>
                 {task.due_date && (
                     <span className="flex items-center gap-1">
                         <CalendarDays className="size-4" />
-                        {displayDay(task.due_date)}
+                        {shortDate(new Date(`${task.due_date}T12:00:00`))}
                     </span>
                 )}
             </div>
@@ -58,6 +64,8 @@ function Overview({ task }: { task: Task }) {
 }
 
 function Checklist({ task, store, readOnly }: { task: Task; store: TaskStore; readOnly: boolean }) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <ul className="space-y-2">
             {task.subtasks.map((item) => (
@@ -77,9 +85,9 @@ function Checklist({ task, store, readOnly }: { task: Task; store: TaskStore; re
                         <SubtaskColor color={item.color} />
                         <span className={item.completed ? 'text-muted-foreground line-through' : ''}>{item.title}</span>
                         {completionLocked(item) && (
-                            <span title="Voraussetzungen noch offen">
+                            <span title={tEditor('unmetDependencies')}>
                                 <LockKeyhole
-                                    aria-label="Voraussetzungen noch offen"
+                                    aria-label={tEditor('unmetDependencies')}
                                     className="size-3.5 text-muted-foreground"
                                 />
                             </span>
@@ -97,6 +105,8 @@ function Checklist({ task, store, readOnly }: { task: Task; store: TaskStore; re
 }
 
 function ProjectBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const store = useProjectBlocks();
     const readOnly = useReadOnly();
     const selectBlock = useContext(BlockSettingsContext);
@@ -121,7 +131,7 @@ function ProjectBlock(props: PlateElementProps) {
                             <Link
                                 href={project.url(task.id)}
                                 draggable={false}
-                                aria-label="Projekt öffnen"
+                                aria-label={tEditor('openProject')}
                                 className="rounded-md p-1.5 hover:bg-muted"
                             >
                                 <ExternalLink className="size-4" />
@@ -129,15 +139,15 @@ function ProjectBlock(props: PlateElementProps) {
                         </>
                     ) : store?.failed ? (
                         <Button variant="ghost" onClick={store.retry}>
-                            Erneut laden
+                            {tEditor('reload')}
                         </Button>
                     ) : !projectId && !readOnly ? (
                         <Button variant="ghost" onMouseDown={(event) => event.preventDefault()} onClick={settings}>
-                            Projekt auswählen
+                            {tEditor('selectProject')}
                         </Button>
                     ) : (
                         <span className="text-sm text-muted-foreground">
-                            {store?.loading ? 'Projekt wird geladen …' : 'Privates Projekt nicht verfügbar'}
+                            {store?.loading ? tEditor('loadingProject') : tEditor('privateProjectUnavailable')}
                         </span>
                     )}
                     {!readOnly && !!projectId && (
@@ -146,7 +156,7 @@ function ProjectBlock(props: PlateElementProps) {
                             variant="ghost"
                             size="icon-sm"
                             className="ml-auto"
-                            aria-label="Projekteinstellungen"
+                            aria-label={tEditor('projectSettings')}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={settings}
                         >

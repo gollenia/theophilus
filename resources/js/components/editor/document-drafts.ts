@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { Value } from 'platejs';
 
 export type DocumentDraft = {
@@ -35,7 +36,7 @@ function openDatabase(): Promise<IDBDatabase> {
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
-        request.onblocked = () => reject(new Error('Die lokale Entwurfsdatenbank ist blockiert.'));
+        request.onblocked = () => reject(new Error(i18n.t('editor:theLocalDraftDatabaseIsBlocked')));
     });
 }
 
@@ -53,7 +54,7 @@ async function transaction<T>(
         };
         tx.onabort = () => {
             db.close();
-            reject(tx.error ?? new Error('Lokale Sicherung abgebrochen.'));
+            reject(tx.error ?? new Error(i18n.t('editor:draftAborted')));
         };
         tx.onerror = () => {
             /* The transaction abort handler reports the error. */

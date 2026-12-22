@@ -2,9 +2,11 @@ import { FontColorPlugin } from '@platejs/basic-styles/react';
 import { CommentPlugin } from '@platejs/comment/react';
 import { triggerFloatingLink } from '@platejs/link/react';
 import { TogglePlugin } from '@platejs/toggle/react';
+import i18n from 'i18next';
 import type { TElement, Value } from 'platejs';
 import { type PlateEditor as EditorInstance, Plate, usePlateEditor } from 'platejs/react';
 import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { AudioSourceDialog } from '@/components/editor/audio-source-dialog';
@@ -25,7 +27,11 @@ import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { AudioBlockContext, AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
 import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
-import { BlockPlaceholderKit } from '@/components/editor/plugins/block-placeholder-kit';
+import {
+    BlockPlaceholderKit,
+    BlockPlaceholderPlugin,
+    blockPlaceholders,
+} from '@/components/editor/plugins/block-placeholder-kit';
 import { BlockSelectionKit } from '@/components/editor/plugins/block-selection-kit';
 import { CalloutKit } from '@/components/editor/plugins/callout-kit';
 import { ChartBlockContext, ChartBlockKit } from '@/components/editor/plugins/chart-block-kit';
@@ -133,6 +139,8 @@ export function PlateEditor({
     onSelectChart,
     onSelectPropertyBlock,
 }: Props) {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = usePlateEditor({
         plugins: [
             TagLabelPlugin,
@@ -172,6 +180,9 @@ export function PlateEditor({
         ],
         value: initialDocument?.content?.length ? initialDocument.content : [{ type: 'p', children: [{ text: '' }] }],
     });
+    useEffect(() => {
+        editor.setOption(BlockPlaceholderPlugin, 'placeholders', blockPlaceholders(tEditor));
+    }, [editor, tEditor]);
     const [projectSource, setProjectSource] = useState<TElement | null>(null);
     const [referenceOpen, setReferenceOpen] = useState(false);
     const [referenceOpenInModal, setReferenceOpenInModal] = useState(false);
@@ -192,7 +203,7 @@ export function PlateEditor({
     }, [editor, onOutlineChange, onStatisticsChange]);
     const applyTemplateRef = useRef<(value: Value, signal?: AbortSignal, expectedContent?: string) => Promise<void>>(
         async () => {
-            throw new Error('Der Editor ist noch nicht bereit.');
+            throw new Error(i18n.t('editor:editorNotReady'));
         },
     );
     const insertParagraphAfterTitleRef = useRef<() => void>(() => {});
@@ -273,7 +284,7 @@ export function PlateEditor({
     }
     const imageInput = useRef<HTMLInputElement>(null);
     const {
-        status,
+        saveIssue,
         saveState,
         serverRequestFailed,
         disconnected,
@@ -306,14 +317,12 @@ export function PlateEditor({
         requestAnimationFrame(() => editor.tf.focus());
     };
     applyTemplateRef.current = async (value, signal, expectedContent) => {
-        if (!canEdit || draftsLoading) throw new Error('Der Editor ist noch nicht bereit.');
+        if (!canEdit || draftsLoading) throw new Error(i18n.t('editor:editorNotReady'));
         const previous = JSON.stringify(editor.children);
-        if (expectedContent !== undefined && expectedContent !== previous)
-            throw new Error('Das Dokument wurde inzwischen geändert. Bitte versuche es erneut.');
-        if (!(await flushPending())) throw new Error('Das Dokument konnte noch nicht gespeichert werden.');
-        if (signal?.aborted) throw new DOMException('Abgebrochen', 'AbortError');
-        if (previous !== JSON.stringify(editor.children))
-            throw new Error('Das Dokument wurde inzwischen geändert. Bitte versuche es erneut.');
+        if (expectedContent !== undefined && expectedContent !== previous) throw new Error(tEditor('documentChanged'));
+        if (!(await flushPending())) throw new Error(i18n.t('editor:documentPending'));
+        if (signal?.aborted) throw new DOMException(tEditor('canceled'), 'AbortError');
+        if (previous !== JSON.stringify(editor.children)) throw new Error(tEditor('documentChanged'));
         const content = structuredClone(value);
         editor.tf.setValue(content);
         updatePresentationValue(content);
@@ -461,9 +470,7 @@ export function PlateEditor({
                                         deleteAnnotation,
                                         copyBlockLink: async (blockId) => {
                                             if (!(await saveNow(editor.children))) {
-                                                throw new Error(
-                                                    'Der Blocklink konnte nicht kopiert werden, weil das Dokument nicht gespeichert werden konnte.',
-                                                );
+                                                throw new Error(i18n.t('editor:blockLinkSaveFailed'));
                                             }
                                             const url = new URL(
                                                 showPublicArticle.url(article.public_id),
@@ -473,9 +480,7 @@ export function PlateEditor({
                                             try {
                                                 await navigator.clipboard.writeText(url.href);
                                             } catch {
-                                                throw new Error(
-                                                    'Der Blocklink konnte nicht kopiert werden. Bitte gib die Zwischenablage frei.',
-                                                );
+                                                throw new Error(i18n.t('editor:blockLinkClipboard'));
                                             }
                                         },
                                         addAnnotation: (blockId) => {
@@ -517,7 +522,7 @@ export function PlateEditor({
                                         }}
                                     >
                                         <DocumentSaveFeedback
-                                            status={status}
+                                            issue={saveIssue}
                                             storageError={draftStorageError}
                                             serverRequestFailed={serverRequestFailed}
                                             canRetry={canRetry}
@@ -656,8 +661,9 @@ export function PlateEditor({
                                                                         {tagUI.selector}
                                                                         {tagUI.orphan && (
                                                                             <div className="rounded border p-2 text-sm">
-                                                                                Neue Stelle für „{tagUI.orphan.excerpt}“
-                                                                                markieren und das Tag-Symbol wählen.
+                                                                                {tEditor('moveTag', {
+                                                                                    excerpt: tagUI.orphan.excerpt,
+                                                                                })}
                                                                             </div>
                                                                         )}
                                                                         {!canEdit && (
@@ -717,7 +723,7 @@ export function PlateEditor({
                                             )}
                                             {uploading && (
                                                 <p className="text-sm text-muted-foreground" role="status">
-                                                    Bild wird hochgeladen …
+                                                    {tEditor('uploadingImage')}
                                                 </p>
                                             )}
                                             {imageError && (
@@ -727,7 +733,7 @@ export function PlateEditor({
                                             )}
                                             {commentSummaryError && (
                                                 <p role="alert" className="text-sm text-destructive">
-                                                    Randnotizen konnten nicht geladen werden.
+                                                    {tEditor('couldNotLoadMarginNotes')}
                                                 </p>
                                             )}
                                         </Plate>
@@ -756,7 +762,7 @@ export function PlateEditor({
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
                                             className="sr-only"
-                                            aria-label="Bilddatei auswählen"
+                                            aria-label={tEditor('chooseImageFile')}
                                             onChange={(event) => {
                                                 const file = event.target.files?.[0];
                                                 event.target.value = '';

@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
@@ -16,6 +17,8 @@ export function BlockMarkerInspector({
     canEdit: boolean;
     onChange: (block: SelectedBlock) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [open, setOpen] = useState(false);
     const { editor, element } = block;
     const marker = readBlockMarker(element);
@@ -36,11 +39,11 @@ export function BlockMarkerInspector({
             <div className="flex items-center gap-2 pt-2">
                 <Button type="button" variant="outline" disabled={!canEdit} onClick={() => setOpen(true)}>
                     {marker && <BlockMarkerIcon marker={marker} />}
-                    {marker ? 'Icon ändern' : 'Icon wählen'}
+                    {marker ? tEditor('changeIcon') : tEditor('chooseIcon')}
                 </Button>
                 {marker && canEdit && (
                     <ColorPicker
-                        label="Markerfarbe"
+                        label={tEditor('markerColor')}
                         value={marker.color ?? null}
                         onChange={(color) =>
                             update({ type: marker.type, icon: marker.icon, ...(color ? { color } : {}) })
@@ -52,7 +55,7 @@ export function BlockMarkerInspector({
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        aria-label="Blockmarker entfernen"
+                        aria-label={tEditor('removeBlockMarker')}
                         onClick={() => update(null)}
                     >
                         <Trash2 />
@@ -63,8 +66,8 @@ export function BlockMarkerInspector({
                 <IconSelectorDialog
                     open={open}
                     onOpenChange={setOpen}
-                    title="Blockmarker"
-                    description="Wähle ein Emoji oder ein Lucide-Symbol."
+                    title={tEditor('blockMarker')}
+                    description={tEditor('chooseAnEmojiOrALucide')}
                     enableColor
                     initialColor={marker?.color ?? null}
                     onSelectIcon={(type, icon, color) => {

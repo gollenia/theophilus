@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react';
+import i18n from 'i18next';
 import type { Value } from 'platejs';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { templateHasContent } from '@/components/editor/template-content';
 import { PagePicker } from '@/components/workspace/PagePicker';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -17,6 +19,8 @@ export function DocumentTemplatePicker({
     onApply: (value: Value, signal?: AbortSignal, snapshot?: string) => Promise<void>;
     getSnapshot: () => string;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
@@ -36,19 +40,19 @@ export function DocumentTemplatePicker({
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
             });
-            if (!response.ok) throw new Error('Die Vorlage konnte nicht geladen werden.');
+            if (!response.ok) throw new Error(i18n.t('editor:templateFailed'));
             const result = (await response.json()) as { content?: Value };
-            if (!Array.isArray(result.content)) throw new Error('Die Vorlage enthält ungültige Daten.');
+            if (!Array.isArray(result.content)) throw new Error(tEditor('theTemplateContainsInvalidData'));
             if (!templateHasContent(result.content)) {
-                setMessage('Die Vorlage enthält keinen Inhalt.');
+                setMessage(tEditor('theTemplateIsEmpty'));
                 return;
             }
             await onApply(result.content, controller.signal, snapshot);
-            if (!controller.signal.aborted) setMessage('Vorlage eingefügt.');
+            if (!controller.signal.aborted) setMessage(tEditor('templateInserted'));
         } catch (error) {
             if (!controller.signal.aborted) {
                 setFailed(true);
-                setMessage(error instanceof Error ? error.message : 'Die Vorlage konnte nicht eingefügt werden.');
+                setMessage(error instanceof Error ? error.message : tEditor('couldNotInsertTheTemplate'));
             }
         } finally {
             if (!controller.signal.aborted) setBusy(false);
@@ -56,22 +60,22 @@ export function DocumentTemplatePicker({
     }
     return (
         <div className="space-y-2 pt-2">
-            <p className="text-sm font-medium">Vorlage einfügen</p>
+            <p className="text-sm font-medium">{tEditor('insertTemplate')}</p>
             <PagePicker
-                label="Vorlage einfügen"
+                label={tEditor('insertTemplate')}
                 value={null}
                 options={templates.map((template) => ({
                     value: String(template.id),
-                    label: template.title || 'Ohne Titel',
+                    label: template.title || tEditor('untitled'),
                 }))}
-                placeholder={templates.length ? 'Vorlage wählen' : 'Keine Vorlagen vorhanden'}
-                searchPlaceholder="Vorlagen suchen …"
+                placeholder={templates.length ? tEditor('chooseTemplate') : tEditor('noTemplatesAvailable')}
+                searchPlaceholder={tEditor('searchTemplates')}
                 disabled={busy || !templates.length}
                 onChange={(value) => {
                     void apply(value);
                 }}
             />
-            <p className="text-xs text-muted-foreground">Der Vorlageninhalt ersetzt den bisherigen Dokumentinhalt.</p>
+            <p className="text-xs text-muted-foreground">{tEditor('replaceDocumentHint')}</p>
             {message && (
                 <p
                     role={failed ? 'alert' : 'status'}

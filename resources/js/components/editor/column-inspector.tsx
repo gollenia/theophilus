@@ -1,6 +1,7 @@
 import { setColumns } from '@platejs/layout';
 import { Columns2 as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
+import { useTranslation } from 'react-i18next';
 import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Button } from '@/components/ui/button';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
@@ -15,6 +16,8 @@ export function ColumnInspector({
     canEdit: boolean;
     onChange: (columns: SelectedTable | null) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { editor, element } = columns;
     function changeCount(count: number) {
         const path =
@@ -28,11 +31,11 @@ export function ColumnInspector({
         if (updated) onChange({ editor, element: updated[0] });
     }
     return (
-        <InspectorSection title="Spalten" icon={<SectionIcon />}>
+        <InspectorSection title={tEditor('columns')} icon={<SectionIcon />}>
             <div className="grid min-w-0 gap-3">
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label" className="mb-0">
-                        Anzahl
+                        {tEditor('count')}
                     </FieldLegend>
                     <div className="inline-flex w-fit gap-1 rounded-md border p-1">
                         {[2, 3].map((count) => (
@@ -45,14 +48,12 @@ export function ColumnInspector({
                                 disabled={!canEdit}
                                 onClick={() => changeCount(count)}
                             >
-                                {count} Spalten
+                                {count} {tEditor('columns')}
                             </Button>
                         ))}
                     </div>
                 </FieldSet>
-                <p className="text-xs text-muted-foreground">
-                    Die Breite lässt sich an den Trennlinien zwischen den Spalten ändern.
-                </p>
+                <p className="text-xs text-muted-foreground">{tEditor('resizeColumnsHint')}</p>
             </div>
         </InspectorSection>
     );

@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
+import i18n from 'i18next';
 import { Mic, Pause, Play, Square, X } from 'lucide-react';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { registerUpdateGuard } from '@/lib/update-guards';
@@ -35,6 +37,8 @@ export function useAudioRecorder() {
 }
 
 export function AudioRecorderProvider({ children }: { children: ReactNode }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [target, setTarget] = useState<RecordingTarget | null>(null);
     const [status, setStatus] = useState<
         'idle' | 'starting' | 'recording' | 'paused' | 'uploading' | 'ready' | 'error'
@@ -90,7 +94,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
             });
             if (!response.ok) {
                 const result = await response.json().catch(() => null);
-                throw new Error(result?.errors?.file?.[0] ?? 'Aufnahme konnte nicht gespeichert werden.');
+                throw new Error(result?.errors?.file?.[0] ?? tEditor('couldNotSaveRecording'));
             }
             const saved = (await response.json()) as { id: number; original_name: string; size: number };
             blob.current = null;
@@ -100,7 +104,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
             });
             setStatus('ready');
         } catch (reason) {
-            setError(reason instanceof Error ? reason.message : 'Aufnahme konnte nicht gespeichert werden.');
+            setError(reason instanceof Error ? reason.message : tEditor('couldNotSaveRecording'));
             setStatus('error');
         }
     }
@@ -116,7 +120,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
         setError('');
         try {
             if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined')
-                throw new Error('Mikrofonaufnahmen sind in diesem Browser oder auf dieser Verbindung nicht verfügbar.');
+                throw new Error(tEditor('microphoneUnavailable'));
             const captured = await navigator.mediaDevices.getUserMedia({ audio: true });
             if (cancelled.current || recordingGeneration !== generation.current) {
                 captured.getTracks().forEach((track) => {
@@ -126,7 +130,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
             }
             stream.current = captured;
             const mime = ['audio/webm', 'audio/mp4', 'audio/ogg'].find((type) => MediaRecorder.isTypeSupported(type));
-            if (!mime) throw new Error('Der Browser unterstützt kein Aufnahmeformat.');
+            if (!mime) throw new Error(tEditor('recordingFormatUnsupported'));
             const instance = new MediaRecorder(captured, { mimeType: mime });
             recorder.current = instance;
             const chunks: Blob[] = [];
@@ -150,7 +154,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                 if (cancelled.current || failed) return;
                 const recorded = new Blob(chunks, { type: mime });
                 if (!recorded.size) {
-                    setError('Die Aufnahme ist leer.');
+                    setError(i18n.t('editor:recordingEmpty'));
                     setStatus('error');
                     return;
                 }
@@ -166,7 +170,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                 track.stop();
             });
             stream.current = null;
-            setError(reason instanceof Error ? reason.message : 'Das Mikrofon konnte nicht geöffnet werden.');
+            setError(reason instanceof Error ? reason.message : tEditor('couldNotOpenTheMicrophone'));
             setStatus('error');
         } finally {
             starting.current = false;
@@ -212,16 +216,16 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
             {children}
             {confirmDiscard && (
                 <ConfirmDialog
-                    title="Aufnahme verwerfen?"
-                    description="Die ungespeicherte Aufnahme geht verloren."
-                    confirmLabel="Verwerfen"
+                    title={tEditor('discardRecording')}
+                    description={tEditor('theUnsavedRecordingWillBeLost')}
+                    confirmLabel={tEditor('discard')}
                     onCancel={() => setConfirmDiscard(false)}
                     onConfirm={discard}
                 />
             )}
             {status !== 'idle' && (
                 <section
-                    aria-label="Audiorecorder"
+                    aria-label={tEditor('audioRecorder')}
                     inert={confirmDiscard}
                     className="fixed top-3 right-4 z-[80] inert:z-40 flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-neutral-300 bg-background p-3 shadow-lg dark:border-neutral-700"
                 >
@@ -233,23 +237,23 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">
                             {status === 'recording'
-                                ? 'Aufnahme läuft'
+                                ? tEditor('recording')
                                 : status === 'paused'
-                                  ? 'Aufnahme pausiert'
+                                  ? tEditor('recordingPaused')
                                   : status === 'starting'
-                                    ? 'Mikrofon wird geöffnet …'
+                                    ? tEditor('openingMicrophone')
                                     : status === 'uploading'
-                                      ? 'Aufnahme wird gespeichert …'
+                                      ? tEditor('savingRecording')
                                       : status === 'ready'
-                                        ? 'Aufnahme gespeichert'
-                                        : 'Aufnahme fehlgeschlagen'}
+                                        ? tEditor('recordingSaved')
+                                        : tEditor('recordingFailed')}
                         </p>
                         <p
                             className="break-words text-xs text-muted-foreground"
                             role={status === 'error' ? 'alert' : undefined}
                         >
                             {status === 'recording' || status === 'paused'
-                                ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${(target && 'ideaId' in target ? target.title : target?.article.title) ?? 'Dokument'}`
+                                ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${(target && 'ideaId' in target ? target.title : target?.article.title) ?? tEditor('document')}`
                                 : error || (target && 'ideaId' in target ? target.title : target?.article.title)}
                         </p>
                     </div>
@@ -257,8 +261,8 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                         <Button
                             size="icon-sm"
                             variant="outline"
-                            aria-label={status === 'paused' ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
-                            title={status === 'paused' ? 'Aufnahme fortsetzen' : 'Aufnahme pausieren'}
+                            aria-label={status === 'paused' ? tEditor('resumeRecording') : tEditor('pauseRecording')}
+                            title={status === 'paused' ? tEditor('resumeRecording') : tEditor('pauseRecording')}
                             onClick={() => {
                                 const current = recorder.current;
                                 if (!current) return;
@@ -278,8 +282,8 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                         <Button
                             size="icon-sm"
                             variant="outline"
-                            aria-label="Aufnahme beenden"
-                            title="Aufnahme beenden"
+                            aria-label={tEditor('stopRecording')}
+                            title={tEditor('stopRecording')}
                             onClick={() => recorder.current?.stop()}
                         >
                             <Square />
@@ -297,7 +301,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                                 )
                             }
                         >
-                            Zum Dokument
+                            {tEditor('goToDocument')}
                         </Button>
                     )}
                     {status === 'error' && blob.current && target && (
@@ -308,7 +312,7 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                                 if (blob.current) void upload(blob.current, target);
                             }}
                         >
-                            Erneut
+                            {tEditor('retry')}
                         </Button>
                     )}
                     {status === 'error' && blob.current && (
@@ -325,11 +329,11 @@ export function AudioRecorderProvider({ children }: { children: ReactNode }) {
                                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                             }}
                         >
-                            Download
+                            {tEditor('download')}
                         </Button>
                     )}
                     {status !== 'uploading' && (
-                        <Button size="icon-sm" variant="ghost" aria-label="Recorder schließen" onClick={close}>
+                        <Button size="icon-sm" variant="ghost" aria-label={tEditor('closeRecorder')} onClick={close}>
                             <X />
                         </Button>
                     )}

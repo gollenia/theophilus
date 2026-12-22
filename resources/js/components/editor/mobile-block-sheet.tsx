@@ -1,6 +1,7 @@
 import { Drawer } from '@base-ui/react/drawer';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { annotationColors } from './annotations';
@@ -8,7 +9,6 @@ import type { BlockCommand } from './block-menu';
 import { useKeyboardEdge } from './use-keyboard-edge';
 
 export type SheetMode = 'blocks' | 'color' | 'markerColor';
-const titles = { blocks: 'Block einfügen', color: 'Textfarbe', markerColor: 'Hintergrundfarbe' };
 
 export function MobileBlockSheet({
     mode,
@@ -23,6 +23,13 @@ export function MobileBlockSheet({
     paint: (color: string | null) => void;
     cancel: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+    const titles = {
+        blocks: tEditor('insertBlock'),
+        color: tEditor('textColor'),
+        markerColor: tEditor('backgroundColor'),
+    };
+
     const [search, setSearch] = useState('');
     const viewport = useKeyboardEdge();
     const close = useRef<HTMLButtonElement>(null);
@@ -68,7 +75,7 @@ export function MobileBlockSheet({
                                         variant="ghost"
                                         size="icon"
                                         className="size-11 bg-neutral-100 dark:bg-neutral-800"
-                                        aria-label="Schließen"
+                                        aria-label={tEditor('close')}
                                     />
                                 }
                             >
@@ -79,8 +86,8 @@ export function MobileBlockSheet({
                             <>
                                 <Input
                                     type="search"
-                                    aria-label="Blöcke suchen"
-                                    placeholder="Blöcke suchen …"
+                                    aria-label={tEditor('searchBlocks')}
+                                    placeholder={tEditor('blCkeSuchen')}
                                     className="mb-2 h-11 shrink-0 text-base"
                                     value={search}
                                     onChange={(event) => setSearch(event.target.value)}
@@ -88,7 +95,7 @@ export function MobileBlockSheet({
                                 <Drawer.Content className="min-h-0 overflow-y-auto overscroll-contain">
                                     {results.length === 0 && (
                                         <p className="py-5 text-center text-sm text-muted-foreground">
-                                            Keine Ergebnisse
+                                            {tEditor('noResults')}
                                         </p>
                                     )}
                                     {results.map((group) => (
@@ -121,7 +128,7 @@ export function MobileBlockSheet({
                                     className="mb-3 h-11 w-full bg-neutral-100 dark:bg-neutral-800"
                                     onClick={() => paint(null)}
                                 >
-                                    Farbe entfernen
+                                    {tEditor('removeColor')}
                                 </Button>
                                 <div className="grid grid-cols-6 gap-1">
                                     {Object.keys(annotationColors).map((name) => (

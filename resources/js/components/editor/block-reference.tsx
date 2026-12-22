@@ -9,6 +9,7 @@ import {
     useReadOnly,
 } from 'platejs/react';
 import { createContext, type FormEvent, useContext, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { parseBlockLink } from '@/components/editor/block-link';
 import { readBlockMarker } from '@/components/editor/block-marker';
 import { blockReferenceDesign } from '@/components/editor/block-reference-design';
@@ -42,9 +43,11 @@ export const BlockReferenceContext = createContext<{
 } | null>(null);
 
 function NestedReference(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <PlateElement {...props}>
-            <span contentEditable={false}>Verschachtelte Einbindung</span>
+            <span contentEditable={false}>{tEditor('nestedEmbed')}</span>
             {props.children}
         </PlateElement>
     );
@@ -98,6 +101,8 @@ function BlockContent({
 }
 
 function BlockEmbed(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const context = useContext(BlockReferenceContext);
     const url = typeof props.element.url === 'string' ? props.element.url : '';
     const readOnly = useReadOnly();
@@ -111,7 +116,7 @@ function BlockEmbed(props: PlateElementProps) {
     function saveReference() {
         const nextUrl = input.trim();
         if (!parseBlockLink(nextUrl)) {
-            setInputError('Bitte gib einen gültigen Blocklink dieser Anwendung ein.');
+            setInputError(tEditor('invalidBlockLink'));
             return;
         }
         const path = props.editor.api.findPath(props.element);
@@ -139,7 +144,7 @@ function BlockEmbed(props: PlateElementProps) {
                         onKeyDown={(event) => event.stopPropagation()}
                     >
                         <label className="text-sm font-medium" htmlFor={inputId}>
-                            Blocklink
+                            {tEditor('blockLink')}
                         </label>
                         <Input
                             id={inputId}
@@ -148,7 +153,7 @@ function BlockEmbed(props: PlateElementProps) {
                                 setInput(event.target.value);
                                 setInputError('');
                             }}
-                            placeholder="Link zu einem Block einfügen …"
+                            placeholder={tEditor('pasteALinkToABlock')}
                             aria-invalid={!!inputError}
                         />
                         {inputError && (
@@ -158,7 +163,7 @@ function BlockEmbed(props: PlateElementProps) {
                         )}
                         <div className="flex gap-2">
                             <Button size="sm" type="submit">
-                                Block einbinden
+                                {tEditor('embedBlock')}
                             </Button>
                             {url && (
                                 <Button
@@ -171,19 +176,15 @@ function BlockEmbed(props: PlateElementProps) {
                                         setEditing(false);
                                     }}
                                 >
-                                    Abbrechen
+                                    {tEditor('cancel')}
                                 </Button>
                             )}
                         </div>
                     </form>
                 ) : !url ? (
-                    <p className="text-sm text-muted-foreground">
-                        Für diesen Blockverweis wurde noch kein Link angegeben.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{tEditor('missingBlockLink')}</p>
                 ) : failed ? (
-                    <p className="text-sm text-muted-foreground">
-                        Der Block ist nicht verfügbar oder du hast keinen Zugriff.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{tEditor('blockAccessDenied')}</p>
                 ) : result ? (
                     <div className="group/block-reference relative">
                         <BlockReferenceDisplay
@@ -203,7 +204,7 @@ function BlockEmbed(props: PlateElementProps) {
                         </BlockReferenceDisplay>
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">Block wird geladen …</p>
+                    <p className="text-sm text-muted-foreground">{tEditor('loadingBlock')}</p>
                 )}
             </div>
             {props.children}

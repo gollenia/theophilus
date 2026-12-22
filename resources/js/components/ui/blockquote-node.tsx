@@ -3,8 +3,11 @@
 import { useBlockSelected } from '@platejs/selection/react';
 import { PlateElement, type PlateElementProps, useFocused, useReadOnly, useSelected } from 'platejs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function BlockquoteElement(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const selected = useSelected();
     const blockSelected = useBlockSelected();
@@ -27,8 +30,8 @@ export function BlockquoteElement(props: PlateElementProps) {
                     ) : (
                         <input
                             type="text"
-                            aria-label="Autor des Zitats"
-                            placeholder="Autor hinzufügen"
+                            aria-label={tEditor('quoteAuthor')}
+                            placeholder={tEditor('addAuthor')}
                             value={author}
                             className="min-w-0 max-w-80 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
                             onPointerDown={() => setEditingAuthor(true)}

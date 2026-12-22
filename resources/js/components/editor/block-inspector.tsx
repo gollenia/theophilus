@@ -1,8 +1,10 @@
 import { showCaption } from '@platejs/caption/react';
+import i18n from 'i18next';
 import { AlignCenter, AlignLeft, AlignRight, Image as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalloutInspector } from '@/components/editor/callout-inspector';
 import { ChartBlockInspector } from '@/components/editor/chart-block-inspector';
 import { ColumnInspector } from '@/components/editor/column-inspector';
@@ -68,6 +70,8 @@ export function BlockInspector({
     onChartChange,
     onPropertyBlockChange,
 }: Props) {
+    const { t: tEditor } = useTranslation('editor');
+
     const altId = useId();
     const borderId = useId();
     const radiusId = useId();
@@ -91,7 +95,7 @@ export function BlockInspector({
     if (!image && columns) return <ColumnInspector columns={columns} canEdit={canEdit} onChange={onColumnsChange} />;
     if (!image) {
         if (block) return null;
-        return <p className="text-sm text-muted-foreground">Wähle einen Block aus.</p>;
+        return <p className="text-sm text-muted-foreground">{tEditor('selectABlock')}</p>;
     }
 
     const { editor, element } = image;
@@ -160,13 +164,13 @@ export function BlockInspector({
             const updated = editor.api.node<TElement>(path);
             if (updated) onImageChange({ editor, element: updated[0] });
         } catch {
-            setError('Das Bild konnte nicht ersetzt werden. Erlaubt sind JPG, PNG und WebP bis 10 MB.');
+            setError(i18n.t('editor:replaceImageFailed'));
         } finally {
             setUploading(false);
         }
     }
     return (
-        <InspectorSection title="Bild" icon={<SectionIcon />}>
+        <InspectorSection title={tEditor('image')} icon={<SectionIcon />}>
             <div className="grid min-w-0 gap-3">
                 {Number.isInteger(assetId) && assetId > 0 && (
                     <img
@@ -178,10 +182,10 @@ export function BlockInspector({
                 {canEdit && (
                     <div className="flex flex-wrap gap-2">
                         <Button type="button" variant="outline" disabled={uploading} onClick={() => setMediaOpen(true)}>
-                            {uploading ? 'Wird hochgeladen …' : 'Bild ersetzen'}
+                            {uploading ? tEditor('uploading') : tEditor('replaceImage')}
                         </Button>
                         <Button type="button" variant="destructive" disabled={uploading} onClick={removeImage}>
-                            Bild entfernen
+                            {tEditor('removeImage')}
                         </Button>
                         <Button
                             type="button"
@@ -192,14 +196,14 @@ export function BlockInspector({
                                 if (entry) showCaption(editor, entry[0]);
                             }}
                         >
-                            Bildunterschrift bearbeiten
+                            {tEditor('editCaption')}
                         </Button>
                         <input
                             ref={input}
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             className="sr-only"
-                            aria-label="Ersatzbild auswählen"
+                            aria-label={tEditor('chooseReplacementImage')}
                             onChange={(event) => {
                                 const file = event.target.files?.[0];
                                 event.target.value = '';
@@ -228,14 +232,14 @@ export function BlockInspector({
                 )}
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label" className="mb-0">
-                        Ausrichtung
+                        {tEditor('alignment')}
                     </FieldLegend>
                     <div className="inline-flex w-fit gap-1 rounded-md border p-1">
                         {(
                             [
-                                { value: 'left', label: 'Links ausrichten', Icon: AlignLeft },
-                                { value: 'center', label: 'Zentrieren', Icon: AlignCenter },
-                                { value: 'right', label: 'Rechts ausrichten', Icon: AlignRight },
+                                { value: 'left', label: tEditor('alignLeft'), Icon: AlignLeft },
+                                { value: 'center', label: tEditor('center'), Icon: AlignCenter },
+                                { value: 'right', label: tEditor('alignRight'), Icon: AlignRight },
                             ] as const
                         ).map(({ value, label, Icon }) => (
                             <Button
@@ -254,9 +258,14 @@ export function BlockInspector({
                     </div>
                 </FieldSet>
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={borderId}>Rahmen</FieldLabel>
+                    <FieldLabel htmlFor={borderId}>{tEditor('border')}</FieldLabel>
                     <Select
-                        items={{ '0': 'Keiner', '1': 'Dünn', '2': 'Mittel', '4': 'Breit' }}
+                        items={{
+                            '0': tEditor('none'),
+                            '1': tEditor('thin'),
+                            '2': tEditor('medium'),
+                            '4': tEditor('thick'),
+                        }}
                         value={String(
                             [0, 1, 2, 4].includes(Number(element.borderWidth)) ? Number(element.borderWidth) : 0,
                         )}
@@ -269,15 +278,15 @@ export function BlockInspector({
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="0">Keiner</SelectItem>
-                            <SelectItem value="1">Dünn</SelectItem>
-                            <SelectItem value="2">Mittel</SelectItem>
-                            <SelectItem value="4">Breit</SelectItem>
+                            <SelectItem value="0">{tEditor('none')}</SelectItem>
+                            <SelectItem value="1">{tEditor('thin')}</SelectItem>
+                            <SelectItem value="2">{tEditor('medium')}</SelectItem>
+                            <SelectItem value="4">{tEditor('thick')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </Field>
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={radiusId}>Eckenradius</FieldLabel>
+                    <FieldLabel htmlFor={radiusId}>{tEditor('cornerRadius')}</FieldLabel>
                     <Slider
                         id={radiusId}
                         min={0}
@@ -285,17 +294,17 @@ export function BlockInspector({
                         step={1}
                         value={radius}
                         disabled={!canEdit || uploading}
-                        aria-valuetext={radius === 100 ? 'Vollständig rund' : `${radius} Pixel`}
+                        aria-valuetext={radius === 100 ? tEditor('fullyRounded') : `${radius} Pixel`}
                         onValueChange={(value) =>
                             updateImage({ borderRadius: Array.isArray(value) ? value[0] : value })
                         }
                     />
                     <p className="text-xs text-muted-foreground">
-                        {radius === 100 ? 'Vollständig rund' : `${radius} px`}
+                        {radius === 100 ? tEditor('fullyRounded') : `${radius} px`}
                     </p>
                 </Field>
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={altId}>Alternativtext</FieldLabel>
+                    <FieldLabel htmlFor={altId}>{tEditor('alternativeText')}</FieldLabel>
                     <Input
                         id={altId}
                         value={String(element.alt ?? '')}
@@ -304,7 +313,7 @@ export function BlockInspector({
                     />
                 </Field>
                 <Field className="gap-2">
-                    <FieldLabel htmlFor={linkId}>Linkziel</FieldLabel>
+                    <FieldLabel htmlFor={linkId}>{tEditor('linkTarget')}</FieldLabel>
                     <Input
                         id={linkId}
                         type="text"
@@ -318,7 +327,7 @@ export function BlockInspector({
                     />
                     {invalidLink && (
                         <p id={linkErrorId} className="text-xs text-destructive">
-                            Bitte eine gültige HTTP- oder HTTPS-Adresse oder einen internen Pfad eingeben.
+                            {tEditor('enterAValidHttpOrHttps')}
                         </p>
                     )}
                 </Field>

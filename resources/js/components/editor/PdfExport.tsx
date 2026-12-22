@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { Value } from 'platejs';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
@@ -21,7 +22,7 @@ function wait(signal: AbortSignal): Promise<void> {
         }, 1000);
         function abort() {
             window.clearTimeout(timer);
-            reject(new Error('Die PDF-Erstellung wurde abgebrochen oder hat zu lange gedauert.'));
+            reject(new Error(i18n.t('editor:pdfTimeout')));
         }
         if (signal.aborted) abort();
         else signal.addEventListener('abort', abort, { once: true });
@@ -41,7 +42,7 @@ export function PdfExport({ value, fontFamily, article, workspace, onFinish }: P
         const controller = new AbortController();
         let active = true;
         let finished = false;
-        const notice = toast.loading('PDF wird erstellt …');
+        const notice = toast.loading(i18n.t('editor:creatingPdf'));
         const timeout = window.setTimeout(() => controller.abort(), 180000);
         void (async () => {
             try {
@@ -57,9 +58,9 @@ export function PdfExport({ value, fontFamily, article, workspace, onFinish }: P
                     },
                     body: JSON.stringify({ content, font_family: font }),
                 });
-                if (!start.ok) throw new Error('Der PDF-Auftrag konnte nicht gestartet werden.');
+                if (!start.ok) throw new Error(i18n.t('editor:pdfStartFailed'));
                 const { id } = (await start.json()) as { id: string };
-                if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Ungültige Antwort vom PDF-Dienst.');
+                if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error(i18n.t('editor:invalidResponseFromThePdfService'));
                 const statusUrl = `${base}/${id}`;
                 while (true) {
                     await wait(controller.signal);
@@ -67,9 +68,9 @@ export function PdfExport({ value, fontFamily, article, workspace, onFinish }: P
                         signal: controller.signal,
                         headers: { Accept: 'application/json' },
                     });
-                    if (!response.ok) throw new Error('Der PDF-Auftrag ist nicht mehr verfügbar.');
+                    if (!response.ok) throw new Error(i18n.t('editor:pdfJobUnavailable'));
                     const status = ((await response.json()) as { status: string }).status;
-                    if (status === 'failed') throw new Error('Das PDF konnte nicht erstellt werden.');
+                    if (status === 'failed') throw new Error(i18n.t('editor:couldNotCreateThePdf'));
                     if (status === 'ready') break;
                 }
                 const response = await fetch(`${statusUrl}?download=1`, {
@@ -77,7 +78,7 @@ export function PdfExport({ value, fontFamily, article, workspace, onFinish }: P
                     headers: { Accept: 'application/pdf' },
                 });
                 if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf'))
-                    throw new Error('Das PDF konnte nicht heruntergeladen werden.');
+                    throw new Error(i18n.t('editor:pdfDownloadFailed'));
                 const blob = await response.blob();
                 if (!active) return;
                 const url = URL.createObjectURL(blob);
@@ -90,11 +91,11 @@ export function PdfExport({ value, fontFamily, article, workspace, onFinish }: P
                 link.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                 finished = true;
-                toast.success('PDF wurde erstellt.', { id: notice });
+                toast.success(i18n.t('editor:pdfCreated'), { id: notice });
             } catch (error) {
                 if (active) {
                     finished = true;
-                    toast.error(error instanceof Error ? error.message : 'Das PDF konnte nicht erstellt werden.', {
+                    toast.error(error instanceof Error ? error.message : i18n.t('editor:couldNotCreateThePdf'), {
                         id: notice,
                     });
                 }

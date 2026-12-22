@@ -1,3 +1,18 @@
+type CsvErrorKey =
+    | 'csvEmpty'
+    | 'csvColumnLimit'
+    | 'csvRowLimit'
+    | 'csvAfterQuote'
+    | 'csvUnexpectedQuote'
+    | 'csvUnclosedQuote'
+    | 'csvSizeLimit';
+export class CsvError extends Error {
+    readonly key: CsvErrorKey;
+    constructor(key: CsvErrorKey) {
+        super(key);
+        this.key = key;
+    }
+}
 export type CsvDelimiter = ',' | ';' | '\t';
 
 export function decodeCsv(buffer: ArrayBuffer): string {
@@ -13,7 +28,7 @@ export function decodeCsv(buffer: ArrayBuffer): string {
 
 function parseCsvRows(text: string, delimiter: CsvDelimiter): string[][] {
     const source = text.replace(/^\uFEFF/, '');
-    if (!source) throw new Error('Die Datei ist leer.');
+    if (!source) throw new CsvError('csvEmpty');
     const rows: string[][] = [];
     let row: string[] = [];
     let field = '';
@@ -23,7 +38,7 @@ function parseCsvRows(text: string, delimiter: CsvDelimiter): string[][] {
     let atRowEnd = false;
     const finishField = () => {
         row.push(field);
-        if (row.length > 100) throw new Error('Die Datei enthält mehr als 100 Spalten.');
+        if (row.length > 100) throw new CsvError('csvColumnLimit');
         field = '';
         fieldStarted = false;
         afterQuote = false;
@@ -31,7 +46,7 @@ function parseCsvRows(text: string, delimiter: CsvDelimiter): string[][] {
     const finishRow = () => {
         finishField();
         rows.push(row);
-        if (rows.length > 2000) throw new Error('Die Datei enthält mehr als 2.000 Zeilen.');
+        if (rows.length > 2000) throw new CsvError('csvRowLimit');
         row = [];
         atRowEnd = true;
     };
@@ -64,9 +79,9 @@ function parseCsvRows(text: string, delimiter: CsvDelimiter): string[][] {
             if (char === '\r' && source[index + 1] === '\n') index++;
             finishRow();
         } else if (afterQuote) {
-            throw new Error('Unerwartetes Zeichen nach einem Anführungszeichen.');
+            throw new CsvError('csvAfterQuote');
         } else if (char === '"') {
-            if (fieldStarted) throw new Error('Unerwartetes Anführungszeichen in einem Feld.');
+            if (fieldStarted) throw new CsvError('csvUnexpectedQuote');
             quoted = true;
             fieldStarted = true;
             atRowEnd = false;
@@ -76,7 +91,7 @@ function parseCsvRows(text: string, delimiter: CsvDelimiter): string[][] {
             atRowEnd = false;
         }
     }
-    if (quoted) throw new Error('Ein Anführungszeichen wurde nicht geschlossen.');
+    if (quoted) throw new CsvError('csvUnclosedQuote');
     if (!atRowEnd) finishRow();
     return rows;
 }
@@ -85,9 +100,7 @@ export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
     const rows = parseCsvRows(text, delimiter);
     const columns = Math.max(...rows.map((item) => item.length));
     if (rows.length > 2000 || columns > 100 || rows.length * columns > 50000) {
-        throw new Error(
-            'Die Datei ist zu groß für einen Tabellenblock (maximal 2.000 Zeilen, 100 Spalten und 50.000 Zellen).',
-        );
+        throw new CsvError('csvSizeLimit');
     }
     return rows.map((item) => [...item, ...Array.from({ length: columns - item.length }, () => '')]);
 }

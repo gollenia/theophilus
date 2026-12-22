@@ -34,6 +34,7 @@ import {
     withHOC,
 } from 'platejs/react';
 import { createContext, Fragment, useContext, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type BorderChoice, setCellBorders } from '@/components/editor/table-borders';
 import { tableHighlightsHeader } from '@/components/editor/table-style';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,8 @@ const TableBorderContext = createContext<{ mode: 'all' | 'outer' | 'none'; rows:
 });
 
 const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTableElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const selected = useSelected();
     const textSelectedInCell = useEditorSelector(
@@ -79,7 +82,7 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                 <div
                     contentEditable={false}
                     role="toolbar"
-                    aria-label="Tabellenaktionen"
+                    aria-label={tEditor('tableActions')}
                     className="absolute top-0 left-0 z-30 flex max-w-full -translate-y-full gap-1 overflow-x-auto rounded-md border bg-background p-1 shadow-sm"
                     onMouseDown={(event) => event.preventDefault()}
                 >
@@ -88,8 +91,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         size="icon-sm"
                         variant="ghost"
                         onClick={() => transforms.insert.tableRow({ select: true })}
-                        aria-label="Zeile darunter hinzufügen"
-                        title="Zeile darunter hinzufügen"
+                        aria-label={tEditor('addRowBelow')}
+                        title={tEditor('addRowBelow')}
                     >
                         <Rows2PlusBottom aria-hidden="true" />
                     </Button>
@@ -98,8 +101,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         size="icon-sm"
                         variant="ghost"
                         onClick={() => transforms.remove.tableRow()}
-                        aria-label="Zeile entfernen"
-                        title="Zeile entfernen"
+                        aria-label={tEditor('removeRow')}
+                        title={tEditor('removeRow')}
                     >
                         <Rows3 />
                         <Minus />
@@ -109,8 +112,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         size="icon-sm"
                         variant="ghost"
                         onClick={() => transforms.insert.tableColumn({ select: true })}
-                        aria-label="Spalte rechts hinzufügen"
-                        title="Spalte rechts hinzufügen"
+                        aria-label={tEditor('addColumnToTheRight')}
+                        title={tEditor('addColumnToTheRight')}
                     >
                         <Columns2PlusRight aria-hidden="true" />
                     </Button>
@@ -119,8 +122,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         size="icon-sm"
                         variant="ghost"
                         onClick={() => transforms.remove.tableColumn()}
-                        aria-label="Spalte entfernen"
-                        title="Spalte entfernen"
+                        aria-label={tEditor('removeColumn')}
+                        title={tEditor('removeColumn')}
                     >
                         <Columns3 />
                         <Minus />
@@ -131,8 +134,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         variant="ghost"
                         disabled={!canMerge}
                         onClick={() => transforms.table.merge()}
-                        aria-label="Zellen verbinden"
-                        title="Zellen verbinden"
+                        aria-label={tEditor('mergeCells')}
+                        title={tEditor('mergeCells')}
                     >
                         <Combine />
                     </Button>
@@ -142,8 +145,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         variant="ghost"
                         disabled={!canSplit}
                         onClick={() => transforms.table.split()}
-                        aria-label="Zelle teilen"
-                        title="Zelle teilen"
+                        aria-label={tEditor('splitCell')}
+                        title={tEditor('splitCell')}
                     >
                         <SplitSquareHorizontal />
                     </Button>
@@ -170,8 +173,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                                     type="button"
                                     size="icon-sm"
                                     variant="ghost"
-                                    aria-label="Zellrahmen"
-                                    title="Zellrahmen"
+                                    aria-label={tEditor('cellBorders')}
+                                    title={tEditor('cellBorders')}
                                 >
                                     <Grid2X2 />
                                 </Button>
@@ -183,16 +186,16 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                                     {size === 0 && <DropdownMenuSeparator />}
                                     <DropdownMenuGroup>
                                         <DropdownMenuLabel>
-                                            {size ? 'Linie setzen' : 'Linie entfernen'}
+                                            {size ? tEditor('addBorder') : tEditor('removeBorder')}
                                         </DropdownMenuLabel>
                                         {(
                                             [
-                                                { value: 'top', label: 'Oben' },
-                                                { value: 'bottom', label: 'Unten' },
-                                                { value: 'left', label: 'Links' },
-                                                { value: 'right', label: 'Rechts' },
-                                                { value: 'outer', label: 'Außen' },
-                                                { value: 'all', label: 'Alle Kanten' },
+                                                { value: 'top', label: tEditor('top') },
+                                                { value: 'bottom', label: tEditor('bottom') },
+                                                { value: 'left', label: tEditor('left') },
+                                                { value: 'right', label: tEditor('right') },
+                                                { value: 'outer', label: tEditor('outside') },
+                                                { value: 'all', label: tEditor('allEdges') },
                                             ] as { value: BorderChoice; label: string }[]
                                         ).map(({ value, label }) => (
                                             <DropdownMenuItem
@@ -214,8 +217,8 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                         size="icon-sm"
                         variant="ghost"
                         onClick={() => transforms.remove.table()}
-                        aria-label="Tabelle entfernen"
-                        title="Tabelle entfernen"
+                        aria-label={tEditor('removeTable')}
+                        title={tEditor('removeTable')}
                     >
                         <Trash2 />
                     </Button>
@@ -247,6 +250,8 @@ function TableRow(props: PlateElementProps) {
     return <PlateElement {...props} as="tr" />;
 }
 function TableCell(props: PlateElementProps<TTableCellElement> & { isHeader?: boolean }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { isHeader = false, ...elementProps } = props;
     const readOnly = useReadOnly();
     const state = useTableCellElement();
@@ -281,7 +286,7 @@ function TableCell(props: PlateElementProps<TTableCellElement> & { isHeader?: bo
                 <ResizeHandle
                     {...rightProps}
                     className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none hover:bg-sky-500/30"
-                    aria-label="Spaltenbreite ändern"
+                    aria-label={tEditor('resizeColumn')}
                     contentEditable={false}
                 />
             )}

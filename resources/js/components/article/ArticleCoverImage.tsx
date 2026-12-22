@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import { show } from '@/routes/articles/cover-image';
 
@@ -23,6 +24,8 @@ export function ArticleCoverImage({
     variant?: 'standard' | 'cover';
     children?: ReactNode;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     if (variant === 'standard' && !article.cover_image_path) return null;
     return (
         <div
@@ -34,7 +37,7 @@ export function ArticleCoverImage({
         >
             {article.cover_image_path && (
                 <CoverFocalImage
-                    alt={`Bild zu ${article.title || 'diesem Eintrag'}`}
+                    alt={article.title ? tEditor('imageFor', { title: article.title }) : tEditor('entryImage')}
                     focusX={article.cover_focus_x}
                     focusY={article.cover_focus_y}
                     className={

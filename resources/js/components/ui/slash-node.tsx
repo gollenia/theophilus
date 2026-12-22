@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { TComboboxInputElement } from 'platejs';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
 import { useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { blockMenu } from '@/components/editor/block-menu';
 import { SlashActions } from '@/components/editor/slash-actions-context';
 import {
@@ -28,6 +29,8 @@ function ItemIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 export function SlashInputElement(props: PlateElementProps<TComboboxInputElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { editor, element } = props;
     const actions = useContext(SlashActions);
     return (
@@ -35,9 +38,9 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
             <InlineCombobox element={element} trigger="/">
                 <InlineComboboxInput />
                 <InlineComboboxContent className="[&_[role=option]]:h-9">
-                    <InlineComboboxEmpty>Keine Ergebnisse</InlineComboboxEmpty>
+                    <InlineComboboxEmpty>{tEditor('noResults')}</InlineComboboxEmpty>
 
-                    {blockMenu(editor, actions).map((group) => (
+                    {blockMenu(editor, actions, tEditor).map((group) => (
                         <InlineComboboxGroup key={group.label}>
                             <InlineComboboxGroupLabel>{group.label}</InlineComboboxGroupLabel>
                             {group.items.map(({ value, label, icon, keywords, hint, run }) => (
@@ -54,8 +57,8 @@ export function SlashInputElement(props: PlateElementProps<TComboboxInputElement
                                         <MarkdownHint
                                             description={
                                                 hint === '---'
-                                                    ? 'Markdown: drei Bindestriche'
-                                                    : `Markdown: ${hint}, gefolgt von einer Leertaste`
+                                                    ? tEditor('markdownThreeHyphens')
+                                                    : tEditor('markdownSpace', { hint })
                                             }
                                         >
                                             {hint}

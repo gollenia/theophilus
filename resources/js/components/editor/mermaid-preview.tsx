@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getMermaidLook } from '@/components/editor/mermaid-look';
 import { getMermaidTheme, type MermaidTheme } from '@/components/editor/mermaid-theme';
 
@@ -51,6 +52,8 @@ export function MermaidPreview({
     look?: unknown;
     theme?: unknown;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const look = getMermaidLook(selectedLook);
     const theme = getMermaidTheme(themeValue);
     const id = `mermaid-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -91,7 +94,7 @@ export function MermaidPreview({
             {result?.svg && (
                 <div className="overflow-x-auto">
                     <img
-                        alt="Mermaid-Diagramm"
+                        alt={tEditor('mermaidDiagram')}
                         src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(result.svg)}`}
                         className="max-w-none"
                     />
@@ -99,11 +102,11 @@ export function MermaidPreview({
             )}
             {result?.error ? (
                 <p role="alert" className="text-sm text-destructive">
-                    Das Diagramm konnte nicht angezeigt werden. Bitte prüfe die Mermaid-Syntax.
+                    {tEditor('diagramRenderFailed')}
                 </p>
             ) : !result ? (
                 <p role="status" data-print-loading className="text-sm text-muted-foreground">
-                    Diagramm wird geladen …
+                    {tEditor('loadingDiagram')}
                 </p>
             ) : null}
         </div>

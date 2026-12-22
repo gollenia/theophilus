@@ -14,6 +14,11 @@ export function createFormatters(region: RegionalFormat) {
         time: times.format,
         dateTime: new Intl.DateTimeFormat(region, { dateStyle: 'medium', timeStyle: 'short' }).format,
         number: numbers.format,
+        decimal: (value: number, maximumFractionDigits: number) =>
+            value.toLocaleString(region, { maximumFractionDigits }),
+        percent: (ratio: number) => ratio.toLocaleString(region, { style: 'percent', maximumFractionDigits: 0 }),
+        shortDate: (value: Date) =>
+            value.toLocaleDateString(region, { day: 'numeric', month: 'short', year: '2-digit' }),
         relative: relative.format.bind(relative),
     };
 }

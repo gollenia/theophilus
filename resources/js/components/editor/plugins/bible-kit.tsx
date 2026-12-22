@@ -2,6 +2,7 @@ import { BookOpen, Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BibleDialog as BiblePicker } from '@/components/bible/BibleDialog';
 import { type BibleReference, type BibleVerse, request } from '@/components/bible/bible-api';
 import { bibleTextSizeClass, bibleTextStyle } from '@/components/editor/bible-text-style';
@@ -44,6 +45,8 @@ export function BibleReferenceDisplay({
     onSelect?: () => void;
     onEdit?: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const translations = useBibleTranslations();
     const translation = translations.find((item) => item.translation === reference.translation);
     const style = bibleTextStyle(translation);
@@ -83,7 +86,7 @@ export function BibleReferenceDisplay({
         <button
             type="button"
             className={isEmbedded ? 'block w-full cursor-pointer text-left' : 'inline cursor-pointer text-left'}
-            title="Bibelstelle im Inspektor öffnen"
+            title={tEditor('openBiblePassageInInspector')}
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
                 event.stopPropagation();
@@ -106,12 +109,14 @@ export function BibleReferencePopover({
     onEdit?: () => void;
     onSelect?: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const translations = useBibleTranslations();
     const translation = translations.find((item) => item.translation === element.translation);
     const textStyle = bibleTextStyle(translation);
     const [open, setOpen] = useState(false);
     const [verses, setVerses] = useState<BibleVerse[] | null>(null);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<'' | 'couldNotLoadTheBiblePassage'>('');
     useEffect(() => {
         if (!open) return;
         setVerses(null);
@@ -129,7 +134,7 @@ export function BibleReferencePopover({
                 if (active) setVerses(data.verses ?? []);
             })
             .catch(() => {
-                if (active) setError('Bibelstelle konnte nicht geladen werden.');
+                if (active) setError('couldNotLoadTheBiblePassage');
             });
         return () => {
             active = false;
@@ -145,7 +150,7 @@ export function BibleReferencePopover({
                     <button
                         type="button"
                         className="inline-flex items-baseline gap-1 rounded"
-                        aria-label={`Bibelstelle ${element.label} anzeigen`}
+                        aria-label={tEditor('bibleLabel', { label: element.label })}
                         onMouseDown={(event) => {
                             if (onSelect) event.preventDefault();
                         }}
@@ -174,8 +179,8 @@ export function BibleReferencePopover({
                             type="button"
                             size="icon-xs"
                             variant="ghost"
-                            aria-label="Bibelstelle bearbeiten"
-                            title="Bibelstelle bearbeiten"
+                            aria-label={tEditor('editBiblePassage')}
+                            title={tEditor('editBiblePassage')}
                             onClick={(event) => {
                                 event.stopPropagation();
                                 setOpen(false);
@@ -188,10 +193,10 @@ export function BibleReferencePopover({
                 </div>
                 {error ? (
                     <p role="alert" className="text-sm text-destructive">
-                        {error}
+                        {tEditor(error)}
                     </p>
                 ) : verses === null ? (
-                    <p className="text-sm text-muted-foreground">Wird geladen …</p>
+                    <p className="text-sm text-muted-foreground">{tEditor('loading')}</p>
                 ) : verses.length ? (
                     <div className="space-y-2">
                         {verses.map((verse) => (
@@ -207,7 +212,7 @@ export function BibleReferencePopover({
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">Keine Verse gefunden.</p>
+                    <p className="text-sm text-muted-foreground">{tEditor('noVersesFound')}</p>
                 )}
             </PopoverContent>
         </Popover>

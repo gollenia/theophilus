@@ -4,6 +4,7 @@ import { Check, Copy } from 'lucide-react';
 import { NodeApi, type TCodeBlockElement, type TCodeSyntaxLeaf } from 'platejs';
 import { PlateElement, type PlateElementProps, PlateLeaf, type PlateLeafProps, useReadOnly } from 'platejs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { Button } from '@/components/ui/button';
@@ -17,11 +18,13 @@ const languages = lowlight
     .sort((a, b) => a.localeCompare(b));
 
 function CodeBlock(props: PlateElementProps<TCodeBlockElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const [open, setOpen] = useState(false);
     const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
     const language = props.element.lang || 'plaintext';
-    const label = language === 'plaintext' ? 'Klartext' : language === 'xml' ? 'HTML / XML' : language;
+    const label = language === 'plaintext' ? tEditor('plainText') : language === 'xml' ? 'HTML / XML' : language;
 
     function selectLanguage(next: string) {
         const path = props.editor.api.findPath(props.element);
@@ -55,7 +58,7 @@ function CodeBlock(props: PlateElementProps<TCodeBlockElement>) {
                                             type="button"
                                             size="sm"
                                             variant="ghost"
-                                            aria-label={`Programmiersprache: ${label}`}
+                                            aria-label={tEditor('programmingLanguage', { label })}
                                             aria-expanded={open}
                                             className="h-7 text-xs"
                                         >
@@ -65,15 +68,18 @@ function CodeBlock(props: PlateElementProps<TCodeBlockElement>) {
                                 />
                                 <PopoverContent align="end" className="w-56 gap-0 p-0">
                                     <Command>
-                                        <CommandInput placeholder="Sprache suchen …" aria-label="Sprache suchen" />
+                                        <CommandInput
+                                            placeholder={tEditor('searchLanguages')}
+                                            aria-label={tEditor('searchCodeLanguage')}
+                                        />
                                         <CommandList className="max-h-64 overflow-y-auto">
-                                            <CommandEmpty>Keine Sprache gefunden.</CommandEmpty>
+                                            <CommandEmpty>{tEditor('noLanguageFound')}</CommandEmpty>
                                             <CommandGroup>
                                                 <CommandItem
                                                     value="plaintext klartext"
                                                     onSelect={() => selectLanguage('plaintext')}
                                                 >
-                                                    Klartext
+                                                    {tEditor('plainText')}
                                                 </CommandItem>
                                                 <CommandItem
                                                     value="html xml markup"
@@ -101,8 +107,8 @@ function CodeBlock(props: PlateElementProps<TCodeBlockElement>) {
                             size="icon-sm"
                             variant="ghost"
                             className="size-7"
-                            aria-label={copyStatus === 'copied' ? 'Code kopiert' : 'Code kopieren'}
-                            title="Code kopieren"
+                            aria-label={copyStatus === 'copied' ? tEditor('codeCopied') : tEditor('copyCode')}
+                            title={tEditor('copyCode')}
                             onClick={() => void copyCode()}
                         >
                             {copyStatus === 'copied' ? <Check /> : <Copy />}
@@ -112,9 +118,9 @@ function CodeBlock(props: PlateElementProps<TCodeBlockElement>) {
                             role="status"
                         >
                             {copyStatus === 'copied'
-                                ? 'Code kopiert.'
+                                ? tEditor('codeKopiert')
                                 : copyStatus === 'error'
-                                  ? 'Code konnte nicht kopiert werden.'
+                                  ? tEditor('couldNotCopyCode')
                                   : ''}
                         </span>
                     </>

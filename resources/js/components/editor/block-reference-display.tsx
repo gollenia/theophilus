@@ -1,6 +1,7 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ChevronDown, Link2 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { parseBlockLink } from '@/components/editor/block-link';
 import type { BlockReferenceDesign } from '@/components/editor/block-reference-design';
 import { useArticleLinkNavigation } from '@/components/editor/use-article-link-navigation';
@@ -18,6 +19,8 @@ export function BlockReferenceDisplay({
     children: ReactNode;
     hasMarker?: boolean;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const navigate = useArticleLinkNavigation();
     const reference = parseBlockLink(url);
     function open(event: MouseEvent<HTMLAnchorElement>) {
@@ -30,8 +33,8 @@ export function BlockReferenceDisplay({
         <a
             href={url}
             onClick={open}
-            aria-label={`Original öffnen: ${title}`}
-            title="Original öffnen"
+            aria-label={tEditor('original', { title })}
+            title={tEditor('openOriginal')}
             className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
         >
             <Link2 aria-hidden="true" className="size-4" />
@@ -45,7 +48,7 @@ export function BlockReferenceDisplay({
                 className="inline-flex items-center gap-2 text-primary underline-offset-4 hover:underline"
             >
                 <Link2 aria-hidden="true" className="size-4" />
-                {title || 'Blockverweis'}
+                {title || tEditor('blockReference')}
             </a>
         );
     if (design === 'accordion')
@@ -57,7 +60,7 @@ export function BlockReferenceDisplay({
                             aria-hidden="true"
                             className="size-4 shrink-0 -rotate-90 transition-transform group-data-panel-open:rotate-0"
                         />
-                        <span className="truncate">{title || 'Blockverweis'}</span>
+                        <span className="truncate">{title || tEditor('blockReference')}</span>
                     </Collapsible.Trigger>
                     {source}
                 </div>

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import {
     Bell,
     CalendarPlus,
@@ -12,53 +13,47 @@ import {
     Tags,
 } from 'lucide-react';
 
-export const commands = [
+const general = [
     {
         code: 'todo',
-        title: 'Neue Aufgabe hinzufügen',
-        description: 'Eine Aufgabe mit optionalem Zieldatum anlegen.',
         icon: ListChecks,
     },
     {
         code: 'new_page',
-        title: 'Neue Seite anlegen',
-        description: 'Auf der aktuellen Ebene oder in einem Workspace erstellen.',
         icon: FilePlus2,
     },
     {
         code: 'new_subpage',
-        title: 'Neue Unterseite anlegen',
-        description: 'Unter der geöffneten Seite erstellen oder eine übergeordnete Seite auswählen.',
         icon: FileSymlink,
     },
     {
         code: 'new_date',
-        title: 'Termin anlegen',
-        description: 'Datum, Uhrzeit und Kalender auswählen.',
         icon: CalendarPlus,
     },
     {
         code: 'new_idea',
-        title: 'Idee anlegen',
-        description: 'Einen Gedanken privat als Text oder Audio festhalten.',
         icon: Lightbulb,
     },
     {
         code: 'settings',
-        title: 'Einstellungen',
-        description: 'Profil, Darstellung und Verbindungen verwalten.',
         icon: Settings,
     },
 ] as const;
 
-export type CommandCode = (typeof commands)[number]['code'];
+export type CommandCode = (typeof general)[number]['code'];
 
-export function matchesCommand(title: string, code: string, query: string) {
-    const term = query.toLocaleLowerCase('de').trim();
-    if (code && commands.some((item) => item.title.toLocaleLowerCase('de') === term))
-        return title.toLocaleLowerCase('de') === term;
+export function localizedCommands(t: TFunction<'editor'>) {
+    function translate<T extends (typeof general)[number] | (typeof page)[number]>(item: T) {
+        return { ...item, title: t(`palette.${item.code}.title`), description: t(`palette.${item.code}.description`) };
+    }
+    return { commands: general.map(translate), pageCommands: page.map(translate) };
+}
+
+export function matchesCommand(title: string, code: string, query: string, commands: readonly { title: string }[]) {
+    const term = query.toLowerCase().trim();
+    if (code && commands.some((item) => item.title.toLowerCase() === term)) return title.toLowerCase() === term;
     const words = term.split(/\s+/);
-    const label = title.toLocaleLowerCase('de');
+    const label = title.toLowerCase();
     return words.every((word) => label.includes(word) || code.includes(word));
 }
 
@@ -72,39 +67,29 @@ export function isCommandShortcut(event: KeyboardEvent) {
     );
 }
 
-export const pageCommands = [
+const page = [
     {
         code: 'add_tag',
-        title: 'Tag hinzufügen',
         icon: Tags,
-        description: 'Tags für die aktuelle Seite auswählen oder neu anlegen.',
     },
     {
         code: 'presentation',
-        title: 'Predigtmodus starten',
         icon: Presentation,
-        description: 'Die Seite im Vortragsmodus öffnen.',
     },
     {
         code: 'reminder',
-        title: 'Erinnerung setzen',
         icon: Bell,
-        description: 'Ein Erinnerungsdatum für diese Seite auswählen.',
     },
     {
         code: 'pdf',
-        title: 'Als PDF exportieren',
         icon: FileDown,
-        description: 'Den PDF-Export für die aktuelle Seite öffnen.',
     },
     {
         code: 'copy_link',
-        title: 'Seitenlink kopieren',
         icon: Link2,
-        description: 'Den Link in die Zwischenablage kopieren.',
     },
 ] as const;
-export type PageActions = Partial<Record<(typeof pageCommands)[number]['code'], () => void>>;
+export type PageActions = Partial<Record<(typeof page)[number]['code'], () => void>>;
 
 export function readRecentCommands(userId: number): string[] {
     try {
@@ -128,12 +113,13 @@ export function commandGroups<T extends { value: string; page?: boolean }>(
     options: T[],
     recent: string[],
     title: string,
+    t: TFunction<'editor'>,
 ) {
     const last = recent.flatMap((code) => options.filter((item) => item.value === code));
     const remaining = options.filter((item) => !recent.includes(item.value));
     return [
-        { label: 'Zuletzt verwendet', items: last },
-        { label: `Aktuelle Seite · ${title}`, items: remaining.filter((item) => item.page) },
-        { label: 'Befehle', items: remaining.filter((item) => !item.page) },
+        { label: t('recentCommands'), items: last },
+        { label: t('pageCommands', { title }), items: remaining.filter((item) => item.page) },
+        { label: t('commands'), items: remaining.filter((item) => !item.page) },
     ].filter((group) => group.items.length);
 }

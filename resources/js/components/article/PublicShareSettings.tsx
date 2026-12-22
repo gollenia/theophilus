@@ -1,5 +1,6 @@
 import { Copy, Globe, LockKeyhole } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,13 +19,21 @@ export function PublicShareSettings({
     article: number;
     onShareChange: (enabled: boolean) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [share, setShare] = useState<PublicShare | null>(null);
     const [password, setPassword] = useState('');
     const [creating, setCreating] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<
+        | ''
+        | 'couldNotCopyTheLink'
+        | 'couldNotDisableThePublicLink'
+        | 'couldNotLoadSharingSettings'
+        | 'couldNotSaveSharingSettings'
+    >('');
     const load = useCallback(async () => {
         setError('');
         try {
@@ -33,7 +42,7 @@ export function PublicShareSettings({
             onShareChange(Boolean(result.share));
             setLoaded(true);
         } catch {
-            setError('Linkfreigabe konnte nicht geladen werden.');
+            setError('couldNotLoadSharingSettings');
         }
     }, [workspace, article, onShareChange]);
     useEffect(() => {
@@ -53,7 +62,7 @@ export function PublicShareSettings({
             setCreating(false);
             setChangingPassword(false);
         } catch {
-            setError('Linkfreigabe konnte nicht gespeichert werden.');
+            setError('couldNotSaveSharingSettings');
         } finally {
             setBusy(false);
         }
@@ -68,7 +77,7 @@ export function PublicShareSettings({
             setChangingPassword(false);
             setPassword('');
         } catch {
-            setError('Linkfreigabe konnte nicht aufgehoben werden.');
+            setError('couldNotDisableThePublicLink');
         } finally {
             setBusy(false);
         }
@@ -77,9 +86,9 @@ export function PublicShareSettings({
         if (!share) return;
         try {
             await navigator.clipboard.writeText(share.url);
-            toast.success('Link kopiert');
+            toast.success(tEditor('linkCopied'));
         } catch {
-            setError('Link konnte nicht kopiert werden.');
+            setError('couldNotCopyTheLink');
         }
     }
     function changeEnabled(checked: boolean) {
@@ -98,21 +107,21 @@ export function PublicShareSettings({
             <div className="flex items-center gap-3">
                 <Globe aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                    <h3 className="font-medium">Öffentlicher Link</h3>
+                    <h3 className="font-medium">{tEditor('publicLink')}</h3>
                     <p className="text-sm text-muted-foreground">
                         {share
                             ? share.hasPassword
-                                ? 'Öffentlich mit Passwort'
-                                : 'Für alle mit dem Link lesbar'
+                                ? tEditor('passwordProtectedPublicLink')
+                                : tEditor('anyoneWithTheLinkCanRead')
                             : creating
-                              ? 'Noch nicht freigegeben'
+                              ? tEditor('notSharedYet')
                               : loaded
-                                ? 'Nicht öffentlich zugänglich'
-                                : 'Status wird geladen …'}
+                                ? tEditor('notPubliclyAccessible')
+                                : tEditor('loadingStatus')}
                     </p>
                 </div>
                 <Switch
-                    aria-label="Öffentlichen Link freigeben"
+                    aria-label={tEditor('enablePublicLink')}
                     checked={Boolean(share) || creating}
                     disabled={!loaded || busy}
                     onCheckedChange={changeEnabled}
@@ -121,9 +130,9 @@ export function PublicShareSettings({
             {share && (
                 <div className="space-y-3 pl-0 sm:pl-8">
                     <div className="flex gap-2">
-                        <Input value={share.url} readOnly aria-label="Freigabelink" />
+                        <Input value={share.url} readOnly aria-label={tEditor('sharingLink')} />
                         <Button type="button" variant="outline" onClick={() => void copy()}>
-                            <Copy /> Link kopieren
+                            <Copy /> {tEditor('copyLink')}
                         </Button>
                     </div>
                     <Button
@@ -133,7 +142,7 @@ export function PublicShareSettings({
                         disabled={busy}
                         onClick={() => setChangingPassword(!changingPassword)}
                     >
-                        <LockKeyhole /> {share.hasPassword ? 'Passwort ändern' : 'Passwort hinzufügen'}
+                        <LockKeyhole /> {share.hasPassword ? tEditor('changePassword') : tEditor('addPassword')}
                     </Button>
                 </div>
             )}
@@ -143,15 +152,15 @@ export function PublicShareSettings({
                         type="password"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
-                        placeholder="Passwort (optional)"
+                        placeholder={tEditor('passwordOptional')}
                         autoComplete="new-password"
-                        aria-label="Passwort für den Freigabelink"
+                        aria-label={tEditor('passwordForTheSharingLink')}
                         maxLength={255}
                     />
-                    <p className="text-xs text-muted-foreground">Leer lassen für einen Link ohne Passwort.</p>
+                    <p className="text-xs text-muted-foreground">{tEditor('leaveBlankForALinkWithout')}</p>
                     <div className="flex gap-2">
                         <Button type="button" size="sm" disabled={busy} onClick={() => void save()}>
-                            {share ? 'Passwort speichern' : 'Link freigeben'}
+                            {share ? tEditor('savePassword') : tEditor('shareLink')}
                         </Button>
                         <Button
                             type="button"
@@ -164,19 +173,19 @@ export function PublicShareSettings({
                                 setPassword('');
                             }}
                         >
-                            Abbrechen
+                            {tEditor('cancel')}
                         </Button>
                     </div>
                 </div>
             )}
             {error && (
                 <p role="alert" className="text-sm text-destructive">
-                    {error}
+                    {tEditor(error)}
                 </p>
             )}
             {!loaded && error && (
                 <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-                    Erneut versuchen
+                    {tEditor('tryAgain')}
                 </Button>
             )}
         </section>

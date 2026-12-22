@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -25,13 +26,17 @@ type Props = {
 };
 
 export function BlockComments({ workspace, article, blockId, canEdit, onClose, onSummaryChange }: Props) {
+    const { t: tEditor } = useTranslation('editor');
+
     const bodyId = useId();
     const [comments, setComments] = useState<Comment[]>([]);
     const [body, setBody] = useState('');
     const [replyTo, setReplyTo] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<
+        '' | 'commentRefreshFailed' | 'commentSaveFailed' | 'couldNotChangeStatus' | 'couldNotLoadComments'
+    >('');
 
     const workspaceSlug = workspace.slug;
     const articleId = article.id;
@@ -62,7 +67,7 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
         setError('');
         load(controller.signal)
             .catch(() => {
-                if (!controller.signal.aborted) setError('Kommentare konnten nicht geladen werden.');
+                if (!controller.signal.aborted) setError('couldNotLoadComments');
             })
             .finally(() => {
                 if (!controller.signal.aborted) setLoading(false);
@@ -87,10 +92,10 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
             try {
                 await load();
             } catch {
-                setError('Der Kommentar wurde gespeichert, aber die Liste konnte nicht aktualisiert werden.');
+                setError('commentRefreshFailed');
             }
         } catch {
-            setError('Der Kommentar konnte nicht gespeichert werden.');
+            setError('commentSaveFailed');
         } finally {
             setBusy(false);
         }
@@ -108,7 +113,7 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
             if (!response.ok) throw new Error();
             await load();
         } catch {
-            setError('Der Status konnte nicht geändert werden.');
+            setError('couldNotChangeStatus');
         } finally {
             setBusy(false);
         }
@@ -123,13 +128,13 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
         >
             <DialogContent className="max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Blockkommentare</DialogTitle>
-                    <DialogDescription>Diskussion zu diesem Block.</DialogDescription>
+                    <DialogTitle>{tEditor('blockComments')}</DialogTitle>
+                    <DialogDescription>{tEditor('discussionAboutThisBlock')}</DialogDescription>
                 </DialogHeader>
                 {loading ? (
-                    <p className="text-sm text-muted-foreground">Kommentare werden geladen …</p>
+                    <p className="text-sm text-muted-foreground">{tEditor('loadingComments')}</p>
                 ) : comments.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Noch keine Kommentare.</p>
+                    <p className="text-sm text-muted-foreground">{tEditor('noCommentsYet')}</p>
                 ) : (
                     <div className="space-y-4">
                         {comments.map((comment) => (
@@ -137,7 +142,9 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
                                 <p className="text-sm font-medium">
                                     {comment.author.name}
                                     {comment.resolved_at && (
-                                        <span className="ml-2 text-xs text-muted-foreground">Erledigt</span>
+                                        <span className="ml-2 text-xs text-muted-foreground">
+                                            {tEditor('resolved')}
+                                        </span>
                                     )}
                                 </p>
                                 <p className="whitespace-pre-wrap text-sm">{comment.body}</p>
@@ -157,7 +164,7 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
                                                 disabled={busy}
                                                 onClick={() => setReplyTo(comment.id)}
                                             >
-                                                Antworten
+                                                {tEditor('reply')}
                                             </Button>
                                         )}
                                         <Button
@@ -167,7 +174,7 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
                                             disabled={busy}
                                             onClick={() => void setResolved(comment)}
                                         >
-                                            {comment.resolved_at ? 'Wieder öffnen' : 'Erledigen'}
+                                            {comment.resolved_at ? tEditor('reopen') : tEditor('resolve')}
                                         </Button>
                                     </div>
                                 )}
@@ -177,13 +184,15 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
                 )}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
-                        {error}
+                        {tEditor(error)}
                     </p>
                 )}
                 {canEdit && (
                     <form className="space-y-3" onSubmit={submit}>
                         <Field className="gap-2">
-                            <FieldLabel htmlFor={bodyId}>{replyTo ? 'Antwort' : 'Neuer Kommentar'}</FieldLabel>
+                            <FieldLabel htmlFor={bodyId}>
+                                {replyTo ? tEditor('antwort') : tEditor('newComment')}
+                            </FieldLabel>
                             <Textarea
                                 id={bodyId}
                                 value={body}
@@ -194,11 +203,11 @@ export function BlockComments({ workspace, article, blockId, canEdit, onClose, o
                         </Field>
                         <div className="flex gap-2">
                             <Button type="submit" disabled={busy || !body.trim()}>
-                                {replyTo ? 'Antworten' : 'Kommentieren'}
+                                {replyTo ? tEditor('reply') : tEditor('comment')}
                             </Button>
                             {replyTo && (
                                 <Button type="button" variant="ghost" onClick={() => setReplyTo(null)}>
-                                    Antwort abbrechen
+                                    {tEditor('cancelReply')}
                                 </Button>
                             )}
                         </div>

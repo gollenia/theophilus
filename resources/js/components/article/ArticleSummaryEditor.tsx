@@ -1,4 +1,6 @@
+import i18n from 'i18next';
 import { useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createSummarySaveQueue } from '@/components/article/summarySaveQueue';
 import { FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,6 +17,8 @@ export function ArticleSummaryEditor({
     workspace: WorkspaceSummary;
     canEdit: boolean;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const id = useId();
     const [summary, setSummary] = useState(article.summary ?? '');
     const [saving, setSaving] = useState(false);
@@ -41,10 +45,7 @@ export function ArticleSummaryEditor({
                     setSummary(value);
                 }
             },
-            onError: () =>
-                setError(
-                    'Die Kurzfassung konnte nicht gespeichert werden. Verlasse das Feld erneut, um es noch einmal zu versuchen.',
-                ),
+            onError: () => setError(i18n.t('editor:summarySaveFailed')),
             onSaving: setSaving,
         }),
     );
@@ -52,7 +53,7 @@ export function ArticleSummaryEditor({
     return (
         <div className="space-y-2">
             <FieldLabel htmlFor={id} className="sr-only">
-                Kurzfassung
+                {tEditor('summary')}
             </FieldLabel>
             <Textarea
                 id={id}
@@ -68,11 +69,11 @@ export function ArticleSummaryEditor({
                     setError('');
                     void queue.submit(latestSummary.current);
                 }}
-                placeholder="Kurze Beschreibung der Seite"
+                placeholder={tEditor('shortPageDescription')}
             />
             {saving && (
                 <p role="status" className="text-xs text-muted-foreground">
-                    Speichern …
+                    {tEditor('saving')}
                 </p>
             )}
             {error && (

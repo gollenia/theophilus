@@ -18,6 +18,7 @@ import { KEYS } from 'platejs';
 import { useEditorRef, useEditorSelector, useEventEditorValue, usePluginOption } from 'platejs/react';
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { type BlockCommand, blockMenu } from './block-menu';
@@ -38,12 +39,6 @@ const quickBlocks = [
     'image',
     'code-block',
     'bibelstelle',
-];
-const formats = [
-    { label: 'Fett', key: KEYS.bold, icon: Bold },
-    { label: 'Kursiv', key: KEYS.italic, icon: Italic },
-    { label: 'Unterstrichen', key: KEYS.underline, icon: Underline },
-    { label: 'Durchgestrichen', key: KEYS.strikethrough, icon: Strikethrough },
 ];
 
 function Tool({
@@ -75,6 +70,8 @@ function Tool({
 }
 
 function KeyboardBar({ children }: { children: React.ReactNode }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const ref = useKeyboardEdge();
     useLayoutEffect(() => {
         const bar = ref.current;
@@ -91,7 +88,7 @@ function KeyboardBar({ children }: { children: React.ReactNode }) {
         <div
             ref={ref}
             role="toolbar"
-            aria-label="Editor-Werkzeuge"
+            aria-label={tEditor('editorTools')}
             className="fixed inset-x-0 bottom-0 z-40 bg-neutral-100 pb-(--editor-safe-bottom) dark:bg-neutral-800"
         >
             {children}
@@ -100,6 +97,14 @@ function KeyboardBar({ children }: { children: React.ReactNode }) {
 }
 
 export function MobileEditorToolbar() {
+    const { t: tEditor } = useTranslation('editor');
+    const formats = [
+        { label: tEditor('bold'), key: KEYS.bold, icon: Bold },
+        { label: tEditor('italic'), key: KEYS.italic, icon: Italic },
+        { label: tEditor('underline'), key: KEYS.underline, icon: Underline },
+        { label: tEditor('strikethrough'), key: KEYS.strikethrough, icon: Strikethrough },
+    ];
+
     const editor = useEditorRef();
     const focused = useEventEditorValue('focus') === editor.id;
     const linkMode = usePluginOption({ key: KEYS.link }, 'mode');
@@ -143,7 +148,7 @@ export function MobileEditorToolbar() {
     }
 
     if (!sheet && (!focused || linkMode || multipleCells)) return null;
-    const groups = blockMenu(editor, actions);
+    const groups = blockMenu(editor, actions, tEditor);
     function choose(command: BlockCommand) {
         if (sheet && !restore()) return;
         command.run();
@@ -161,7 +166,7 @@ export function MobileEditorToolbar() {
         <KeyboardBar>
             <ButtonGroup
                 key={selected ? 'format' : 'insert'}
-                aria-label={selected ? 'Text formatieren' : 'Blöcke einfügen'}
+                aria-label={selected ? tEditor('formatText') : tEditor('insertBlocks')}
                 className="w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [--radius:0px] [scrollbar-width:none]"
             >
                 {selected ? (
@@ -175,11 +180,11 @@ export function MobileEditorToolbar() {
                                 run={() => editor.tf.toggleMark(key)}
                             />
                         ))}
-                        <Tool label="Textfarbe" icon={ALargeSmall} run={() => show('color')} />
-                        <Tool label="Hintergrundfarbe" icon={Highlighter} run={() => show('markerColor')} />
-                        <Tool label="Link" icon={Link} run={actions.openLink} />
+                        <Tool label={tEditor('textColor')} icon={ALargeSmall} run={() => show('color')} />
+                        <Tool label={tEditor('backgroundColor')} icon={Highlighter} run={() => show('markerColor')} />
+                        <Tool label={tEditor('link')} icon={Link} run={actions.openLink} />
                         <Tool
-                            label="Kommentar hinzufügen"
+                            label={tEditor('addComment')}
                             icon={MessageSquarePlus}
                             run={() => {
                                 const index = editor.selection?.anchor.path[0];
@@ -203,9 +208,9 @@ export function MobileEditorToolbar() {
                         );
                     })
                 )}
-                <Tool label="Rückgängig" icon={Undo2} run={() => editor.tf.undo()} />
-                <Tool label="Wiederholen" icon={Redo2} run={() => editor.tf.redo()} />
-                <Tool label="Alle Blöcke" icon={Ellipsis} run={() => show('blocks')} />
+                <Tool label={tEditor('undo')} icon={Undo2} run={() => editor.tf.undo()} />
+                <Tool label={tEditor('redo')} icon={Redo2} run={() => editor.tf.redo()} />
+                <Tool label={tEditor('allBlocks')} icon={Ellipsis} run={() => show('blocks')} />
             </ButtonGroup>
         </KeyboardBar>,
         document.body,

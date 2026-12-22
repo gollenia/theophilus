@@ -1,6 +1,7 @@
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { store as smoothText } from '@/actions/App/Http/Controllers/Editor/SmoothTextController';
 import {
     applySmoothedText,
@@ -18,6 +19,8 @@ export function useTextSmoothing(
     article: { id: number },
     canEdit: boolean,
 ) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [smoothingStatus, setSmoothingStatus] = useState('');
     const smoothingRequest = useRef<AbortController | null>(null);
     const smooth = useCallback(
@@ -25,14 +28,14 @@ export function useTextSmoothing(
             if (!canEdit || smoothingRequest.current) return;
             const snapshots = collectPlainParagraphs(editor.children, target);
             if (!snapshots.length) {
-                setSmoothingStatus('Keine unformatierten Textabsätze zum Glätten gefunden.');
+                setSmoothingStatus(tEditor('noUnformattedParagraphsFoundToPolish'));
                 return;
             }
             const batches: TextSnapshot[][] = [];
             for (const snapshot of snapshots) {
                 const length = Array.from(snapshot.text).length;
                 if (length > 10000) {
-                    setSmoothingStatus('Ein Absatz ist zu lang zum Glätten. Bitte teile ihn zuerst auf.');
+                    setSmoothingStatus(tEditor('paragraphTooLong'));
                     return;
                 }
                 let batch = batches.at(-1);
@@ -48,7 +51,7 @@ export function useTextSmoothing(
             }
             const controller = new AbortController();
             smoothingRequest.current = controller;
-            setSmoothingStatus('Text wird geglättet …');
+            setSmoothingStatus(tEditor('polishingText'));
             try {
                 const results: SmoothedBlock[] = [];
                 for (const batch of batches) {
@@ -59,25 +62,23 @@ export function useTextSmoothing(
                         body: JSON.stringify({ blocks: batch.map(({ requestId, text }) => ({ id: requestId, text })) }),
                     });
                     const data = await response.json();
-                    if (!response.ok) throw new Error(data.message ?? 'Der Text konnte nicht geglättet werden.');
+                    if (!response.ok) throw new Error(data.message ?? tEditor('couldNotPolishTheText'));
                     results.push(...data.blocks);
                 }
                 if (controller.signal.aborted) return;
                 if (!applySmoothedText(editor, snapshots, results)) {
-                    throw new Error('Der Text wurde zwischenzeitlich geändert. Bitte versuche es erneut.');
+                    throw new Error(tEditor('textChanged'));
                 }
-                setSmoothingStatus('Text geglättet. Mit Strg+Z kannst du die Änderung rückgängig machen.');
+                setSmoothingStatus(tEditor('textPolishedUndo'));
                 requestAnimationFrame(() => editor.tf.focus());
             } catch (error) {
                 if (!controller.signal.aborted)
-                    setSmoothingStatus(
-                        error instanceof Error ? error.message : 'Der Text konnte nicht geglättet werden.',
-                    );
+                    setSmoothingStatus(error instanceof Error ? error.message : tEditor('couldNotPolishTheText'));
             } finally {
                 if (smoothingRequest.current === controller) smoothingRequest.current = null;
             }
         },
-        [article, canEdit, editor, workspace],
+        [article, canEdit, editor, workspace, tEditor],
     );
     useEffect(() => {
         const start = () => {

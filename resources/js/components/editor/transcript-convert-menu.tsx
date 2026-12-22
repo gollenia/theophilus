@@ -1,6 +1,8 @@
+import i18n from 'i18next';
 import { FileOutput, LoaderCircle } from 'lucide-react';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { store } from '@/actions/App/Http/Controllers/Editor/TranscriptBlocksController';
 import {
     originalTranscriptBlocks,
@@ -29,6 +31,8 @@ type Props = {
 };
 
 export function TranscriptConvertMenu({ editor, workspace, article, blockId, fileId, text, onStatus }: Props) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [busy, setBusy] = useState(false);
     const request = useRef<AbortController | null>(null);
     useEffect(
@@ -43,7 +47,7 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
         const controller = new AbortController();
         request.current = controller;
         setBusy(true);
-        onStatus(mode === 'unchanged' ? '' : 'Transkript wird verarbeitet …');
+        onStatus(mode === 'unchanged' ? '' : tEditor('processingTranscript'));
         try {
             let blocks = originalTranscriptBlocks(text);
             if (mode !== 'unchanged') {
@@ -52,7 +56,7 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
                 do {
                     const processed: TranscriptBlock[] = [];
                     for (const [index, chunk] of chunks.entries()) {
-                        onStatus(`Transkript wird verarbeitet … (${index + 1}/${chunks.length})`);
+                        onStatus(tEditor('transcriptChunk', { current: index + 1, total: chunks.length }));
                         const response = await fetch(store.url({ workspace, article }), {
                             method: 'POST',
                             headers: csrfHeaders(),
@@ -60,8 +64,7 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
                             body: JSON.stringify({ text: chunk, mode }),
                         });
                         const data = await response.json();
-                        if (!response.ok)
-                            throw new Error(data.message ?? 'Das Transkript konnte nicht verarbeitet werden.');
+                        if (!response.ok) throw new Error(data.message ?? i18n.t('editor:transcriptFailed'));
                         if (
                             !Array.isArray(data.blocks) ||
                             data.blocks.length === 0 ||
@@ -70,7 +73,7 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
                                     !['p', 'h2', 'h3', 'ul'].includes(block.type) || typeof block.text !== 'string',
                             )
                         )
-                            throw new Error('Das Ergebnis konnte nicht übernommen werden.');
+                            throw new Error(tEditor('couldNotApplyTheResult'));
                         processed.push(...data.blocks);
                     }
                     blocks = processed;
@@ -78,7 +81,7 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
                     const intermediate = processed.map((block) => block.text).join('\n\n');
                     const nextChunks = transcriptTextChunks(intermediate);
                     if (nextChunks.length >= chunks.length && ++round >= 3)
-                        throw new Error('Das Transkript konnte nicht ausreichend zusammengefasst werden.');
+                        throw new Error(i18n.t('editor:transcriptSummaryFailed'));
                     chunks = nextChunks;
                 } while (chunks.length > 0);
             }
@@ -89,16 +92,16 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
                 Number(entry[0].file_id) !== fileId ||
                 (typeof entry[0].transcript === 'string' && entry[0].transcript !== text)
             ) {
-                throw new Error('Der Audioblock wurde zwischenzeitlich geändert oder entfernt.');
+                throw new Error(tEditor('audioBlockChanged'));
             }
             const path = [...entry[1]];
             path[path.length - 1]++;
             editor.tf.withNewBatch(() => editor.tf.insertNodes(toEditorBlocks(blocks), { at: path }));
-            onStatus('Die Textblöcke wurden unter dem Audioblock eingefügt.');
+            onStatus(tEditor('transcriptInserted'));
             requestAnimationFrame(() => editor.tf.focus());
         } catch (error) {
             if (!controller.signal.aborted)
-                onStatus(error instanceof Error ? error.message : 'Das Transkript konnte nicht umgewandelt werden.');
+                onStatus(error instanceof Error ? error.message : i18n.t('editor:transcriptConversionFailed'));
         } finally {
             if (request.current === controller) request.current = null;
             if (!controller.signal.aborted) setBusy(false);
@@ -115,8 +118,8 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
                         variant="ghost"
                         className="size-7"
                         disabled={busy}
-                        aria-label="Transkript in Blöcke umwandeln"
-                        title="In Blöcke umwandeln"
+                        aria-label={tEditor('convertTranscriptToBlocks')}
+                        title={tEditor('convertToBlocks')}
                         onMouseDown={(event) => event.preventDefault()}
                     />
                 }
@@ -126,10 +129,10 @@ export function TranscriptConvertMenu({ editor, workspace, article, blockId, fil
             <DropdownMenuContent align="end">
                 {(
                     [
-                        ['unchanged', 'Unverändert'],
-                        ['smooth', 'Geglättet'],
-                        ['summary', 'Zusammenfassen'],
-                        ['minutes', 'Als Protokoll'],
+                        ['unchanged', tEditor('original')],
+                        ['smooth', tEditor('polished')],
+                        ['summary', tEditor('summarize')],
+                        ['minutes', tEditor('minutes')],
                     ] as const
                 ).map(([mode, label]) => (
                     <DropdownMenuItem key={mode} onClick={() => void convert(mode)}>

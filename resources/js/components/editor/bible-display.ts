@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import type { BibleDisplay, BibleVerse, Reference } from './plugins/bible-kit';
@@ -24,7 +25,7 @@ export async function setBibleDisplay(
             latest.end !== reference.end ||
             latest.translation !== reference.translation
         ) {
-            throw new Error('Die Bibelstelle wurde inzwischen geändert. Bitte versuche es erneut.');
+            throw new Error(i18n.t('editor:passageChanged'));
         }
         editor.tf.setNodes({ display, ...(verses ? { verses } : {}) }, { at: current[1] });
         return editor.api.node<TElement>(current[1]);

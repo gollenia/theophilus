@@ -1,9 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { GuitarChord } from './music';
 
 const guitarStrings = ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'];
 
 export function GuitarChordPopover({ chord, diagram }: { chord: string; diagram: GuitarChord }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const fretted = diagram.frets.filter((fret): fret is number => fret !== null && fret > 0);
     const minFret = fretted.length ? Math.min(...fretted) : 1;
     const maxFret = fretted.length ? Math.max(...fretted) : 4;
@@ -26,7 +29,7 @@ export function GuitarChordPopover({ chord, diagram }: { chord: string; diagram:
                     <button
                         type="button"
                         className="cursor-pointer rounded-sm text-left font-bold hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                        aria-label={`${chord}: Gitarrengriff anzeigen`}
+                        aria-label={tEditor('chordShow', { chord })}
                         onMouseDown={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
@@ -37,11 +40,11 @@ export function GuitarChordPopover({ chord, diagram }: { chord: string; diagram:
             >
                 {chord}
             </PopoverTrigger>
-            <PopoverContent side="top" className="w-auto gap-1 p-3" aria-label={`Gitarrengriff ${chord}`}>
+            <PopoverContent side="top" className="w-auto gap-1 p-3" aria-label={tEditor('chordTitle', { chord })}>
                 <p className="text-center text-sm font-semibold">{chord}</p>
                 <svg
                     role="img"
-                    aria-label={`${chord}, Gitarre in Standardstimmung`}
+                    aria-label={tEditor('chordTuning', { chord })}
                     width="120"
                     height={bottom + 8}
                     viewBox={`0 0 120 ${bottom + 8}`}

@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
+import i18n from 'i18next';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { initReactI18next } from 'react-i18next';
 import { createServer } from 'vite';
+import editorMessages from '../../../resources/js/locales/de/editor.json' with { type: 'json' };
+
+await i18n
+    .use(initReactI18next)
+    .init({ lng: 'de', resources: { de: { editor: editorMessages } }, interpolation: { escapeValue: false } });
 
 test('block markers validate and render in the static editor', async () => {
     const server = await createServer({
         configFile: false,
-        server: { middlewareMode: true },
+        server: { middlewareMode: true, ws: false },
+        optimizeDeps: { noDiscovery: true },
         appType: 'custom',
         resolve: { alias: { '@': path.resolve('resources/js') } },
     });

@@ -1,22 +1,27 @@
+import type { TFunction } from 'i18next';
 import { KEYS } from 'platejs';
 import { BlockPlaceholderPlugin } from 'platejs/react';
 
+export function blockPlaceholders(t: TFunction<'editor'>) {
+    return {
+        [KEYS.p]: t('startWritingOrPressToInsert'),
+        [KEYS.h1]: t('heading1'),
+        [KEYS.h2]: t('heading2'),
+        [KEYS.h3]: t('heading3'),
+        [KEYS.h4]: t('heading4'),
+        [KEYS.h5]: t('heading5'),
+        [KEYS.h6]: t('heading6'),
+        [KEYS.blockquote]: t('quote'),
+        [KEYS.toggle]: t('toggle'),
+    };
+}
+export { BlockPlaceholderPlugin };
 export const BlockPlaceholderKit = [
     BlockPlaceholderPlugin.configure({
         options: {
             className:
                 'before:pointer-events-none before:absolute before:text-muted-foreground/80 before:content-[attr(placeholder)]',
-            placeholders: {
-                [KEYS.p]: 'Schreibe etwas oder drücke /, um Blöcke einzufügen.',
-                [KEYS.h1]: 'Überschrift 1',
-                [KEYS.h2]: 'Überschrift 2',
-                [KEYS.h3]: 'Überschrift 3',
-                [KEYS.h4]: 'Überschrift 4',
-                [KEYS.h5]: 'Überschrift 5',
-                [KEYS.h6]: 'Überschrift 6',
-                [KEYS.blockquote]: 'Zitat',
-                [KEYS.toggle]: 'Aufklappblock',
-            },
+            placeholders: {},
             query: ({ path }) => path.length === 1,
         },
     }),

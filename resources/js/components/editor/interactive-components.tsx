@@ -1,5 +1,6 @@
 import { type BaseComponentProps, useBoundProp } from '@json-render/react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
 import { DashboardChart } from '@/components/dashboard/widgets/chart/DashboardChart';
 import { Button } from '@/components/ui/button';
@@ -68,6 +69,8 @@ export function InteractiveSelect({
     props,
     bindings,
 }: BaseComponentProps<{ label: string; value: string; options: Option[] }>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const id = useId();
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const items = Object.fromEntries(props.options.map((option) => [option.value, option.label]));
@@ -82,7 +85,7 @@ export function InteractiveSelect({
                 }}
             >
                 <SelectTrigger id={id} className="w-full">
-                    <SelectValue placeholder="Auswählen" />
+                    <SelectValue placeholder={tEditor('select')} />
                 </SelectTrigger>
                 <SelectContent>
                     {props.options.map((option) => (
@@ -100,6 +103,8 @@ export function InteractiveQuiz({
     props,
     bindings,
 }: BaseComponentProps<{ question: string; value: string; options: Option[]; correct: string }>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     return (
         <fieldset className="space-y-3">
@@ -120,10 +125,10 @@ export function InteractiveQuiz({
             {value && (
                 <div className="flex items-center gap-3">
                     <p role="status" className="text-sm">
-                        {value === props.correct ? 'Richtig!' : 'Noch nicht richtig. Versuch es noch einmal.'}
+                        {value === props.correct ? tEditor('correct') : tEditor('notQuiteTryAgain')}
                     </p>
                     <Button type="button" variant="ghost" size="sm" onClick={() => setValue('')}>
-                        Zurücksetzen
+                        {tEditor('reset')}
                     </Button>
                 </div>
             )}
@@ -138,10 +143,12 @@ export function InteractiveChart({
     chartType: 'bar' | 'line' | 'pie';
     points: { label: string; value: number | null }[];
 }>) {
+    const { t: tEditor } = useTranslation('editor');
+
     if (props.points.some((point) => typeof point.value !== 'number' || !Number.isFinite(point.value)))
         return (
             <p role="status" className="text-sm text-muted-foreground">
-                Die Diagrammwerte können nicht berechnet werden.
+                {tEditor('couldNotCalculateTheChartValues')}
             </p>
         );
     const data = props.points.map((point) => ({ name: point.label, series0: point.value as number }));

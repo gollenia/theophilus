@@ -1,5 +1,7 @@
+import i18n from 'i18next';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
 export type Annotation = { id: number; block_id: string; body: string; annotation_color: string };
@@ -39,6 +41,8 @@ export function InlineAnnotation({
     onSave: (id: number, body: string, color: string) => Promise<void>;
     onDelete: (id: number) => Promise<void>;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const textRef = useRef<HTMLDivElement>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -54,7 +58,7 @@ export function InlineAnnotation({
         const body = textRef.current?.innerText.trim() ?? '';
         if (!body) {
             if (textRef.current) textRef.current.textContent = item.body;
-            setError('Die Randnotiz darf nicht leer sein.');
+            setError(i18n.t('editor:noteEmpty'));
             return;
         }
         if (body === item.body) return;
@@ -63,7 +67,7 @@ export function InlineAnnotation({
         try {
             await onSave(item.id, body, item.annotation_color);
         } catch {
-            setError('Speichern fehlgeschlagen. Zum erneuten Versuch bitte das Textfeld verlassen.');
+            setError(tEditor('couldNotSaveLeaveTheText'));
         } finally {
             setBusy(false);
         }
@@ -80,7 +84,7 @@ export function InlineAnnotation({
                 ref={textRef}
                 role="textbox"
                 tabIndex={canEdit ? 0 : -1}
-                aria-label="Randnotiz"
+                aria-label={tEditor('marginNote')}
                 aria-multiline="true"
                 aria-readonly={!canEdit}
                 aria-disabled={busy || undefined}
@@ -109,15 +113,15 @@ export function InlineAnnotation({
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        aria-label="Randnotiz löschen"
-                        title="Randnotiz löschen"
+                        aria-label={tEditor('deleteMarginNote')}
+                        title={tEditor('deleteMarginNote')}
                         disabled={busy}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => {
                             setBusy(true);
                             setError('');
                             void onDelete(item.id)
-                                .catch(() => setError('Löschen fehlgeschlagen.'))
+                                .catch(() => setError(tEditor('couldNotDelete')))
                                 .finally(() => setBusy(false));
                         }}
                     >

@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { type Column, DataGrid, renderTextEditor } from 'react-data-grid';
+import { useTranslation } from 'react-i18next';
 import 'react-data-grid/lib/styles.css';
 import type { ChartRow, ManualChartData } from '@/components/editor/chart-block-data';
 import { Button } from '@/components/ui/button';
@@ -23,14 +24,16 @@ export function ChartDataDialog({
     onSave: (data: ManualChartData) => void;
     onClose: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [data, setData] = useState(() => structuredClone(initial));
     const [error, setError] = useState('');
     const columns: Column<ChartRow>[] = [
-        { key: 'name', name: 'Kategorie', width: 200, resizable: true, renderEditCell: renderTextEditor },
+        { key: 'name', name: tEditor('category'), width: 200, resizable: true, renderEditCell: renderTextEditor },
         ...data.columns.map(
             (column): Column<ChartRow> => ({
                 key: column.id,
-                name: column.label || 'Wert',
+                name: column.label || tEditor('value'),
                 width: 150,
                 resizable: true,
                 renderEditCell: renderTextEditor,
@@ -45,7 +48,7 @@ export function ChartDataDialog({
                     type="button"
                     size="icon-xs"
                     variant="ghost"
-                    aria-label={`Zeile ${row.name || ''} entfernen`}
+                    aria-label={tEditor('removeNamedRow', { name: row.name || '' })}
                     onClick={() =>
                         setData((current) => ({ ...current, rows: current.rows.filter((item) => item.id !== row.id) }))
                     }
@@ -62,7 +65,7 @@ export function ChartDataDialog({
             ),
         );
         if (invalid) {
-            setError('Bitte gib in den Wertspalten gültige Zahlen ein.');
+            setError(tEditor('enterValidNumbersInTheValue'));
             return;
         }
         onSave({
@@ -83,17 +86,15 @@ export function ChartDataDialog({
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
                 <DialogHeader>
-                    <DialogTitle>Diagrammdaten bearbeiten</DialogTitle>
-                    <DialogDescription>
-                        Bearbeite Kategorien und Zahlenwerte in der Tabelle. Leere Werte werden als 0 dargestellt.
-                    </DialogDescription>
+                    <DialogTitle>{tEditor('editChartData')}</DialogTitle>
+                    <DialogDescription>{tEditor('chartDataHint')}</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-3">
                     <div className="flex flex-wrap gap-2">
                         {data.columns.map((column, index) => (
                             <div key={column.id} className="flex items-center gap-1">
                                 <Input
-                                    aria-label={`Name der Datenreihe ${index + 1}`}
+                                    aria-label={tEditor('seriesName', { index: index + 1 })}
                                     className="w-36"
                                     value={column.label}
                                     onChange={(event) =>
@@ -110,7 +111,7 @@ export function ChartDataDialog({
                                     size="icon-sm"
                                     variant="ghost"
                                     disabled={data.columns.length <= 1}
-                                    aria-label={`Datenreihe ${column.label} entfernen`}
+                                    aria-label={tEditor('removeSeries', { label: column.label })}
                                     onClick={() =>
                                         setData((current) => ({
                                             ...current,
@@ -135,12 +136,15 @@ export function ChartDataDialog({
                                 const id = crypto.randomUUID();
                                 setData((current) => ({
                                     ...current,
-                                    columns: [...current.columns, { id, label: `Reihe ${current.columns.length + 1}` }],
+                                    columns: [
+                                        ...current.columns,
+                                        { id, label: tEditor('chartSeries', { number: current.columns.length + 1 }) },
+                                    ],
                                     rows: current.rows.map((row) => ({ ...row, [id]: '' })),
                                 }));
                             }}
                         >
-                            <Plus /> Datenreihe
+                            <Plus /> {tEditor('series')}
                         </Button>
                     </div>
                     <DataGrid
@@ -172,7 +176,7 @@ export function ChartDataDialog({
                             }));
                         }}
                     >
-                        <Plus /> Zeile
+                        <Plus /> {tEditor('row')}
                     </Button>
                     {error && (
                         <p role="alert" className="text-sm text-destructive">
@@ -182,10 +186,10 @@ export function ChartDataDialog({
                 </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={onClose}>
-                        Abbrechen
+                        {tEditor('cancel')}
                     </Button>
                     <Button type="button" onClick={save}>
-                        Übernehmen
+                        {tEditor('apply')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

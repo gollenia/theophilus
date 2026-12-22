@@ -1,5 +1,6 @@
 import { createSlatePlugin } from 'platejs';
 import { createContext, type ReactNode, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type Annotation, annotationColor } from '@/components/editor/annotations';
 import { type BlockMarker, BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
 
@@ -7,9 +8,11 @@ export const StaticAnnotationsContext = createContext<Annotation[]>([]);
 export const StaticMarginsContext = createContext(false);
 
 function Notes({ items }: { items: Annotation[] }) {
+    const { t: tEditor } = useTranslation('editor');
+
     if (!items.length) return null;
     return (
-        <aside aria-label="Randnotizen" className="space-y-1">
+        <aside aria-label={tEditor('marginNotes')} className="space-y-1">
             {items.map((item) => (
                 <div
                     key={item.id}

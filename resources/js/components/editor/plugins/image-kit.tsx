@@ -11,6 +11,7 @@ import {
     withHOC,
 } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { imageLinkUrl } from '@/components/editor/image-link';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show } from '@/routes/articles/media';
@@ -22,6 +23,8 @@ export const ImageContext = createContext<{
 } | null>(null);
 
 const ImageElement = withHOC(ResizableProvider, function ImageElement(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const context = useContext(ImageContext);
     const selected = useSelected();
     const readOnly = useReadOnly();
@@ -66,14 +69,14 @@ const ImageElement = withHOC(ResizableProvider, function ImageElement(props: Pla
                         options={{ align, minWidth: 80, maxWidth: '100%', readOnly }}
                     >
                         {readOnly && link ? (
-                            <a href={link} aria-label={String(props.element.alt || 'Bildlink öffnen')}>
+                            <a href={link} aria-label={String(props.element.alt || tEditor('openImageLink'))}>
                                 {image}
                             </a>
                         ) : (
                             <button
                                 type="button"
                                 className="block w-full"
-                                aria-label="Bildeigenschaften öffnen"
+                                aria-label={tEditor('openImageProperties')}
                                 onClick={selectImage}
                             >
                                 {image}
@@ -83,7 +86,7 @@ const ImageElement = withHOC(ResizableProvider, function ImageElement(props: Pla
                             <ResizeHandle
                                 options={{ direction: 'right' }}
                                 className="absolute inset-y-0 right-0 flex w-4 cursor-ew-resize touch-none items-center justify-center"
-                                aria-label="Bildbreite ändern"
+                                aria-label={tEditor('resizeImage')}
                             >
                                 <span className="h-10 w-1 rounded-full bg-white/80 shadow-sm" />
                             </ResizeHandle>
@@ -96,8 +99,8 @@ const ImageElement = withHOC(ResizableProvider, function ImageElement(props: Pla
                         className={`mt-2 max-w-full ${align === 'center' ? 'mx-auto' : align === 'right' ? 'ml-auto' : ''}`}
                     >
                         <CaptionTextarea
-                            aria-label="Bildunterschrift"
-                            placeholder="Bildunterschrift hinzufügen …"
+                            aria-label={tEditor('caption')}
+                            placeholder={tEditor('addCaption')}
                             readOnly={readOnly}
                             className="w-full resize-none border-0 bg-transparent p-0 text-center text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/60"
                         />

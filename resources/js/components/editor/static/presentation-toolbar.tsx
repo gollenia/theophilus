@@ -1,5 +1,6 @@
 import { ChevronsLeftRight, Maximize, Minimize, Minus, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { type RefObject, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { readingProgress } from '@/components/editor/static/presentation-time';
 import { PresentationTimer } from '@/components/editor/static/presentation-timer';
 import { Button } from '@/components/ui/button';
@@ -25,14 +26,16 @@ function ViewControls({
     fullscreenPending,
     toggleFullscreen,
 }: ViewControls) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <>
-            <fieldset aria-label="Textgröße" className="flex items-center gap-1">
+            <fieldset aria-label={tEditor('textSize')} className="flex items-center gap-1">
                 <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Text verkleinern"
+                    aria-label={tEditor('decreaseTextSize')}
                     disabled={textScale <= 70}
                     onClick={() => setTextScale(Math.max(70, textScale - 10))}
                 >
@@ -45,7 +48,7 @@ function ViewControls({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Text vergrößern"
+                    aria-label={tEditor('increaseTextSize')}
                     disabled={textScale >= 200}
                     onClick={() => setTextScale(Math.min(200, textScale + 10))}
                 >
@@ -56,9 +59,9 @@ function ViewControls({
                 type="button"
                 variant={fullWidth ? 'secondary' : 'ghost'}
                 size="icon-sm"
-                aria-label="Ganze Breite"
+                aria-label={tEditor('fullWidth')}
                 aria-pressed={fullWidth}
-                title="Ganze Breite"
+                title={tEditor('fullWidth')}
                 onClick={() => setFullWidth(!fullWidth)}
             >
                 <ChevronsLeftRight aria-hidden="true" />
@@ -67,8 +70,8 @@ function ViewControls({
                 type="button"
                 variant={fullscreen ? 'secondary' : 'ghost'}
                 size="icon-sm"
-                aria-label={fullscreen ? 'Vollbild beenden' : 'Vollbild aktivieren'}
-                title={fullscreen ? 'Vollbild beenden' : 'Vollbild aktivieren'}
+                aria-label={fullscreen ? tEditor('exitFullScreen') : tEditor('enterFullScreen')}
+                title={fullscreen ? tEditor('exitFullScreen') : tEditor('enterFullScreen')}
                 aria-pressed={fullscreen}
                 disabled={fullscreenPending}
                 onClick={toggleFullscreen}
@@ -86,6 +89,8 @@ function ReadingProgress({
     scrollRef: RefObject<HTMLDivElement | null>;
     contentRef: RefObject<HTMLElement | null>;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [progress, setProgress] = useState(0);
     const [showPercent, setShowPercent] = useState(false);
     useEffect(() => {
@@ -112,7 +117,7 @@ function ReadingProgress({
         <button
             type="button"
             className="group absolute inset-x-0 bottom-0 z-10 h-3 translate-y-1/2 cursor-default focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={`Lesefortschritt ${progress} Prozent`}
+            aria-label={tEditor('readingProgress', { value: progress })}
             onClick={() => setShowPercent((current) => !current)}
             onBlur={() => setShowPercent(false)}
         >
@@ -137,6 +142,8 @@ export function PresentationToolbar({
     contentRef,
     ...controls
 }: ViewControls & { scrollRef: RefObject<HTMLDivElement | null>; contentRef: RefObject<HTMLElement | null> }) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <header className="sticky top-0 z-10 flex min-h-12 items-center justify-between gap-2 bg-background px-3 py-2 sm:px-4">
             <PresentationTimer />
@@ -152,14 +159,14 @@ export function PresentationToolbar({
                                 variant="ghost"
                                 size="icon-sm"
                                 className="sm:hidden"
-                                aria-label="Ansicht einstellen"
+                                aria-label={tEditor('viewSettings')}
                             />
                         }
                     >
                         <SlidersHorizontal />
                     </PopoverTrigger>
                     <PopoverContent align="end" className="w-auto gap-3">
-                        <PopoverTitle>Ansicht</PopoverTitle>
+                        <PopoverTitle>{tEditor('view')}</PopoverTitle>
                         <div className="flex items-center gap-1">
                             <ViewControls {...controls} />
                         </div>
@@ -167,7 +174,12 @@ export function PresentationToolbar({
                 </Popover>
                 <DialogClose
                     render={
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label="Vortragsmodus schließen" />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={tEditor('closePresentationMode')}
+                        />
                     }
                 >
                     <X aria-hidden="true" />

@@ -1,3 +1,5 @@
+import i18n from 'i18next';
+
 const printableCss = `@page{size:A4;margin:16mm}html,body{background:#fff!important;color:#111!important}body{margin:0}.print-document{max-width:none!important;padding:0!important;color:#111!important;background:#fff!important}.print-document *{overflow:visible!important}.print-document img,.print-document svg{max-width:100%!important;height:auto}.print-document table{max-width:100%}.print-document figure,.print-document tr{break-inside:avoid}`;
 
 function blobUrl(blob: Blob): Promise<string> {
@@ -6,8 +8,8 @@ function blobUrl(blob: Blob): Promise<string> {
         reader.onload = () =>
             typeof reader.result === 'string'
                 ? resolve(reader.result)
-                : reject(new Error('Ressource konnte nicht gelesen werden.'));
-        reader.onerror = () => reject(new Error('Ressource konnte nicht gelesen werden.'));
+                : reject(new Error(i18n.t('editor:couldNotReadTheResource')));
+        reader.onerror = () => reject(new Error(i18n.t('editor:couldNotReadTheResource')));
         reader.readAsDataURL(blob);
     });
 }
@@ -19,13 +21,13 @@ export async function makePdfSnapshot(root: HTMLElement, signal: AbortSignal): P
         const address = new URL(input, base);
         if (address.protocol === 'data:') return Promise.resolve(address.href);
         if (address.origin !== window.location.origin || !['http:', 'https:', 'blob:'].includes(address.protocol)) {
-            return Promise.reject(new Error('Eine externe Ressource kann für den PDF-Export nicht geladen werden.'));
+            return Promise.reject(new Error(i18n.t('editor:anExternalResourceCannotBeLoaded')));
         }
         const existing = cache.get(address.href);
         if (existing) return existing;
         const resource = fetch(address.href, { credentials: 'same-origin', signal })
             .then((response) => {
-                if (!response.ok) throw new Error('Eine Ressource konnte für den PDF-Export nicht geladen werden.');
+                if (!response.ok) throw new Error(i18n.t('editor:pdfResourceFailed'));
                 return response.blob();
             })
             .then(blobUrl);

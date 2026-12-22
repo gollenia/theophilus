@@ -7,6 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import { ChevronDown } from 'lucide-react';
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 import { DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -149,10 +150,12 @@ export function ToolbarSplitButtonPrimary({
     variant,
     ...props
 }: ToolbarSplitButtonPrimaryProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <button
             type="button"
-            aria-label="Liste umschalten"
+            aria-label={tEditor('toggleList')}
             className={cn(
                 toolbarButtonVariants({
                     size,
@@ -175,6 +178,8 @@ export function ToolbarSplitButtonSecondary({
     variant,
     ...props
 }: React.ComponentPropsWithoutRef<'button'> & VariantProps<typeof dropdownArrowVariants>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const handleClick = React.useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
     }, []);
@@ -182,7 +187,7 @@ export function ToolbarSplitButtonSecondary({
     return (
         <button
             type="button"
-            aria-label="Listenoptionen"
+            aria-label={tEditor('listOptions')}
             className={cn(
                 dropdownArrowVariants({
                     size,

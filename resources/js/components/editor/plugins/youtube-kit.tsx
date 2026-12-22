@@ -1,7 +1,9 @@
 import { MediaEmbedPlugin } from '@platejs/media/react';
+import i18n from 'i18next';
 import { Copy, CornerDownLeft, ExternalLink, Pencil } from 'lucide-react';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { youtubeVideoId } from '@/components/editor/youtube-url';
@@ -11,6 +13,8 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 
 function YoutubeEmbed(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const inputId = useId();
     const [url, setUrl] = useState(String(props.element.url ?? ''));
@@ -24,7 +28,7 @@ function YoutubeEmbed(props: PlateElementProps) {
         try {
             await navigator.clipboard.writeText(`https://www.youtube.com/watch?v=${id}`);
         } catch {
-            setCopyError('Der Link konnte nicht kopiert werden. Bitte gib die Zwischenablage frei.');
+            setCopyError(i18n.t('editor:clipboardFailed'));
         }
     }
 
@@ -32,7 +36,7 @@ function YoutubeEmbed(props: PlateElementProps) {
         event.preventDefault();
         const id = youtubeVideoId(url);
         if (!id) {
-            setError('Bitte einen gültigen YouTube-Videolink eingeben.');
+            setError(tEditor('enterAValidYoutubeVideoLink'));
             return;
         }
         const path = props.editor.api.findPath(props.element);
@@ -56,8 +60,8 @@ function YoutubeEmbed(props: PlateElementProps) {
                                         size="icon-sm"
                                         variant="ghost"
                                         className="size-7"
-                                        aria-label="YouTube-Link bearbeiten"
-                                        title="Bearbeiten"
+                                        aria-label={tEditor('editYoutubeLink')}
+                                        title={tEditor('edit')}
                                         onMouseDown={(event) => event.preventDefault()}
                                         onClick={(event) => {
                                             event.stopPropagation();
@@ -74,8 +78,8 @@ function YoutubeEmbed(props: PlateElementProps) {
                                     size="icon-sm"
                                     variant="ghost"
                                     className="size-7"
-                                    aria-label="YouTube-Link kopieren"
-                                    title="Link kopieren"
+                                    aria-label={tEditor('copyYoutubeLink')}
+                                    title={tEditor('copyLink')}
                                     onMouseDown={(event) => event.preventDefault()}
                                     onClick={(event) => {
                                         event.stopPropagation();
@@ -96,8 +100,8 @@ function YoutubeEmbed(props: PlateElementProps) {
                                     size="icon-sm"
                                     variant="ghost"
                                     className="size-7"
-                                    aria-label="In YouTube öffnen"
-                                    title="In YouTube öffnen"
+                                    aria-label={tEditor('openInYoutube')}
+                                    title={tEditor('openInYoutube')}
                                     onClick={(event) => event.stopPropagation()}
                                 >
                                     <ExternalLink />
@@ -108,7 +112,7 @@ function YoutubeEmbed(props: PlateElementProps) {
                         <iframe
                             className="aspect-video w-full rounded-md"
                             src={`https://www.youtube-nocookie.com/embed/${videoId}`}
-                            title="YouTube-Video"
+                            title={tEditor('youtubeVideo')}
                             loading="lazy"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                             allowFullScreen
@@ -130,7 +134,7 @@ function YoutubeEmbed(props: PlateElementProps) {
                         className="space-y-2 rounded-md border p-3"
                     >
                         <Field className="gap-2">
-                            <FieldLabel htmlFor={inputId}>YouTube-Link</FieldLabel>
+                            <FieldLabel htmlFor={inputId}>{tEditor('youtubeLink')}</FieldLabel>
                             <ButtonGroup className="w-full">
                                 <InputGroup className="h-9">
                                     <InputGroupInput
@@ -142,7 +146,12 @@ function YoutubeEmbed(props: PlateElementProps) {
                                         aria-invalid={!!error}
                                     />
                                 </InputGroup>
-                                <Button type="submit" size="icon" aria-label="Video einbetten" title="Video einbetten">
+                                <Button
+                                    type="submit"
+                                    size="icon"
+                                    aria-label={tEditor('embedVideo')}
+                                    title={tEditor('embedVideo')}
+                                >
                                     <CornerDownLeft />
                                 </Button>
                             </ButtonGroup>
@@ -163,13 +172,13 @@ function YoutubeEmbed(props: PlateElementProps) {
                                     setEditing(false);
                                 }}
                             >
-                                Abbrechen
+                                {tEditor('cancel')}
                             </Button>
                         )}
                     </form>
                 )}
                 {readOnly && !videoId && (
-                    <p className="text-sm text-muted-foreground">Kein gültiges YouTube-Video vorhanden.</p>
+                    <p className="text-sm text-muted-foreground">{tEditor('noValidYoutubeVideoAvailable')}</p>
                 )}
             </div>
             {props.children}

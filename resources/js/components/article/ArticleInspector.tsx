@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { DocumentInspector } from '@/components/article/DocumentInspector';
 import { BibleInspector } from '@/components/editor/bible-inspector';
 import { BlockInspector } from '@/components/editor/block-inspector';
@@ -21,6 +22,8 @@ type Props = {
 };
 
 export function ArticleInspector({ annotations, tab, onTabChange, document, block, onBlockChange, properties }: Props) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <Tabs
             key={document.article.id}
@@ -30,9 +33,9 @@ export function ArticleInspector({ annotations, tab, onTabChange, document, bloc
             }}
         >
             <TabsList variant="inspector">
-                <TabsTrigger value="document">Dokument</TabsTrigger>
-                <TabsTrigger value="block">Block</TabsTrigger>
-                {properties && <TabsTrigger value="properties">Properties</TabsTrigger>}
+                <TabsTrigger value="document">{tEditor('document')}</TabsTrigger>
+                <TabsTrigger value="block">{tEditor('block')}</TabsTrigger>
+                {properties && <TabsTrigger value="properties">{tEditor('properties')}</TabsTrigger>}
             </TabsList>
             <TabsContent value="document">
                 <DocumentInspector {...document} />

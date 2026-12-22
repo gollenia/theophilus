@@ -1,5 +1,6 @@
 import type { BaseComponentProps } from '@json-render/react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const tones = {
     outline: 'border border-neutral-300 bg-background dark:border-neutral-700',
@@ -29,12 +30,14 @@ export function InteractiveFlowStep({ props }: BaseComponentProps<FlowStepProps>
 }
 
 export function InteractiveFlowArrow({ props }: BaseComponentProps<{ direction?: 'down' | 'right' }>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const Icon = props.direction === 'right' ? ArrowRight : ArrowDown;
     return (
         <div
             className="flex justify-center text-muted-foreground"
             role="img"
-            aria-label={props.direction === 'right' ? 'Weiter nach rechts' : 'Weiter nach unten'}
+            aria-label={props.direction === 'right' ? tEditor('continueToTheRight') : tEditor('continueDown')}
         >
             <Icon aria-hidden="true" className="size-4" />
         </div>

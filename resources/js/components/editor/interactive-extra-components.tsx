@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
+import { useFormatters } from '@/i18n';
 import { colorStyle } from '@/lib/color-palette';
 
 type StringInputProps = { label: string; value: string };
@@ -50,36 +51,42 @@ export function InteractiveButton({
         </Button>
     );
 }
-export function formattedInteractiveValue(value: unknown, decimals?: number, unit?: string): string {
+function formattedInteractiveValue(
+    decimal: ReturnType<typeof useFormatters>['decimal'],
+    value: unknown,
+    decimals?: number,
+    unit?: string,
+): string {
     if (value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value))) return '–';
-    const formatted =
-        typeof value === 'number' && decimals !== undefined
-            ? new Intl.NumberFormat('de-AT', { maximumFractionDigits: decimals }).format(value)
-            : String(value);
+    const formatted = typeof value === 'number' && decimals !== undefined ? decimal(value, decimals) : String(value);
     return unit ? `${formatted} ${unit}` : formatted;
 }
 export function InteractiveResult({
     props,
 }: BaseComponentProps<{ label: string; value: unknown; unit?: string; decimals?: number }>) {
+    const { decimal } = useFormatters();
     return (
         <p className="text-sm">
-            {props.label}: <strong>{formattedInteractiveValue(props.value, props.decimals, props.unit)}</strong>
+            {props.label}:{' '}
+            <strong>{formattedInteractiveValue(decimal, props.value, props.decimals, props.unit)}</strong>
         </p>
     );
 }
 export function InteractiveDynamicText({
     props,
 }: BaseComponentProps<{ label: string; value: unknown; unit?: string; decimals?: number }>) {
+    const { decimal } = useFormatters();
     return (
         <p className="text-sm">
             {props.label}
-            {formattedInteractiveValue(props.value, props.decimals, props.unit)}
+            {formattedInteractiveValue(decimal, props.value, props.decimals, props.unit)}
         </p>
     );
 }
 export function InteractiveProgress({
     props,
 }: BaseComponentProps<{ label: string; value: number | null; max: number; color?: string; showValue?: boolean }>) {
+    const { percent: formatPercent } = useFormatters();
     if (typeof props.value !== 'number' || !Number.isFinite(props.value))
         return (
             <p role="status" className="text-sm text-muted-foreground">
@@ -87,9 +94,7 @@ export function InteractiveProgress({
             </p>
         );
     const value = Math.min(props.max, Math.max(0, props.value));
-    const percent = new Intl.NumberFormat('de-AT', { style: 'percent', maximumFractionDigits: 0 }).format(
-        value / props.max,
-    );
+    const percent = formatPercent(value / props.max);
     return (
         <div className="space-y-2">
             <div className="flex items-center justify-between gap-3 text-sm">

@@ -5,6 +5,7 @@ import { BaseEquationPlugin, BaseInlineEquationPlugin } from '@platejs/math';
 import { BaseMediaEmbedPlugin } from '@platejs/media';
 import { BaseTocPlugin } from '@platejs/toc';
 import katex from 'katex';
+import { useTranslation } from 'react-i18next';
 import 'katex/contrib/mhchem';
 import { icons } from 'lucide-react';
 import { NodeApi } from 'platejs';
@@ -103,12 +104,14 @@ function InlineEquation(props: SlateElementProps) {
     );
 }
 function Youtube(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const id = youtubeVideoId(props.element.url);
     return (
         <SlateElement {...props} className="my-3">
             {id && (
                 <iframe
-                    title="YouTube-Video"
+                    title={tEditor('youtubeVideo')}
                     className="aspect-video w-full print:hidden"
                     src={`https://www.youtube-nocookie.com/embed/${id}`}
                     allowFullScreen
@@ -119,7 +122,7 @@ function Youtube(props: SlateElementProps) {
                     className="hidden break-all text-primary underline print:block"
                     href={`https://www.youtube.com/watch?v=${id}`}
                 >
-                    YouTube-Video: https://www.youtube.com/watch?v={id}
+                    {tEditor('youtubePrintLink', { url: `https://www.youtube.com/watch?v=${id}` })}
                 </a>
             )}
             {props.children}
@@ -127,11 +130,13 @@ function Youtube(props: SlateElementProps) {
     );
 }
 function TableOfContents(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const headings = props.editor.children.filter((node) => 'type' in node && /^h[1-6]$/.test(String(node.type)));
     return (
         <SlateElement {...props} className="my-3">
-            <nav aria-label="Inhaltsverzeichnis" className="space-y-1">
-                <p className="text-sm font-semibold">Inhaltsverzeichnis</p>
+            <nav aria-label={tEditor('tableOfContents')} className="space-y-1">
+                <p className="text-sm font-semibold">{tEditor('tableOfContents')}</p>
                 {headings.map((heading, index) => {
                     const id = typeof heading.id === 'string' ? heading.id : '';
                     return id ? (

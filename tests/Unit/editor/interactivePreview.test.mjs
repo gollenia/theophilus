@@ -2,10 +2,17 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
+import i18n from 'i18next';
 import { createStaticEditor, PlateStatic } from 'platejs/static';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { initReactI18next } from 'react-i18next';
 import { createServer } from 'vite';
+import editorMessages from '../../../resources/js/locales/de/editor.json' with { type: 'json' };
+
+await i18n
+    .use(initReactI18next)
+    .init({ lng: 'de', resources: { de: { editor: editorMessages } }, interpolation: { escapeValue: false } });
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const vite = await createServer({
@@ -37,12 +44,17 @@ test('the actual renderer displays the saved example and rejects malformed conte
 test('flow steps and connectors render in the interactive block', async () => {
     const { InteractivePreview } = await vite.ssrLoadModule('/resources/js/components/editor/interactive-preview.tsx');
     const spec = {
-        root: 'flow', state: {}, elements: {
+        root: 'flow',
+        state: {},
+        elements: {
             flow: { type: 'Stack', props: {}, children: ['input', 'arrow', 'indexes', 'right'] },
             input: { type: 'FlowStep', props: { title: 'Alle Artikel' } },
             arrow: { type: 'FlowArrow', props: { direction: 'down' } },
             indexes: { type: 'Columns', props: { columns: 2 }, children: ['fulltext', 'vector'] },
-            fulltext: { type: 'FlowStep', props: { title: 'Volltextindex', description: 'Stichwortsuche', tone: 'neutral', align: 'left' } },
+            fulltext: {
+                type: 'FlowStep',
+                props: { title: 'Volltextindex', description: 'Stichwortsuche', tone: 'neutral', align: 'left' },
+            },
             vector: { type: 'FlowStep', props: { title: 'Vektorindex', tone: 'sky' } },
             right: { type: 'FlowArrow', props: { direction: 'right' } },
         },
@@ -229,8 +241,18 @@ test('gauge uses a bound value and reports invalid calculations', async () => {
 
 test('computed arrays render as dynamic lists', async () => {
     const { InteractivePreview } = await vite.ssrLoadModule('/resources/js/components/editor/interactive-preview.tsx');
-    const expression = { $computed: 'map', args: { value: { $computed: 'range', args: { value: 1, factor: { $state: '/end' } } }, expression: JSON.stringify({ $computed: 'multiply', args: { value: { $state: '/item' }, factor: 2 } }) } };
-    const spec = { root: 'list', state: { end: 4 }, elements: { list: { type: 'Repeat', props: { label: 'Ergebnisse', items: expression } } } };
+    const expression = {
+        $computed: 'map',
+        args: {
+            value: { $computed: 'range', args: { value: 1, factor: { $state: '/end' } } },
+            expression: JSON.stringify({ $computed: 'multiply', args: { value: { $state: '/item' }, factor: 2 } }),
+        },
+    };
+    const spec = {
+        root: 'list',
+        state: { end: 4 },
+        elements: { list: { type: 'Repeat', props: { label: 'Ergebnisse', items: expression } } },
+    };
     const render = () => renderToStaticMarkup(React.createElement(InteractivePreview, { spec, schemaVersion: 1 }));
     assert.match(render(), /<li>2<\/li><li>4<\/li><li>6<\/li>/);
     spec.state.end = 3;

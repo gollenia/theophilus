@@ -1,6 +1,7 @@
 import { BookOpen, MessageSquare, Pencil, Text } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { setBibleDisplay } from '@/components/editor/bible-display';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import {
@@ -13,12 +14,6 @@ import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Switch } from '@/components/ui/switch';
 
-const options = [
-    { value: 'none', label: 'Keine Einbindung', icon: BookOpen },
-    { value: 'popup', label: 'Popup', icon: MessageSquare },
-    { value: 'inline', label: 'Im Fließtext', icon: Text },
-] as const;
-
 export function BibleInspector({
     block,
     canEdit,
@@ -28,6 +23,13 @@ export function BibleInspector({
     canEdit: boolean;
     onChange: (block: SelectedBlock) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+    const options = [
+        { value: 'none', label: tEditor('noEmbed'), icon: BookOpen },
+        { value: 'popup', label: tEditor('popup'), icon: MessageSquare },
+        { value: 'inline', label: tEditor('inline'), icon: Text },
+    ] as const;
+
     const group = useId();
     const [editing, setEditing] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -67,13 +69,13 @@ export function BibleInspector({
             if (updated) onChange({ ...block, element: updated[0], path: updated[1] });
         } catch (error) {
             if (operation === active.current)
-                setError(error instanceof Error ? error.message : 'Bibeltext konnte nicht geladen werden.');
+                setError(error instanceof Error ? error.message : tEditor('couldNotLoadBibleText'));
         } finally {
             if (operation === active.current) setLoading(false);
         }
     }
     return (
-        <InspectorSection title="Bibelstelle" icon={<BookOpen />}>
+        <InspectorSection title={tEditor('biblePassage')} icon={<BookOpen />}>
             <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium">{reference.label}</span>
@@ -82,7 +84,7 @@ export function BibleInspector({
                             type="button"
                             size="icon-sm"
                             variant="ghost"
-                            aria-label="Bibelstelle bearbeiten"
+                            aria-label={tEditor('editBiblePassage')}
                             onClick={() => setEditing(true)}
                         >
                             <Pencil />
@@ -90,7 +92,7 @@ export function BibleInspector({
                     )}
                 </div>
                 <fieldset disabled={!canEdit || loading}>
-                    <legend className="mb-2 text-sm">Einbindung</legend>
+                    <legend className="mb-2 text-sm">{tEditor('displayMode')}</legend>
                     <div className="grid grid-cols-3 gap-2">
                         {options.map(({ value, label, icon: Icon }) => (
                             <label
@@ -118,7 +120,7 @@ export function BibleInspector({
                 {selected === 'inline' && (
                     <div className="flex items-center justify-between gap-3">
                         <label htmlFor={`${group}-verse-per-line`} className="text-sm">
-                            Ein Vers pro Zeile
+                            {tEditor('oneVersePerLine')}
                         </label>
                         <Switch
                             id={`${group}-verse-per-line`}
@@ -135,7 +137,7 @@ export function BibleInspector({
                 )}
                 {loading && (
                     <p role="status" className="text-xs text-muted-foreground">
-                        Bibeltext wird geladen …
+                        {tEditor('loadingBibleText')}
                     </p>
                 )}
                 {error && (

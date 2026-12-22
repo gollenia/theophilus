@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { update as updateArticle } from '@/routes/articles';
@@ -24,6 +25,8 @@ export function ArticleTitleEditor({
     onEnter,
     canEdit = true,
 }: ArticleTitleEditorProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [savedTitle, setSavedTitle] = useState(article.title);
     const titleRef = useRef<HTMLSpanElement>(null);
     const initiallyUntitled = useRef(!article.title);
@@ -66,7 +69,7 @@ export function ArticleTitleEditor({
     if (!canEdit) {
         return (
             <h1 className={`${className} text-2xl font-semibold tracking-tight`}>
-                {article.title || 'Unbenannter Artikel'}
+                {article.title || tEditor('untitledArticle')}
             </h1>
         );
     }
@@ -76,7 +79,7 @@ export function ArticleTitleEditor({
             {/* biome-ignore lint/a11y/useSemanticElements: Contenteditable preserves the heading's inline editing and placeholder behavior. */}
             <span
                 ref={titleRef}
-                aria-label="Artikeltitel bearbeiten"
+                aria-label={tEditor('editArticleTitle')}
                 className="block cursor-text text-2xl font-semibold tracking-tight outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground"
                 contentEditable
                 tabIndex={0}

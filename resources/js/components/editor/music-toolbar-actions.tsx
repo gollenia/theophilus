@@ -1,4 +1,5 @@
 import { Pencil } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
 export function MusicToolbarActions({
@@ -14,6 +15,8 @@ export function MusicToolbarActions({
     onTranspose: (change: number) => void;
     onEdit?: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <>
             {canTranspose && (
@@ -23,7 +26,7 @@ export function MusicToolbarActions({
                         size="icon-sm"
                         variant="ghost"
                         className="size-7"
-                        aria-label="Einen Halbton tiefer transponieren"
+                        aria-label={tEditor('transposeDownOneSemitone')}
                         onClick={(event) => {
                             event.stopPropagation();
                             onTranspose(-1);
@@ -32,7 +35,9 @@ export function MusicToolbarActions({
                         −
                     </Button>
                     <span className="flex items-center px-1 text-xs" aria-live="polite">
-                        <span className="sr-only">{displayedKey ? 'Tonart: ' : 'Tonart nicht angegeben'}</span>
+                        <span className="sr-only">
+                            {displayedKey ? `${tEditor('key')}: ` : tEditor('keyNotSpecified')}
+                        </span>
                         {displayedKey ?? '–'}
                         {semitones !== 0 ? ` (${semitones > 0 ? '+' : ''}${semitones})` : ''}
                     </span>
@@ -41,7 +46,7 @@ export function MusicToolbarActions({
                         size="icon-sm"
                         variant="ghost"
                         className="size-7"
-                        aria-label="Einen Halbton höher transponieren"
+                        aria-label={tEditor('transposeUpOneSemitone')}
                         onClick={(event) => {
                             event.stopPropagation();
                             onTranspose(1);
@@ -57,8 +62,8 @@ export function MusicToolbarActions({
                     size="icon-sm"
                     variant="ghost"
                     className="size-7"
-                    aria-label="Musikblock bearbeiten"
-                    title="Bearbeiten"
+                    aria-label={tEditor('editMusicBlock')}
+                    title={tEditor('edit')}
                     onClick={(event) => {
                         event.stopPropagation();
                         onEdit();

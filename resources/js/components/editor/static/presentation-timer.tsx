@@ -1,5 +1,6 @@
 import { Clock3, Pause, Play, RotateCcw, Timer } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     formatTimer,
     type TimerState,
@@ -9,10 +10,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { useFormatters } from '@/i18n';
 
 const initialTimer: TimerState = { mode: 'stopwatch', duration: 25 * 60_000, elapsed: 0, startedAt: null };
 
 export function PresentationTimer() {
+    const { t: tEditor } = useTranslation('editor');
+    const { time } = useFormatters();
+
     const id = useId();
     const [now, setNow] = useState(() => Date.now());
     const [timer, setTimer] = useState<TimerState>(initialTimer);
@@ -30,7 +35,7 @@ export function PresentationTimer() {
     const finished = timer.mode === 'countdown' && elapsed >= timer.duration;
     const running = timer.startedAt !== null && !finished;
     const display = formatTimer(timerDisplaySeconds(timer, now));
-    const clock = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' }).format(now);
+    const clock = time(now);
     function toggleTimer() {
         const timestamp = Date.now();
         setNow(timestamp);
@@ -62,7 +67,7 @@ export function PresentationTimer() {
     return (
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <span className="sr-only">Uhrzeit </span>
+                <span className="sr-only">{tEditor('time')} </span>
                 <Clock3 aria-hidden="true" className="size-4" />
                 <span className="tabular-nums">{clock}</span>
             </div>
@@ -72,7 +77,10 @@ export function PresentationTimer() {
                         render={
                             <button
                                 type="button"
-                                aria-label={`${timer.mode === 'countdown' ? 'Countdown' : 'Stoppuhr'} einstellen, ${display}`}
+                                aria-label={tEditor('timerSettings', {
+                                    mode: tEditor(timer.mode === 'countdown' ? 'countdown' : 'stopwatch'),
+                                    display,
+                                })}
                                 className={`flex h-8 items-center gap-1.5 rounded-md px-1.5 text-sm tabular-nums hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring ${finished ? 'text-destructive' : 'text-muted-foreground'}`}
                             />
                         }
@@ -81,7 +89,7 @@ export function PresentationTimer() {
                         <span>{display}</span>
                     </PopoverTrigger>
                     <PopoverContent align="start" className="w-64 gap-3">
-                        <PopoverTitle>Timer</PopoverTitle>
+                        <PopoverTitle>{tEditor('timer')}</PopoverTitle>
                         <div className="grid grid-cols-2 gap-2">
                             <Button
                                 type="button"
@@ -101,7 +109,7 @@ export function PresentationTimer() {
                                     )
                                 }
                             >
-                                Stoppuhr
+                                {tEditor('stopwatch')}
                             </Button>
                             <Button
                                 type="button"
@@ -121,13 +129,13 @@ export function PresentationTimer() {
                                     )
                                 }
                             >
-                                Countdown
+                                {tEditor('countdown')}
                             </Button>
                         </div>
                         {timer.mode === 'countdown' && (
                             <div className="flex items-center gap-2">
                                 <label htmlFor={id} className="text-sm">
-                                    Dauer
+                                    {tEditor('duration')}
                                 </label>
                                 <Input
                                     id={id}
@@ -146,16 +154,16 @@ export function PresentationTimer() {
                                     }}
                                     className="ml-auto h-8 w-20"
                                 />
-                                <span className="text-sm text-muted-foreground">Min.</span>
+                                <span className="text-sm text-muted-foreground">{tEditor('min')}</span>
                             </div>
                         )}
                         {finished && (
                             <p role="status" className="text-xs text-destructive">
-                                Zeit abgelaufen
+                                {tEditor('timeIsUp')}
                             </p>
                         )}
                         <Button type="button" size="sm" variant="ghost" onClick={reset}>
-                            <RotateCcw /> Zurücksetzen
+                            <RotateCcw /> {tEditor('reset')}
                         </Button>
                     </PopoverContent>
                 </Popover>
@@ -163,8 +171,8 @@ export function PresentationTimer() {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={running ? 'Timer pausieren' : 'Timer starten'}
-                    title={running ? 'Pausieren' : 'Starten'}
+                    aria-label={running ? tEditor('pauseTimer') : tEditor('startTimer')}
+                    title={running ? tEditor('pauseAction') : tEditor('start')}
                     onClick={toggleTimer}
                 >
                     {running ? <Pause /> : <Play />}

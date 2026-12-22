@@ -1,5 +1,6 @@
 import type { TElement } from 'platejs';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { displayValue } from '@/components/views/EntryPropertyList';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
 import { safeWebUrl } from '@/components/views/table/propertyFormatting';
@@ -9,16 +10,18 @@ export type PropertyBlockData = { entry: CollectionEntry; properties: Collection
 export const PropertyBlockDataContext = createContext<PropertyBlockData>(null);
 
 export function PropertyBlockContent({ element, editing = false }: { element: TElement; editing?: boolean }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const data = useContext(PropertyBlockDataContext);
     const property = data?.properties.find((item) => item.id === element.propertyId);
     if (!data || !property) {
         return editing ? (
             <p className="text-sm text-muted-foreground">
                 {!data
-                    ? 'Properties sind nur in Sammlungseinträgen verfügbar.'
+                    ? tEditor('propertiesAreOnlyAvailableInCollection')
                     : element.propertyId
-                      ? 'Property nicht gefunden.'
-                      : 'Property im Inspektor auswählen.'}
+                      ? tEditor('propertyNotFound')
+                      : tEditor('selectAPropertyInTheInspector')}
             </p>
         ) : null;
     }
@@ -52,7 +55,7 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                     </p>
                 )
             ) : editing ? (
-                <p className="text-sm text-muted-foreground">Kein Wert</p>
+                <p className="text-sm text-muted-foreground">{tEditor('noValue')}</p>
             ) : null}
         </div>
     );

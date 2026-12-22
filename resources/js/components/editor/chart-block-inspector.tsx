@@ -1,6 +1,7 @@
 import { ChartColumn as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChartFilterEditor } from '@/components/dashboard/widgets/chart/ChartFilterEditor';
 import { ChartSettingsEditor } from '@/components/dashboard/widgets/chart/ChartSettingsEditor';
 import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
@@ -15,7 +16,6 @@ import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { index } from '@/routes/chart-data';
 
-const chartTypes = { bar: 'Säulen', line: 'Linien', area: 'Flächen', pie: 'Kreis', gauge: 'Gauge' };
 export function ChartBlockInspector({
     chart,
     workspace,
@@ -27,6 +27,15 @@ export function ChartBlockInspector({
     canEdit: boolean;
     onChange: (chart: SelectedTable | null) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+    const chartTypes = {
+        bar: tEditor('bars'),
+        line: tEditor('lines'),
+        area: tEditor('areas'),
+        pie: tEditor('pie'),
+        gauge: tEditor('gauge'),
+    };
+
     const { editor, element } = chart;
     const legendId = useId();
     const gridId = useId();
@@ -74,34 +83,34 @@ export function ChartBlockInspector({
         update({ settings: next });
     }
     return (
-        <InspectorSection title="Diagramm" icon={<SectionIcon />}>
+        <InspectorSection title={tEditor('chart')} icon={<SectionIcon />}>
             <div className="grid min-w-0 gap-3">
                 <div className="space-y-1">
-                    <span className="text-xs font-medium">Datenquelle</span>
+                    <span className="text-xs font-medium">{tEditor('dataSource')}</span>
                     <Select
-                        items={{ manual: 'Eigene Daten', collection: 'Sammlung' }}
+                        items={{ manual: tEditor('customData'), collection: tEditor('collection') }}
                         value={source}
                         disabled={!canEdit}
                         onValueChange={(value) => {
                             if (value) update({ source: value });
                         }}
                     >
-                        <SelectTrigger className="w-full" aria-label="Datenquelle">
+                        <SelectTrigger className="w-full" aria-label={tEditor('dataSource')}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="manual">Eigene Daten</SelectItem>
-                            <SelectItem value="collection">Sammlung</SelectItem>
+                            <SelectItem value="manual">{tEditor('customData')}</SelectItem>
+                            <SelectItem value="collection">{tEditor('collection')}</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                 {source === 'manual' ? (
                     <>
                         <Button type="button" variant="outline" disabled={!canEdit} onClick={() => setEditing(true)}>
-                            Daten bearbeiten
+                            {tEditor('editData')}
                         </Button>
                         <div className="space-y-1">
-                            <span className="text-xs font-medium">Diagrammtyp</span>
+                            <span className="text-xs font-medium">{tEditor('chartType')}</span>
                             <Select
                                 items={chartTypes}
                                 value={settings.chart_type}
@@ -111,7 +120,7 @@ export function ChartBlockInspector({
                                         setSettings({ ...settings, chart_type: value as ChartSettings['chart_type'] });
                                 }}
                             >
-                                <SelectTrigger aria-label="Diagrammtyp" className="w-full">
+                                <SelectTrigger aria-label={tEditor('chartType')} className="w-full">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -125,9 +134,9 @@ export function ChartBlockInspector({
                         </div>
                         {settings.chart_type === 'bar' && (
                             <div className="space-y-1">
-                                <span className="text-xs font-medium">Ausrichtung</span>
+                                <span className="text-xs font-medium">{tEditor('alignment')}</span>
                                 <Select
-                                    items={{ vertical: 'Senkrecht', horizontal: 'Waagrecht' }}
+                                    items={{ vertical: tEditor('vertical'), horizontal: tEditor('horizontal') }}
                                     value={settings.orientation}
                                     disabled={!canEdit}
                                     onValueChange={(value) => {
@@ -135,19 +144,19 @@ export function ChartBlockInspector({
                                             setSettings({ ...settings, orientation: value });
                                     }}
                                 >
-                                    <SelectTrigger aria-label="Ausrichtung" className="w-full">
+                                    <SelectTrigger aria-label={tEditor('alignment')} className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="vertical">Senkrecht</SelectItem>
-                                        <SelectItem value="horizontal">Waagrecht</SelectItem>
+                                        <SelectItem value="vertical">{tEditor('vertical')}</SelectItem>
+                                        <SelectItem value="horizontal">{tEditor('horizontal')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                         )}
                         {settings.chart_type === 'gauge' && (
                             <label htmlFor={gaugeId} className="block text-sm">
-                                Maximalwert
+                                {tEditor('maximumValue')}
                                 <Input
                                     id={gaugeId}
                                     type="number"
@@ -170,7 +179,7 @@ export function ChartBlockInspector({
                                     setSettings({ ...settings, show_legend: checked === true })
                                 }
                             />
-                            Legende anzeigen
+                            {tEditor('showLegend')}
                         </label>
                         {!['pie', 'gauge'].includes(settings.chart_type) && (
                             <label htmlFor={gridId} className="flex items-center gap-2 text-sm">
@@ -182,7 +191,7 @@ export function ChartBlockInspector({
                                         setSettings({ ...settings, show_grid: checked === true })
                                     }
                                 />
-                                Raster anzeigen
+                                {tEditor('showGrid')}
                             </label>
                         )}
                         {editing && (
@@ -199,7 +208,7 @@ export function ChartBlockInspector({
                 ) : (
                     <>
                         <div className="space-y-1">
-                            <span className="text-xs font-medium">Sammlung</span>
+                            <span className="text-xs font-medium">{tEditor('collection')}</span>
                             <Select
                                 items={Object.fromEntries(collections.map((item) => [String(item.id), item.name]))}
                                 value={collectionId === null ? null : String(collectionId)}
@@ -212,8 +221,8 @@ export function ChartBlockInspector({
                                         });
                                 }}
                             >
-                                <SelectTrigger aria-label="Sammlung" className="w-full">
-                                    <SelectValue placeholder="Sammlung auswählen" />
+                                <SelectTrigger aria-label={tEditor('collection')} className="w-full">
+                                    <SelectValue placeholder={tEditor('selectCollection')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {collections.map((item) => (
@@ -226,7 +235,7 @@ export function ChartBlockInspector({
                         </div>
                         {(loadError || collection.error) && (
                             <p role="alert" className="text-sm text-destructive">
-                                Sammlungsdaten konnten nicht geladen werden.
+                                {tEditor('couldNotLoadCollectionData')}
                             </p>
                         )}
                         {collection.data && (

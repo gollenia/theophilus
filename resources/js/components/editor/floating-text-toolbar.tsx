@@ -4,12 +4,15 @@ import { TablePlugin } from '@platejs/table/react';
 import { Bold, Code2, Italic, Keyboard, Link, Subscript, Superscript, Underline } from 'lucide-react';
 import { KEYS } from 'platejs';
 import { useEditorId, useEditorRef, useEditorSelector, useEventEditorValue, usePluginOption } from 'platejs/react';
+import { useTranslation } from 'react-i18next';
 
 import { TextColorPicker } from '@/components/editor/text-color-picker';
 import { TextMarkerPicker } from '@/components/editor/text-marker-picker';
 import { SelectionTagButton } from '@/components/tags/EditorTags';
 
 export function FloatingTextToolbar() {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = useEditorRef();
     const editorId = useEditorId();
     const focusedEditorId = useEventEditorValue('focus');
@@ -33,13 +36,13 @@ export function FloatingTextToolbar() {
     if (hidden) return null;
 
     const marks = [
-        { label: 'Fett', mark: 'bold', Icon: Bold },
-        { label: 'Kursiv', mark: 'italic', Icon: Italic },
-        { label: 'Unterstrichen', mark: 'underline', Icon: Underline },
-        { label: 'Hochgestellt', mark: 'superscript', Icon: Superscript },
-        { label: 'Tiefgestellt', mark: 'subscript', Icon: Subscript },
-        { label: 'Inline-Code', mark: 'code', Icon: Code2 },
-        { label: 'Tastatur', mark: 'kbd', Icon: Keyboard },
+        { label: tEditor('bold'), mark: 'bold', Icon: Bold },
+        { label: tEditor('italic'), mark: 'italic', Icon: Italic },
+        { label: tEditor('underline'), mark: 'underline', Icon: Underline },
+        { label: tEditor('superscript'), mark: 'superscript', Icon: Superscript },
+        { label: tEditor('subscript'), mark: 'subscript', Icon: Subscript },
+        { label: tEditor('inlineCode'), mark: 'code', Icon: Code2 },
+        { label: tEditor('keyboard'), mark: 'kbd', Icon: Keyboard },
     ];
 
     return (
@@ -48,7 +51,7 @@ export function FloatingTextToolbar() {
                 ref={ref}
                 {...props}
                 role="toolbar"
-                aria-label="Text formatieren"
+                aria-label={tEditor('formatText')}
                 className="absolute z-50 flex w-max max-w-[90vw] flex-wrap gap-1 rounded-md border bg-popover p-1 shadow-md"
                 onMouseDown={(event) => event.preventDefault()}
             >
@@ -74,8 +77,8 @@ export function FloatingTextToolbar() {
                 <SelectionTagButton />
                 <button
                     type="button"
-                    aria-label="Link"
-                    title="Link"
+                    aria-label={tEditor('link')}
+                    title={tEditor('link')}
                     className="rounded p-2 hover:bg-accent"
                     onClick={() => triggerFloatingLink(editor, { focused: true })}
                 >

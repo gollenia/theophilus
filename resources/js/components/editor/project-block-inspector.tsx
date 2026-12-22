@@ -1,16 +1,11 @@
 import { ChartGantt, Check, FolderKanban, ListChecks, PanelsTopLeft } from 'lucide-react';
 import type { TElement } from 'platejs';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { PagePicker } from '@/components/workspace/PagePicker';
 import type { SelectedBlock } from './block-inspector';
 import { useProjectBlocks } from './project-block-data';
-
-const views = [
-    { value: 'overview', label: 'Projektübersicht', icon: FolderKanban },
-    { value: 'subtasks', label: 'Unteraufgaben', icon: ListChecks },
-    { value: 'gantt', label: 'Gantt', icon: ChartGantt },
-] as const;
 
 export function ProjectBlockInspector({
     block,
@@ -21,6 +16,13 @@ export function ProjectBlockInspector({
     canEdit: boolean;
     onChange: (block: SelectedBlock) => void;
 }) {
+    const { t: tEditor, i18n } = useTranslation('editor');
+    const views = [
+        { value: 'overview', label: tEditor('projectOverview'), icon: FolderKanban },
+        { value: 'subtasks', label: tEditor('subtasks'), icon: ListChecks },
+        { value: 'gantt', label: tEditor('gantt'), icon: ChartGantt },
+    ] as const;
+
     const store = useProjectBlocks();
     const { editor, element } = block;
     function update(fields: { projectId: number } | { view: (typeof views)[number]['value'] }) {
@@ -39,21 +41,21 @@ export function ProjectBlockInspector({
         store?.tasks
             .filter((task) => task.subtasks.length)
             .map((task) => ({ value: String(task.id), label: task.title }))
-            .sort((a, b) => a.label.localeCompare(b.label, 'de')) ?? [];
+            .sort((a, b) => a.label.localeCompare(b.label, i18n.language)) ?? [];
     return (
         <>
-            <InspectorSection title="Projekt" icon={<FolderKanban />}>
+            <InspectorSection title={tEditor('project')} icon={<FolderKanban />}>
                 <div className="space-y-2 pt-2">
                     <PagePicker
-                        label="Projekt auswählen"
+                        label={tEditor('selectProject')}
                         placeholder={
                             store?.loading
-                                ? 'Lädt …'
+                                ? tEditor('loadingProjectList')
                                 : element.projectId
-                                  ? 'Projekt nicht verfügbar'
-                                  : 'Projekt auswählen'
+                                  ? tEditor('projectUnavailable')
+                                  : tEditor('selectProject')
                         }
-                        searchPlaceholder="Projekte suchen …"
+                        searchPlaceholder={tEditor('searchProjects')}
                         disabled={!canEdit || !options.length}
                         options={options}
                         value={typeof element.projectId === 'number' ? String(element.projectId) : null}
@@ -61,13 +63,13 @@ export function ProjectBlockInspector({
                     />
                     <p className="text-xs text-muted-foreground">
                         {!store?.loading && !store?.failed && !options.length
-                            ? 'Lege zuerst eine Aufgabe mit Unteraufgaben an. '
+                            ? tEditor('createATaskWithSubtasksFirst')
                             : ''}
-                        Nur du siehst die Inhalte deiner Projekte.
+                        {tEditor('onlyYouCanSeeYourProject')}
                     </p>
                 </div>
             </InspectorSection>
-            <InspectorSection title="Ansicht" icon={<PanelsTopLeft />}>
+            <InspectorSection title={tEditor('view')} icon={<PanelsTopLeft />}>
                 {views.map(({ value, label, icon: Icon }) => {
                     const active = (element.view ?? 'overview') === value;
                     return (

@@ -1,6 +1,7 @@
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -30,6 +31,8 @@ export function ListProjectDialog({
     pageTitle: string;
     close: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const store = useProjectBlocks();
     const [list] = useState(() => projectList(editor, element));
     const [title, setTitle] = useState(pageTitle);
@@ -43,7 +46,7 @@ export function ListProjectDialog({
         };
     }, []);
     const count = list?.subtasks.length ?? 0;
-    const error = !list?.unchanged() ? 'Die Liste hat sich geändert. Öffne das Menü erneut.' : list.error;
+    const error = !list?.unchanged() ? tEditor('listChanged') : list.error ? tEditor(list.error) : null;
     const disabled = !store || store.loading || store.failed || saving || !!error || !title.trim();
     async function create() {
         if (!store || !list || disabled || !list.unchanged()) return;
@@ -52,9 +55,7 @@ export function ListProjectDialog({
             { title: title.trim(), workspace_id: workspace.id, subtasks: list.subtasks },
             (projectId) => {
                 if (!active.current || !list.insert(projectId, keepList))
-                    toast.info(
-                        'Das Projekt wurde erstellt. Die Seite blieb unverändert. Du findest das Projekt unter „Meine Aufgaben“.',
-                    );
+                    toast.info(tEditor('projectCreatedPageUnchanged'));
             },
         );
         if (!active.current) return;
@@ -70,12 +71,8 @@ export function ListProjectDialog({
         >
             <DialogContent showCloseButton={!saving}>
                 <DialogHeader>
-                    <DialogTitle>Liste in Projekt umwandeln</DialogTitle>
-                    <DialogDescription>
-                        Im Workspace „{workspace.name}“ entsteht ein privates Projekt mit{' '}
-                        {count === 1 ? 'einer Unteraufgabe' : `${count} Unteraufgaben`}. Nur du siehst die
-                        Projektinhalte.
-                    </DialogDescription>
+                    <DialogTitle>{tEditor('convertListToProject')}</DialogTitle>
+                    <DialogDescription>{tEditor('projectIntro', { name: workspace.name, count })}</DialogDescription>
                 </DialogHeader>
                 <form
                     className="grid gap-5"
@@ -85,7 +82,7 @@ export function ListProjectDialog({
                     }}
                 >
                     <label htmlFor="list-project-title" className="grid gap-2">
-                        Projekttitel
+                        {tEditor('projectTitle')}
                         <Input
                             id="list-project-title"
                             required
@@ -104,12 +101,10 @@ export function ListProjectDialog({
                                 disabled={saving}
                                 onCheckedChange={setKeepList}
                             />
-                            Ursprüngliche Liste behalten
+                            {tEditor('keepOriginalList')}
                         </label>
                         <p className="text-sm text-muted-foreground">
-                            {keepList
-                                ? 'Der Projektblock erscheint unter der Liste. Spätere Änderungen bleiben getrennt.'
-                                : 'Der Projektblock ersetzt die ganze Liste. Text und Häkchen werden übernommen, Formatierungen und Einrückungen entfallen.'}
+                            {keepList ? tEditor('insertBelowList') : tEditor('replaceList')}
                         </p>
                     </div>
                     {error && (
@@ -119,15 +114,15 @@ export function ListProjectDialog({
                     )}
                     {store?.failed && (
                         <Button type="button" variant="outline" onClick={store.retry}>
-                            Projekte erneut laden
+                            {tEditor('reloadProjects')}
                         </Button>
                     )}
                     <DialogFooter>
                         <Button type="button" variant="outline" disabled={saving} onClick={close}>
-                            Abbrechen
+                            {tEditor('cancel')}
                         </Button>
                         <Button type="submit" disabled={disabled}>
-                            {saving ? 'Wird erstellt …' : 'Projekt erstellen'}
+                            {saving ? tEditor('creating') : tEditor('createProject')}
                         </Button>
                     </DialogFooter>
                 </form>

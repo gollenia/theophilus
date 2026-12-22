@@ -1,5 +1,6 @@
 import { Paintbrush, X } from 'lucide-react';
 import type { TElement } from 'platejs';
+import { useTranslation } from 'react-i18next';
 
 import { calloutColors, resolveCalloutColor } from '@/components/editor/callout-colors';
 import type { SelectedTable } from '@/components/editor/table-inspector';
@@ -16,6 +17,9 @@ export function CalloutInspector({
     canEdit: boolean;
     onChange: (callout: SelectedTable | null) => void;
 }) {
+    const { t } = useTranslation('common');
+    const { t: tEditor } = useTranslation('editor');
+
     const { editor, element } = callout;
     const selectedColor = resolveCalloutColor(element.backgroundColor);
     function setColor(color: string | null) {
@@ -32,20 +36,20 @@ export function CalloutInspector({
     }
     return (
         <div className="space-y-4">
-            <h3 className="text-sm font-semibold">Callout</h3>
-            <InspectorSection title="Design" icon={<Paintbrush />}>
+            <h3 className="text-sm font-semibold">{tEditor('callout')}</h3>
+            <InspectorSection title={tEditor('design')} icon={<Paintbrush />}>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label" className="mb-2">
-                        Hintergrund
+                        {tEditor('background')}
                     </FieldLegend>
                     {/* biome-ignore lint/a11y/useSemanticElements: This is a labeled group of action buttons, not a form fieldset. */}
-                    <div className="flex flex-wrap gap-1" role="group" aria-label="Hintergrundfarbe">
+                    <div className="flex flex-wrap gap-1" role="group" aria-label={tEditor('backgroundColor')}>
                         <Button
                             type="button"
                             size="icon-sm"
                             variant="ghost"
-                            aria-label="Standardfarbe"
-                            title="Standardfarbe"
+                            aria-label={tEditor('defaultColor')}
+                            title={tEditor('defaultColor')}
                             aria-pressed={!element.backgroundColor}
                             disabled={!canEdit}
                             onClick={() => setColor(null)}
@@ -58,14 +62,14 @@ export function CalloutInspector({
                                 <X className="size-3" />
                             </span>
                         </Button>
-                        {calloutColors.map(({ key, label, className }) => (
+                        {calloutColors.map(({ key, className }) => (
                             <Button
                                 key={key}
                                 type="button"
                                 size="icon-sm"
                                 variant="ghost"
-                                aria-label={label}
-                                title={label}
+                                aria-label={t(`colors.${key === 'neutral' ? 'default' : key}`)}
+                                title={t(`colors.${key === 'neutral' ? 'default' : key}`)}
                                 aria-pressed={selectedColor?.key === key}
                                 disabled={!canEdit}
                                 onClick={() => setColor(key)}

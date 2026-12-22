@@ -33,11 +33,11 @@ export function projectList(editor: PlateEditor, element: TElement) {
     }
     const error =
         subtasks.length === 0
-            ? 'Die Liste enthält keine Einträge mit Text.'
+            ? 'listEmpty'
             : subtasks.length > 100
-              ? 'Ein Projekt kann höchstens 100 Unteraufgaben enthalten.'
+              ? 'listTooLong'
               : subtasks.some((item) => Array.from(item.title).length > 255)
-                ? 'Ein Listeneintrag ist länger als 255 Zeichen. Kürze ihn vor dem Umwandeln.'
+                ? 'listItemTooLong'
                 : null;
     const indent = Math.max(0, Math.min(...rows.map((row) => Number(row.indent ?? 1))) - 1);
     const unchanged = () => rows.every((row, i) => editor.children[start + i] === row) && !editor.dom.readOnly;
@@ -62,5 +62,5 @@ export function projectList(editor: PlateEditor, element: TElement) {
         );
         return true;
     }
-    return { subtasks, error, unchanged, insert };
+    return { subtasks, error, unchanged, insert } as const;
 }

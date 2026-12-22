@@ -1,8 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
+import i18n from 'i18next';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { shouldRetryDocumentSave } from '@/components/editor/document-connection';
+import { type DocumentSaveIssue, shouldRetryDocumentSave } from '@/components/editor/document-connection';
 import {
     canRestoreDocumentDraft,
     type DocumentDraft,
@@ -33,7 +34,7 @@ export function useDocumentSave(
     const conflict = useRef(false);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const waiters = useRef<Array<(success: boolean) => void>>([]);
-    const [status, setStatus] = useState('');
+    const [saveIssue, setSaveIssue] = useState<DocumentSaveIssue | null>(null);
     const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
     const [serverRequestFailed, setServerRequestFailed] = useState(false);
     const [disconnected, setDisconnected] = useState(false);
@@ -64,10 +65,7 @@ export function useDocumentSave(
         async function synchronize(remoteChange = false) {
             const currentRequest = ++requestId;
             if (latest.current || saving.current || stopped.current) {
-                if (remoteChange || conflict.current)
-                    setStatus(
-                        'Das Dokument wurde anderswo geändert. Deine ungespeicherten Änderungen bleiben erhalten.',
-                    );
+                if (remoteChange || conflict.current) setSaveIssue('remote-change');
                 return;
             }
             try {
@@ -90,9 +88,7 @@ export function useDocumentSave(
                 } | null;
                 if (!document || document.content_version <= version.current) return;
                 if (latest.current || saving.current || stopped.current) {
-                    setStatus(
-                        'Das Dokument wurde anderswo geändert. Deine ungespeicherten Änderungen bleiben erhalten.',
-                    );
+                    setSaveIssue('remote-change');
                     return;
                 }
                 applyingRemote.current = true;
@@ -105,7 +101,7 @@ export function useDocumentSave(
                 }
                 onRemoteValue(document.content);
                 onSavedAt(document.updated_at);
-                setStatus('Aktualisiert');
+                setSaveIssue(null);
             } catch {
                 if (!cancelled && currentRequest === requestId) setRefreshFailed(true);
             }
@@ -153,10 +149,7 @@ export function useDocumentSave(
         window.addEventListener('beforeunload', beforeUnload);
         const removeListener = router.on('before', (event) => {
             if (isSafeDocumentRefresh(event.detail.visit, window.location.href)) return;
-            if (
-                (latest.current || saving.current) &&
-                !window.confirm('Es gibt ungespeicherte Änderungen. Möchtest du die Seite trotzdem verlassen?')
-            )
+            if ((latest.current || saving.current) && !window.confirm(i18n.t('editor:confirmLeaveUnsaved')))
                 event.preventDefault();
         });
         return () => {
@@ -177,7 +170,7 @@ export function useDocumentSave(
         latest.current = null;
         saving.current = true;
         setSaveState('saving');
-        setStatus('Speichern …');
+        setSaveIssue(null);
         try {
             let response: Response;
             try {
@@ -196,9 +189,7 @@ export function useDocumentSave(
                 stopped.current = true;
                 conflict.current = true;
                 setSaveState('error');
-                setStatus(
-                    'Dieses Dokument wurde anderswo geändert. Deine Änderungen bleiben hier erhalten. Kopiere sie, bevor du die Seite neu lädst.',
-                );
+                setSaveIssue('version-conflict');
                 return;
             }
             if (!response.ok) throw new Error();
@@ -210,12 +201,12 @@ export function useDocumentSave(
                 local.backup(latest.current, version.current, sameDocumentContent(latest.current, value));
             onSavedAt(result.updated_at ?? null);
             setSaveState(latest.current ? 'saving' : 'saved');
-            setStatus('Gespeichert');
+            setSaveIssue(null);
         } catch {
             latest.current ??= value;
             stopped.current = true;
             setSaveState('error');
-            setStatus('Speichern fehlgeschlagen. Deine Änderungen bleiben hier erhalten.');
+            setSaveIssue('save-failed');
         } finally {
             saving.current = false;
             if (latest.current && !stopped.current) void save();
@@ -254,13 +245,13 @@ export function useDocumentSave(
                 latest.current = null;
                 local.confirm(local.revision.current);
                 setSaveState('saved');
-                setStatus('');
+                setSaveIssue(null);
             }
             return;
         }
         queueValue(value);
         setSaveState(stopped.current ? 'error' : 'saving');
-        if (!stopped.current) setStatus('Ungespeicherte Änderungen');
+        if (!stopped.current) setSaveIssue(null);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void save(), 700);
     }
@@ -302,7 +293,7 @@ export function useDocumentSave(
     }
 
     return {
-        status,
+        saveIssue,
         saveState,
         serverRequestFailed,
         canRetry: stopped.current && !conflict.current,

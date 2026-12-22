@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { highlightChordPro } from '@/components/editor/chordpro-highlight';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { MusicImportView } from '@/components/editor/music-import-view';
@@ -54,6 +55,8 @@ export function MusicEditorDialog({
     onSourceChange: (source: string) => void;
     onKeyChange: (key: string | null) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const inputId = useId();
     const keyId = useId();
     const [importing, setImporting] = useState(false);
@@ -70,11 +73,9 @@ export function MusicEditorDialog({
                 onKeyDown={(event) => event.stopPropagation()}
             >
                 <DialogHeader>
-                    <DialogTitle>{importing ? 'Liedtext importieren' : 'Musikblock bearbeiten'}</DialogTitle>
+                    <DialogTitle>{importing ? tEditor('importLyrics') : tEditor('editMusicBlock')}</DialogTitle>
                     <DialogDescription>
-                        {importing
-                            ? 'Wandle eine Akkordzeile über dem Liedtext in ChordPro um.'
-                            : 'Bearbeite den Liedtext und die Akkorde im ChordPro-Format.'}
+                        {importing ? tEditor('chordConversionHint') : tEditor('editLyricsAndChordsInChordpro')}
                     </DialogDescription>
                 </DialogHeader>
                 {importing ? (
@@ -91,7 +92,7 @@ export function MusicEditorDialog({
                     <>
                         <div className="space-y-2">
                             <label htmlFor={keyId} className="block text-sm font-medium">
-                                Tonart
+                                {tEditor('key')}
                             </label>
                             <select
                                 id={keyId}
@@ -99,7 +100,7 @@ export function MusicEditorDialog({
                                 className="w-full rounded-md border bg-background p-2 text-sm sm:max-w-xs"
                                 onChange={(event) => onKeyChange(event.target.value || null)}
                             >
-                                <option value="">Aus ChordPro übernehmen / nicht angegeben</option>
+                                <option value="">{tEditor('useChordproKeyIfSpecified')}</option>
                                 {musicKeys.map((key) => (
                                     <option key={key} value={key}>
                                         {key}
@@ -109,12 +110,12 @@ export function MusicEditorDialog({
                         </div>
                         <div className="flex min-h-0 flex-1 flex-col gap-2">
                             <label htmlFor={inputId} className="text-sm font-medium">
-                                ChordPro-Text
+                                {tEditor('chordproText')}
                             </label>
                             <CodeEditor
                                 id={inputId}
                                 value={source}
-                                placeholder="[C]Liedtext mit [G]Akkorden"
+                                placeholder={tEditor('cLyricsWithGChords')}
                                 className="flex-1"
                                 onChange={onSourceChange}
                                 highlight={(text) =>
@@ -139,10 +140,10 @@ export function MusicEditorDialog({
                         </div>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setImporting(true)}>
-                                Liedtext importieren
+                                {tEditor('importLyrics')}
                             </Button>
                             <Button type="button" onClick={() => onOpenChange(false)}>
-                                Fertig
+                                {tEditor('done')}
                             </Button>
                         </DialogFooter>
                     </>

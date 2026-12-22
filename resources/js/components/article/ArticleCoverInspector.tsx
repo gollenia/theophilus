@@ -1,6 +1,8 @@
 import { router, useForm } from '@inertiajs/react';
+import i18n from 'i18next';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CoverArticle } from '@/components/article/ArticleCoverImage';
 import { coverFocus, focusFromPoint } from '@/components/article/coverFocus';
 import { MediaPicker } from '@/components/media/MediaPicker';
@@ -16,6 +18,8 @@ export function ArticleCoverInspector({
     workspace: { slug: string };
     canEdit: boolean;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const fileInput = useRef<HTMLInputElement>(null);
     const pendingFocus = useRef(false);
     const dragging = useRef<{
@@ -53,7 +57,7 @@ export function ArticleCoverInspector({
         setError('');
         router.delete(destroy.url(parameters), {
             preserveScroll: true,
-            onError: () => setError('Das Bild konnte nicht entfernt werden.'),
+            onError: () => setError(i18n.t('editor:removeImageFailed')),
             onFinish: () => setRemoving(false),
         });
     }
@@ -70,7 +74,7 @@ export function ArticleCoverInspector({
                 preserveScroll: true,
                 onError: (errors) => {
                     setPoint(coverFocus(article.cover_focus_x, article.cover_focus_y));
-                    setError(errors.focus || 'Der Bildfokus konnte nicht gespeichert werden.');
+                    setError(errors.focus || i18n.t('editor:imageFocusFailed'));
                 },
                 onFinish: () => {
                     pendingFocus.current = false;
@@ -134,7 +138,7 @@ export function ArticleCoverInspector({
                         className="block w-fit max-w-full touch-none cursor-crosshair overflow-hidden rounded-md border border-neutral-300 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
                         disabled={!canEdit}
                         aria-busy={savingFocus}
-                        aria-label={`Bildfokus: ${point.x} Prozent von links, ${point.y} Prozent von oben. Mit den Pfeiltasten ändern.`}
+                        aria-label={tEditor('focus', { x: point.x, y: point.y })}
                         onKeyDown={onKeyDown}
                         onPointerDown={startDrag}
                         onPointerMove={moveDrag}
@@ -158,14 +162,10 @@ export function ArticleCoverInspector({
                             />
                         </span>
                     </button>
-                    {canEdit && (
-                        <p className="text-xs text-muted-foreground">
-                            Klicke auf das Motiv oder ziehe den Punkt an die gewünschte Stelle.
-                        </p>
-                    )}
+                    {canEdit && <p className="text-xs text-muted-foreground">{tEditor('imageFocusHint')}</p>}
                 </>
             ) : (
-                <p className="text-sm text-muted-foreground">Kein Beitragsbild ausgewählt.</p>
+                <p className="text-sm text-muted-foreground">{tEditor('noFeaturedImageSelected')}</p>
             )}
             {canEdit && (
                 <div className="flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ export function ArticleCoverInspector({
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         className="sr-only"
-                        aria-label="Bilddatei auswählen"
+                        aria-label={tEditor('chooseImageFile')}
                         tabIndex={-1}
                         onChange={(event) => upload(event.target.files?.[0])}
                     />
@@ -187,10 +187,10 @@ export function ArticleCoverInspector({
                     >
                         <ImagePlus />
                         {form.processing
-                            ? 'Wird hochgeladen …'
+                            ? tEditor('uploading')
                             : article.cover_image_path
-                              ? 'Bild ändern'
-                              : 'Bild hinzufügen'}
+                              ? tEditor('changeImage')
+                              : tEditor('addImage')}
                     </Button>
                     {article.cover_image_path && (
                         <Button
@@ -200,7 +200,7 @@ export function ArticleCoverInspector({
                             disabled={form.processing || removing || savingFocus}
                             onClick={remove}
                         >
-                            <Trash2 /> Entfernen
+                            <Trash2 /> {tEditor('remove')}
                         </Button>
                     )}
                 </div>
@@ -227,7 +227,7 @@ export function ArticleCoverInspector({
                             { media_asset_id: asset.id },
                             {
                                 preserveScroll: true,
-                                onError: () => setError('Das Bild konnte nicht übernommen werden.'),
+                                onError: () => setError(tEditor('couldNotApplyTheImage')),
                             },
                         );
                     }}

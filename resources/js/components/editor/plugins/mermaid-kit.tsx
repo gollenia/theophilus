@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { MermaidPreview } from '@/components/editor/mermaid-preview';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,8 @@ export const MERMAID_EXAMPLE = 'flowchart LR\n    A[Start] --> B[Schritt]\n    B
 export const MermaidContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 
 function MermaidBlock(props: PlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const selectMermaid = useContext(MermaidContext);
     const source = typeof props.element.source === 'string' ? props.element.source : '';
@@ -34,8 +37,8 @@ function MermaidBlock(props: PlateElementProps) {
                                 type="button"
                                 size="icon-sm"
                                 variant="ghost"
-                                aria-label="Mermaid-Diagramm im Inspektor bearbeiten"
-                                title="Im Inspektor bearbeiten"
+                                aria-label={tEditor('editMermaidDiagramInInspector')}
+                                title={tEditor('editInInspector')}
                                 className="size-7"
                                 onMouseDown={(event) => event.preventDefault()}
                                 onClick={select}

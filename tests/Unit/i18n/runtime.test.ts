@@ -12,6 +12,7 @@ import type { Localization } from '../../../resources/js/i18n/index.ts';
 
 const server = await createServer({
     configFile: false,
+    ssr: { noExternal: ['@platejs/math'] },
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     appType: 'custom',
     resolve: { alias: { '@': new URL('../../../resources/js', import.meta.url).pathname } },
@@ -106,4 +107,26 @@ test('early dialogs, workspace paths and settings follow language changes in the
     applyLocalization({ ...preferences, regional_format: 'en-US' });
     assert.equal(i18n.t('workspace:search.days', { count: 1 }), '1 day');
     assert.equal(i18n.t('workspace:search.days', { count: 7 }), '7 days');
+});
+
+test('block menus keep stable values and bilingual search terms across languages and idea restrictions', async () => {
+    const { blockMenu } = await server.ssrLoadModule('/resources/js/components/editor/block-menu.ts');
+    const translations = i18n.createInstance();
+    await translations.init({ resources, lng: 'de' });
+    const menu = (locale: string, ideas = false) =>
+        blockMenu({}, { ideas }, translations.getFixedT(locale, 'editor')).flatMap(
+            (group: { items: { value: string; label: string; keywords: string[] }[] }) => group.items,
+        ) as { value: string; label: string; keywords: string[] }[];
+    const de = menu('de');
+    const en = menu('en');
+    assert.deepEqual(
+        de.map((item) => item.value),
+        en.map((item) => item.value),
+    );
+    const heading = de.find((item) => item.label === 'Überschrift 1');
+    assert.ok(heading);
+    assert.equal(en.find((item) => item.value === heading.value)?.label, 'Heading 1');
+    assert.ok(heading.keywords.includes('Heading 1'));
+    assert.ok(menu('en', true).some((item) => item.value === 'audio'));
+    assert.ok(menu('en', true).length < en.length);
 });

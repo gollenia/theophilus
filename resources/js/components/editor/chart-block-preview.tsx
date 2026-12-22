@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { type ChartSettings, chartData } from '@/components/dashboard/widgets/chart/chartData';
 import { DashboardChart } from '@/components/dashboard/widgets/chart/DashboardChart';
 import { type ManualChartData, manualChartData } from '@/components/editor/chart-block-data';
@@ -16,19 +17,21 @@ export function ChartBlockPreview({
     settings: ChartSettings;
     manual: ManualChartData;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const collection = useChartCollection(workspace, source === 'collection' ? collectionId : null);
     if (source === 'collection' && !collectionId)
-        return <p className="text-sm text-muted-foreground">Wähle im Inspektor eine Sammlung aus.</p>;
+        return <p className="text-sm text-muted-foreground">{tEditor('selectACollectionInTheInspector')}</p>;
     if (source === 'collection' && (!workspace || collection.error))
         return (
             <p role="alert" className="text-sm text-destructive">
-                Die Sammlung ist nicht verfügbar oder du hast keinen Zugriff.
+                {tEditor('collectionAccessDenied')}
             </p>
         );
     if (source === 'collection' && !collection.data)
         return (
             <p role="status" data-print-loading className="text-sm text-muted-foreground">
-                Diagrammdaten werden geladen …
+                {tEditor('loadingChartData')}
             </p>
         );
     const chart =

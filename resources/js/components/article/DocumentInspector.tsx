@@ -1,6 +1,7 @@
 import { FileText, Image, Settings2 } from 'lucide-react';
 import type { Value } from 'platejs';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArticleCoverInspector } from '@/components/article/ArticleCoverInspector';
 import { ArticleSummaryEditor } from '@/components/article/ArticleSummaryEditor';
 import { DocumentInformation } from '@/components/article/DocumentInformation';
@@ -75,6 +76,8 @@ export function DocumentInspector({
     reminderRequest?: number;
     focusReminder?: (input: HTMLButtonElement) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const fullWidthId = useId();
     return (
         <>
@@ -84,14 +87,14 @@ export function DocumentInspector({
                     className="size-4 shrink-0 object-contain text-base"
                     uploadUrl={showArticleIcon.url({ workspace, article })}
                 />
-                <p className="min-w-0 wrap-anywhere font-semibold">{article.title || 'Unbenannt'}</p>
+                <p className="min-w-0 wrap-anywhere font-semibold">{article.title || tEditor('unnamed')}</p>
             </div>
             <div className="my-3 px-1">
                 <AssignedTags articleId={article.id} showEmptyLabel />
             </div>
             <div className="grid min-w-0 gap-3">
                 <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
-                <InspectorSection defaultOpen={false} title="Kurzfassung" icon={<FileText />}>
+                <InspectorSection defaultOpen={false} title={tEditor('summary')} icon={<FileText />}>
                     <ArticleSummaryEditor
                         key={article.id}
                         article={article}
@@ -117,7 +120,7 @@ export function DocumentInspector({
                         />
                     )}
                 </DocumentInformation>
-                <InspectorSection defaultOpen={false} title="Beitragsbild" icon={<Image />}>
+                <InspectorSection defaultOpen={false} title={tEditor('featuredImage')} icon={<Image />}>
                     <ArticleCoverInspector
                         key={article.id}
                         article={article}
@@ -125,14 +128,14 @@ export function DocumentInspector({
                         canEdit={canEditCoverImage}
                     />
                 </InspectorSection>
-                <InspectorSection defaultOpen={false} title="Layout" icon={<Settings2 />}>
+                <InspectorSection defaultOpen={false} title={tEditor('layout')} icon={<Settings2 />}>
                     <fieldset disabled={!canEditDocument || savingLayout}>
-                        <legend className="text-sm font-medium">Header-Layout</legend>
+                        <legend className="text-sm font-medium">{tEditor('headerLayout')}</legend>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                             {(
                                 [
-                                    ['standard', 'Standard'],
-                                    ['cover', 'Titelbild'],
+                                    ['standard', tEditor('default')],
+                                    ['cover', tEditor('coverImage')],
                                 ] as const
                             ).map(([value, label]) => (
                                 <button
@@ -173,13 +176,13 @@ export function DocumentInspector({
                         </div>
                     </fieldset>
                     <fieldset className="mt-5" disabled={!canEditDocument || savingLayout}>
-                        <legend className="text-sm font-medium">Schrift</legend>
+                        <legend className="text-sm font-medium">{tEditor('font')}</legend>
                         <div className="mt-2 grid grid-cols-3 gap-2">
                             {(
                                 [
-                                    ['normal', 'Normal'],
-                                    ['serif', 'Serif'],
-                                    ['mono', 'Mono'],
+                                    ['normal', tEditor('normal')],
+                                    ['serif', tEditor('serif')],
+                                    ['mono', tEditor('mono')],
                                 ] as const
                             ).map(([value, label]) => (
                                 <button
@@ -198,7 +201,7 @@ export function DocumentInspector({
                         </div>
                     </fieldset>
                     <div className="mt-5 flex items-center justify-between gap-3">
-                        <FieldLabel htmlFor={fullWidthId}>Ganze Breite</FieldLabel>
+                        <FieldLabel htmlFor={fullWidthId}>{tEditor('fullWidth')}</FieldLabel>
                         <Switch
                             id={fullWidthId}
                             checked={fullWidth}

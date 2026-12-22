@@ -3,6 +3,7 @@ import { Bold, Ellipsis, Italic, List, ListChecks, Mic, Strikethrough } from 'lu
 import { KEYS, type Value } from 'platejs';
 import { createPlatePlugin, Plate, PlateElement, type PlateElementProps, usePlateEditor } from 'platejs/react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AudioPlayer } from '@/components/editor/audio-player';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { type AudioSource, AudioSourceDialog } from '@/components/editor/audio-source-dialog';
@@ -49,6 +50,8 @@ export function IdeaEditor({
     onChange: (value: Value) => void;
     focus: boolean;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const editor = usePlateEditor({ plugins, value: content });
     const [audio, setAudio] = useState(false);
     const [sheet, setSheet] = useState(false);
@@ -60,7 +63,7 @@ export function IdeaEditor({
         openAudio: () => setAudio(true),
         openLink: () => triggerFloatingLink(editor, { focused: true }),
     };
-    const groups = blockMenu(editor, actions);
+    const groups = blockMenu(editor, actions, tEditor);
     const commands = groups.flatMap((group) => group.items);
     const addAudio = useCallback(
         (source: AudioSource) => {
@@ -88,13 +91,13 @@ export function IdeaEditor({
         clearPending();
     }, [pending, id, clearPending, addAudio]);
     const buttons = [
-        { icon: Bold, label: 'Fett', run: () => editor.tf.toggleMark(KEYS.bold) },
-        { icon: Italic, label: 'Kursiv', run: () => editor.tf.toggleMark(KEYS.italic) },
-        { icon: Strikethrough, label: 'Durchgestrichen', run: () => editor.tf.toggleMark(KEYS.strikethrough) },
-        { icon: List, label: 'Aufzählung', run: () => commands.find((item) => item.value === KEYS.ul)?.run() },
+        { icon: Bold, label: tEditor('bold'), run: () => editor.tf.toggleMark(KEYS.bold) },
+        { icon: Italic, label: tEditor('italic'), run: () => editor.tf.toggleMark(KEYS.italic) },
+        { icon: Strikethrough, label: tEditor('strikethrough'), run: () => editor.tf.toggleMark(KEYS.strikethrough) },
+        { icon: List, label: tEditor('bulletList'), run: () => commands.find((item) => item.value === KEYS.ul)?.run() },
         {
             icon: ListChecks,
-            label: 'Aufgabenliste',
+            label: tEditor('checklist'),
             run: () => commands.find((item) => item.value === KEYS.listTodo)?.run(),
         },
         { icon: Mic, label: 'Audio hinzufügen', run: actions.openAudio },

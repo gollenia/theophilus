@@ -46,6 +46,9 @@ test('regional settings control formats without shifting wall time', () => {
     assert.match(createFormatters('de-DE').date(sample), /Januar/);
     assert.equal(at.time(sample), '14:30');
     assert.match(createFormatters('en-US').time(sample), /2:30/);
+    assert.equal(at.decimal(12.345, 1), '12,3');
+    assert.equal(createFormatters('en-US').percent(0.75), '75%');
+    assert.match(createFormatters('en-US').shortDate(new Date(2026, 0, 15)), /Jan 15, 26/);
     assert.equal(createFormatters('en-US').number(1234.56), '1,234.56');
     assert.match(createFormatters('de-CH').number(1234.56), /^1['’]234[.]56$/);
     assert.equal(createFormatters('en-GB').relative(-1, 'day'), 'yesterday');

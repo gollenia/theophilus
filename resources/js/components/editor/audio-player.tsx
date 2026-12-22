@@ -1,5 +1,6 @@
 import { AudioLines, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { audio as audioFile } from '@/routes/articles/files';
@@ -33,6 +34,8 @@ export function AudioPlayer({
     framed?: boolean;
     url?: string;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const player = useRef<HTMLAudioElement>(null);
     const [playing, setPlaying] = useState(false);
     const [muted, setMuted] = useState(false);
@@ -70,7 +73,7 @@ export function AudioPlayer({
         };
     }, [source]);
 
-    if (!source) return <p className="text-sm text-muted-foreground">Audio nicht verfügbar.</p>;
+    if (!source) return <p className="text-sm text-muted-foreground">{tEditor('audioUnavailable')}</p>;
     return (
         <div
             className={
@@ -89,13 +92,13 @@ export function AudioPlayer({
                     <AudioLines className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{name || 'Audio'}</p>
-                    <p className="text-xs text-muted-foreground">Audiodatei</p>
+                    <p className="truncate text-sm font-medium">{name || tEditor('audio')}</p>
+                    <p className="text-xs text-muted-foreground">{tEditor('audioFile')}</p>
                 </div>
             </div>
             {failed ? (
                 <p role="alert" className="mt-3 text-xs text-destructive">
-                    Audio konnte nicht geladen werden.
+                    {tEditor('couldNotLoadAudio')}
                 </p>
             ) : (
                 <div className="mt-4 flex items-center gap-3">
@@ -103,7 +106,7 @@ export function AudioPlayer({
                         type="button"
                         size="icon"
                         className="size-9 shrink-0 rounded-full"
-                        aria-label={playing ? 'Pause' : 'Abspielen'}
+                        aria-label={playing ? tEditor('pause') : tEditor('play')}
                         onClick={() => {
                             if (playing) player.current?.pause();
                             else void player.current?.play().catch(() => setFailed(true));
@@ -115,7 +118,7 @@ export function AudioPlayer({
                         {formatTime(time)}
                     </span>
                     <Slider
-                        aria-label="Wiedergabeposition"
+                        aria-label={tEditor('playbackPosition')}
                         min={0}
                         max={duration || 1}
                         step={0.01}
@@ -138,7 +141,7 @@ export function AudioPlayer({
                         size="icon-sm"
                         variant="ghost"
                         className="shrink-0"
-                        aria-label={muted ? 'Ton einschalten' : 'Stummschalten'}
+                        aria-label={muted ? tEditor('unmute') : tEditor('mute')}
                         onClick={() => {
                             if (player.current) {
                                 player.current.muted = !player.current.muted;

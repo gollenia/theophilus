@@ -3,6 +3,7 @@ import { icons } from 'lucide-react';
 import type { TCalloutElement, TElement } from 'platejs';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { lazy, Suspense, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { resolveCalloutColor } from '@/components/editor/callout-colors';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ const IconSelectorDialog = lazy(() =>
 );
 
 function CalloutElement(props: PlateElementProps<TCalloutElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const readOnly = useReadOnly();
     const [open, setOpen] = useState(false);
     const color = resolveCalloutColor(props.element.backgroundColor);
@@ -53,7 +56,7 @@ function CalloutElement(props: PlateElementProps<TCalloutElement>) {
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="Callout-Symbol ändern"
+                        aria-label={tEditor('changeCalloutIcon')}
                         className="-m-1 text-lg"
                         onClick={() => setOpen(true)}
                     >
@@ -66,8 +69,8 @@ function CalloutElement(props: PlateElementProps<TCalloutElement>) {
                             open={open}
                             onOpenChange={setOpen}
                             onSelectIcon={selectIcon}
-                            title="Callout-Symbol"
-                            description="Wähle ein Emoji oder ein Lucide-Symbol."
+                            title={tEditor('calloutIcon')}
+                            description={tEditor('chooseAnEmojiOrALucide')}
                         />
                     </Suspense>
                 )}

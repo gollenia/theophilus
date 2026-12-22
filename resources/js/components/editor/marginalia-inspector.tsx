@@ -1,5 +1,7 @@
+import i18n from 'i18next';
 import { Bookmark, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { BlockMarkerInspector } from '@/components/editor/block-marker-inspector';
 import type { AnnotationsState } from '@/components/editor/use-annotations';
@@ -18,25 +20,27 @@ export function MarginaliaInspector({
     onChange: (block: SelectedBlock) => void;
     annotations: AnnotationsState;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [error, setError] = useState('');
     const blockId = typeof block.element.id === 'string' ? block.element.id : '';
     const items = annotations.annotations.filter((item) => item.block_id === blockId);
     return (
-        <InspectorSection title="Marginalien" icon={<Bookmark />}>
+        <InspectorSection title={tEditor('marginalia')} icon={<Bookmark />}>
             <div className="space-y-4 pt-2">
                 <div>
-                    <p className="text-sm font-medium">Blockmarker</p>
+                    <p className="text-sm font-medium">{tEditor('blockMarker')}</p>
                     <BlockMarkerInspector block={block} canEdit={canEdit} onChange={onChange} />
                 </div>
                 <div>
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-medium">Randnotizen</p>
+                        <p className="text-sm font-medium">{tEditor('marginNotes')}</p>
                         {canEdit && (
                             <Button
                                 type="button"
                                 size="icon-sm"
                                 variant="ghost"
-                                aria-label="Randnotiz hinzufügen"
+                                aria-label={tEditor('addMarginNote')}
                                 disabled={!blockId}
                                 onClick={() => annotations.startDraft(blockId)}
                             >
@@ -45,7 +49,7 @@ export function MarginaliaInspector({
                         )}
                     </div>
                     {items.length === 0 && (
-                        <p className="text-xs text-muted-foreground">Keine Randnotizen für diesen Block.</p>
+                        <p className="text-xs text-muted-foreground">{tEditor('noMarginNotesForThisBlock')}</p>
                     )}
                     <div className="space-y-2">
                         {items.map((item) => (
@@ -55,7 +59,7 @@ export function MarginaliaInspector({
                                 </span>
                                 {canEdit && (
                                     <ColorPicker
-                                        label="Farbe der Randnotiz"
+                                        label={tEditor('marginNoteColor')}
                                         value={
                                             item.annotation_color === 'neutral' || item.annotation_color === 'gray'
                                                 ? null
@@ -65,7 +69,7 @@ export function MarginaliaInspector({
                                             setError('');
                                             void annotations
                                                 .updateFields(item.id, { annotation_color: color ?? 'neutral' })
-                                                .catch(() => setError('Die Farbe konnte nicht gespeichert werden.'));
+                                                .catch(() => setError(i18n.t('editor:colorSaveFailed')));
                                         }}
                                     />
                                 )}

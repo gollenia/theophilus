@@ -2,6 +2,7 @@ import { FileUp, Table2 } from 'lucide-react';
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { CsvTableImport } from '@/components/editor/CsvTableImport';
 import { tableHighlightsHeader } from '@/components/editor/table-style';
@@ -22,6 +23,8 @@ export function TableInspector({
     canEdit: boolean;
     onChange: (table: SelectedTable | null) => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const borderId = useId();
     const { editor, element } = table;
     const borders = element.tableBorders === 'outer' || element.tableBorders === 'none' ? element.tableBorders : 'all';
@@ -45,12 +48,16 @@ export function TableInspector({
 
     return (
         <div className="grid min-w-0 gap-3">
-            <InspectorSection title="Tabelle" icon={<Table2 />}>
+            <InspectorSection title={tEditor('table')} icon={<Table2 />}>
                 <div className="space-y-4 pt-3">
                     <Field className="gap-2">
-                        <FieldLabel htmlFor={borderId}>Rahmen</FieldLabel>
+                        <FieldLabel htmlFor={borderId}>{tEditor('border')}</FieldLabel>
                         <Select
-                            items={{ all: 'Alle Rahmen', outer: 'Nur außen', none: 'Keine' }}
+                            items={{
+                                all: tEditor('allBorders'),
+                                outer: tEditor('outerBordersOnly'),
+                                none: tEditor('keine'),
+                            }}
                             value={borders}
                             disabled={!canEdit}
                             onValueChange={(value) => {
@@ -62,9 +69,9 @@ export function TableInspector({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">Alle Rahmen</SelectItem>
-                                <SelectItem value="outer">Nur außen</SelectItem>
-                                <SelectItem value="none">Keine</SelectItem>
+                                <SelectItem value="all">{tEditor('allBorders')}</SelectItem>
+                                <SelectItem value="outer">{tEditor('outerBordersOnly')}</SelectItem>
+                                <SelectItem value="none">{tEditor('keine')}</SelectItem>
                             </SelectContent>
                         </Select>
                     </Field>
@@ -74,7 +81,7 @@ export function TableInspector({
                             disabled={!canEdit}
                             onCheckedChange={(checked) => update({ stripedRows: checked === true })}
                         />{' '}
-                        Abwechselnde Zeilenfarben
+                        {tEditor('alternatingRowColors')}
                     </Label>
                     <Label className="cursor-pointer">
                         <Checkbox
@@ -82,11 +89,11 @@ export function TableInspector({
                             disabled={!canEdit}
                             onCheckedChange={(checked) => update({ highlightHeader: checked === true })}
                         />{' '}
-                        Erste Zeile hervorheben
+                        {tEditor('highlightFirstRow')}
                     </Label>
                 </div>
             </InspectorSection>
-            <InspectorSection title="CSV importieren" icon={<FileUp />}>
+            <InspectorSection title={tEditor('importCsv')} icon={<FileUp />}>
                 <CsvTableImport
                     key={typeof element.id === 'string' ? element.id : undefined}
                     table={table}

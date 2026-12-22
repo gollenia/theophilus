@@ -1,46 +1,51 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from '@/components/ui/sonner';
 
+import { type DocumentSaveIssue, documentSaveNotice } from './document-connection';
+
 export function DocumentSaveFeedback({
-    status,
+    issue,
     storageError,
     serverRequestFailed,
     canRetry,
     retry,
 }: {
-    status: string;
+    issue: DocumentSaveIssue | null;
     storageError: boolean;
     serverRequestFailed: boolean;
     canRetry: boolean;
     retry: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const retryRef = useRef(retry);
     retryRef.current = retry;
 
     useEffect(() => {
-        const isError = status.includes('fehlgeschlagen') || status.includes('anderswo geändert');
-        if (!isError || serverRequestFailed) {
+        const notice = documentSaveNotice(issue, serverRequestFailed, canRetry);
+        if (!notice) {
             toast.dismiss('document-save-error');
             return;
         }
-        toast.error(status, {
+        toast.error(tEditor(notice.message), {
             id: 'document-save-error',
             duration: Number.POSITIVE_INFINITY,
-            action: canRetry ? { label: 'Erneut versuchen', onClick: () => retryRef.current() } : undefined,
+            action: notice.retry ? { label: tEditor('tryAgain'), onClick: () => retryRef.current() } : undefined,
         });
-    }, [status, serverRequestFailed, canRetry]);
+    }, [issue, serverRequestFailed, canRetry, tEditor]);
 
     useEffect(() => {
         if (storageError) {
-            toast.error('Die lokale Sicherung ist nicht verfügbar.', {
+            toast.error(tEditor('localBackupIsUnavailable'), {
                 id: 'document-draft-storage-error',
-                description: 'Ungespeicherte Änderungen können beim Schließen verloren gehen.',
+                description: tEditor('unsavedChangesWarning'),
                 duration: Number.POSITIVE_INFINITY,
             });
         } else {
             toast.dismiss('document-draft-storage-error');
         }
-    }, [storageError]);
+    }, [storageError, tEditor]);
 
     useEffect(
         () => () => {

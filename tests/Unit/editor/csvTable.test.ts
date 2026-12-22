@@ -27,9 +27,9 @@ test('detects commas and tabs, preserves empty cells, and rejects malformed CSV'
         ['A', 'B'],
         ['', ''],
     ]);
-    assert.throws(() => parseCsv('"nicht geschlossen', ','), /nicht geschlossen/);
-    assert.throws(() => parseCsv('"wert"x,z', ','), /Unerwartetes Zeichen/);
-    assert.throws(() => parseCsv('', ','), /leer/);
+    assert.throws(() => parseCsv('"nicht geschlossen', ','), /csvUnclosedQuote/);
+    assert.throws(() => parseCsv('"wert"x,z', ','), /csvAfterQuote/);
+    assert.throws(() => parseCsv('', ','), /csvEmpty/);
 });
 
 test('reads UTF-8, UTF-16 and common Windows CSV encoding', () => {

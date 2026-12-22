@@ -5,6 +5,7 @@ import { ExternalLink, Pencil, Unlink } from 'lucide-react';
 import type { TLinkElement } from 'platejs';
 import { PlateElement, type PlateElementProps, useEditorReadOnly } from 'platejs/react';
 import { forwardRef, type HTMLAttributes, type MouseEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { parseArticleLink, parseBlockLink } from '@/components/editor/block-link';
 import { ReferenceDialog } from '@/components/editor/reference-dialog';
 import { useArticleLinkNavigation } from '@/components/editor/use-article-link-navigation';
@@ -42,6 +43,8 @@ const LinkTrigger = forwardRef<HTMLAnchorElement, PlateElementProps<TLinkElement
 );
 
 export function LinkElement(props: PlateElementProps<TLinkElement>) {
+    const { t: tEditor } = useTranslation('editor');
+
     const { editor, element } = props;
     const readOnly = useEditorReadOnly();
     const editAfterClose = useRef(false);
@@ -113,7 +116,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                             }}
                         >
                             <Pencil aria-hidden="true" className="size-4" />
-                            Bearbeiten
+                            {tEditor('edit')}
                         </ContextMenuItem>
                     )}
                     {attributes.href && (
@@ -121,7 +124,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                             render={<a href={attributes.href} target="_blank" rel="noopener noreferrer" />}
                         >
                             <ExternalLink aria-hidden="true" className="size-4" />
-                            In neuem Tab öffnen
+                            {tEditor('openInNewTab')}
                         </ContextMenuItem>
                     )}
                     {!readOnly && typeof element.url === 'string' && parseBlockLink(element.url) && (
@@ -137,7 +140,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                                 editor.tf.focus();
                             }}
                         >
-                            Block einbinden
+                            {tEditor('embedBlock')}
                         </ContextMenuItem>
                     )}
                     {!readOnly && internalReference && (
@@ -148,7 +151,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                                 if (path) editor.tf.setNodes({ openInModal: checked }, { at: path });
                             }}
                         >
-                            Im Modal öffnen
+                            {tEditor('openInDialog')}
                         </ContextMenuCheckboxItem>
                     )}
                     {!readOnly && (
@@ -159,7 +162,7 @@ export function LinkElement(props: PlateElementProps<TLinkElement>) {
                             }}
                         >
                             <Unlink aria-hidden="true" className="size-4" />
-                            Link entfernen
+                            {tEditor('removeLink')}
                         </ContextMenuItem>
                     )}
                 </ContextMenuContent>

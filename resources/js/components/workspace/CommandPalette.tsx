@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { Command, CommandDialog, CommandInput } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
@@ -13,10 +14,9 @@ import { CommandResults, type Option } from './CommandResults';
 import {
     type CommandCode,
     commandGroups,
-    commands,
+    localizedCommands,
     matchesCommand,
     type PageActions,
-    pageCommands,
     readRecentCommands,
     rememberCommand,
 } from './commands';
@@ -44,6 +44,9 @@ export function CommandPalette({
     workspace?: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
+    const { commands, pageCommands } = localizedCommands(tEditor);
     const { openCreate } = useGoogleCalendar();
     const { props, component, url } = usePage<{
         auth: { user: { id: number } };
@@ -55,7 +58,7 @@ export function CommandPalette({
     const [step, setStep] = useState<'commands' | 'page' | 'subpage'>('commands');
     const [destination, setDestination] = useState<WorkspaceSummary>();
     const [pages, setPages] = useState<{ id: number; title: string }[]>([]);
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState<'' | 'couldNotLoadPages' | 'loadingPages' | 'workspaceEmpty'>('');
     const choosing = step !== 'commands';
     const [query, setQuery] = useState('');
     const [pending, setPending] = useState(false);
@@ -114,7 +117,7 @@ export function CommandPalette({
                 router.visit(ideasPage({ query: { idea: idea.id } }));
             } catch {
                 setPending(false);
-                toast.error('Die Idee konnte nicht angelegt werden.');
+                toast.error(tEditor('couldNotCreateTheIdea'));
             }
         },
         settings: () => {
@@ -129,22 +132,22 @@ export function CommandPalette({
         router.post(
             storeArticle.url(target),
             { parent_id: parentId },
-            { onError: () => toast.error('Die Seite konnte nicht erstellt werden.') },
+            { onError: () => toast.error(tEditor('couldNotCreateThePage')) },
         );
     }
 
     useEffect(() => {
         if (!destination) return;
         const controller = new AbortController();
-        setMessage('Seiten werden geladen …');
+        setMessage('loadingPages');
         request<typeof pages>(parents(destination.id), undefined, controller.signal)
             .then((result) => {
                 if (controller.signal.aborted) return;
                 setPages(result);
-                setMessage(result.length ? '' : 'In diesem Workspace gibt es noch keine Seiten.');
+                setMessage(result.length ? '' : 'workspaceEmpty');
             })
             .catch(() => {
-                if (!controller.signal.aborted) setMessage('Seiten konnten nicht geladen werden.');
+                if (!controller.signal.aborted) setMessage('couldNotLoadPages');
             });
         return () => controller.abort();
     }, [destination]);
@@ -153,7 +156,7 @@ export function CommandPalette({
     if (destination) {
         options = pages.map((item) => ({
             value: String(item.id),
-            title: item.title || 'Ohne Titel',
+            title: item.title || tEditor('untitled'),
             icon: <FileText />,
             run: () => createIn(destination, item.id),
         }));
@@ -203,10 +206,12 @@ export function CommandPalette({
             ? [
                   {
                       label: '',
-                      items: options.filter((item) => matchesCommand(item.title, choosing ? '' : item.value, query)),
+                      items: options.filter((item) =>
+                          matchesCommand(item.title, choosing ? '' : item.value, query, commands),
+                      ),
                   },
               ]
-            : commandGroups(options, recent, pageTitle);
+            : commandGroups(options, recent, pageTitle, tEditor);
     const selecting = step === 'page' || !choosing || !!destination;
     return (
         <CommandDialog
@@ -214,15 +219,15 @@ export function CommandPalette({
             onOpenChange={(open) => {
                 if (!open) close();
             }}
-            title="Befehlspalette"
-            description="Befehl suchen und mit Enter ausführen."
+            title={tEditor('commandPalette')}
+            description={tEditor('findACommandAndPressEnter')}
             className="top-[8svh] gap-0 sm:top-[12svh] sm:max-w-2xl"
         >
             <Command
                 key={destination ? 'parents' : step}
                 shouldFilter={false}
                 loop
-                label="Befehlspalette"
+                label={tEditor('commandPalette')}
                 onKeyDown={(event) => {
                     if (event.key === 'Tab' && !event.shiftKey) {
                         const title = event.currentTarget.querySelector(
@@ -251,16 +256,16 @@ export function CommandPalette({
                         onValueChange={setQuery}
                         placeholder={
                             destination
-                                ? 'Übergeordnete Seite auswählen …'
+                                ? tEditor('selectAParentPage')
                                 : choosing
-                                  ? 'Workspace für die neue Seite auswählen …'
-                                  : 'Befehl eingeben …'
+                                  ? tEditor('commandWorkspacePrompt')
+                                  : tEditor('enterACommand')
                         }
                     />
                     <button
                         type="button"
                         className="p-1 text-xs text-muted-foreground hover:text-foreground"
-                        aria-label="Befehlspalette schließen"
+                        aria-label={tEditor('closeCommandPalette')}
                         onClick={close}
                     >
                         ESC
@@ -271,16 +276,16 @@ export function CommandPalette({
                     pending={pending}
                     empty={
                         destination
-                            ? message || 'Keine Treffer.'
+                            ? tEditor(message || 'noMatches')
                             : choosing && !destinations.length
-                              ? 'Für eine neue Seite brauchst du einen Workspace mit Schreibzugriff.'
-                              : 'Keine Treffer.'
+                              ? tEditor('youNeedAWorkspaceWithWrite')
+                              : tEditor('noMatches')
                     }
                 />
                 <div className="hidden items-center gap-2 border-t border-neutral-300 px-3 py-2 text-xs text-muted-foreground sm:flex dark:border-neutral-700">
-                    <Kbd>↑ ↓</Kbd> Auswählen <Kbd>Tab</Kbd> Ergänzen <Kbd>Enter</Kbd>{' '}
-                    {!selecting ? 'Weiter' : choosing ? 'Erstellen' : 'Ausführen'} <Kbd className="ml-auto">Esc</Kbd>{' '}
-                    {choosing ? 'Zurück' : 'Schließen'}
+                    <Kbd>↑ ↓</Kbd> {tEditor('select')} <Kbd>Tab</Kbd> {tEditor('complete')} <Kbd>Enter</Kbd>{' '}
+                    {!selecting ? tEditor('next') : choosing ? tEditor('create') : tEditor('run')}{' '}
+                    <Kbd className="ml-auto">Esc</Kbd> {choosing ? tEditor('back') : tEditor('close')}
                 </div>
             </Command>
         </CommandDialog>

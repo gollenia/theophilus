@@ -2,6 +2,7 @@ import { BaseFontColorPlugin } from '@platejs/basic-styles';
 import { createSlatePlugin, type Value } from 'platejs';
 import { createStaticEditor, SlateElement, type SlateElementProps } from 'platejs/static';
 import { type CSSProperties, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import type { Annotation } from '@/components/editor/annotations';
 import { readBlockMarker } from '@/components/editor/block-marker';
@@ -48,6 +49,8 @@ const NestedContext = createContext(false);
 export const PdfExportContext = createContext(false);
 
 function EmbeddedBlock(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     const parentImageContext = useContext(StaticImageContext);
     const nested = useContext(NestedContext);
     const pdfExport = useContext(PdfExportContext);
@@ -62,10 +65,10 @@ function EmbeddedBlock(props: SlateElementProps) {
     return (
         <SlateElement {...props}>
             {nested ? (
-                <p>Verschachtelte Einbindung</p>
+                <p>{tEditor('nestedEmbed')}</p>
             ) : failed || !url ? (
                 <p role="alert" className="text-sm text-muted-foreground">
-                    Eingebundener Block konnte nicht geladen werden.
+                    {tEditor('couldNotLoadTheEmbeddedBlock')}
                 </p>
             ) : result ? (
                 <BlockReferenceDisplay
@@ -94,7 +97,7 @@ function EmbeddedBlock(props: SlateElementProps) {
                 </BlockReferenceDisplay>
             ) : (
                 <p role="status" data-print-loading>
-                    Block wird geladen …
+                    {tEditor('loadingBlock')}
                 </p>
             )}
             {props.children}
@@ -171,6 +174,8 @@ export function Presentation({
     annotations: Annotation[];
     onClose: () => void;
 }) {
+    const { t: tEditor } = useTranslation('editor');
+
     const [textScale, setTextScale] = useState(100);
     const [fullWidth, setFullWidth] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
@@ -212,7 +217,7 @@ export function Presentation({
                 }
             }
         } catch {
-            if (mounted.current) setFullscreenError('Der Vollbildmodus konnte nicht geändert werden.');
+            if (mounted.current) setFullscreenError(tEditor('couldNotChangeFullScreenMode'));
         } finally {
             if (mounted.current) setFullscreenPending(false);
         }
@@ -229,9 +234,7 @@ export function Presentation({
                 ref={scrollRef}
                 className="fixed inset-0 top-0 left-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-background p-0 text-foreground sm:max-w-none"
             >
-                <DialogDescription className="sr-only">
-                    Schreibgeschützte Dokumentansicht. Mit Escape schließen.
-                </DialogDescription>
+                <DialogDescription className="sr-only">{tEditor('readOnlyDocumentViewPressEscape')}</DialogDescription>
                 <PresentationToolbar
                     scrollRef={scrollRef}
                     contentRef={contentRef}
@@ -264,7 +267,7 @@ export function Presentation({
                     className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : annotations.length ? 'max-w-5xl' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
                     style={{ '--presentation-scale': textScale / 100 } as CSSProperties}
                 >
-                    <DialogTitle className="mb-6 text-3xl font-semibold">{title || 'Unbenannt'}</DialogTitle>
+                    <DialogTitle className="mb-6 text-3xl font-semibold">{title || tEditor('unnamed')}</DialogTitle>
                     <StaticImageContext.Provider value={{ workspace, article }}>
                         <StaticAnnotationsContext.Provider value={annotations}>
                             <StaticContent value={value} />
@@ -277,9 +280,12 @@ export function Presentation({
 }
 
 function PrivateProject(props: SlateElementProps) {
+    const { t: tEditor } = useTranslation('editor');
+
     return (
         <SlateElement {...props} className="my-3 text-sm text-muted-foreground">
-            Privates Projekt{props.children}
+            {tEditor('privateProject')}
+            {props.children}
         </SlateElement>
     );
 }
