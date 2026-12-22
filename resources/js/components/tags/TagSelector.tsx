@@ -1,13 +1,45 @@
 import { Link } from '@inertiajs/react';
-import { Check, Plus, Tags } from 'lucide-react';
+import { Check, Plus, TagPlus, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { TagBadge } from './TagBadge';
 import { TagEditor } from './TagEditor';
 import { api, scopeName, type Tag, type Target, tagError, useTags } from './tags';
+export function TagSelectorTrigger({
+    hasTags,
+    compact = false,
+    onOpen,
+}: {
+    hasTags: boolean;
+    compact?: boolean;
+    onOpen: () => void;
+}) {
+    const showLabel = !compact && !hasTags;
+    const label = hasTags ? 'Tags auswählen' : 'Tags hinzufügen';
+    return (
+        <Button
+            type="button"
+            variant="ghost"
+            size={showLabel ? 'sm' : 'icon-sm'}
+            className="rounded-full text-muted-foreground"
+            aria-label={label}
+            aria-haspopup="dialog"
+            title={showLabel ? undefined : label}
+            onClick={(event) => {
+                event.stopPropagation();
+                onOpen();
+            }}
+        >
+            {hasTags ? <TagPlus className="size-4" /> : <Tags className="size-4" />}
+            {showLabel && label}
+        </Button>
+    );
+}
+
 export function TagSelector({
     selected,
     toggle,
@@ -57,46 +89,51 @@ export function TagSelector({
                 if (!v && !editing) close();
             }}
         >
-            <DialogContent className="sm:max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <DialogContent
+                className="gap-3 rounded-2xl border border-neutral-300 bg-neutral-100 p-4 ring-0 sm:max-w-sm dark:border-neutral-700 dark:bg-neutral-900"
+                onClick={(e) => e.stopPropagation()}
+            >
                 <DialogTitle>Tags auswählen</DialogTitle>
-                <Input
-                    placeholder="Tags suchen …"
-                    aria-label="Tags suchen"
-                    value={filter}
-                    onChange={(e) => set(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (literal && !filter && (e.key === ' ' || e.key === '#')) {
-                            e.preventDefault();
-                            literal(e.key);
-                            return;
-                        }
-                        if (e.key === 'Enter') {
-                            e.preventDefault();
-                            if (visible[0]) void choose(visible[0]);
-                            else edit(true);
-                        }
-                    }}
-                />
-                <div className="max-h-[45svh] overflow-y-auto">
-                    {visible.map((t) => (
-                        <Button
-                            variant="ghost"
-                            type="button"
-                            disabled={busy}
-                            key={t.id}
-                            aria-pressed={selected.includes(t.id)}
-                            onClick={() => void choose(t)}
-                            className="w-full justify-start gap-2 px-2"
-                        >
-                            <TagBadge tag={t} />
-                            <span className="ml-auto truncate text-xs text-muted-foreground">
-                                {scopeName(t, spaces)}
-                            </span>
-                            {selected.includes(t.id) && <Check className="size-4 shrink-0" />}
-                        </Button>
-                    ))}
-                    {!visible.length && <p className="p-2 text-sm text-muted-foreground">Keine passenden Tags</p>}
-                </div>
+                <Card className="min-w-0 gap-3 rounded-lg border border-neutral-200 p-3 shadow-none ring-0 dark:border-neutral-700">
+                    <Input
+                        placeholder="Tags suchen …"
+                        aria-label="Tags suchen"
+                        value={filter}
+                        onChange={(e) => set(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (literal && !filter && (e.key === ' ' || e.key === '#')) {
+                                e.preventDefault();
+                                literal(e.key);
+                                return;
+                            }
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                if (visible[0]) void choose(visible[0]);
+                                else edit(true);
+                            }
+                        }}
+                    />
+                    <div className="max-h-[45svh] overflow-y-auto">
+                        {visible.map((t) => (
+                            <Button
+                                variant="ghost"
+                                type="button"
+                                disabled={busy}
+                                key={t.id}
+                                aria-pressed={selected.includes(t.id)}
+                                onClick={() => void choose(t)}
+                                className="w-full justify-start gap-2 px-2"
+                            >
+                                <TagBadge tag={t} />
+                                <span className="ml-auto truncate text-xs text-muted-foreground">
+                                    {scopeName(t, spaces)}
+                                </span>
+                                {selected.includes(t.id) && <Check className="size-4 shrink-0" />}
+                            </Button>
+                        ))}
+                        {!visible.length && <p className="p-2 text-sm text-muted-foreground">Keine passenden Tags</p>}
+                    </div>
+                </Card>
                 {(!sharedOnly || spaces.length > 0 || admin) && (
                     <div className="grid gap-2">
                         <Separator className="bg-neutral-300 dark:bg-neutral-700" />
@@ -184,10 +221,12 @@ export function AssignedTags({
     articleId,
     target = { kind: 'article' },
     readOnly = false,
+    showEmptyLabel = false,
 }: {
     articleId: number;
     target?: Target;
     readOnly?: boolean;
+    showEmptyLabel?: boolean;
 }) {
     const { store, links } = useAssignedTags(articleId, target);
     const [open, show] = useState(false);
@@ -210,20 +249,7 @@ export function AssignedTags({
                 );
             })}
             {!readOnly && (
-                <Button
-                    variant="ghost"
-                    title="Tags auswählen"
-                    aria-label="Tags auswählen"
-                    type="button"
-                    size="icon-sm"
-                    className="rounded-full text-muted-foreground"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        show(true);
-                    }}
-                >
-                    <Tags className="size-4" />
-                </Button>
+                <TagSelectorTrigger hasTags={links.length > 0} compact={!showEmptyLabel} onOpen={() => show(true)} />
             )}
             {open && <AssignedTagSelector articleId={articleId} target={target} close={() => show(false)} />}
         </div>

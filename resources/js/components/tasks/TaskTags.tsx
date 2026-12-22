@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import { TagBadge } from '@/components/tags/TagBadge';
-import { TagSelector } from '@/components/tags/TagSelector';
-import { Button } from '@/components/ui/button';
+import { TagSelector, TagSelectorTrigger } from '@/components/tags/TagSelector';
 import type { Tag } from './tasks';
 import type { TaskStore } from './useTasks';
 export function TaskTags({ selected, set, store }: { selected: Tag[]; set: (value: Tag[]) => void; store: TaskStore }) {
     const [open, show] = useState(false);
     return (
         <section className="grid gap-2">
-            <h3 className="font-medium">Tags</h3>
             <div className="flex flex-wrap items-center gap-1">
                 {selected.map((t) => (
                     <TagBadge key={t.id} tag={t} />
                 ))}
-                <Button variant="outline" size="xs" type="button" className="rounded-full" onClick={() => show(true)}>
-                    Tags auswählen
-                </Button>
+                <TagSelectorTrigger hasTags={selected.length > 0} onOpen={() => show(true)} />
             </div>
             {open && (
                 <TagSelector
