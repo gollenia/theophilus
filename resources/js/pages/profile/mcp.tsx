@@ -1,10 +1,12 @@
 import { Head, usePage } from '@inertiajs/react';
+import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
+import { WorkspaceIconBadge } from '@/components/workspace/WorkspaceIcon';
 import { update } from '@/routes/settings/mcp';
 
 type McpWorkspace = WorkspaceSummary & { mcp_read_enabled: boolean; mcp_write_enabled: boolean };
@@ -47,44 +49,38 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
         }
     }
     return (
-        <div className="space-y-4 border-t py-5 first:border-t-0">
-            <div className="flex items-center gap-3">
-                <WorkspaceIcon workspace={workspace} className="size-6 shrink-0 object-contain text-center text-xl" />
-                <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{workspace.name}</p>
-                    {!owner && <p className="text-sm text-muted-foreground">{t('mcp.owners')}</p>}
+        <tr className="border-t border-border">
+            <th scope="row" className="py-2 pr-2 text-left font-medium">
+                <div className="flex items-center gap-2">
+                    <WorkspaceIconBadge workspace={workspace} size="lg" />
+                    <span className="min-w-0 wrap-anywhere">{workspace.name}</span>
                 </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-                <label htmlFor={`mcp-read-${workspace.id}`} className="flex items-center justify-between gap-3 text-sm">
-                    <span>{t('mcp.read')}</span>
-                    <Switch
-                        id={`mcp-read-${workspace.id}`}
-                        checked={permissions.mcp_read_enabled}
-                        disabled={!owner || saving}
-                        onCheckedChange={(checked) => void change('mcp_read_enabled', checked)}
-                    />
-                </label>
-                <label
-                    htmlFor={`mcp-write-${workspace.id}`}
-                    className="flex items-center justify-between gap-3 text-sm"
-                >
-                    <span>{t('mcp.write')}</span>
-                    <Switch
-                        id={`mcp-write-${workspace.id}`}
-                        checked={permissions.mcp_write_enabled}
-                        disabled={!owner || saving}
-                        onCheckedChange={(checked) => void change('mcp_write_enabled', checked)}
-                    />
-                </label>
-            </div>
-            {!permissions.mcp_read_enabled && <p className="text-sm text-muted-foreground">{t('mcp.requiresRead')}</p>}
-            {error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {t('mcp.failed')}
-                </p>
-            )}
-        </div>
+                {!owner && <p className="mt-1 text-xs font-normal text-muted-foreground">{t('mcp.owners')}</p>}
+                {!permissions.mcp_read_enabled && (
+                    <p className="mt-1 text-xs font-normal text-muted-foreground">{t('mcp.requiresRead')}</p>
+                )}
+                {error && (
+                    <p role="alert" className="mt-1 text-xs text-destructive">
+                        {t('mcp.failed')}
+                    </p>
+                )}
+            </th>
+            {(['read', 'write'] as const).map((action) => {
+                const field = `mcp_${action}_enabled` as const;
+                return (
+                    <td key={action} className="text-center">
+                        <Switch
+                            id={`mcp-${action}-${workspace.id}`}
+                            className="align-middle"
+                            aria-label={`${workspace.name} – ${t(`mcp.${action}`)}`}
+                            checked={permissions[field]}
+                            disabled={!owner || saving}
+                            onCheckedChange={(checked) => void change(field, checked)}
+                        />
+                    </td>
+                );
+            })}
+        </tr>
     );
 }
 
@@ -94,24 +90,48 @@ export default function McpSettings({ workspaces }: { workspaces: McpWorkspace[]
     return (
         <SettingsPageLayout workspaces={workspaces} current="mcp" isAdmin={auth.user.is_admin}>
             <Head title={t('mcp.page')} />
-            <main className="mx-auto grid max-w-4xl gap-6 px-8 py-12">
-                <h1 className="text-2xl font-semibold">{t('mcp.title')}</h1>
-
-                <section className="grid gap-4">
-                    <div className="grid gap-1">
-                        <h2 className="font-semibold">{t('mcp.access')}</h2>
-                        <p className="text-sm text-muted-foreground">{t('mcp.hint')}</p>
-                    </div>
-                    <div>
+            <main className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
+                <Card>
+                    <CardHeader className="gap-4">
+                        <CardTitle>
+                            <h1 className="text-xl font-semibold">{t('mcp.title')}</h1>
+                        </CardTitle>
+                        <h2 id="mcp-access" className="text-base font-semibold">
+                            {t('mcp.access')}
+                        </h2>
+                        <CardDescription>{t('mcp.hint')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="@container">
                         {workspaces.length ? (
-                            workspaces.map((workspace) => (
-                                <WorkspacePermissions key={workspace.id} workspace={workspace} />
-                            ))
+                            <table className="w-full table-fixed" aria-labelledby="mcp-access">
+                                <thead className="text-xs text-muted-foreground">
+                                    <tr>
+                                        <th scope="col" className="pb-2 text-left font-normal">
+                                            {t('mcp.workspace')}
+                                        </th>
+                                        <th scope="col" className="w-14 pb-2 font-normal @xs:w-1/4">
+                                            {t('mcp.read')}
+                                        </th>
+                                        <th scope="col" className="w-16 pb-2 font-normal @xs:w-1/4">
+                                            {t('mcp.write')}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {workspaces.map((workspace) => (
+                                        <WorkspacePermissions key={workspace.id} workspace={workspace} />
+                                    ))}
+                                </tbody>
+                            </table>
                         ) : (
-                            <p className="text-sm text-muted-foreground">{t('mcp.empty')}</p>
+                            <p className="text-muted-foreground">{t('mcp.empty')}</p>
                         )}
-                    </div>
-                </section>
+                    </CardContent>
+                    <CardFooter className="items-start gap-2 text-muted-foreground">
+                        <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                        <p>{t('mcp.scope')}</p>
+                    </CardFooter>
+                </Card>
             </main>
         </SettingsPageLayout>
     );

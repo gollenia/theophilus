@@ -179,6 +179,9 @@ importers:
       emoji-picker-react:
         specifier: ^5.1.4
         version: 5.1.4(react@19.3.1)
+      flag-icons:
+        specifier: ^7.9.0
+        version: 7.9.0
       i18next:
         specifier: ^27.2.16
         version: 27.2.16(typescript@5.9.3)
@@ -2757,6 +2760,9 @@ packages:
   find-up@3.0.0:
     resolution: {integrity: sha512-1yD6RmLI1XBfxugvORwlck6f75tYL+iR0jqwsOrOxMZyGYqUuDhJ0l4AXdO1iX/FTs9cBAMEk1gWSEx1kSbylg==}
     engines: {node: '>=6'}
+
+  flag-icons@7.9.0:
+    resolution: {integrity: sha512-xI+DWCqwN7gDPcy9at1KzCOge0u3hIXKLEGmS81HYX62Vt5UCnIcp79OEWR+Y82ph8qdxags+llZfJPoEOuwRg==}
 
   fractional-indexing@3.2.0:
     resolution: {integrity: sha512-PcOxmqwYCW7O2ovKRU8OoQQj2yqTfEB/yeTYk4gPid6dN5ODRfU1hXd9tTVZzax/0NkO7AxpHykvZnT1aYp/BQ==}
@@ -7247,6 +7253,8 @@ snapshots:
   find-up@3.0.0:
     dependencies:
       locate-path: 3.0.0
+
+  flag-icons@7.9.0: {}
 
   fractional-indexing@3.2.0: {}
 

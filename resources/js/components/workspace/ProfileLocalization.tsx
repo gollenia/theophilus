@@ -1,4 +1,9 @@
 import { router } from '@inertiajs/react';
+import austria from 'flag-icons/flags/4x3/at.svg';
+import switzerland from 'flag-icons/flags/4x3/ch.svg';
+import germany from 'flag-icons/flags/4x3/de.svg';
+import unitedKingdom from 'flag-icons/flags/4x3/gb.svg';
+import unitedStates from 'flag-icons/flags/4x3/us.svg';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
@@ -6,6 +11,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { applyLocalization, type Preferences, useFormatters, useLocalization } from '@/i18n';
 import { update } from '@/routes/profile/localization';
 import { settingsRequest } from './settings-request';
+
+const flags: Record<string, string> = {
+    de: germany,
+    en: unitedKingdom,
+    'de-AT': austria,
+    'de-DE': germany,
+    'de-CH': switzerland,
+    'en-GB': unitedKingdom,
+    'en-US': unitedStates,
+};
 
 const sample = new Date(2027, 0, 12, 14, 30);
 
@@ -34,17 +49,28 @@ export function ProfileLocalization() {
     return (
         <section className="grid min-w-0 gap-4 border-t border-neutral-300 pt-6 dark:border-neutral-700">
             <h2 className="font-semibold">{t('localization.title')}</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @md:grid-cols-2">
                 {(['locale', 'regional_format'] as const).map((field) => {
                     const language = field === 'locale';
                     const options = language ? current.languages : current.formats;
-                    const displayName = (code: string) => {
+                    const renderOption = (code: string) => {
                         const name =
                             new Intl.DisplayNames([language ? code : current.locale], {
                                 type: 'language',
                                 languageDisplay: 'standard',
                             }).of(code) ?? code;
-                        return name.charAt(0).toUpperCase() + name.slice(1);
+                        return (
+                            <span className="flex min-w-0 items-center gap-2">
+                                {flags[code] && (
+                                    <img
+                                        src={flags[code]}
+                                        alt=""
+                                        className="h-3 w-4 shrink-0 rounded-xs ring-1 ring-border"
+                                    />
+                                )}
+                                <span className="truncate">{name.charAt(0).toUpperCase() + name.slice(1)}</span>
+                            </span>
+                        );
                     };
                     return (
                         <div key={field} className="grid min-w-0 gap-2">
@@ -59,14 +85,12 @@ export function ProfileLocalization() {
                                 }}
                             >
                                 <SelectTrigger id={id + field} className="w-full min-w-0">
-                                    <SelectValue className="min-w-0">
-                                        <span className="truncate">{displayName(current[field])}</span>
-                                    </SelectValue>
+                                    <SelectValue className="min-w-0">{renderOption(current[field])}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent alignItemWithTrigger={false}>
                                     {options.map((code) => (
                                         <SelectItem key={code} value={code}>
-                                            {displayName(code)}
+                                            {renderOption(code)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>

@@ -1,128 +1,80 @@
-import { router, useForm } from '@inertiajs/react';
-import { type FormEvent, useRef, useState } from 'react';
+import { router } from '@inertiajs/react';
+import { Upload, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
-import { settingsRequest } from '@/components/workspace/settings-request';
+import { SettingsRequestError, settingsRequest } from '@/components/workspace/settings-request';
+import { useFileUpload } from '@/hooks/use-file-upload';
 import { destroy, store } from '@/routes/profile/avatar';
 import { type SidebarUser, UserAvatar } from './UserAvatar';
 
 export function ProfileAvatar({ user }: { user: SidebarUser }) {
-    const { t } = useTranslation(['settings', 'common']);
+    const { t } = useTranslation('settings');
     const dialog = useSettingsDialog();
-    const form = useForm<{ avatar: File | null }>({ avatar: null });
-    const input = useRef<HTMLInputElement>(null);
-    const [removing, setRemoving] = useState(false);
-    const [uploading, setUploading] = useState(false);
-    const [removeError, setRemoveError] = useState(false);
-    const [uploadError, setUploadError] = useState(false);
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (!form.data.avatar) return;
-        setUploadError(false);
-        if (dialog) {
-            setUploading(true);
-            const data = new FormData();
-            data.set('avatar', form.data.avatar);
-            void settingsRequest(store.url(), 'POST', data)
-                .then(() => {
-                    form.reset();
-                    if (input.current) input.current.value = '';
-                    dialog.refresh();
-                    router.reload({ only: ['auth'] });
-                })
-                .catch(() => setUploadError(true))
-                .finally(() => setUploading(false));
-            return;
+    const [pending, setPending] = useState<'upload' | 'remove'>();
+    const [error, setError] = useState<string>();
+    const { openFileDialog, getInputProps } = useFileUpload({
+        accept: ['image/jpeg', 'image/png', 'image/webp'],
+        maxSize: 5 * 1024 * 1024,
+        onFileAdded: (file) => void updateAvatar(file),
+        onError: (reason) => setError(t(`avatar.${reason}`)),
+    });
+
+    async function updateAvatar(file?: File) {
+        setError(undefined);
+        setPending(file ? 'upload' : 'remove');
+        try {
+            if (file) {
+                const data = new FormData();
+                data.set('avatar', file);
+                await settingsRequest(store.url(), 'POST', data);
+            } else {
+                await settingsRequest(destroy.url(), 'DELETE');
+            }
+            dialog?.refresh();
+            router.reload({ only: ['auth'] });
+        } catch (exception) {
+            const validation = exception instanceof SettingsRequestError && exception.errors.avatar?.[0];
+            setError(validation || t(file ? 'avatar.saveFailed' : 'avatar.removeFailed'));
+        } finally {
+            setPending(undefined);
         }
-        form.post(store.url(), {
-            preserveScroll: true,
-            onSuccess: () => {
-                form.reset();
-                if (input.current) input.current.value = '';
-            },
-            onHttpException: () => setUploadError(true),
-            onNetworkError: () => setUploadError(true),
-        });
     }
-    function remove() {
-        setRemoveError(false);
-        if (dialog) {
-            setRemoving(true);
-            void settingsRequest(destroy.url(), 'DELETE')
-                .then(() => {
-                    dialog.refresh();
-                    router.reload({ only: ['auth'] });
-                })
-                .catch(() => setRemoveError(true))
-                .finally(() => setRemoving(false));
-            return;
-        }
-        router.delete(destroy.url(), {
-            preserveScroll: true,
-            onStart: () => setRemoving(true),
-            onFinish: () => setRemoving(false),
-            onError: () => setRemoveError(true),
-            onHttpException: () => setRemoveError(true),
-            onNetworkError: () => setRemoveError(true),
-        });
-    }
+
     return (
-        <section className="grid gap-4">
-            <div className="grid gap-1">
-                <h2 className="font-semibold">{t('avatar.title')}</h2>
-                <p className="text-sm text-muted-foreground">{t('avatar.hint')}</p>
-            </div>
-            <div>
-                <form onSubmit={submit} className="space-y-4">
-                    <div className="flex items-center gap-4">
-                        <UserAvatar user={user} size="lg" />
+        <section className="flex flex-col gap-4">
+            <h2 className="text-base font-semibold">{t('avatar.title')}</h2>
+            <div className="flex flex-wrap items-center gap-4">
+                <UserAvatar user={user} className="size-22" fallback={<UserRound aria-hidden className="size-8" />} />
+                <div className="flex min-w-0 flex-[1_1_13rem] flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <input {...getInputProps()} hidden disabled={!!pending} aria-label={t('avatar.select')} />
+                        <Button type="button" variant="outline" disabled={!!pending} onClick={openFileDialog}>
+                            {pending === 'upload' ? <Spinner /> : <Upload data-icon="inline-start" />}
+                            {user.avatar_path ? t('avatar.change') : t('avatar.select')}
+                        </Button>
                         {user.avatar_path && (
                             <Button
                                 type="button"
-                                variant="outline"
-                                disabled={removing || uploading || form.processing}
-                                onClick={remove}
+                                variant="ghost"
+                                className="text-destructive hover:text-destructive"
+                                disabled={!!pending}
+                                onClick={() => void updateAvatar()}
                             >
+                                {pending === 'remove' && <Spinner />}
                                 {t('avatar.remove')}
                             </Button>
                         )}
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="profile-avatar">{t('avatar.select')}</Label>
-                        <Input
-                            ref={input}
-                            id="profile-avatar"
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={(event) => form.setData('avatar', event.target.files?.[0] ?? null)}
-                        />
-                        {form.errors.avatar && (
-                            <p role="alert" className="text-sm text-destructive">
-                                {form.errors.avatar}
-                            </p>
-                        )}
-                    </div>
-                    {removeError && (
+                    <p className="text-sm text-muted-foreground">{t('avatar.hint')}</p>
+                    {error && (
                         <p role="alert" className="text-sm text-destructive">
-                            {t('avatar.removeFailed')}
+                            {error}
                         </p>
                     )}
-                    {uploadError && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {t('avatar.saveFailed')}
-                        </p>
-                    )}
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        disabled={!form.data.avatar || form.processing || uploading || removing}
-                    >
-                        {form.processing || uploading ? t('common:saving') : t('avatar.save')}
-                    </Button>
-                </form>
+                </div>
             </div>
         </section>
     );

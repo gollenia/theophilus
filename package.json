@@ -73,6 +73,7 @@
         "date-fns": "^4.4.0",
         "embla-carousel-react": "^8.6.0",
         "emoji-picker-react": "^5.1.4",
+        "flag-icons": "^7.9.0",
         "i18next": "^27.2.16",
         "katex": "0.16.22",
         "laravel-echo": "^2.6.3",

@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 import { PasskeySettings } from '@/components/workspace/PasskeySettings';
 import { ProfileAvatar } from '@/components/workspace/ProfileAvatar';
 import { ProfileInformation } from '@/components/workspace/ProfileInformation';
@@ -30,9 +32,19 @@ export default function ProfileEdit({ auth, workspaces, passkeys }: ProfileEditP
             <Head title={t('title')} />
             <SettingsPageLayout workspaces={workspaces} current="profile" isAdmin={auth.user.is_admin}>
                 <section className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-6 px-4 py-8 sm:px-8 sm:py-12">
-                    <h1 className="text-2xl font-semibold">{t('profile')}</h1>
-                    <ProfileAvatar user={auth.user} />
-                    <ProfileInformation user={auth.user} />
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                <h1 className="text-xl font-semibold">{t('profile')}</h1>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="@container flex flex-col gap-6">
+                            <Separator />
+                            <ProfileAvatar user={auth.user} />
+                            <Separator />
+                            <ProfileInformation user={auth.user} />
+                        </CardContent>
+                    </Card>
                     <ProfileLocalization />
                     <PasskeySettings passkeys={passkeys} />
                 </section>

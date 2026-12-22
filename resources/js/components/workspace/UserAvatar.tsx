@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { show } from '@/routes/profile/avatar';
 
@@ -13,9 +14,13 @@ export function UserAvatar({
     user,
     size = 'default',
     avatarUrl,
+    className,
+    fallback,
 }: {
     user: SidebarUser;
     size?: 'default' | 'sm' | 'lg';
+    className?: string;
+    fallback?: ReactNode;
     avatarUrl?: string | null;
 }) {
     const initials = user.name
@@ -26,11 +31,11 @@ export function UserAvatar({
         .join('')
         .toLocaleUpperCase();
     return (
-        <Avatar size={size}>
+        <Avatar size={size} className={className}>
             {(avatarUrl || user.avatar_path) && (
                 <AvatarImage src={avatarUrl ?? show.url({ query: { v: user.avatar_path } })} alt="" />
             )}
-            <AvatarFallback>{initials}</AvatarFallback>
+            <AvatarFallback>{fallback ?? initials}</AvatarFallback>
         </Avatar>
     );
 }

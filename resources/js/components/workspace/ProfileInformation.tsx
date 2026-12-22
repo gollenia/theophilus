@@ -1,8 +1,8 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { update } from '@/routes/user-profile-information';
 
 type Profile = { name: string; first_name: string; last_name: string; email: string };
@@ -103,15 +103,15 @@ export function ProfileInformation({
     }
 
     return (
-        <section className="grid gap-4 border-t border-neutral-300 pt-6 dark:border-neutral-700">
+        <section className="grid min-w-0 gap-4">
             <div className="grid gap-1">
-                <h2 className="font-semibold">{t('account.title')}</h2>
+                <h2 className="text-base font-semibold">{t('account.title')}</h2>
                 <p className="text-sm text-muted-foreground">{t('account.hint')}</p>
             </div>
-            <div className="grid gap-5">
-                {(['name', 'first_name', 'last_name', 'email'] as const).map((field) => (
-                    <div className="grid gap-2" key={field}>
-                        <Label htmlFor={field}>
+            <FieldGroup className="grid gap-4 @md:grid-cols-2">
+                {(['first_name', 'last_name', 'name', 'email'] as const).map((field) => (
+                    <Field className="min-w-0 gap-2" key={field} data-invalid={!!errors[field]?.length}>
+                        <FieldLabel htmlFor={field} className="font-normal text-muted-foreground">
                             {field === 'name'
                                 ? t('account.display')
                                 : field === 'first_name'
@@ -119,22 +119,24 @@ export function ProfileInformation({
                                   : field === 'last_name'
                                     ? t('account.last')
                                     : t('account.email')}
-                        </Label>
+                        </FieldLabel>
                         <Input
                             id={field}
+                            aria-invalid={!!errors[field]?.length}
+                            aria-describedby={errors[field]?.length ? `${field}-error` : undefined}
                             type={field === 'email' ? 'email' : 'text'}
                             required={field === 'name' || field === 'email'}
                             value={values[field]}
                             onChange={(event) => change(field, event.target.value)}
                             onBlur={() => void save()}
                         />
-                        {errors[field]?.[0] && <p className="text-sm text-destructive">{errors[field][0]}</p>}
-                    </div>
+                        {errors[field]?.[0] && <FieldError id={`${field}-error`}>{errors[field][0]}</FieldError>}
+                    </Field>
                 ))}
-                <p aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
-                    {status && t(status, { ns: 'common' })}
-                </p>
-            </div>
+            </FieldGroup>
+            <p aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+                {status && t(status, { ns: 'common' })}
+            </p>
         </section>
     );
 }
