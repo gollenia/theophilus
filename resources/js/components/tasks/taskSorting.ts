@@ -1,18 +1,17 @@
 import type { Task } from './tasks';
 
 export const sortLabels = {
-    manual: 'Manuell',
-    due: 'Zieldatum',
-    created: 'Erstellungsdatum',
-    title: 'Alphabetisch',
-    completed: 'Erledigungsdatum',
-};
+    manual: 'manual',
+    due: 'due',
+    created: 'created',
+    title: 'alphabetical',
+    completed: 'completedAt',
+} as const;
 export type TaskSort = keyof typeof sortLabels;
 export type TaskView = 'list' | 'kanban';
 export type Sorting = Record<TaskView, TaskSort>;
 export type Order = { view: TaskView; ids: number[] };
 
-const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 function position(task: Task, view: TaskView) {
     return task[`${view}_position`] ?? task.id;
 }
@@ -26,7 +25,8 @@ function compareDueDates(a: Task, b: Task) {
     );
 }
 
-export function compareTasks(view: TaskView, sort: TaskSort) {
+export function compareTasks(view: TaskView, sort: TaskSort, locale = 'de') {
+    const collator = sort === 'title' ? new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }) : null;
     return (a: Task, b: Task) => {
         switch (sort) {
             case 'manual':
@@ -37,7 +37,7 @@ export function compareTasks(view: TaskView, sort: TaskSort) {
                 if (!a.completed_at && !b.completed_at) return compareDueDates(a, b);
                 return (b.completed_at ?? '').localeCompare(a.completed_at ?? '') || b.id - a.id;
             case 'title':
-                return collator.compare(a.title, b.title) || a.id - b.id;
+                return collator?.compare(a.title, b.title) || a.id - b.id;
             case 'due':
                 return compareDueDates(a, b);
         }

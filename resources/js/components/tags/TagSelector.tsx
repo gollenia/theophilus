@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Check, Plus, TagPlus, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -18,8 +19,10 @@ export function TagSelectorTrigger({
     compact?: boolean;
     onOpen: () => void;
 }) {
+    const { t: tCommon } = useTranslation('common');
+
     const showLabel = !compact && !hasTags;
-    const label = hasTags ? 'Tags auswählen' : 'Tags hinzufügen';
+    const label = hasTags ? tCommon('tags.choose') : tCommon('tags.add');
     return (
         <Button
             type="button"
@@ -57,6 +60,8 @@ export function TagSelector({
     sharedOnly?: boolean;
     personalOnly?: boolean;
 }) {
+    const { t: tCommon } = useTranslation('common');
+
     const store = useTags();
     const [filter, set] = useState('');
     const [editing, edit] = useState(false);
@@ -93,11 +98,11 @@ export function TagSelector({
                 className="gap-3 rounded-2xl border border-neutral-300 bg-neutral-100 p-4 ring-0 sm:max-w-sm dark:border-neutral-700 dark:bg-neutral-900"
                 onClick={(e) => e.stopPropagation()}
             >
-                <DialogTitle>Tags auswählen</DialogTitle>
+                <DialogTitle>{tCommon('tags.choose')}</DialogTitle>
                 <Card className="min-w-0 gap-3 rounded-lg border border-neutral-200 p-3 shadow-none ring-0 dark:border-neutral-700">
                     <Input
-                        placeholder="Tags suchen …"
-                        aria-label="Tags suchen"
+                        placeholder={tCommon('tags.placeholder')}
+                        aria-label={tCommon('tags.find')}
                         value={filter}
                         onChange={(e) => set(e.target.value)}
                         onKeyDown={(e) => {
@@ -131,7 +136,9 @@ export function TagSelector({
                                 {selected.includes(t.id) && <Check className="size-4 shrink-0" />}
                             </Button>
                         ))}
-                        {!visible.length && <p className="p-2 text-sm text-muted-foreground">Keine passenden Tags</p>}
+                        {!visible.length && (
+                            <p className="p-2 text-sm text-muted-foreground">{tCommon('tags.empty')}</p>
+                        )}
                     </div>
                 </Card>
                 {(!sharedOnly || spaces.length > 0 || admin) && (
@@ -144,7 +151,7 @@ export function TagSelector({
                             onClick={() => edit(true)}
                         >
                             <Plus className="size-4" />
-                            Neuer Tag
+                            {tCommon('tags.new')}
                         </Button>
                     </div>
                 )}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,6 +24,8 @@ export function TagEditor({
     close: () => void;
     save: (tag: Tag) => Promise<void>;
 }) {
+    const { t: tCommon } = useTranslation('common');
+
     const [draft, set] = useState(initial);
     const [icons, pick] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -35,7 +38,7 @@ export function TagEditor({
             }}
         >
             <DialogContent className="gap-3 rounded-2xl border border-neutral-300 bg-neutral-100 p-4 ring-0 sm:max-w-sm dark:border-neutral-700 dark:bg-neutral-900">
-                <DialogTitle>{draft.id ? 'Tag bearbeiten' : 'Tag erstellen'}</DialogTitle>
+                <DialogTitle>{draft.id ? tCommon('tags.edit') : tCommon('tags.create')}</DialogTitle>
                 <form
                     className="grid gap-4"
                     onSubmit={async (e) => {
@@ -56,8 +59,8 @@ export function TagEditor({
                     <Card className="min-w-0 gap-3 rounded-lg border border-neutral-200 p-3 shadow-none ring-0 dark:border-neutral-700">
                         <div className="flex items-center justify-between gap-3">
                             <IconSelectorDialog
-                                title="Tag-Icon"
-                                description="Wähle ein Symbol."
+                                title={tCommon('tags.icon')}
+                                description={tCommon('tags.pick')}
                                 open={icons}
                                 onOpenChange={pick}
                                 onSelectIcon={(type, icon) => {
@@ -69,21 +72,23 @@ export function TagEditor({
                                         variant="ghost"
                                         type="button"
                                         className="h-auto min-w-0 rounded-full p-0"
-                                        title="Icon auswählen"
+                                        title={tCommon('tags.chooseIcon')}
                                     >
-                                        <TagBadge tag={{ ...draft, name: draft.name || 'Icon wählen' }} />
+                                        <TagBadge
+                                            tag={{ ...draft, name: draft.name || tCommon('tags.iconPlaceholder') }}
+                                        />
                                     </Button>
                                 }
                             />
                             <ColorPicker
-                                label="Tagfarbe"
+                                label={tCommon('tags.color')}
                                 value={draft.color}
                                 onChange={(color) => set({ ...draft, color: color ?? 'default' })}
                             />
                         </div>
                         <Input
-                            aria-label="Tagname"
-                            placeholder="Tagname"
+                            aria-label={tCommon('tags.name')}
+                            placeholder={tCommon('tags.name')}
                             required
                             maxLength={255}
                             value={draft.name}
@@ -92,7 +97,7 @@ export function TagEditor({
                         {!draft.id && (scopes.length > 0 || admin) && (
                             <WorkspaceSelect
                                 className="w-full min-w-0"
-                                label="Gültigkeitsbereich"
+                                label={tCommon('tags.scope')}
                                 workspaces={scopes}
                                 includePersonal={personal}
                                 includeGlobal={admin}
@@ -108,7 +113,7 @@ export function TagEditor({
                         )}
                     </Card>
                     <Button disabled={busy || !draft.name.trim()} type="submit">
-                        Speichern
+                        {tCommon('save')}
                     </Button>
                 </form>
             </DialogContent>

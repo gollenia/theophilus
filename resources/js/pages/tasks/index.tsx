@@ -1,25 +1,30 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ListChecks } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { QuickTask } from '@/components/tasks/QuickTask';
 import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { TaskDetails } from '@/components/tasks/TaskDetails';
 import { TaskRow } from '@/components/tasks/TaskRow';
-import { defaults, matches, TaskToolbar } from '@/components/tasks/TaskToolbar';
+import { TaskToolbar } from '@/components/tasks/TaskToolbar';
+import { defaults, matches, parseTaskTab } from '@/components/tasks/taskFilters';
 import { compareTasks } from '@/components/tasks/taskSorting';
-import type { Task } from '@/components/tasks/tasks';
+import { type Task, today } from '@/components/tasks/tasks';
 import { useTasks } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { page, project } from '@/routes/tasks';
 
 export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }) {
+    const { t: tPlan, i18n } = useTranslation('planning');
+
     const store = useTasks();
 
     const [subtaskTarget, setSubtaskTarget] = useState<number | null>(null);
     const url = usePage().url;
     const [search, onSearch] = useState(() => new URLSearchParams(url.split('?')[1]).get('q') ?? '');
-    const term = search.trim().toLocaleLowerCase('de');
+    const day = today();
+    const term = search.trim().toLowerCase();
 
     const query = new URLSearchParams(url.split('?')[1]);
     const selection = query.get('task');
@@ -28,7 +33,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
     const sort = store.sorting[view];
     const filters = {
         view,
-        tab: query.get('tab') || defaults.tab,
+        tab: parseTaskTab(query.get('tab')),
         workspace: query.get('workspace') || '',
         tag: query.get('tag') || '',
         status: query.get('status') || '',
@@ -69,15 +74,15 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
     }, [selection, listUrl]);
     const workspace = Number(filters.workspace) || null;
     const visible = store.tasks
-        .filter((t) => matches(t, filters))
+        .filter((t) => matches(t, filters, day))
         .filter(
             (t) =>
                 !term ||
                 [t.title, t.description, ...t.subtasks.map((s) => s.title), ...t.tags.map((tag) => tag.name)].some(
-                    (value) => value?.toLocaleLowerCase('de').includes(term),
+                    (value) => value?.toLowerCase().includes(term),
                 ),
         )
-        .sort(compareTasks(view, sort));
+        .sort(compareTasks(view, sort, i18n.language));
     function renderTask(t: Task) {
         return (
             <TaskRow
@@ -111,7 +116,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
             detailPanel={
                 selection && !store.loading && !store.failed
                     ? {
-                          title: selection === 'new' ? 'Neue Aufgabe' : 'Aufgabe',
+                          title: selection === 'new' ? tPlan('newTask') : tPlan('task'),
                           close,
                           content:
                               task || selection === 'new' ? (
@@ -125,13 +130,13 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                                       created={(id) => open(id, true)}
                                   />
                               ) : (
-                                  <p>Diese Aufgabe ist nicht mehr verfügbar.</p>
+                                  <p>{tPlan('taskUnavailable')}</p>
                               ),
                       }
                     : undefined
             }
         >
-            <Head title="Meine Aufgaben" />
+            <Head title={tPlan('myTasks')} />
             <div
                 className={`mx-auto flex ${board ? 'max-w-screen-2xl' : 'max-w-4xl'} flex-col px-4 py-6 sm:px-8 sm:py-10`}
             >
@@ -151,10 +156,10 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                     <div
                         className="mt-4 h-40 animate-pulse rounded-lg bg-muted"
                         role="status"
-                        aria-label="Aufgaben werden geladen"
+                        aria-label={tPlan('tasksLoading')}
                     />
                 ) : store.failed ? (
-                    <Button onClick={store.retry}>Erneut laden</Button>
+                    <Button onClick={store.retry}>{tPlan('reload')}</Button>
                 ) : board ? (
                     <TaskBoard
                         tasks={visible}
@@ -174,7 +179,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                         {!visible.length && (
                             <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
                                 <ListChecks size={28} />
-                                {term ? 'Keine passenden Aufgaben gefunden.' : 'Keine Aufgaben in dieser Auswahl.'}
+                                {term ? tPlan('noResults') : tPlan('empty')}
                             </div>
                         )}
                         <QuickTask workspace={workspace} store={store} open={open} />
@@ -185,7 +190,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                         role="status"
                         className="fixed bottom-4 left-1/2 z-50 rounded-full border bg-background px-3 py-1 text-xs shadow"
                     >
-                        Speichern …
+                        {tPlan('saving')}
                     </span>
                 )}
             </div>

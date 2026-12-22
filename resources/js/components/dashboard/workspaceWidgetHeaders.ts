@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { BookOpen, CalendarDays, Clock3, CloudSun, Columns3, ListChecks, Map as MapIcon, Sigma } from 'lucide-react';
 import type { Widget } from './dashboardTypes';
 import type { WidgetHeaderOptions } from './WorkspaceWidgetHeader';
@@ -20,9 +21,24 @@ export const workspaceWidgetHeaders: Record<Widget['type'], WidgetHeaderOptions>
     countdown: countdownWidgetHeader,
     bible: { defaultTitle: 'Bibelstelle', icon: BookOpen },
     weather: { defaultTitle: 'Wetter', icon: CloudSun },
-    mini_calendar: { defaultTitle: 'Minikalender', icon: CalendarDays },
-    task_kanban: { defaultTitle: 'Aufgaben-Kanban', icon: Columns3 },
-    tasks: { defaultTitle: 'Meine Aufgaben', icon: ListChecks },
+    mini_calendar: {
+        get defaultTitle() {
+            return i18n.t('planning:miniCalendar');
+        },
+        icon: CalendarDays,
+    },
+    task_kanban: {
+        get defaultTitle() {
+            return i18n.t('planning:taskBoard');
+        },
+        icon: Columns3,
+    },
+    tasks: {
+        get defaultTitle() {
+            return i18n.t('planning:myTasks');
+        },
+        icon: ListChecks,
+    },
     clock: { defaultTitle: 'Uhr', icon: Clock3 },
     metric: { defaultTitle: 'Kennzahl', icon: Sigma, getTitle: (name) => name ?? 'Kennzahl' },
     bookmarks: bookmarksWidgetHeader,

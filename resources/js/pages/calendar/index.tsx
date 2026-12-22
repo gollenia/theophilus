@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarView } from '@/components/calendar/GoogleCalendarView';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,8 @@ import { index as calendarIndex } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 
 function CalendarContent() {
+    const { t: tPlan } = useTranslation('planning');
+
     const { connected, calendars, loading, error, openCreate } = useGoogleCalendar();
     const page = usePage();
     const params = new URL(page.url, 'http://localhost').searchParams;
@@ -20,11 +23,13 @@ function CalendarContent() {
     return (
         <main className="space-y-5 p-4 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold">{showAll ? 'Alle Kalender' : (selected?.name ?? 'Termine')}</h1>
+                <h1 className="text-xl font-semibold">
+                    {showAll ? tPlan('allCalendars') : (selected?.name ?? tPlan('events'))}
+                </h1>
                 {connected && calendars.length > 0 && (
                     <Select
                         items={{
-                            all: 'Alle',
+                            all: tPlan('all'),
                             ...Object.fromEntries(
                                 calendars.map((calendar) => [`calendar:${calendar.id}`, calendar.name]),
                             ),
@@ -36,11 +41,11 @@ function CalendarContent() {
                                 router.visit(calendarIndex.url({ query: { calendar: value.slice(9) } }));
                         }}
                     >
-                        <SelectTrigger aria-label="Kalender auswählen">
-                            <SelectValue placeholder="Kalender auswählen" />
+                        <SelectTrigger aria-label={tPlan('selectCalendar')}>
+                            <SelectValue placeholder={tPlan('selectCalendar')} />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="all">Alle</SelectItem>
+                            <SelectItem value="all">{tPlan('all')}</SelectItem>
                             {calendars.map((calendar) => (
                                 <SelectItem key={calendar.id} value={`calendar:${calendar.id}`}>
                                     {calendar.name}
@@ -51,16 +56,16 @@ function CalendarContent() {
                 )}
                 {connected && (
                     <Button onClick={() => openCreate(selected ? selected.id : undefined)}>
-                        <CalendarPlus /> Neuer Termin
+                        <CalendarPlus /> {tPlan('newEvent')}
                     </Button>
                 )}
             </div>
             {!connected ? (
                 <Link className="text-sm text-muted-foreground hover:underline" href={calendarSettings()}>
-                    Google Kalender verbinden
+                    {tPlan('connect')}
                 </Link>
             ) : loading && !calendars.length ? (
-                <p className="text-sm text-muted-foreground">Kalender werden geladen …</p>
+                <p className="text-sm text-muted-foreground">{tPlan('loadingCalendars')}</p>
             ) : error ? (
                 <p role="alert" className="text-sm text-destructive">
                     {error}
@@ -80,17 +85,18 @@ function CalendarContent() {
                     initialEventId={event}
                 />
             ) : (
-                !loading &&
-                !error && <p className="text-sm text-muted-foreground">Dieser Kalender ist nicht verfügbar.</p>
+                !loading && !error && <p className="text-sm text-muted-foreground">{tPlan('unavailable')}</p>
             )}
         </main>
     );
 }
 
 export default function CalendarIndex({ workspaces }: { workspaces: WorkspaceSummary[] }) {
+    const { t: tPlan } = useTranslation('planning');
+
     return (
         <WorkspaceShell workspaces={workspaces}>
-            <Head title="Termine" />
+            <Head title={tPlan('events')} />
             <CalendarContent />
         </WorkspaceShell>
     );

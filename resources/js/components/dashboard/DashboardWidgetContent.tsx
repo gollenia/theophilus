@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight, SquareArrowUpRightExit } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
 import { buttonVariants } from '@/components/ui/button';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -65,6 +66,7 @@ export function DashboardWidgetContent({
     workspaceWidget?: ReactNode;
     workspaceWidgetAction?: ReactNode;
 }) {
+    const { t: tPlan } = useTranslation('planning');
     const collection = dashboardCollections.find((item) => item.id === widget.collection_id);
     const collectionWorkspace = workspace ?? collection?.workspace;
     const collectionUrl =
@@ -81,7 +83,7 @@ export function DashboardWidgetContent({
             {workspaceAction}
             {isTasksWidget && (
                 <Link href={tasksPage()} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                    Alle Aufgaben <ArrowRight aria-hidden="true" />
+                    {tPlan('allTasks')} <ArrowRight aria-hidden="true" />
                 </Link>
             )}
             {collectionUrl && (

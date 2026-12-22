@@ -1,7 +1,8 @@
 import { Link, router } from '@inertiajs/react';
 import { Check, ChevronRight, Ellipsis, Plus, SquareArrowOutUpRight, TextAlignStart } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { blockedMessage, projectLocked } from '@/components/tasks/projectTasks';
+import { useTranslation } from 'react-i18next';
+import { projectLocked } from '@/components/tasks/projectTasks';
 import { Button } from '@/components/ui/button';
 import {
     ContextMenu,
@@ -50,6 +51,8 @@ export function TaskRow({
     edit: (change: Change) => Promise<boolean>;
     remove: () => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [expanded, setExpanded] = useState(!board);
     const input = useRef<HTMLInputElement>(null);
     const descriptionInput = useRef<HTMLTextAreaElement>(null);
@@ -87,7 +90,7 @@ export function TaskRow({
                     }}
                 >
                     <Plus />
-                    Unteraufgabe hinzufügen
+                    {tPlan('addSubtask')}
                 </Item>
                 {!board && (
                     <Item
@@ -97,26 +100,26 @@ export function TaskRow({
                         }}
                     >
                         <TextAlignStart />
-                        {task.description?.trim() ? 'Beschreibung bearbeiten' : 'Beschreibung hinzufügen'}
+                        {task.description?.trim() ? tPlan('editDescription') : tPlan('addDescription')}
                     </Item>
                 )}
                 {!!task.subtasks.length && (
                     <Item onClick={() => router.visit(projectUrl)}>
                         <SquareArrowOutUpRight />
-                        Als Projekt öffnen
+                        {tPlan('openProject')}
                     </Item>
                 )}
-                <Item onClick={open}>Bearbeiten</Item>
+                <Item onClick={open}>{tPlan('edit')}</Item>
                 <Separator />
                 {(Object.keys(statuses) as Task['status'][]).map((status) => (
                     <Item key={status} disabled={locked && status === 'completed'} onClick={() => edit({ status })}>
-                        {statuses[status]}
+                        {tPlan(statuses[status])}
                         {task.status === status && <Check />}
                     </Item>
                 ))}
                 <Separator />
                 <Item variant="destructive" onClick={remove}>
-                    Löschen
+                    {tPlan('delete')}
                 </Item>
             </>
         );
@@ -135,7 +138,7 @@ export function TaskRow({
                                 <button
                                     type="button"
                                     className="-ml-1 grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-                                    aria-label={expanded ? 'Unteraufgaben einklappen' : 'Unteraufgaben ausklappen'}
+                                    aria-label={expanded ? tPlan('collapse') : tPlan('expand')}
                                     aria-expanded={expanded}
                                     aria-controls={`subtasks-${task.id}`}
                                     onClick={() => setExpanded(!expanded)}
@@ -147,9 +150,9 @@ export function TaskRow({
                     )}
                     <button
                         type="button"
-                        aria-label={done ? 'Wieder öffnen' : 'Erledigen'}
+                        aria-label={done ? tPlan('reopen') : tPlan('complete')}
                         disabled={locked}
-                        title={locked ? blockedMessage : statuses[task.status]}
+                        title={locked ? tPlan('blockedHint') : tPlan(statuses[task.status])}
                         className={`mt-0.5 mr-1 grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors disabled:cursor-not-allowed enabled:hover:border-foreground ${done ? 'bg-foreground text-background' : 'border-muted-foreground/50'}`}
                         onClick={() => edit({ status: done ? 'pending' : 'completed' })}
                     >
@@ -170,7 +173,7 @@ export function TaskRow({
                                 {renameHeight !== undefined ? (
                                     <TaskTitleInput
                                         title={task.title}
-                                        label="Aufgabe umbenennen"
+                                        label={tPlan('renameTask')}
                                         className="font-medium"
                                         finish={(title) => {
                                             setRenameHeight(undefined);
@@ -211,8 +214,8 @@ export function TaskRow({
                                     type="button"
                                     aria-expanded={expanded}
                                     aria-controls={`subtasks-${task.id}`}
-                                    title={`${count} von ${task.subtasks.length} Unteraufgaben erledigt`}
-                                    aria-label={`${count} von ${task.subtasks.length} Unteraufgaben erledigt`}
+                                    title={tPlan('progressCount', { done: count, count: task.subtasks.length })}
+                                    aria-label={tPlan('progressCount', { done: count, count: task.subtasks.length })}
                                     onClick={() => setExpanded(!expanded)}
                                     className="relative flex h-6 shrink-0 items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
                                 >
@@ -230,8 +233,8 @@ export function TaskRow({
                                 <Link
                                     href={projectUrl}
                                     draggable={false}
-                                    aria-label={`Als Projekt öffnen: ${task.title}`}
-                                    title="Als Projekt öffnen"
+                                    aria-label={tPlan('openNamed', { title: task.title })}
+                                    title={tPlan('openProject')}
                                     className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
                                 >
                                     <SquareArrowOutUpRight size={16} />
@@ -247,7 +250,7 @@ export function TaskRow({
                                     render={
                                         <Button
                                             type="button"
-                                            aria-label="Aufgabenmenü"
+                                            aria-label={tPlan('menu')}
                                             variant="ghost"
                                             size="icon"
                                             className="-my-2 -mr-2 size-10 shrink-0 md:hidden pointer-coarse:md:inline-flex"

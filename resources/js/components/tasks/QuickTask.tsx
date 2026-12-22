@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,8 @@ export function QuickTask({
     store: TaskStore;
     open: (id: number) => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [quick, change] = useState('');
     return (
         <form
@@ -27,8 +30,8 @@ export function QuickTask({
                 const title = quick.trim();
                 if (
                     await store.create({ title, workspace_id: workspace, status }, (id) =>
-                        toast.success('Aufgabe erstellt', {
-                            action: { label: 'Öffnen', onClick: () => open(id) },
+                        toast.success(tPlan('taskCreated'), {
+                            action: { label: tPlan('open'), onClick: () => open(id) },
                         }),
                     )
                 )
@@ -38,15 +41,15 @@ export function QuickTask({
             <Plus size={18} className="shrink-0 text-muted-foreground" />
             <Input
                 className="flex-1"
-                aria-label="Aufgabe hinzufügen"
-                placeholder="Aufgabe hinzufügen"
+                aria-label={tPlan('addTask')}
+                placeholder={tPlan('addTask')}
                 maxLength={255}
                 value={quick}
                 onChange={(e) => change(e.target.value)}
             />
             {quick.trim() && (
                 <Button disabled={!!store.busy} type="submit">
-                    Hinzufügen
+                    {tPlan('add')}
                 </Button>
             )}
         </form>

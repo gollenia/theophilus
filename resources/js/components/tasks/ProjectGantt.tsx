@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
+
+import { useTranslation } from 'react-i18next';
 import { SubtaskColor } from '@/components/tasks/SubtaskColor';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { GanttTimeline } from '@/components/views/gantt/GanttTimeline';
+import { useFormatters } from '@/i18n';
 import type { EditSubtask } from './ProjectBoard';
-import { displayDay, projectSchedule } from './projectTasks';
+import { projectSchedule } from './projectTasks';
 import type { Subtask } from './tasks';
 
 export function ProjectGantt({
@@ -16,6 +19,9 @@ export function ProjectGantt({
     items: Subtask[];
     open: (item: Subtask) => void;
 }) {
+    const { calendarDay } = useFormatters();
+    const { t: tPlan } = useTranslation('planning');
+
     const { tasks, missing } = useMemo(() => projectSchedule(items), [items]);
     const [months, setMonths] = useState(0);
     return (
@@ -23,12 +29,12 @@ export function ProjectGantt({
             {tasks.length > 0 && (
                 <>
                     <div className="my-4 flex justify-end">
-                        <ButtonGroup aria-label="Zeitraum">
+                        <ButtonGroup aria-label={tPlan('period')}>
                             {[
-                                [0, 'Gesamt'],
-                                [1, '1 Monat'],
-                                [3, '3 Monate'],
-                                [6, '6 Monate'],
+                                [0, tPlan('full')],
+                                [1, tPlan('months', { count: 1 })],
+                                [3, tPlan('months', { count: 3 })],
+                                [6, tPlan('months', { count: 6 })],
                             ].map(([value, label]) => (
                                 <Button
                                     key={value}
@@ -59,7 +65,7 @@ export function ProjectGantt({
             )}
             {missing.length > 0 && (
                 <section className="mt-6">
-                    <h2 className="mb-2 text-sm font-medium">Noch nicht eingeplant</h2>
+                    <h2 className="mb-2 text-sm font-medium">{tPlan('unscheduled')}</h2>
                     {missing.map((item) => (
                         <button
                             type="button"
@@ -71,10 +77,10 @@ export function ProjectGantt({
                             <span className="flex-1 truncate">{item.title}</span>
                             <span className="shrink-0 text-muted-foreground">
                                 {item.start_date
-                                    ? `Ab ${displayDay(item.start_date)}`
+                                    ? tPlan('from', { date: calendarDay(item.start_date) })
                                     : item.due_date
-                                      ? `Bis ${displayDay(item.due_date)}`
-                                      : 'Termin festlegen'}
+                                      ? tPlan('until', { date: calendarDay(item.due_date) })
+                                      : tPlan('setDate')}
                             </span>
                         </button>
                     ))}

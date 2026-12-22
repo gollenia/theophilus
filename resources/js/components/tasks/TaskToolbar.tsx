@@ -1,23 +1,14 @@
 import { ArrowDownWideNarrow, Columns3, List, Plus, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
 import { ListFilterPopover } from '@/components/ui/list-filter-popover';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
+import { defaults, taskTabs } from './taskFilters';
 import { sortLabels, type TaskSort } from './taskSorting';
-import { statuses, type Tag, type Task, today } from './tasks';
-export const defaults = { view: 'list', tab: 'Alle', workspace: '', status: '', tag: '' };
-export function matches(t: Task, f: typeof defaults) {
-    return (
-        (f.tab === 'Erledigt' ? t.status === 'completed' : f.view === 'kanban' || t.status !== 'completed') &&
-        (f.tab !== 'Heute' || (t.due_date && t.due_date <= today())) &&
-        (f.tab !== 'Geplant' || t.due_date) &&
-        (!f.workspace || String(t.workspace_id ?? 'general') === f.workspace) &&
-        (!f.tag || t.tags.some((tag) => String(tag.id) === f.tag)) &&
-        (!f.status || t.status === f.status)
-    );
-}
+import { statuses, type Tag } from './tasks';
 export function TaskToolbar({
     sort,
     onSort,
@@ -41,18 +32,20 @@ export function TaskToolbar({
     tags: Tag[];
     create: () => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     return (
         <header className="flex flex-col gap-5 border-b border-neutral-300 pb-3 dark:border-neutral-700">
             <div className="flex flex-wrap items-center gap-3">
-                <h1 className="mr-auto text-xl font-semibold tracking-tight">Meine Aufgaben</h1>
-                <ButtonGroup aria-label="Ansicht" className="shrink-0">
+                <h1 className="mr-auto text-xl font-semibold tracking-tight">{tPlan('myTasks')}</h1>
+                <ButtonGroup aria-label={tPlan('view')} className="shrink-0">
                     <Button
                         size="sm"
                         variant={filters.view === 'list' ? 'default' : 'outline'}
                         aria-pressed={filters.view === 'list'}
                         onClick={() => set({ ...filters, view: 'list' })}
                     >
-                        <List /> Liste
+                        <List /> {tPlan('list')}
                     </Button>
                     <Button
                         size="sm"
@@ -60,32 +53,32 @@ export function TaskToolbar({
                         aria-pressed={filters.view === 'kanban'}
                         onClick={() => set({ ...filters, view: 'kanban' })}
                     >
-                        <Columns3 /> Kanban
+                        <Columns3 /> {tPlan('kanban')}
                     </Button>
                 </ButtonGroup>
                 <label className="flex items-center gap-1 text-sm">
                     <ArrowDownWideNarrow size={16} />
                     <select
                         className="bg-background py-1"
-                        aria-label="Sortierung"
+                        aria-label={tPlan('sort')}
                         value={sort}
                         disabled={sortDisabled}
                         onChange={(event) => onSort(event.target.value as TaskSort)}
                     >
                         {Object.entries(sortLabels).map(([key, label]) => (
                             <option key={key} value={key}>
-                                {label}
+                                {tPlan(label)}
                             </option>
                         ))}
                     </select>
                 </label>
                 <Button onClick={create}>
                     <Plus />
-                    Neue Aufgabe
+                    {tPlan('newTask')}
                 </Button>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-sm sm:gap-5">
-                {['Alle', 'Heute', 'Geplant', 'Erledigt'].map((tab) => (
+                {taskTabs.map((tab) => (
                     <button
                         type="button"
                         key={tab}
@@ -97,7 +90,7 @@ export function TaskToolbar({
                         }
                         onClick={() => set({ ...filters, tab, status: '' })}
                     >
-                        {tab}
+                        {tPlan(tab)}
                     </button>
                 ))}
                 <div className="relative ml-auto w-[calc(100%-6rem)] sm:w-52">
@@ -107,8 +100,8 @@ export function TaskToolbar({
                     />
                     <Input
                         type="search"
-                        aria-label="Aufgaben suchen"
-                        placeholder="Aufgaben suchen …"
+                        aria-label={tPlan('searchTasks')}
+                        placeholder={tPlan('searchPlaceholder')}
                         className="h-8 border-neutral-300 pl-8 dark:border-neutral-700"
                         value={search}
                         onChange={(event) => onSearch(event.target.value)}
@@ -128,7 +121,7 @@ export function TaskToolbar({
                     }}
                 >
                     <div className="grid gap-1">
-                        Workspace
+                        {tPlan('workspace')}
                         <WorkspaceSelect
                             className="w-full"
                             workspaces={workspaces}
@@ -142,11 +135,17 @@ export function TaskToolbar({
                     </div>
                     {(
                         [
-                            ['tag', 'Tag', tags.map((t) => [String(t.id), t.name])],
-                            ['status', 'Status', Object.entries(statuses).filter(([key]) => key !== 'completed')],
+                            ['tag', tPlan('tag'), tags.map((t) => [String(t.id), t.name])],
+                            [
+                                'status',
+                                tPlan('status'),
+                                Object.entries(statuses)
+                                    .map(([id, key]) => [id, tPlan(key)])
+                                    .filter(([key]) => key !== 'completed'),
+                            ],
                         ] as const
                     ).map(([field, label, options]) =>
-                        field === 'status' && filters.tab === 'Erledigt' ? null : (
+                        field === 'status' && filters.tab === 'completed' ? null : (
                             <label className="grid gap-1" key={field}>
                                 {label}
                                 <select
@@ -154,7 +153,7 @@ export function TaskToolbar({
                                     value={filters[field]}
                                     onChange={(e) => set({ ...filters, [field]: e.target.value })}
                                 >
-                                    <option value="">Alle</option>
+                                    <option value="">{tPlan('all')}</option>
                                     {options.map(([id, name]) => (
                                         <option value={id} key={id}>
                                             {name}

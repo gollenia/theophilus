@@ -1,5 +1,6 @@
 import { AlignLeft, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -27,6 +28,8 @@ export function TaskDetails({
     created: (id: number) => void;
     close: () => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [draft, setDraft] = useState<Task>(() => ({
         id: 0,
         title: '',
@@ -101,8 +104,8 @@ export function TaskDetails({
                 <Input
                     ref={title}
                     className="h-11 bg-card font-semibold"
-                    aria-label="Titel"
-                    placeholder="Aufgabentitel"
+                    aria-label={tPlan('title')}
+                    placeholder={tPlan('taskTitle')}
                     maxLength={255}
                     defaultValue={task.title}
                     onChange={(e) => {
@@ -128,7 +131,7 @@ export function TaskDetails({
                 />
 
                 <div className="flex items-center justify-between gap-2">
-                    Workspace
+                    {tPlan('workspace')}
                     <WorkspaceSelect
                         workspaces={workspaces}
                         value={String(task.workspace_id ?? 'general')}
@@ -139,13 +142,17 @@ export function TaskDetails({
                 </div>
                 <TaskTags store={store} selected={task.tags} set={(tags) => edit({ tags })} />
                 <TaskSchedule task={task} edit={edit} />
-                <InspectorSection title="Beschreibung" icon={<AlignLeft />} defaultOpen={!!task.description || !id}>
+                <InspectorSection
+                    title={tPlan('description')}
+                    icon={<AlignLeft />}
+                    defaultOpen={!!task.description || !id}
+                >
                     <Textarea
                         ref={description}
-                        aria-label="Beschreibung"
+                        aria-label={tPlan('description')}
                         id="task-description"
                         maxLength={20000}
-                        placeholder="Notizen hinzufügen …"
+                        placeholder={tPlan('addNotes')}
                         defaultValue={task.description ?? ''}
                         onChange={(e) => text({ description: e.target.value })}
                         onBlur={flush}
@@ -154,20 +161,18 @@ export function TaskDetails({
                 {id ? (
                     <TaskLinks task={task} store={store} set={(articles) => edit({ articles })} />
                 ) : (
-                    <p className="text-muted-foreground">
-                        Nach dem Erstellen kannst du Seiten verknüpfen und Dateien anhängen.
-                    </p>
+                    <p className="text-muted-foreground">{tPlan('afterCreation')}</p>
                 )}
                 {!!id && (
                     <Button variant="ghost" onClick={() => store.remove(id, close)}>
                         <Trash2 />
-                        Aufgabe löschen
+                        {tPlan('deleteTask')}
                     </Button>
                 )}
             </div>
             {!id && (
                 <Button className="shrink-0" disabled={!draft.title.trim() || !!store.busy} onClick={save}>
-                    Aufgabe erstellen
+                    {tPlan('createTask')}
                 </Button>
             )}
         </div>

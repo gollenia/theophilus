@@ -1,5 +1,6 @@
 import { Check, Plus, Search, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -16,7 +17,6 @@ import type { Widget } from './dashboardTypes';
 import { widgetCatalog } from './widgets/catalog';
 
 type WidgetType = Widget['type'];
-const types = Object.keys(widgetCatalog) as WidgetType[];
 
 export function AddWidget({
     personal,
@@ -35,20 +35,23 @@ export function AddWidget({
     hasLocations: boolean;
     onAdd: (type: WidgetType) => void;
 }) {
+    const { t } = useTranslation('planning');
+    const catalog = widgetCatalog(t);
+    const types = Object.keys(catalog) as WidgetType[];
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState<WidgetType | null>(null);
     const search = useRef<HTMLInputElement>(null);
-    const filter = query.trim().toLocaleLowerCase('de');
+    const filter = query.trim().toLowerCase();
     const matches = types.filter((type) => {
         if (type === 'task_kanban' && (personal || hasTaskBoard)) return false;
         if (type === 'tasks' && hasTasksWidget) return false;
         if (type === 'workspaces' && !personal) return false;
-        const { label, description } = widgetCatalog[type];
-        return [label, description, type].some((text) => text.toLocaleLowerCase('de').includes(filter));
+        const { label, description } = catalog[type];
+        return [label, description, type].some((text) => text.toLowerCase().includes(filter));
     });
     const active = selected && matches.includes(selected) ? selected : matches[0];
-    const choice = active && widgetCatalog[active];
+    const choice = active && catalog[active];
     const reason =
         active === 'map' && !hasLocations
             ? 'Lege zuerst in einer Sammlung ein Standortfeld an.'
@@ -106,7 +109,7 @@ export function AddWidget({
                     <div className="grid min-h-0 flex-1 grid-rows-[2fr_3fr] gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-rows-1 sm:gap-5">
                         <fieldset aria-label="Widgets" className="min-h-0 space-y-1 overflow-y-auto p-1" key={filter}>
                             {matches.map((type) => {
-                                const { icon: Icon, label } = widgetCatalog[type];
+                                const { icon: Icon, label } = catalog[type];
                                 return (
                                     <button
                                         type="button"

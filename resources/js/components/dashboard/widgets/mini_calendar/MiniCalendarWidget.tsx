@@ -1,4 +1,3 @@
-import { de } from 'date-fns/locale';
 import { useEffect, useState } from 'react';
 import { Calendar } from '@/components/ui/calendar';
 
@@ -22,5 +21,5 @@ export function MiniCalendarWidget() {
         };
     }, []);
 
-    return <Calendar locale={de} today={today} fixedWeeks className="mx-auto bg-transparent p-0" />;
+    return <Calendar today={today} fixedWeeks className="mx-auto bg-transparent p-0" />;
 }

@@ -342,5 +342,29 @@
         "planned": "Planned {{range}}",
         "quarter": "Quarter",
         "year": "Year"
+    },
+    "requestFailed": "The request failed.",
+    "tags": {
+        "choose": "Select tags",
+        "add": "Add tags",
+        "find": "Search tags",
+        "placeholder": "Search tags…",
+        "empty": "No matching tags",
+        "new": "New tag",
+        "edit": "Edit tag",
+        "create": "Create tag",
+        "icon": "Tag icon",
+        "pick": "Choose an icon.",
+        "chooseIcon": "Choose icon",
+        "iconPlaceholder": "Pick icon",
+        "color": "Tag color",
+        "name": "Tag name",
+        "scope": "Scope",
+        "failed": "Could not load tags.",
+        "privateBlock": "Tag block privately",
+        "linkText": "Link text to tag",
+        "markPrivate": "Mark privately",
+        "selectText": "Select text within a single block.",
+        "reattached": "Highlight reassigned."
     }
 }

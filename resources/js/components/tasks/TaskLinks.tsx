@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Link2, Paperclip, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { PagePicker } from '@/components/workspace/PagePicker';
 import { show } from '@/routes/articles';
@@ -19,18 +20,20 @@ export function TaskLinks({
     store: TaskStore;
     set: (articles: Article[]) => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const articles = subtask ? (subtask.article ? [subtask.article] : []) : task.articles;
     const attachments = subtask ? (subtask.attachments ?? []) : task.attachments;
     const [query, change] = useState('');
     const [results, update] = useState<Article[]>([]);
-    const [message, hint] = useState('Suchbegriff eingeben');
+    const [message, hint] = useState<'enterQuery' | 'search' | 'searchFailed' | ''>('enterQuery');
     useEffect(() => {
         const abort = new AbortController();
         if (!query.trim()) {
-            hint('Suchbegriff eingeben');
+            hint('enterQuery');
             return;
         }
-        hint('Suche …');
+        hint('search');
         const timer = setTimeout(
             () =>
                 request<{ data: Article[] }>(search({ query: { q: query.trim() } }), undefined, abort.signal)
@@ -39,7 +42,7 @@ export function TaskLinks({
                         hint('');
                     })
                     .catch(() => {
-                        if (!abort.signal.aborted) hint('Suche fehlgeschlagen');
+                        if (!abort.signal.aborted) hint('searchFailed');
                     }),
             250,
         );
@@ -53,16 +56,16 @@ export function TaskLinks({
     }
     return (
         <>
-            <InspectorSection title={subtask ? 'Verknüpfte Seite' : 'Verknüpfte Seiten'} icon={<Link2 />}>
+            <InspectorSection title={subtask ? tPlan('linkedPage') : tPlan('linkedPages')} icon={<Link2 />}>
                 <div className="grid min-w-0 gap-2">
                     {articles.map((a) => (
                         <div key={a.id} className="flex justify-between gap-2">
                             <Link className="truncate hover:underline" href={show([a.workspace.slug, a.id])}>
-                                {a.title || 'Ohne Titel'}
+                                {a.title || tPlan('untitled')}
                             </Link>
                             <button
                                 type="button"
-                                aria-label="Verknüpfung entfernen"
+                                aria-label={tPlan('unlink')}
                                 onClick={() => set(articles.filter((x) => x.id !== a.id))}
                             >
                                 <X size={15} />
@@ -72,11 +75,11 @@ export function TaskLinks({
                     {(!subtask || !articles.length) && (
                         <PagePicker
                             mode="add"
-                            label="Seite oder Collection-Eintrag suchen"
+                            label={tPlan('findPage')}
                             query={query}
                             onQueryChange={change}
                             maxLength={100}
-                            message={message}
+                            message={message ? tPlan(message) : ''}
                             options={results
                                 .filter((a) => !articles.some((x) => x.id === a.id))
                                 .map((a) => ({
@@ -92,7 +95,7 @@ export function TaskLinks({
                     )}
                 </div>
             </InspectorSection>
-            <InspectorSection title="Anhänge" icon={<Paperclip />}>
+            <InspectorSection title={tPlan('attachments')} icon={<Paperclip />}>
                 <div className="grid min-w-0 gap-2">
                     {attachments.map((a) => (
                         <div className="flex justify-between gap-2" key={a.id}>
@@ -101,7 +104,7 @@ export function TaskLinks({
                             </a>
                             <button
                                 type="button"
-                                aria-label="Anhang entfernen"
+                                aria-label={tPlan('removeAttachment')}
                                 onClick={() => store.attachment(task.id, a.id, subtask?.id)}
                             >
                                 <X size={15} />
@@ -117,7 +120,7 @@ export function TaskLinks({
                         }}
                     >
                         <Paperclip size={15} />
-                        Dateien auswählen oder ablegen
+                        {tPlan('chooseFiles')}
                         <input
                             type="file"
                             multiple

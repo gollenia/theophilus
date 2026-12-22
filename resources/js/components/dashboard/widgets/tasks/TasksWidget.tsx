@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { Check } from 'lucide-react';
-import { blockedMessage, projectLocked } from '@/components/tasks/projectTasks';
+import { useTranslation } from 'react-i18next';
+import { projectLocked } from '@/components/tasks/projectTasks';
 import { QuickTask } from '@/components/tasks/QuickTask';
 import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { TaskDueDate } from '@/components/tasks/TaskDueDate';
@@ -11,18 +12,20 @@ import { page } from '@/routes/tasks';
 import { useDashboardTasks } from './DashboardTasks';
 
 export function TasksWidget({ board }: { board: boolean }) {
+    const { t: tPlan, i18n } = useTranslation('planning');
+
     const { store, workspaceId } = useDashboardTasks();
     const taskUrl = (task: number) =>
         page.url({ query: { workspace: workspaceId, view: board ? 'kanban' : undefined, task } });
 
     if (store.loading)
-        return <p className="animate-pulse p-4 text-sm text-muted-foreground">Aufgaben werden geladen …</p>;
+        return <p className="animate-pulse p-4 text-sm text-muted-foreground">{tPlan('loadingTasks')}</p>;
     if (store.failed)
         return (
             <div className="p-4 text-sm">
-                <p>Aufgaben konnten nicht geladen werden.</p>
+                <p>{tPlan('tasksFailed')}</p>
                 <Button className="mt-2" variant="outline" size="sm" onClick={store.retry}>
-                    Erneut laden
+                    {tPlan('reload')}
                 </Button>
             </div>
         );
@@ -35,7 +38,7 @@ export function TasksWidget({ board }: { board: boolean }) {
                 (workspaceId === undefined || task.workspace_id === workspaceId) &&
                 (board || task.status !== 'completed'),
         )
-        .sort(compareTasks(view, sort));
+        .sort(compareTasks(view, sort, i18n.language));
 
     function renderTask(task: Task) {
         const done = task.status === 'completed';
@@ -48,8 +51,8 @@ export function TasksWidget({ board }: { board: boolean }) {
                     type="button"
                     className="group/check grid size-8 shrink-0 place-items-center disabled:cursor-not-allowed"
                     disabled={locked}
-                    title={locked ? blockedMessage : undefined}
-                    aria-label={`${task.title} ${done ? 'wieder öffnen' : 'als erledigt markieren'}`}
+                    title={locked ? tPlan('blockedHint') : undefined}
+                    aria-label={tPlan(done ? 'reopenNamed' : 'completeNamed', { title: task.title })}
                     onClick={() => store.edit(task.id, { status: done ? 'pending' : 'completed' })}
                 >
                     <span
@@ -95,7 +98,7 @@ export function TasksWidget({ board }: { board: boolean }) {
     return (
         <div className="flex min-h-0 flex-1 flex-col text-sm">
             <div className="min-h-0 flex-1 overflow-y-auto px-3">
-                {tasks.length === 0 && <p className="px-1 py-3 text-muted-foreground">Keine offenen Aufgaben</p>}
+                {tasks.length === 0 && <p className="px-1 py-3 text-muted-foreground">{tPlan('noOpenTasks')}</p>}
                 {sort === 'manual' ? (
                     <TaskBoard
                         store={store}

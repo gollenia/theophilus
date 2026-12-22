@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 export async function request<T>(
     route: { url: string; method: string },
     data?: unknown,
@@ -17,7 +18,7 @@ export async function request<T>(
     });
     if (!response.ok) {
         const message = await response.json().catch(() => null);
-        throw new Error(message?.message || 'Die Anfrage ist fehlgeschlagen.');
+        throw new Error(message?.message || i18n.t('common:requestFailed'));
     }
     return response.status === 204 ? (undefined as T) : response.json();
 }

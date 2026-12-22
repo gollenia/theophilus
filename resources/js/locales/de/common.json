@@ -342,5 +342,29 @@
         "planned": "Geplant {{range}}",
         "quarter": "Quartal",
         "year": "Jahr"
+    },
+    "requestFailed": "Die Anfrage ist fehlgeschlagen.",
+    "tags": {
+        "choose": "Tags auswählen",
+        "add": "Tags hinzufügen",
+        "find": "Tags suchen",
+        "placeholder": "Tags suchen …",
+        "empty": "Keine passenden Tags",
+        "new": "Neuer Tag",
+        "edit": "Tag bearbeiten",
+        "create": "Tag erstellen",
+        "icon": "Tag-Icon",
+        "pick": "Wähle ein Symbol.",
+        "chooseIcon": "Icon auswählen",
+        "iconPlaceholder": "Icon wählen",
+        "color": "Tagfarbe",
+        "name": "Tagname",
+        "scope": "Gültigkeitsbereich",
+        "failed": "Tags konnten nicht geladen werden.",
+        "privateBlock": "Block privat taggen",
+        "linkText": "Text mit Tag verknüpfen",
+        "markPrivate": "Privat markieren",
+        "selectText": "Bitte Text innerhalb eines Blocks markieren.",
+        "reattached": "Markierung neu zugeordnet."
     }
 }

@@ -15,40 +15,6 @@
     "Button | Einfügen": 1,
     "Button | Bibelstelle entfernen": 1
   },
-  "components/calendar/CalendarEventArticles.tsx": {
-    "section.aria-label | Verknüpfte Seiten": 1,
-    "h3 | Verknüpfte Seiten": 1,
-    "p | Verknüpfungen werden geladen …": 1,
-    "span | Unbenannt": 1,
-    "Button.aria-label | Unbenannt": 1,
-    "p | Noch keine Seiten verknüpft.": 1,
-    "PagePicker.label | Dokumente und Sammlungseinträge suchen": 1,
-    "PagePicker.placeholder | Dokumente und Einträge suchen …": 1
-  },
-  "components/calendar/GoogleCalendarEventDialog.tsx": {
-    "DialogDescription | Verbinde zuerst dein Google-Konto, um Termine anzulegen.": 1,
-    "Button | Google Kalender verbinden": 1,
-    "DialogDescription | Der Termin wurde in Google Kalender erstellt.": 1,
-    "Button | Fertig": 1,
-    "DialogDescription | Erstelle einen Termin in einem deiner Google-Kalender.": 1,
-    "Label | Kalender": 1,
-    "SelectValue.placeholder | Kalender werden geladen …": 1,
-    "SelectValue.placeholder | Kalender auswählen": 1,
-    "p | Kein Kalender mit Schreibzugriff verfügbar.": 1,
-    "Label | Titel": 1,
-    "Label | Beginn": 1,
-    "Label | Ende": 1,
-    "Label | Ort": 1,
-    "Label | Beschreibung": 1,
-    "Button | Wird erstellt …": 1,
-    "Button | Termin erstellen": 1,
-    "DialogTitle | Neuer Termin": 1
-  },
-  "components/calendar/GoogleCalendarView.tsx": {
-    "p | Lokale Termine konnten nicht geladen werden.": 1,
-    "DialogTitle | Termin": 1,
-    "DialogDescription | Termindetails": 1
-  },
   "components/charts/chart-line-default.tsx": {
     "CardTitle | Line Chart": 1,
     "CardDescription | Users and pageviews, October 2026": 1,
@@ -107,7 +73,6 @@
     "span | Unbenannt": 1
   },
   "components/dashboard/DashboardWidgetContent.tsx": {
-    "Link | Alle Aufgaben": 1,
     "Link.aria-label | Sammlung öffnen": 1,
     "Link.title | Sammlung öffnen": 1,
     "WorkspaceWidgetHeader.title | Vers des Tages": 1,
@@ -348,19 +313,8 @@
     "span | km": 1,
     "p | Summe · Strecke": 1
   },
-  "components/dashboard/widgets/mini_calendar/preview.tsx": {
-    "p | Kalender": 1
-  },
   "components/dashboard/widgets/spacer/SpacerWidget.tsx": {
     "div | Abstandshalter": 1
-  },
-  "components/dashboard/widgets/tasks/TasksWidget.tsx": {
-    "p | Aufgaben werden geladen …": 1,
-    "p | Aufgaben konnten nicht geladen werden.": 1,
-    "Button | Erneut laden": 1,
-    "button.aria-label | wieder öffnen": 1,
-    "button.aria-label | als erledigt markieren": 1,
-    "p | Keine offenen Aufgaben": 1
   },
   "components/dashboard/widgets/text/TextWidget.tsx": {
     "span | Farbe": 1,
@@ -681,173 +635,6 @@
   },
   "components/reui/cascader/cascader-nav.tsx": {
     "span | &hellip;": 2
-  },
-  "components/tags/EditorTags.tsx": {
-    "Button.title | Block privat taggen": 1,
-    "Button.title | Text mit Tag verknüpfen": 1,
-    "Button.aria-label | Text mit Tag verknüpfen": 1,
-    "Button | Privat markieren": 1,
-    "toast.info | Bitte Text innerhalb eines Blocks markieren.": 1,
-    "toast.success | Markierung neu zugeordnet.": 1
-  },
-  "components/tags/TagEditor.tsx": {
-    "DialogTitle | Tag bearbeiten": 1,
-    "DialogTitle | Tag erstellen": 1,
-    "IconSelectorDialog.title | Tag-Icon": 1,
-    "IconSelectorDialog.description | Wähle ein Symbol.": 1,
-    "Button.title | Icon auswählen": 1,
-    "ColorPicker.label | Tagfarbe": 1,
-    "Input.aria-label | Tagname": 1,
-    "Input.placeholder | Tagname": 1,
-    "WorkspaceSelect.label | Gültigkeitsbereich": 1,
-    "Button | Speichern": 1
-  },
-  "components/tags/TagSelector.tsx": {
-    "DialogTitle | Tags auswählen": 1,
-    "Input.placeholder | Tags suchen …": 1,
-    "Input.aria-label | Tags suchen": 1,
-    "p | Keine passenden Tags": 1,
-    "Button | Neuer Tag": 1
-  },
-  "components/tags/tags.tsx": {
-    "toast.error | Tags konnten nicht geladen werden.": 1
-  },
-  "components/tasks/ProjectBoard.tsx": {
-    "Input.aria-label | Neue Unteraufgabe": 1,
-    "Input.placeholder | Titel der Unteraufgabe": 1,
-    "Button | Hinzufügen": 1,
-    "Button | Abbrechen": 1,
-    "Paperclip.aria-label | Anhänge": 1,
-    "LockKeyhole.aria-label | Blockiert": 1,
-    "button.aria-label | Wieder öffnen": 1,
-    "button.aria-label | Abhaken": 1,
-    "TaskTitleInput.label | Unteraufgabe umbenennen": 1,
-    "Button.aria-label | Umbenennen": 1,
-    "span | Unteraufgabe": 1,
-    "span | Beginn": 1,
-    "span | Ende": 1,
-    "span | Fortschritt": 1,
-    "span | Vorgänger": 1,
-    "span | Material": 1,
-    "Button | Unteraufgabe": 1
-  },
-  "components/tasks/ProjectGantt.tsx": {
-    "ButtonGroup.aria-label | Zeitraum": 1,
-    "h2 | Noch nicht eingeplant": 1,
-    "span | Termin festlegen": 1
-  },
-  "components/tasks/QuickTask.tsx": {
-    "toast.success | Aufgabe erstellt": 1,
-    "toast.success.action.label | Öffnen": 1,
-    "Input.aria-label | Aufgabe hinzufügen": 1,
-    "Input.placeholder | Aufgabe hinzufügen": 1,
-    "Button | Hinzufügen": 1
-  },
-  "components/tasks/SubtaskDetails.tsx": {
-    "Input.aria-label | Titel": 1,
-    "ColorPicker.label | Farbe der Unteraufgabe": 1,
-    "InspectorSection.title | Status und Fortschritt": 1,
-    "ButtonGroup.aria-label | Status": 1,
-    "dt | Begonnen": 1,
-    "dt | Erledigt": 1,
-    "InspectorSection.title | Zeitraum": 1,
-    "label | Beginn": 1,
-    "label | Ende": 1,
-    "label | Aufwand in Minuten": 1,
-    "Input.placeholder | Optional": 1,
-    "InspectorSection.title | Abhängigkeiten": 1,
-    "legend | Abhängig von": 1,
-    "span | Vorgänger noch offen": 1,
-    "window.confirm | Unteraufgabe mit Anhängen löschen?": 1,
-    "Button | Unteraufgabe löschen": 1
-  },
-  "components/tasks/TaskChecklist.tsx": {
-    "TaskTitleInput.label | Unteraufgabe bearbeiten": 1,
-    "Button.title | Unteraufgabe entfernen": 1,
-    "Input.aria-label | Unteraufgabe hinzufügen": 1,
-    "Input.placeholder | Unteraufgabe hinzufügen": 1,
-    "Button.aria-label | Unteraufgabe speichern": 1
-  },
-  "components/tasks/TaskDescription.tsx": {
-    "Textarea.aria-label | Beschreibung bearbeiten": 1,
-    "Textarea.placeholder | Beschreibung hinzufügen …": 1
-  },
-  "components/tasks/TaskDetails.tsx": {
-    "Input.aria-label | Titel": 1,
-    "Input.placeholder | Aufgabentitel": 1,
-    "div | Workspace": 1,
-    "InspectorSection.title | Beschreibung": 1,
-    "Textarea.aria-label | Beschreibung": 1,
-    "Textarea.placeholder | Notizen hinzufügen …": 1,
-    "p | Nach dem Erstellen kannst du Seiten verknüpfen und Dateien anhängen.": 1,
-    "Button | Aufgabe löschen": 1,
-    "Button | Aufgabe erstellen": 1
-  },
-  "components/tasks/TaskDueDate.tsx": {
-    "time | Heute": 1
-  },
-  "components/tasks/TaskLinks.tsx": {
-    "InspectorSection.title | Verknüpfte Seite": 1,
-    "InspectorSection.title | Verknüpfte Seiten": 1,
-    "Link | Ohne Titel": 1,
-    "button.aria-label | Verknüpfung entfernen": 1,
-    "PagePicker.label | Seite oder Collection-Eintrag suchen": 1,
-    "InspectorSection.title | Anhänge": 1,
-    "button.aria-label | Anhang entfernen": 1,
-    "label | Dateien auswählen oder ablegen": 1
-  },
-  "components/tasks/TaskMetadata.tsx": {
-    "span | In Arbeit": 1,
-    "span | Verknüpfte Seiten": 1,
-    "Link | Ohne Titel": 1,
-    "Bell.aria-label | Erinnerung": 1,
-    "Repeat2.aria-label | Wiederkehrend": 1
-  },
-  "components/tasks/TaskRow.tsx": {
-    "Item | Unteraufgabe hinzufügen": 1,
-    "Item | Beschreibung bearbeiten": 1,
-    "Item | Beschreibung hinzufügen": 1,
-    "Item | Als Projekt öffnen": 1,
-    "Item | Bearbeiten": 1,
-    "Item | Löschen": 1,
-    "button.aria-label | Unteraufgaben einklappen": 1,
-    "button.aria-label | Unteraufgaben ausklappen": 1,
-    "button.aria-label | Wieder öffnen": 1,
-    "button.aria-label | Erledigen": 1,
-    "TaskTitleInput.label | Aufgabe umbenennen": 1,
-    "Link.title | Als Projekt öffnen": 1,
-    "Button.aria-label | Aufgabenmenü": 1
-  },
-  "components/tasks/TaskSchedule.tsx": {
-    "InspectorSection.title | Zieldatum": 1,
-    "label | Datum": 1,
-    "label | Uhrzeit": 1,
-    "span | · Ohne Uhrzeit gilt 09:00 für Erinnerungen.": 1,
-    "Button | Termin und Regeln entfernen": 1,
-    "InspectorSection.title | Erinnerung": 1,
-    "SelectTrigger.aria-label | Erinnerung": 1,
-    "label | Minuten vorher": 1,
-    "Button | OK": 1,
-    "InspectorSection.title | Wiederholung": 1,
-    "SelectTrigger.aria-label | Intervall": 1,
-    "SelectTrigger.aria-label | Berechnung": 1,
-    "p | Der nächste Termin richtet sich nach dem Erledigungsdatum.": 1
-  },
-  "components/tasks/TaskToolbar.tsx": {
-    "h1 | Meine Aufgaben": 1,
-    "ButtonGroup.aria-label | Ansicht": 1,
-    "Button | Liste": 1,
-    "Button | Kanban": 1,
-    "select.aria-label | Sortierung": 1,
-    "Button | Neue Aufgabe": 1,
-    "Input.aria-label | Aufgaben suchen": 1,
-    "Input.placeholder | Aufgaben suchen …": 1,
-    "div | Workspace": 1,
-    "option | Alle": 1
-  },
-  "components/tasks/useTasks.ts": {
-    "toast.error | Änderung nicht gespeichert": 1,
-    "window.confirm | Aufgabe einschließlich Unteraufgaben löschen?": 1
   },
   "components/views/AddCollectionView.tsx": {
     "Button.aria-label | Ansicht hinzufügen": 1,
@@ -1249,18 +1036,6 @@
     "CardDescription | Erstelle das erste Administratorkonto mit dem Einrichtungsschlüssel aus der Serverkonfiguration.": 1,
     "Button | Einrichtung abschließen": 1
   },
-  "pages/calendar/index.tsx": {
-    "h1 | Alle Kalender": 1,
-    "h1 | Termine": 1,
-    "SelectTrigger.aria-label | Kalender auswählen": 1,
-    "SelectValue.placeholder | Kalender auswählen": 1,
-    "SelectItem | Alle": 1,
-    "Button | Neuer Termin": 1,
-    "Link | Google Kalender verbinden": 1,
-    "p | Kalender werden geladen …": 1,
-    "p | Dieser Kalender ist nicht verfügbar.": 1,
-    "Head.title | Termine": 1
-  },
   "pages/collections/show.tsx": {
     "p | Diese Sammlung wurde anderswo geändert. Lade die Seite neu, nachdem du deine Änderungen gespeichert hast.": 1,
     "InspectorSection.title | Sammlung": 1,
@@ -1375,32 +1150,6 @@
     "p | Keine Tags gefunden": 1,
     "ConfirmDialog.title | Tag löschen?": 1,
     "ConfirmDialog.confirmLabel | Tag löschen": 1
-  },
-  "pages/tasks/index.tsx": {
-    "p | Diese Aufgabe ist nicht mehr verfügbar.": 1,
-    "Head.title | Meine Aufgaben": 1,
-    "div.aria-label | Aufgaben werden geladen": 1,
-    "Button | Erneut laden": 1,
-    "div | Keine passenden Aufgaben gefunden.": 1,
-    "div | Keine Aufgaben in dieser Auswahl.": 1,
-    "span | Speichern …": 1
-  },
-  "pages/tasks/project.tsx": {
-    "Head.title | Projekt": 1,
-    "Link | Meine Aufgaben": 1,
-    "div.aria-label | Projekt wird geladen": 1,
-    "p | Das Projekt konnte nicht geladen werden.": 1,
-    "Button | Erneut laden": 1,
-    "Button.title | Projekteinstellungen": 1,
-    "Button.aria-label | Projekteinstellungen": 1,
-    "span | Allgemein": 1,
-    "div | von": 1,
-    "div | Unteraufgaben erledigt": 1,
-    "ButtonGroup.aria-label | Projektansicht": 1,
-    "Button.aria-label | Unteraufgabe hinzufügen": 1,
-    "span | Unteraufgabe": 1,
-    "Button | Erste Unteraufgabe hinzufügen": 1,
-    "span | Speichern …": 1
   },
   "pages/templates/index.tsx": {
     "Head.title | Vorlagen": 1,

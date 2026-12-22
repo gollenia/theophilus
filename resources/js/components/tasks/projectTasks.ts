@@ -1,8 +1,6 @@
 import type { GanttTask } from '@/components/views/gantt/ganttRange';
 import type { Change, Subtask, SubtaskChange, Task } from './tasks';
 
-export const blockedMessage = 'Schließe zuerst alle offenen Vorgänger ab.';
-
 export function completionLocked(item: Subtask) {
     return !item.completed && !!item.is_blocked;
 }
@@ -92,10 +90,4 @@ export function projectSchedule(items: Subtask[]) {
         });
     }
     return { tasks, missing };
-}
-
-export function displayDay(value?: string | null) {
-    return value
-        ? new Date(`${value}T12:00:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', year: '2-digit' })
-        : '–';
 }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as tagsApi from '@/routes/task-tags';
 import * as api from '@/routes/tasks';
 import * as files from '@/routes/tasks/attachments';
 import * as checklist from '@/routes/tasks/subtasks';
-import { blockedMessage, blocksCompletion, previewSubtask } from './projectTasks';
+import { blocksCompletion, previewSubtask } from './projectTasks';
 import { applyOrder, type Order, type Sorting, type TaskSort, type TaskView } from './taskSorting';
 import { type Attachment, type Change, request, type SubtaskChange, type Tag, type Task, zone } from './tasks';
 
@@ -34,6 +35,8 @@ export function useTasks({
     workspaceId?: number;
     projectId?: number;
 } = {}) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [sorting, setSorting] = useState<Sorting>({ list: 'due', kanban: 'due' });
     const [savingSort, setSavingSort] = useState(false);
     const [tasks, setTasks] = useState<Task[]>([]);
@@ -98,7 +101,7 @@ export function useTasks({
             .then(work)
             .then(() => true)
             .catch((error) => {
-                toast.error('Änderung nicht gespeichert', { description: error.message });
+                toast.error(tPlan('changeFailed'), { description: error.message });
                 return false;
             })
             .finally(() => {
@@ -132,7 +135,7 @@ export function useTasks({
             }
             return response;
         }
-        if (typeof change.id !== 'number') throw new Error('Unteraufgabe wurde nicht erstellt.');
+        if (typeof change.id !== 'number') throw new Error(tPlan('subtaskFailed'));
         const params = { task, subtask: change.id };
         return change.action === 'delete'
             ? request<TaskResponse>(checklist.destroy(params))
@@ -142,7 +145,7 @@ export function useTasks({
     function edit(id: number, change: Change, order?: Order) {
         const task = tasks.find((task) => task.id === id);
         if (task && blocksCompletion(task, change)) {
-            toast.error(blockedMessage);
+            toast.error(tPlan('blockedHint'));
             return Promise.resolve(false);
         }
         const patch = { id, change, order };
@@ -169,7 +172,7 @@ export function useTasks({
         });
     }
     function remove(id: number, done: () => void) {
-        if (!window.confirm('Aufgabe einschließlich Unteraufgaben löschen?')) return;
+        if (!window.confirm(tPlan('confirmDelete'))) return;
         return enqueue(async () => {
             await request(api.destroy(id));
             confirmed.current.delete(id);

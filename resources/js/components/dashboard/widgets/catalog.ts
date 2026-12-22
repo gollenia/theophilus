@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Widget } from '../dashboardTypes';
@@ -23,27 +24,29 @@ import { textPreview } from './text/preview';
 import { weatherPreview } from './weather/preview';
 import { workspacesPreview } from './workspaces/preview';
 
-export const widgetCatalog = {
-    workspaces: workspacesPreview,
-    text: textPreview,
-    article: articlePreview,
-    bible: biblePreview,
-    weather: weatherPreview,
-    mini_calendar: miniCalendarPreview,
-    tasks: tasksPreview,
-    task_kanban: taskKanbanPreview,
-    clock: clockPreview,
-    bookmarks: bookmarksPreview,
-    recent: recentPreview,
-    newest: newestPreview,
-    countdown: countdownPreview,
-    collection_table: collectionTablePreview,
-    metric: metricPreview,
-    map: mapPreview,
-    chart: chartPreview,
-    hex_converter: hexConverterPreview,
-    heading: headingPreview,
-    greeting_heading: greetingHeadingPreview,
-    divider: dividerPreview,
-    spacer: spacerPreview,
-} satisfies Record<Widget['type'], { label: string; icon: LucideIcon; description: string; preview: ReactNode }>;
+export function widgetCatalog(t: TFunction<'planning'>) {
+    return {
+        workspaces: workspacesPreview,
+        text: textPreview,
+        article: articlePreview,
+        bible: biblePreview,
+        weather: weatherPreview,
+        mini_calendar: miniCalendarPreview(t),
+        tasks: tasksPreview(t),
+        task_kanban: taskKanbanPreview(t),
+        clock: clockPreview,
+        bookmarks: bookmarksPreview,
+        recent: recentPreview,
+        newest: newestPreview,
+        countdown: countdownPreview,
+        collection_table: collectionTablePreview,
+        metric: metricPreview,
+        map: mapPreview,
+        chart: chartPreview,
+        hex_converter: hexConverterPreview,
+        heading: headingPreview,
+        greeting_heading: greetingHeadingPreview,
+        divider: dividerPreview,
+        spacer: spacerPreview,
+    } satisfies Record<Widget['type'], { label: string; icon: LucideIcon; description: string; preview: ReactNode }>;
+}

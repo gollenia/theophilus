@@ -1,6 +1,6 @@
 import { addDays, addMonths, addWeeks, addYears, format, parseISO } from 'date-fns';
-export const statuses = { pending: 'Anstehend', in_progress: 'In Arbeit', completed: 'Erledigt' };
-export const intervals = { daily: 'Täglich', weekly: 'Wöchentlich', monthly: 'Monatlich', yearly: 'Jährlich' };
+export const statuses = { pending: 'pending', in_progress: 'inProgress', completed: 'completed' } as const;
+export const intervals = { daily: 'daily', weekly: 'weekly', monthly: 'monthly', yearly: 'yearly' } as const;
 export type { Tag } from '@/components/tags/tags';
 
 import type { Tag } from '@/components/tags/tags';
@@ -83,7 +83,7 @@ export function nextDue(task: Task) {
     const distance = (threshold - base.getTime()) / 86400000;
     let n = Math.max(1, Math.floor(distance / { daily: 1, weekly: 7, monthly: 31, yearly: 366 }[interval]) - 1);
     while (add(base, n).setHours(...clock(task.due_time)) <= threshold) n++;
-    return format(add(base, n), 'dd.MM.yyyy');
+    return add(base, n);
 }
 function clock(value: string | null): [number, number] {
     const [h, m] = (value || '09:00').split(':');

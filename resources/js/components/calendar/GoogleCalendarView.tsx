@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CalendarEventArticles } from '@/components/calendar/CalendarEventArticles';
 import { CalendarNavigation } from '@/components/calendar/CalendarNavigation';
 import { localCalendarDate } from '@/components/calendar/calendarDate';
@@ -27,6 +28,8 @@ export function GoogleCalendarView({
     includeLocal?: boolean;
     onSelectEvent?: (event: GoogleEvent, calendar: GoogleCalendarInfo) => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const { locale, i18n } = useCalendarLocalization();
     const initialAnchor = (initialDate ? localCalendarDate(initialDate) : null) ?? new Date();
     const { revision, openCreate } = useGoogleCalendar();
@@ -36,7 +39,7 @@ export function GoogleCalendarView({
     }));
     const local = useCalendarEntries(includeLocal, range);
     const [events, setEvents] = useState<{ event: GoogleEvent; calendar: GoogleCalendarInfo }[]>([]);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(
         initialEventId && calendars.length === 1 ? calendarEventKey(calendars[0].id, initialEventId) : null,
     );
@@ -45,17 +48,22 @@ export function GoogleCalendarView({
         () =>
             local.events.concat(
                 events.flatMap(({ event, calendar }) => {
-                    const item = toReuiCalendarEvent(event, calendarEventKey(calendar.id, event.id), calendar.color);
+                    const item = toReuiCalendarEvent(
+                        event,
+                        calendarEventKey(calendar.id, event.id),
+                        calendar.color,
+                        tPlan('event'),
+                    );
                     return item ? [item] : [];
                 }),
             ),
-        [events, local.events],
+        [events, local.events, tPlan],
     );
     const calendarKey = JSON.stringify(calendars);
     // biome-ignore lint/correctness/useExhaustiveDependencies: The serialized calendars track changes without refetching for new array instances.
     useEffect(() => {
         const controller = new AbortController();
-        setError('');
+        setError(false);
         Promise.all(
             calendars.map(async (calendar) => {
                 const response = await fetch(
@@ -71,7 +79,7 @@ export function GoogleCalendarView({
             .catch(() => {
                 if (!controller.signal.aborted) {
                     setEvents([]);
-                    setError('Termine konnten nicht geladen werden.');
+                    setError(true);
                 }
             });
         return () => controller.abort();
@@ -126,12 +134,12 @@ export function GoogleCalendarView({
             </EventCalendar>
             {local.failed && (
                 <p role="alert" className="mt-3 text-sm text-destructive">
-                    Lokale Termine konnten nicht geladen werden.
+                    {tPlan('localLoadFailed')}
                 </p>
             )}
             {error && (
                 <p role="alert" className="mt-3 text-sm text-destructive">
-                    {error}
+                    {tPlan('eventsFailed')}
                 </p>
             )}
             <Dialog
@@ -142,9 +150,9 @@ export function GoogleCalendarView({
             >
                 <DialogContent className="max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>{selected?.event.summary || 'Termin'}</DialogTitle>
+                        <DialogTitle>{selected?.event.summary || tPlan('event')}</DialogTitle>
                         <DialogDescription className={selected?.event.location ? undefined : 'sr-only'}>
-                            {selected?.event.location || 'Termindetails'}
+                            {selected?.event.location || tPlan('eventDetails')}
                         </DialogDescription>
                     </DialogHeader>
                     {selected?.event.description && (

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import i18n from 'i18next';
 import { Tags } from 'lucide-react';
 import { createSlatePlugin, type TElement, type TRange } from 'platejs';
 import {
@@ -21,6 +22,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { colorStyle } from '@/lib/color-palette';
@@ -76,6 +78,8 @@ export const TagActions = createContext<{ text: () => void; block: (id: string) 
     block: () => {},
 });
 export function BlockTags({ element, readOnly = false }: { element: TElement; readOnly?: boolean }) {
+    const { t: tCommon } = useTranslation('common');
+
     const store = useTags();
     const actions = useContext(TagActions);
     const id = element.id;
@@ -90,7 +94,7 @@ export function BlockTags({ element, readOnly = false }: { element: TElement; re
                     type="button"
                     size="icon-xs"
                     className="absolute right-full top-0 mr-1 focus:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:opacity-0"
-                    title="Block privat taggen"
+                    title={tCommon('tags.privateBlock')}
                     onClick={() => actions.block(id)}
                 >
                     <Tags className="size-4" />
@@ -132,6 +136,8 @@ function selectionTarget(editor: PlateEditor): Target | null {
 }
 
 export function SelectionTagButton({ reader = false }: { reader?: boolean }) {
+    const { t: tCommon } = useTranslation('common');
+
     const actions = useContext(TagActions);
     const selected = useEditorSelector((e) => !!e.selection && e.api.isExpanded(), []);
     if (reader && !selected) return null;
@@ -139,14 +145,14 @@ export function SelectionTagButton({ reader = false }: { reader?: boolean }) {
         <Button
             variant="ghost"
             type="button"
-            title="Text mit Tag verknüpfen"
-            aria-label="Text mit Tag verknüpfen"
+            title={tCommon('tags.linkText')}
+            aria-label={tCommon('tags.linkText')}
             size={reader ? 'sm' : 'icon-sm'}
             onMouseDown={(e) => e.preventDefault()}
             onClick={actions.text}
         >
             <Tags className="size-4" />
-            {reader && 'Privat markieren'}
+            {reader && tCommon('tags.markPrivate')}
         </Button>
     );
 }
@@ -247,7 +253,7 @@ export function useEditorTags(
         block: (block_id: string) => open({ kind: 'block', block_id }),
         text: async () => {
             const target = selectionTarget(editor);
-            if (!target) return toast.info('Bitte Text innerhalb eines Blocks markieren.');
+            if (!target) return toast.info(i18n.t('common:tags.selectText'));
             if (orphan && store) {
                 try {
                     if (!(await flush())) return;
@@ -256,7 +262,7 @@ export function useEditorTags(
                         await store.toggle(id, target, tag, undefined, orphan.id);
                         reattach(0);
                         history.replaceState(history.state, '', location.pathname);
-                        toast.success('Markierung neu zugeordnet.');
+                        toast.success(i18n.t('common:tags.reattached'));
                     }
                 } catch (e) {
                     tagError(e);
@@ -293,7 +299,7 @@ export function useEditorTags(
                     open(null);
                     requestAnimationFrame(() => editor.tf.focus());
                 } else {
-                    if (!(await flush())) throw new Error('Das Dokument konnte noch nicht gespeichert werden.');
+                    if (!(await flush())) throw new Error(i18n.t('editor:documentPending'));
                     await store.toggle(
                         id,
                         mode,

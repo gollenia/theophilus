@@ -1,26 +1,31 @@
+import type { TFunction } from 'i18next';
 import { Circle, Columns3, ListChecks } from 'lucide-react';
 import { PageListPreview } from '../PageListPreview';
 
-export const tasksPreview = {
-    label: 'Meine Aufgaben',
-    icon: ListChecks,
-    description: 'Deine offenen Aufgaben abhaken und neue hinzufügen.',
-    preview: <PageListPreview icon={Circle} items={['Predigt vorbereiten', 'Treffen planen', 'Material bestellen']} />,
-};
+export function tasksPreview(t: TFunction<'planning'>) {
+    return {
+        label: t('myTasks'),
+        icon: ListChecks,
+        description: t('taskWidget'),
+        preview: <PageListPreview icon={Circle} items={[t('prepare'), t('meeting'), t('order')]} />,
+    };
+}
 
-export const taskKanbanPreview = {
-    label: 'Aufgaben-Kanban',
-    icon: Columns3,
-    description: 'Deine Aufgaben in diesem Workspace nach Status gruppieren und per Drag-and-drop verschieben.',
-    preview: (
-        <div className="grid grid-cols-3 gap-1 text-[10px]">
-            {['Anstehend', 'In Arbeit', 'Erledigt'].map((status) => (
-                <div key={status} className="space-y-1 rounded bg-muted p-1">
-                    <strong>{status}</strong>
-                    <div className="h-6 rounded border bg-card" />
-                    {status === 'Anstehend' && <div className="h-6 rounded border bg-card" />}
-                </div>
-            ))}
-        </div>
-    ),
-};
+export function taskKanbanPreview(t: TFunction<'planning'>) {
+    return {
+        label: t('taskBoard'),
+        icon: Columns3,
+        description: t('boardWidget'),
+        preview: (
+            <div className="grid grid-cols-3 gap-1 text-[10px]">
+                {(['pending', 'inProgress', 'completed'] as const).map((status) => (
+                    <div key={status} className="space-y-1 rounded bg-muted p-1">
+                        <strong>{t(status)}</strong>
+                        <div className="h-6 rounded border bg-card" />
+                        {status === 'pending' && <div className="h-6 rounded border bg-card" />}
+                    </div>
+                ))}
+            </div>
+        ),
+    };
+}

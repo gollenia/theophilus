@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { FileText, Link2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import { PagePicker } from '@/components/workspace/PagePicker';
@@ -11,13 +12,15 @@ import { destroy, index, store } from '@/routes/google-calendar/article-links';
 type Article = { id: number; title: string; workspace: { name: string; slug: string }; collection: string | null };
 
 export function CalendarEventArticles({ calendarId, eventId }: { calendarId: string; eventId: string }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [articles, setArticles] = useState<Article[]>([]);
     const [results, setResults] = useState<Article[]>([]);
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(true);
     const [searching, setSearching] = useState(false);
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState<'linksFailed' | 'searchError' | 'linkFailed' | ''>('');
 
     useEffect(() => {
         const controller = new AbortController();
@@ -32,7 +35,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
             })
             .then((data: { articles: Article[] }) => setArticles(data.articles))
             .catch(() => {
-                if (!controller.signal.aborted) setError('Verknüpfungen konnten nicht geladen werden.');
+                if (!controller.signal.aborted) setError('linksFailed');
             })
             .finally(() => {
                 if (!controller.signal.aborted) setLoading(false);
@@ -61,7 +64,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                 setResults(data.articles);
                 setError('');
             } catch {
-                if (!controller.signal.aborted) setError('Die Suche ist fehlgeschlagen.');
+                if (!controller.signal.aborted) setError('searchError');
             } finally {
                 if (!controller.signal.aborted) setSearching(false);
             }
@@ -89,7 +92,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                 setResults([]);
             }
         } catch {
-            setError('Die Verknüpfung konnte nicht gespeichert werden.');
+            setError('linkFailed');
         } finally {
             setPending(false);
         }
@@ -98,14 +101,14 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
     return (
         <section
             className="space-y-3 border-t border-neutral-300 pt-4 dark:border-neutral-700"
-            aria-label="Verknüpfte Seiten"
+            aria-label={tPlan('linkedPages')}
         >
             <h3 className="flex items-center gap-2 text-sm font-medium">
                 <Link2 className="size-4" />
-                Verknüpfte Seiten
+                {tPlan('linkedPages')}
             </h3>
             {loading ? (
-                <p className="text-sm text-muted-foreground">Verknüpfungen werden geladen …</p>
+                <p className="text-sm text-muted-foreground">{tPlan('linksLoading')}</p>
             ) : articles.length ? (
                 <ul className="space-y-1">
                     {articles.map((article) => (
@@ -116,7 +119,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                             >
                                 <FileText className="size-4 shrink-0 text-muted-foreground" />
                                 <span className="min-w-0">
-                                    <span className="block truncate">{article.title || 'Unbenannt'}</span>
+                                    <span className="block truncate">{article.title || tPlan('unnamed')}</span>
                                     <span className="block truncate text-xs text-muted-foreground">
                                         {[article.workspace.name, article.collection].filter(Boolean).join(' · ')}
                                     </span>
@@ -126,7 +129,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                                 type="button"
                                 variant="ghost"
                                 size="icon-sm"
-                                aria-label={`Verknüpfung zu ${article.title || 'Unbenannt'} entfernen`}
+                                aria-label={tPlan('unlinkNamed', { title: article.title || tPlan('unnamed') })}
                                 disabled={pending}
                                 onClick={() => void changeLink(article, false)}
                             >
@@ -136,7 +139,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                     ))}
                 </ul>
             ) : (
-                <p className="text-sm text-muted-foreground">Noch keine Seiten verknüpft.</p>
+                <p className="text-sm text-muted-foreground">{tPlan('noLinks')}</p>
             )}
             <PagePicker
                 mode="add"
@@ -144,20 +147,14 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
                 onQueryChange={setQuery}
                 disabled={loading || pending}
                 maxLength={100}
-                label="Dokumente und Sammlungseinträge suchen"
-                placeholder="Dokumente und Einträge suchen …"
-                message={
-                    query.trim().length < 2
-                        ? 'Mindestens zwei Zeichen eingeben.'
-                        : searching
-                          ? 'Suche läuft …'
-                          : undefined
-                }
+                label={tPlan('findDocuments')}
+                placeholder={tPlan('searchDocuments')}
+                message={query.trim().length < 2 ? tPlan('minQuery') : searching ? tPlan('searching') : undefined}
                 options={results
                     .filter((item) => !articles.some((linked) => linked.id === item.id))
                     .map((article) => ({
                         value: String(article.id),
-                        label: article.title || 'Unbenannt',
+                        label: article.title || tPlan('unnamed'),
                         detail: [article.workspace.name, article.collection].filter(Boolean).join(' · '),
                     }))}
                 onSelect={(value) => {
@@ -167,7 +164,7 @@ export function CalendarEventArticles({ calendarId, eventId }: { calendarId: str
             />
             {error && (
                 <p role="alert" className="text-sm text-destructive">
-                    {error}
+                    {tPlan(error)}
                 </p>
             )}
         </section>

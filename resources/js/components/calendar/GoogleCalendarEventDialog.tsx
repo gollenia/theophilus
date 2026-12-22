@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { type FormEvent, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { initialEventRange } from '@/components/calendar/googleCalendarEvents';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ import { store } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
 
 function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving: boolean) => void }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const {
         connected,
         calendars,
@@ -70,12 +73,12 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
                 const message = Object.values(data.errors ?? {}).flat()[0];
-                throw new Error(typeof message === 'string' ? message : 'Der Termin konnte nicht erstellt werden.');
+                throw new Error(typeof message === 'string' ? message : tPlan('eventFailed'));
             }
             setCreated(true);
             refresh();
         } catch (exception) {
-            setError(exception instanceof Error ? exception.message : 'Der Termin konnte nicht erstellt werden.');
+            setError(exception instanceof Error ? exception.message : tPlan('eventFailed'));
         } finally {
             setSaving(false);
         }
@@ -84,36 +87,36 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
     if (!connected)
         return (
             <>
-                <DialogDescription>Verbinde zuerst dein Google-Konto, um Termine anzulegen.</DialogDescription>
-                <Button render={<Link href={calendarSettings()} />}>Google Kalender verbinden</Button>
+                <DialogDescription>{tPlan('connectFirst')}</DialogDescription>
+                <Button render={<Link href={calendarSettings()} />}>{tPlan('connect')}</Button>
             </>
         );
     if (created)
         return (
             <>
-                <DialogDescription>Der Termin wurde in Google Kalender erstellt.</DialogDescription>
+                <DialogDescription>{tPlan('eventCreated')}</DialogDescription>
                 <DialogFooter>
-                    <Button onClick={() => setCreateOpen(false)}>Fertig</Button>
+                    <Button onClick={() => setCreateOpen(false)}>{tPlan('done')}</Button>
                 </DialogFooter>
             </>
         );
     return (
         <form onSubmit={submit} className="space-y-4">
-            <DialogDescription>Erstelle einen Termin in einem deiner Google-Kalender.</DialogDescription>
+            <DialogDescription>{tPlan('createIntro')}</DialogDescription>
             {calendarError && (
                 <p role="alert" className="text-sm text-destructive">
                     {calendarError}
                 </p>
             )}
             <div className="space-y-1.5">
-                <Label htmlFor="event-calendar">Kalender</Label>
+                <Label htmlFor="event-calendar">{tPlan('calendar')}</Label>
                 <Select
                     value={calendarId}
                     onValueChange={(value) => setCalendarId(value ?? '')}
                     items={writable.map((item) => ({ value: item.id, label: item.name }))}
                 >
                     <SelectTrigger id="event-calendar" className="w-full">
-                        <SelectValue placeholder={loading ? 'Kalender werden geladen …' : 'Kalender auswählen'} />
+                        <SelectValue placeholder={loading ? tPlan('loadingCalendars') : tPlan('selectCalendar')} />
                     </SelectTrigger>
                     <SelectContent>
                         {writable.map((item) => (
@@ -124,11 +127,9 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
                     </SelectContent>
                 </Select>
             </div>
-            {!loading && !writable.length && (
-                <p className="text-sm text-muted-foreground">Kein Kalender mit Schreibzugriff verfügbar.</p>
-            )}
+            {!loading && !writable.length && <p className="text-sm text-muted-foreground">{tPlan('noWritable')}</p>}
             <div className="space-y-1.5">
-                <Label htmlFor="event-title">Titel</Label>
+                <Label htmlFor="event-title">{tPlan('title')}</Label>
                 <Input
                     id="event-title"
                     value={title}
@@ -139,7 +140,7 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                    <Label htmlFor="event-start">Beginn</Label>
+                    <Label htmlFor="event-start">{tPlan('start')}</Label>
                     <Input
                         id="event-start"
                         type="datetime-local"
@@ -149,7 +150,7 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
                     />
                 </div>
                 <div className="space-y-1.5">
-                    <Label htmlFor="event-end">Ende</Label>
+                    <Label htmlFor="event-end">{tPlan('end')}</Label>
                     <Input
                         id="event-end"
                         type="datetime-local"
@@ -160,7 +161,7 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
                 </div>
             </div>
             <div className="space-y-1.5">
-                <Label htmlFor="event-location">Ort</Label>
+                <Label htmlFor="event-location">{tPlan('location')}</Label>
                 <Input
                     id="event-location"
                     value={location}
@@ -169,7 +170,7 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
                 />
             </div>
             <div className="space-y-1.5">
-                <Label htmlFor="event-description">Beschreibung</Label>
+                <Label htmlFor="event-description">{tPlan('description')}</Label>
                 <Textarea
                     id="event-description"
                     value={description}
@@ -184,7 +185,7 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
             )}
             <DialogFooter>
                 <Button type="submit" disabled={saving || !calendarId}>
-                    {saving ? 'Wird erstellt …' : 'Termin erstellen'}
+                    {saving ? tPlan('creating') : tPlan('createEvent')}
                 </Button>
             </DialogFooter>
         </form>
@@ -192,6 +193,8 @@ function EventForm({ saving, setSaving }: { saving: boolean; setSaving: (saving:
 }
 
 export function GoogleCalendarEventDialog() {
+    const { t: tPlan } = useTranslation('planning');
+
     const { createOpen, setCreateOpen } = useGoogleCalendar();
     const [saving, setSaving] = useState(false);
     return (
@@ -203,7 +206,7 @@ export function GoogleCalendarEventDialog() {
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto" showCloseButton={!saving}>
                 <DialogHeader>
-                    <DialogTitle>Neuer Termin</DialogTitle>
+                    <DialogTitle>{tPlan('newEvent')}</DialogTitle>
                 </DialogHeader>
                 {createOpen && <EventForm saving={saving} setSaving={setSaving} />}
             </DialogContent>

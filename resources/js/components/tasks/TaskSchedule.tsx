@@ -1,35 +1,47 @@
 import { Bell, CalendarDays, Repeat2 } from 'lucide-react';
+
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useFormatters } from '@/i18n';
 import { type Change, intervals, nextDue, type Task } from './tasks';
 
-const presets = new Map([
-    [0, 'Zum Zieldatum'],
-    [5, '5 Minuten vorher'],
-    [15, '15 Minuten vorher'],
-    [30, '30 Minuten vorher'],
-    [60, '1 Stunde vorher'],
-    [1440, '1 Tag vorher'],
-    [10080, '1 Woche vorher'],
-]);
-const reminderOptions = [
-    { value: 'none', label: 'Keine' },
-    ...Array.from(presets, ([value, label]) => ({ value: String(value), label })),
-    { value: 'custom', label: 'Benutzerdefiniert' },
-];
-const intervalOptions = { none: 'Keine', ...intervals };
-const basisOptions = { schedule: 'Fester Zeitplan', completion: 'Ab Erledigung' };
 export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change) => void }) {
+    const { numericDate, clockTime } = useFormatters();
+    const { t: tPlan } = useTranslation('planning');
+
+    const presets = new Map([
+        [0, tPlan('atDue')],
+        [5, tPlan('leadMinutes', { count: 5 })],
+        [15, tPlan('leadMinutes', { count: 15 })],
+        [30, tPlan('leadMinutes', { count: 30 })],
+        [60, tPlan('hourBefore')],
+        [1440, tPlan('dayBefore')],
+        [10080, tPlan('weekBefore')],
+    ]);
+    const reminderOptions = [
+        { value: 'none', label: tPlan('none') },
+        ...Array.from(presets, ([value, label]) => ({ value: String(value), label })),
+        { value: 'custom', label: tPlan('custom') },
+    ];
+    const intervalOptions = {
+        none: tPlan('none'),
+        daily: tPlan(intervals.daily),
+        weekly: tPlan(intervals.weekly),
+        monthly: tPlan(intervals.monthly),
+        yearly: tPlan(intervals.yearly),
+    };
+    const basisOptions = { schedule: tPlan('fixed'), completion: tPlan('afterCompletion') };
     const { due_date: date, due_time: time, recurrence_interval: interval, reminder_minutes: minutes } = task;
     const next = nextDue(task);
     return (
         <div className="grid gap-3">
-            <InspectorSection title="Zieldatum" icon={<CalendarDays />}>
+            <InspectorSection title={tPlan('due')} icon={<CalendarDays />}>
                 <div className="grid min-w-0 gap-3">
                     <label className="grid min-w-0 gap-1" htmlFor="task-date">
-                        Datum
+                        {tPlan('date')}
                         <Input
                             id="task-date"
                             type="date"
@@ -41,7 +53,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                         />
                     </label>
                     <label className="grid min-w-0 gap-1" htmlFor="task-time">
-                        Uhrzeit
+                        {tPlan('time')}
                         <Input
                             id="task-time"
                             type="time"
@@ -51,7 +63,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                         />
                     </label>
                     <span className="text-xs text-muted-foreground">
-                        {task.timezone} · Ohne Uhrzeit gilt 09:00 für Erinnerungen.
+                        {task.timezone} {tPlan('defaultTime', { time: clockTime('09:00') })}
                     </span>
                     {date && (
                         <Button
@@ -66,14 +78,14 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                 })
                             }
                         >
-                            Termin und Regeln entfernen
+                            {tPlan('removeSchedule')}
                         </Button>
                     )}
                 </div>
             </InspectorSection>
             {date && (
                 <>
-                    <InspectorSection title="Erinnerung" icon={<Bell />}>
+                    <InspectorSection title={tPlan('reminder')} icon={<Bell />}>
                         <div className="grid min-w-0 gap-3">
                             <Select<string>
                                 items={reminderOptions}
@@ -86,7 +98,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                     })
                                 }
                             >
-                                <SelectTrigger className="w-full" aria-label="Erinnerung">
+                                <SelectTrigger className="w-full" aria-label={tPlan('reminder')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -108,7 +120,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                     }}
                                 >
                                     <label className="grid min-w-0 gap-1" htmlFor="task-number">
-                                        Minuten vorher
+                                        {tPlan('minutesBefore')}
                                         <Input
                                             name="minutes"
                                             key={minutes}
@@ -120,12 +132,12 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                             defaultValue={minutes}
                                         />
                                     </label>
-                                    <Button type="submit">OK</Button>
+                                    <Button type="submit">{tPlan('ok')}</Button>
                                 </form>
                             )}
                         </div>
                     </InspectorSection>
-                    <InspectorSection title="Wiederholung" icon={<Repeat2 />}>
+                    <InspectorSection title={tPlan('recurrence')} icon={<Repeat2 />}>
                         <div className="grid min-w-0 gap-3">
                             <Select<string>
                                 items={intervalOptions}
@@ -142,7 +154,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                     })
                                 }
                             >
-                                <SelectTrigger className="w-full" aria-label="Intervall">
+                                <SelectTrigger className="w-full" aria-label={tPlan('interval')}>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -163,7 +175,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                             edit({ recurrence_basis: value as Task['recurrence_basis'] })
                                         }
                                     >
-                                        <SelectTrigger className="w-full" aria-label="Berechnung">
+                                        <SelectTrigger className="w-full" aria-label={tPlan('basis')}>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -175,9 +187,7 @@ export function TaskSchedule({ task, edit }: { task: Task; edit: (change: Change
                                         </SelectContent>
                                     </Select>
                                     <p className="text-muted-foreground">
-                                        {next
-                                            ? `Nächster Termin bei Erledigung heute: ${next}`
-                                            : 'Der nächste Termin richtet sich nach dem Erledigungsdatum.'}
+                                        {next ? tPlan('nextDue', { date: numericDate(next) }) : tPlan('completionHint')}
                                     </p>
                                 </>
                             )}

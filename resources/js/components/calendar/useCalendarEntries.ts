@@ -19,7 +19,7 @@ function toEvent(entry: Entry): CalendarEvent {
     const date = entry.allDay ? localCalendarDate : (value: string) => new Date(value);
     const start = date(entry.start);
     const end = date(entry.end);
-    if (!start || !end || !(end > start)) throw new Error('Ungültiger Kalendereintrag');
+    if (!start || !end || !(end > start)) throw new RangeError('Invalid calendar entry');
     return { ...entry, start, end, readOnly: true, data: { url: entry.url } };
 }
 

@@ -1,5 +1,6 @@
 import { Circle, CircleCheck, CircleDashed } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Kanban,
     KanbanBoard,
@@ -54,6 +55,8 @@ export function SortableTaskBoard<T extends { id: number | string; title: string
     listClassName?: string;
     onMove: (item: T, status: Status | undefined, target: T[], index: number) => void;
 }) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [preview, setPreview] = useState<Record<string, T[]> | null>(null);
     const original: Record<string, T[]> = renderCreate
         ? { pending: [], in_progress: [], completed: [] }
@@ -69,7 +72,7 @@ export function SortableTaskBoard<T extends { id: number | string; title: string
                         key={task.id}
                         value={String(task.id)}
                         dragFromItem
-                        aria-label={`Aufgabe verschieben: ${task.title}`}
+                        aria-label={tPlan('move', { title: task.title })}
                         className="cursor-grab select-none active:cursor-grabbing"
                     >
                         {renderTask(task)}
@@ -112,7 +115,7 @@ export function SortableTaskBoard<T extends { id: number | string; title: string
                             >
                                 <h2 className="flex items-center gap-2 px-2 py-2 text-sm font-medium">
                                     <Icon size={16} aria-hidden="true" />
-                                    {statuses[status]}
+                                    {tPlan(statuses[status])}
                                     <span className="ml-auto rounded-full bg-background px-2 text-xs text-muted-foreground tabular-nums">
                                         {columns[status].length}
                                     </span>

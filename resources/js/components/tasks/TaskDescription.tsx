@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Textarea } from '@/components/ui/textarea';
 
 type Props = {
@@ -10,6 +11,8 @@ type Props = {
 };
 
 export function TaskDescription({ input, description, editing, setEditing, save }: Props) {
+    const { t: tPlan } = useTranslation('planning');
+
     useEffect(() => {
         if (editing) input.current?.focus();
     }, [editing, input]);
@@ -30,9 +33,9 @@ export function TaskDescription({ input, description, editing, setEditing, save 
     return (
         <Textarea
             ref={input}
-            aria-label="Beschreibung bearbeiten"
+            aria-label={tPlan('editDescription')}
             className="mt-1 max-h-64 select-text border-neutral-300 dark:border-neutral-700"
-            placeholder="Beschreibung hinzufügen …"
+            placeholder={tPlan('descriptionPlaceholder')}
             defaultValue={description ?? ''}
             maxLength={20000}
             onContextMenu={(event) => event.stopPropagation()}

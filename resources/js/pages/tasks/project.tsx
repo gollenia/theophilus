@@ -1,9 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, CalendarDays, ChartGantt, Columns3, List, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AddSubtask, type EditSubtask, ProjectBoard } from '@/components/tasks/ProjectBoard';
 import { ProjectGantt } from '@/components/tasks/ProjectGantt';
-import { displayDay } from '@/components/tasks/projectTasks';
 import { SubtaskDetails } from '@/components/tasks/SubtaskDetails';
 import { TaskDetails } from '@/components/tasks/TaskDetails';
 import { TaskMetadata } from '@/components/tasks/TaskMetadata';
@@ -12,12 +12,13 @@ import { useTasks } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { useFormatters } from '@/i18n';
 import { page, project } from '@/routes/tasks';
 
 const views = [
-    ['list', 'Liste', List],
-    ['kanban', 'Kanban', Columns3],
-    ['gantt', 'Gantt', ChartGantt],
+    ['list', 'list', List],
+    ['kanban', 'kanban', Columns3],
+    ['gantt', 'gantt', ChartGantt],
 ] as const;
 
 export default function ProjectPage(props: { projectId: number; workspaces: WorkspaceSummary[] }) {
@@ -25,6 +26,9 @@ export default function ProjectPage(props: { projectId: number; workspaces: Work
 }
 
 function Project({ projectId, workspaces }: { projectId: number; workspaces: WorkspaceSummary[] }) {
+    const { calendarDay, clockTime, percent } = useFormatters();
+    const { t: tPlan } = useTranslation('planning');
+
     const store = useTasks({ projectId });
     const task = store.tasks.find((item) => item.id === projectId);
     const [selection, select] = useState<number | 'settings'>();
@@ -56,7 +60,7 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
             detailPanel={
                 task && selection === 'settings'
                     ? {
-                          title: 'Projekteinstellungen',
+                          title: tPlan('projectSettings'),
                           close,
                           content: (
                               <TaskDetails
@@ -71,7 +75,7 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                       }
                     : task && item
                       ? {
-                            title: 'Unteraufgabe',
+                            title: tPlan('subtask'),
                             close,
                             content: (
                                 <SubtaskDetails
@@ -87,25 +91,25 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                       : undefined
             }
         >
-            <Head title={task?.title ?? 'Projekt'} />
+            <Head title={task?.title ?? tPlan('project')} />
             <div className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-8 sm:py-10">
                 <Link
                     href={back}
                     className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft size={16} />
-                    Meine Aufgaben
+                    {tPlan('myTasks')}
                 </Link>
                 {store.loading ? (
                     <div
                         role="status"
-                        aria-label="Projekt wird geladen"
+                        aria-label={tPlan('projectLoading')}
                         className="h-48 animate-pulse rounded-lg bg-muted"
                     />
                 ) : !task || store.failed ? (
                     <div className="grid justify-items-start gap-3">
-                        <p>Das Projekt konnte nicht geladen werden.</p>
-                        <Button onClick={store.retry}>Erneut laden</Button>
+                        <p>{tPlan('projectFailed')}</p>
+                        <Button onClick={store.retry}>{tPlan('reload')}</Button>
                     </div>
                 ) : (
                     <>
@@ -115,8 +119,8 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                 <Button
                                     size="icon"
                                     variant="ghost"
-                                    title="Projekteinstellungen"
-                                    aria-label="Projekteinstellungen"
+                                    title={tPlan('projectSettings')}
+                                    aria-label={tPlan('projectSettings')}
                                     onClick={() => select('settings')}
                                 >
                                     <Settings2 />
@@ -128,12 +132,12 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                 </p>
                             )}
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                                <span>{workspace?.name ?? 'Allgemein'}</span>
+                                <span>{workspace?.name ?? tPlan('general')}</span>
                                 <TaskMetadata task={task} board={false} />
                                 {task.due_date && (
                                     <span className="ml-auto flex items-center gap-1">
                                         <CalendarDays size={15} />
-                                        {displayDay(task.due_date)} {task.due_time?.slice(0, 5)}
+                                        {calendarDay(task.due_date)} {clockTime(task.due_time)}
                                     </span>
                                 )}
                             </div>
@@ -144,14 +148,14 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                         style={{ width: `${progress}%` }}
                                     />
                                 </div>
-                                {progress} %
+                                {percent(progress / 100)}
                             </div>
                             <div className="text-sm text-muted-foreground">
-                                {done} von {total} Unteraufgaben erledigt
+                                {tPlan('progressCount', { done, count: total })}
                             </div>
                         </header>
                         <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-300 pb-4 dark:border-neutral-700">
-                            <ButtonGroup aria-label="Projektansicht">
+                            <ButtonGroup aria-label={tPlan('projectView')}>
                                 {views.map(([key, label, Icon]) => (
                                     <Button
                                         key={key}
@@ -169,13 +173,13 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                         }
                                     >
                                         <Icon />
-                                        {label}
+                                        {tPlan(label)}
                                     </Button>
                                 ))}
                             </ButtonGroup>
-                            <Button size="sm" aria-label="Unteraufgabe hinzufügen" onClick={() => add('pending')}>
+                            <Button size="sm" aria-label={tPlan('addSubtask')} onClick={() => add('pending')}>
                                 <Plus />
-                                <span className="hidden sm:inline">Unteraufgabe</span>
+                                <span className="hidden sm:inline">{tPlan('subtask')}</span>
                             </Button>
                         </div>
                         {creating && (
@@ -203,7 +207,7 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                         {!total && !creating && view !== 'kanban' && (
                             <Button className="mt-4" variant="ghost" onClick={() => add('pending')}>
                                 <Plus />
-                                Erste Unteraufgabe hinzufügen
+                                {tPlan('firstSubtask')}
                             </Button>
                         )}
                         {!!store.busy && (
@@ -211,7 +215,7 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                 role="status"
                                 className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border bg-background px-3 py-1 text-xs shadow"
                             >
-                                Speichern …
+                                {tPlan('saving')}
                             </span>
                         )}
                     </>

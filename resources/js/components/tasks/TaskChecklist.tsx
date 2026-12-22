@@ -1,6 +1,7 @@
 import { CornerDownLeft, Plus, X } from 'lucide-react';
 import { type RefObject, useState } from 'react';
-import { blockedMessage, completionLocked } from '@/components/tasks/projectTasks';
+import { useTranslation } from 'react-i18next';
+import { completionLocked } from '@/components/tasks/projectTasks';
 import { SubtaskColor } from '@/components/tasks/SubtaskColor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,8 @@ type ChecklistProps = {
 };
 
 export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: ChecklistProps) {
+    const { t: tPlan } = useTranslation('planning');
+
     const [draft, setDraft] = useState('');
     const [editing, setEditing] = useState<{ index: number; height: number } | null>(null);
     const { subtasks } = task;
@@ -45,7 +48,7 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                             type="checkbox"
                             aria-label={item.title}
                             disabled={completionLocked(item)}
-                            title={completionLocked(item) ? blockedMessage : undefined}
+                            title={completionLocked(item) ? tPlan('blockedHint') : undefined}
                             checked={item.completed}
                             className="mt-0.5 size-4 shrink-0 accent-foreground disabled:cursor-not-allowed"
                             onChange={() =>
@@ -58,7 +61,7 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                         {editing?.index === index ? (
                             <TaskTitleInput
                                 title={item.title}
-                                label="Unteraufgabe bearbeiten"
+                                label={tPlan('editSubtask')}
                                 finish={(title) => {
                                     setEditing(null);
                                     if (title !== item.title)
@@ -83,8 +86,8 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                             type="button"
                             size="icon-xs"
                             variant="ghost"
-                            aria-label={`Unteraufgabe entfernen: ${item.title}`}
-                            title="Unteraufgabe entfernen"
+                            aria-label={tPlan('removeNamed', { title: item.title })}
+                            title={tPlan('removeSubtask')}
                             className="-my-0.5 ml-auto shrink-0 text-muted-foreground hover:text-destructive pointer-fine:opacity-0 group-hover/subtask:opacity-100 focus-visible:opacity-100"
                             onClick={() => edit({ subtask: { action: 'delete', id: item.id } })}
                         >
@@ -107,8 +110,8 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                         <Input
                             ref={input}
                             value={draft}
-                            aria-label="Unteraufgabe hinzufügen"
-                            placeholder="Unteraufgabe hinzufügen"
+                            aria-label={tPlan('addSubtask')}
+                            placeholder={tPlan('addSubtask')}
                             maxLength={255}
                             className="flex-1"
                             onChange={(event) => setDraft(event.target.value)}
@@ -126,7 +129,7 @@ export function TaskChecklist({ task, active, expanded, input, dismiss, edit }: 
                                 type="submit"
                                 size="icon"
                                 variant="ghost"
-                                aria-label="Unteraufgabe speichern"
+                                aria-label={tPlan('saveSubtask')}
                             >
                                 <CornerDownLeft />
                             </Button>

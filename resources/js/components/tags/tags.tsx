@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -16,13 +17,13 @@ export type TagLink = Target & { id: number; article_id: number; tag_id: number;
 export type Catalog = { tags: Tag[]; workspaces: Scope[]; admin: boolean };
 export function scopeName(tag: Tag, spaces: Scope[]) {
     return tag.scope === 'global'
-        ? 'Global'
+        ? i18n.t('common:workspace.global')
         : tag.workspace_id
           ? (spaces.find((w) => w.id === tag.workspace_id)?.name ?? 'Workspace')
-          : 'Persönlich';
+          : i18n.t('common:workspace.personal');
 }
 export function tagError(error: unknown) {
-    toast.error(error instanceof Error ? error.message : 'Tags konnten nicht geladen werden.');
+    toast.error(error instanceof Error ? error.message : i18n.t('common:tags.failed'));
 }
 export function api<T>(url: string, method = 'get', data?: unknown) {
     return request<T>({ url, method }, data);
