@@ -229,12 +229,7 @@ export function WorkspaceSidebar({
                 <SidebarResizeHandle width={sidebarWidth} onWidthChange={changeSidebarWidth} />
             )}
             <div className="flex shrink-0 items-center justify-between gap-1">
-                {isMobile && (
-                    <div className="flex items-center gap-2 pl-2 font-semibold">
-                        <img src="/favicon.svg" alt="" className="size-6" />
-                        {t('sidebar.brand')}
-                    </div>
-                )}
+                {isMobile && <SidebarAccount openPanel={openPanel} variant="mobile" />}
                 <Button
                     aria-label={toggleLabel}
                     onClick={onToggleCollapsed}
@@ -253,12 +248,16 @@ export function WorkspaceSidebar({
                 </Button>
                 {!isMobile && !isCollapsed && tools}
             </div>
-            {isMobile && <div className="shrink-0 py-2 [&>button]:mt-0 [&>button]:h-11 [&_kbd]:hidden">{search}</div>}
+            {isMobile && (
+                <div className="shrink-0 py-2 [&>button]:mt-0 [&>button]:h-11 [&>button]:text-base [&_kbd]:hidden">
+                    {search}
+                </div>
+            )}
             {!isCollapsed && (
                 <div
                     className={
                         isMobile
-                            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain [&_a]:min-h-11 [&_button]:min-h-11 [&_button]:min-w-11'
+                            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain [&_a]:min-h-11 [&_button]:min-h-11 [&_button]:min-w-11 [&_a]:text-base [&_svg]:size-5'
                             : 'min-h-0 flex-1 overflow-y-auto'
                     }
                 >
@@ -405,8 +404,11 @@ export function WorkspaceSidebar({
                     )}
                 </div>
             )}
-            {isMobile && tools}
-            <SidebarAccount openPanel={openPanel} collapsed={isCollapsed} />
+            {isMobile ? (
+                tools
+            ) : (
+                <SidebarAccount openPanel={openPanel} variant={isCollapsed ? 'collapsed' : 'expanded'} />
+            )}
         </aside>
     );
 }

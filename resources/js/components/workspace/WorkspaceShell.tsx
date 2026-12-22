@@ -1,4 +1,4 @@
-import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { Drawer } from '@base-ui/react/drawer';
 import { router, usePage, usePoll } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,6 @@ import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarCont
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
 import { AssignedTagSelector } from '@/components/tags/TagSelector';
 import { TagProvider } from '@/components/tags/tags';
-import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
 import { inboxPageRefreshProps, inboxSidebarRefreshProps } from '@/components/workspace/inboxRefreshProps';
@@ -367,18 +366,21 @@ export function WorkspaceShell({
             <GoogleCalendarProvider>
                 <div className="flex min-h-svh bg-background text-foreground">
                     {isMobile ? (
-                        <Dialog open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-                            <DialogPortal>
-                                <DialogOverlay />
-                                <DialogPrimitive.Popup
-                                    id="mobile-workspace-sidebar"
-                                    className="fixed inset-y-0 left-0 z-50 w-full sm:w-96 bg-background shadow-lg outline-none transition-transform duration-200 data-[starting-style]:-translate-x-full data-[ending-style]:-translate-x-full motion-reduce:transition-none"
-                                >
-                                    <DialogTitle className="sr-only">{t('sidebar.title')}</DialogTitle>
-                                    {sidebar}
-                                </DialogPrimitive.Popup>
-                            </DialogPortal>
-                        </Dialog>
+                        <Drawer.Root open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen} swipeDirection="left">
+                            <Drawer.SwipeArea className="fixed inset-y-14 left-0 z-20 w-4" />
+                            <Drawer.Portal>
+                                <Drawer.Backdrop className="fixed inset-0 z-50 bg-black/10 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-200 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[swiping]:transition-none motion-reduce:transition-none" />
+                                <Drawer.Viewport className="fixed inset-0 z-50">
+                                    <Drawer.Popup
+                                        id="mobile-workspace-sidebar"
+                                        className="h-full w-full bg-background shadow-lg outline-none [transform:translateX(var(--drawer-swipe-movement-x,0px))] transition-transform duration-200 data-[starting-style]:[transform:translateX(-100%)] data-[ending-style]:[transform:translateX(-100%)] data-[swiping]:transition-none motion-reduce:transition-none sm:w-96"
+                                    >
+                                        <Drawer.Title className="sr-only">{t('sidebar.title')}</Drawer.Title>
+                                        {sidebar}
+                                    </Drawer.Popup>
+                                </Drawer.Viewport>
+                            </Drawer.Portal>
+                        </Drawer.Root>
                     ) : (
                         sidebar
                     )}

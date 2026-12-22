@@ -52,6 +52,7 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant mobile-nav (#mobile-workspace-sidebar &);
 
 .document-font-serif { font-family: 'Literata', Georgia, ui-serif, serif; }
 .document-font-mono { font-family: 'iawriter-mono', Nitti, Menlo, Courier, monospace; }

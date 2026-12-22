@@ -40,7 +40,7 @@ export function TreeNodeCreateMenu({
                     />
                 }
             >
-                <Plus aria-hidden="true" />
+                <Plus aria-hidden="true" className="mobile-nav:size-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48" onClick={(event) => event.stopPropagation()}>
                 <DropdownMenuItem onClick={() => window.setTimeout(() => onCreateChild(article), 0)}>

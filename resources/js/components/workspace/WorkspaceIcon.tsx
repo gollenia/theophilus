@@ -42,7 +42,7 @@ export function WorkspaceIconBadge({
         <span
             className={cn(
                 'flex shrink-0 items-center justify-center',
-                size === 'lg' ? 'size-8 rounded-lg' : 'size-6 rounded-md',
+                size === 'lg' ? 'size-8 rounded-lg' : 'size-6 rounded-md mobile-nav:size-8',
                 colorStyle(workspace.color).icon,
             )}
         >

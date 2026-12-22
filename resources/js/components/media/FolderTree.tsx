@@ -151,7 +151,7 @@ export function FolderTree({
         const row = (
             <fieldset
                 aria-label={node.data.name}
-                className={`group flex min-w-0 items-center gap-1.5 rounded-md border-0 px-2 py-1 text-sm select-none hover:bg-accent/50 ${isSelected ? 'bg-accent text-accent-foreground' : ''} ${isFocused && !isSelected ? 'ring-1 ring-ring' : ''} ${dragTarget === node.id ? 'bg-accent ring-1 ring-neutral-300 dark:ring-neutral-600' : ''}`}
+                className={`group flex min-w-0 items-center gap-1.5 rounded-md border-0 px-2 py-1 text-sm select-none mobile-nav:text-base mobile-nav:py-0.5 hover:bg-accent/50 ${isSelected ? 'bg-accent text-accent-foreground' : ''} ${isFocused && !isSelected ? 'ring-1 ring-ring' : ''} ${dragTarget === node.id ? 'bg-accent ring-1 ring-neutral-300 dark:ring-neutral-600' : ''}`}
                 style={{ paddingLeft: depth * 20 + 8 + indentationOffset }}
                 onDragOver={
                     canReceive

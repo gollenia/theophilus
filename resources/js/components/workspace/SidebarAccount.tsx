@@ -18,10 +18,10 @@ import { type SidebarUser, UserAvatar } from './UserAvatar';
 import { useShortcutModifier } from './useShortcutModifier';
 
 export function SidebarAccount({
-    collapsed,
+    variant,
     openPanel,
 }: {
-    collapsed: boolean;
+    variant: 'expanded' | 'collapsed' | 'mobile';
     openPanel: (panel: 'commands' | 'settings') => void;
 }) {
     const { t } = useTranslation('navigation');
@@ -30,18 +30,20 @@ export function SidebarAccount({
         auth: { user },
     } = usePage<{ auth: { user: SidebarUser } }>().props;
 
+    const mobile = variant === 'mobile';
+    const compact = variant !== 'expanded';
     const trigger = (
         <DropdownMenuTrigger
             render={
                 <Button
                     type="button"
                     variant="ghost"
-                    size={collapsed ? 'icon-sm' : 'lg'}
+                    size={compact ? 'icon-sm' : 'lg'}
                     aria-label={t('account.open')}
-                    className={collapsed ? 'p-0' : 'h-12 w-full justify-start gap-2 px-2'}
+                    className={mobile ? 'size-11 p-0' : compact ? 'p-0' : 'h-12 w-full justify-start gap-2 px-2'}
                 >
-                    <UserAvatar user={user} />
-                    {!collapsed && (
+                    <UserAvatar user={user} className={mobile ? 'size-7' : undefined} />
+                    {!compact && (
                         <span className="grid min-w-0 flex-1 text-left leading-tight">
                             <span className="truncate text-sm font-medium">{user.name}</span>
                             <span className="truncate text-xs font-normal text-muted-foreground">
@@ -55,9 +57,9 @@ export function SidebarAccount({
     );
 
     return (
-        <div className="mt-auto flex shrink-0 justify-center pt-2">
+        <div className={mobile ? 'shrink-0' : 'mt-auto flex shrink-0 justify-center pt-2'}>
             <DropdownMenu>
-                {collapsed ? (
+                {variant === 'collapsed' ? (
                     <Tooltip>
                         <TooltipTrigger render={trigger} />
                         <TooltipContent side="right">{user.name}</TooltipContent>
@@ -65,7 +67,11 @@ export function SidebarAccount({
                 ) : (
                     trigger
                 )}
-                <DropdownMenuContent side="top" align="start" className="w-56">
+                <DropdownMenuContent
+                    side={mobile ? 'bottom' : 'top'}
+                    align="start"
+                    className="w-56 max-md:[&_[role=menuitem]]:min-h-11"
+                >
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>
                             <span className="block truncate">{user.name}</span>
@@ -76,7 +82,7 @@ export function SidebarAccount({
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => window.setTimeout(() => openPanel('commands'), 0)}>
                             <SquareTerminal /> {t('account.commands')}{' '}
-                            <Kbd className="ml-auto">{`${modifier} ⇧ K`}</Kbd>
+                            <Kbd className="ml-auto max-md:hidden">{`${modifier} ⇧ K`}</Kbd>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => window.setTimeout(() => openPanel('settings'), 0)}>
                             <Settings /> {t('account.settings')}

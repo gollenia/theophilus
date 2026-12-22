@@ -123,7 +123,7 @@ const TreeNode = ({
                 <ContextMenuTrigger>
                     <div
                         className={cn(
-                            'group flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm select-none',
+                            'group flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-sm select-none mobile-nav:gap-0 mobile-nav:pr-0 mobile-nav:py-0.5',
                             'hover:bg-accent/50',
                             isSelected && 'bg-accent text-accent-foreground',
                             isFocused && !isSelected && 'ring-1 ring-ring',
@@ -131,13 +131,13 @@ const TreeNode = ({
                         )}
                         style={{ paddingLeft: depth * 20 + 8 + indentationOffset }}
                     >
-                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5 mobile-nav:gap-0">
                             {hasChildren ? (
                                 <button
                                     type="button"
                                     aria-label={isExpanded ? t('tree.collapse') : t('tree.expand')}
                                     aria-expanded={isExpanded}
-                                    className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center"
+                                    className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center mobile-nav:-ml-2"
                                     onClick={(event) => {
                                         event.stopPropagation();
                                         toggle();
@@ -151,7 +151,7 @@ const TreeNode = ({
                                     )}
                                 </button>
                             ) : (
-                                <span aria-hidden="true" className="h-4 w-4 shrink-0" />
+                                <span aria-hidden="true" className="h-4 w-4 shrink-0 mobile-nav:w-9" />
                             )}
                             <Link
                                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5"
@@ -169,7 +169,10 @@ const TreeNode = ({
                                 }
                                 onClick={() => select()}
                             >
-                                <span ref={dragHandleRef} className="flex min-w-0 flex-1 items-center gap-1.5">
+                                <span
+                                    ref={dragHandleRef}
+                                    className="flex min-w-0 flex-1 items-center gap-1.5 mobile-nav:gap-2 mobile-nav:[&>:first-child]:size-5 mobile-nav:[&>:first-child]:text-lg"
+                                >
                                     {isArticle ? (
                                         <ArticleIcon
                                             article={node.data}
@@ -192,7 +195,7 @@ const TreeNode = ({
                                     )}
                                     <span
                                         className={cn(
-                                            'min-w-0 flex-1 truncate',
+                                            'min-w-0 flex-1 truncate mobile-nav:text-[17px] mobile-nav:leading-6',
                                             !title.trim() && 'text-neutral-400 dark:text-neutral-500',
                                         )}
                                     >

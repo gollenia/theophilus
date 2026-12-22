@@ -41,7 +41,7 @@ export function SidebarSection({
             className={className}
         >
             <div className="group/heading flex items-center rounded-md hover:bg-accent/70 focus-within:bg-accent/70">
-                <Collapsible.Trigger className="group/trigger flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Collapsible.Trigger className="group/trigger flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-left text-xs font-semibold mobile-nav:text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {title}
                     <ChevronDown
                         aria-hidden="true"

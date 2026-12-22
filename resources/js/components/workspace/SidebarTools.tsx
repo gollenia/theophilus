@@ -28,7 +28,7 @@ export function SidebarTools({ component, unreadCount, mobile, onNavigate }: Sid
     return (
         <nav
             aria-label={t('sidebar.tools')}
-            className={mobile ? '-mx-3 flex shrink-0 border-y border-border px-1 py-1.5' : 'flex items-center gap-1'}
+            className={mobile ? '-mx-3 flex shrink-0 border-t border-border px-1 pt-1.5' : 'flex items-center gap-1'}
         >
             {tools.map(({ key, icon: Icon, href }) => {
                 const active = component.startsWith(`${key}/`);
