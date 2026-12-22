@@ -2,6 +2,16 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.7.2](https://github.com/gollenia/theophilus/releases/tag/v1.7.2) – 2026-12-22
+
+### Geändert
+
+- Im Inspektor lassen sich mehrere Karten gleichzeitig öffnen. Dokumente, Blöcke, Sammlungen, Dashboards und Aufgaben verwenden das gleiche Layout.
+- Bei Seiten kannst du das Erinnerungsdatum direkt im Kalender auswählen. Beim Anlegen von Aufgaben bleibt der Speichern-Button auch auf kleinen Bildschirmen erreichbar.
+- Die Befehlspalette öffnet die Tag-Auswahl der aktuellen Seite. Neben vorhandenen Tags ersetzt ein kleines Tag-Plus-Symbol den beschrifteten Button.
+- Sidebar und Breadcrumbs zeigen dasselbe farbige Workspace-Icon. Das Profilmenü zeigt zusätzlich die Benutzerrolle.
+- Horizontale und vertikale Scrollleisten sind in der gesamten App dezenter.
+
 ## [v1.7.1](https://github.com/gollenia/theophilus/releases/tag/v1.7.1) – 2026-12-21
 
 ### Behoben
