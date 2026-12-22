@@ -53,7 +53,8 @@ class IdeaContent
         $text = trim(implode("\n", $lines));
         $title = Str::limit(Str::before($text, "\n"), 120, '…');
         if ($title === '' && $hasAudio) {
-            $created = $idea->created_at->copy()->locale(app()->getLocale());
+            $created = $idea->created_at->copy();
+            $created->locale(app()->getLocale());
             $title = __('library.recording', ['date' => $created->translatedFormat(__('library.recording_date'))]);
         }
         $idea->update([
