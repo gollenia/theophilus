@@ -21,9 +21,9 @@ function CalendarContent() {
     const event = params.get('event');
     const selected = showAll ? undefined : calendars.find((calendar) => calendar.id === requested);
     return (
-        <main className="space-y-5 p-4 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold">
+        <main className="space-y-5 p-4 max-md:space-y-2 max-md:px-2 md:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 max-md:gap-2 max-md:px-2">
+                <h1 className="text-xl font-semibold max-md:min-w-0 max-md:flex-1 max-md:truncate">
                     {showAll ? tPlan('allCalendars') : (selected?.name ?? tPlan('events'))}
                 </h1>
                 {connected && calendars.length > 0 && (
@@ -41,7 +41,7 @@ function CalendarContent() {
                                 router.visit(calendarIndex.url({ query: { calendar: value.slice(9) } }));
                         }}
                     >
-                        <SelectTrigger aria-label={tPlan('selectCalendar')}>
+                        <SelectTrigger className="max-md:h-11 max-md:max-w-1/3" aria-label={tPlan('selectCalendar')}>
                             <SelectValue placeholder={tPlan('selectCalendar')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -55,8 +55,9 @@ function CalendarContent() {
                     </Select>
                 )}
                 {connected && (
-                    <Button onClick={() => openCreate(selected ? selected.id : undefined)}>
-                        <CalendarPlus /> {tPlan('newEvent')}
+                    <Button className="max-md:size-11" onClick={() => openCreate(selected ? selected.id : undefined)}>
+                        <CalendarPlus className="max-md:size-5" />
+                        <span className="max-md:sr-only">{tPlan('newEvent')}</span>
                     </Button>
                 )}
             </div>

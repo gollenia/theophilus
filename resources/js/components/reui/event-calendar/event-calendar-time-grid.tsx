@@ -2,6 +2,7 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import { cn } from 'cn';
 import { addDays, addMinutes, differenceInMinutes, format } from 'date-fns';
+import { Sun } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
     EventCalendarViewContext,
@@ -219,7 +220,8 @@ function EventCalendarTimeGrid({
         'data-slot': 'event-calendar-time-grid',
         'data-view': view,
         className: cn(
-            'flex flex-col border-t',
+            'flex flex-col border-t max-md:[--ec-gutter-width:2.5rem]',
+            (view === 'week' || view === 'days') && 'max-md:[--ec-event-gutter:0px]',
             contained && 'min-h-0 flex-1 overflow-hidden',
             viewConfig.classNames?.timeGrid,
             className,
@@ -259,12 +261,16 @@ function EventCalendarTimeGrid({
                                         // is one bar-row tall and centers the label so it sits on
                                         // the SAME baseline as the first all-day chip and stays top-
                                         // aligned when the chips wrap onto more lanes
-                                        'text-muted-foreground w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5',
+                                        'text-muted-foreground w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5 max-md:px-0',
                                         viewConfig.classNames?.allDayLabel,
                                     )}
                                 >
-                                    <span className="flex h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)] items-center justify-end">
-                                        {settings.i18n.labels.allDay}
+                                    <span
+                                        className="flex h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)] items-center justify-end max-md:justify-center"
+                                        title={settings.i18n.labels.allDay}
+                                    >
+                                        <Sun aria-hidden="true" className="size-4 md:hidden" />
+                                        <span className="max-md:sr-only">{settings.i18n.labels.allDay}</span>
                                     </span>
                                 </div>
                                 <EventCalendarAllDayBars days={days} gridTemplateColumns={gridTemplateColumns} />
@@ -309,19 +315,32 @@ function EventCalendarDayHeader({ day, view }: { day: Date; view: CalendarView }
     const settings = useEventCalendarSettings();
     const viewConfig = useEventCalendarViewConfig();
     const { isToday } = useEventCalendarDay(day);
+    const date = toZoned(day, settings.timeZone);
+    const options = { locale: settings.locale };
+    const compact = view === 'week' || view === 'days';
     return (
         <div
             data-slot="event-calendar-day-header"
             data-today={isToday || undefined}
             className={cn(
                 'data-today:text-primary min-w-0 truncate border-e px-2 py-1.5 font-medium last:border-e-0',
+                compact && 'max-md:px-0 max-md:text-center',
                 isToday && viewConfig.todayClassName,
             )}
         >
-            {viewConfig.renderDayHeader?.({ day, view, isToday }) ??
-                format(toZoned(day, settings.timeZone), settings.i18n.formats.timeGridDayHeader, {
-                    locale: settings.locale,
-                })}
+            {viewConfig.renderDayHeader?.({ day, view, isToday }) ?? (
+                <>
+                    <span className={compact ? 'max-md:hidden' : undefined}>
+                        {format(date, settings.i18n.formats.timeGridDayHeader, options)}
+                    </span>
+                    {compact && (
+                        <span className="flex flex-col items-center leading-tight md:hidden">
+                            <span className="text-[11px] text-muted-foreground">{format(date, 'EEEEEE', options)}</span>
+                            <span className="text-sm">{format(date, 'd', options)}</span>
+                        </span>
+                    )}
+                </>
+            )}
         </div>
     );
 }
@@ -529,7 +548,10 @@ function EventCalendarAllDayBars({ days, gridTemplateColumns }: { days: Date[]; 
                     {bars.map((segment) => (
                         <div
                             key={segment.occurrence.key}
-                            className={cn('pointer-events-auto min-w-0 px-1', viewConfig.classNames?.monthBar)}
+                            className={cn(
+                                'pointer-events-auto min-w-0 px-1 max-md:px-px',
+                                viewConfig.classNames?.monthBar,
+                            )}
                             style={{
                                 gridColumn: `${(segment.colStart ?? 0) + 1} / span ${segment.colSpan ?? 1}`,
                                 gridRow: (segment.lane ?? 0) + 1,
@@ -766,7 +788,7 @@ function EventCalendarTimeGutter({
                         {label != null && (
                             <span
                                 className={cn(
-                                    'text-muted-foreground absolute end-2.5 -top-2',
+                                    'text-muted-foreground absolute end-2.5 -top-2 max-md:end-1 max-md:text-right max-md:text-[11px] max-md:leading-tight max-md:tabular-nums',
                                     viewConfig.classNames?.timeGutterLabel,
                                 )}
                             >
@@ -1002,7 +1024,7 @@ function EventCalendarDayColumn({
                         // min-h keeps 15-min chips readable (Google-style: the block may
                         // slightly outgrow its true window); hover raises a squeezed
                         // cascade chip above its overlapping neighbors
-                        className="absolute z-(--ec-z) min-h-(--ec-event-min-h,1.5rem) px-0.5 hover:z-40"
+                        className="absolute z-(--ec-z) min-h-(--ec-event-min-h,1.5rem) px-0.5 max-md:px-px hover:z-40"
                         style={
                             {
                                 ...minuteBlockStyle(startMin, endMin, boundsStartMin),

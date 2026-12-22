@@ -169,6 +169,9 @@ function EventCalendarEvent<TData = unknown>({
     const stackedBlock =
         timedBlock && (segment.endMin ?? 0) - (segment.startMin ?? 0) >= viewConfig.compactEventMinutes;
 
+    const mobileWrap =
+        (view === 'week' || view === 'days') && timedBlock && (segment.endMin ?? 0) - (segment.startMin ?? 0) >= 30;
+
     const defaultContent = (
         <>
             {/* leading dot for single-row chips (month cells, all-day bars); a
@@ -179,11 +182,22 @@ function EventCalendarEvent<TData = unknown>({
                     aria-hidden
                     data-slot="event-calendar-event-dot"
                     // -me-0.5 tightens only the dot-to-title gap; the chip keeps gap-1.5
-                    className="-me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)"
+                    className="max-md:hidden -me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)"
                 />
             )}
-            {occurrence.isRecurring && <RepeatIcon className="size-2.5 shrink-0 opacity-70" aria-hidden="true" />}
-            <span className={cn('font-medium', stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : 'truncate')}>
+            {occurrence.isRecurring && (
+                <RepeatIcon className="size-2.5 shrink-0 opacity-70 max-md:@max-[5rem]:hidden" aria-hidden="true" />
+            )}
+            <span
+                className={cn(
+                    'font-medium',
+                    stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : 'truncate',
+                    mobileWrap && !stackedBlock && 'max-md:line-clamp-2',
+                    mobileWrap
+                        ? 'max-md:whitespace-normal max-md:wrap-anywhere max-md:hyphens-auto max-md:[mask-image:none]!'
+                        : 'max-md:text-clip',
+                )}
+            >
                 {event.title}
             </span>
             {/* month cells are narrow: a compact never-shrinking start time keeps
@@ -191,7 +205,7 @@ function EventCalendarEvent<TData = unknown>({
             {!occurrence.allDay &&
                 segment.isStart &&
                 (view === 'month' ? (
-                    <span className="text-muted-foreground shrink-0">
+                    <span className="text-muted-foreground shrink-0 max-md:@max-[7rem]:hidden">
                         {format(toZoned(occurrence.start, settings.timeZone), settings.i18n.formats.eventTime, {
                             locale: settings.locale,
                         })}
@@ -431,6 +445,8 @@ function EventCalendarEvent<TData = unknown>({
                       // @container removes intrinsic sizing; only grid chips are containers
                       // py-1: room above/below inline badges (attendee pill etc.)
                       '@container gap-1.5 rounded-sm px-1.5 py-1 leading-normal',
+                      (view === 'week' || view === 'days' || view === 'month') &&
+                          'max-md:px-0.5 max-md:text-[11px] max-md:leading-tight',
                       // soft tint + inset ring, not an accent border: legible on both themes
                       'bg-(--ec-event-color)/15 hover:bg-(--ec-event-color)/25',
                       // a flat tint reads darker on a dark surface, so lift it there
