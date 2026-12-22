@@ -229,11 +229,6 @@
     "button.aria-label | Widget entfernen": 2,
     "button.title | Widget entfernen": 2
   },
-  "components/dashboard/widgets/article/ArticleWidget.tsx": {
-    "PagePicker.label | Dokument auswählen": 1,
-    "p | Dokument nicht verfügbar.": 2,
-    "span | Unbenannt": 1
-  },
   "components/dashboard/widgets/article/preview.tsx": {
     "strong | Projektnotizen": 1,
     "p | Dokument": 1
@@ -725,12 +720,6 @@
     "Button | Zeile": 1,
     "Button | Abbrechen": 1,
     "Button | Übernehmen": 1
-  },
-  "components/editor/child-pages-inspector.tsx": {
-    "InspectorSection.title | Ausgangsseite": 1,
-    "PagePicker.label | Ausgangsseite der Unterseiten": 1,
-    "PagePicker.placeholder | Seite nicht verfügbar": 1,
-    "p | Zeigt die direkten Unterseiten der gewählten Seite.": 1
   },
   "components/editor/child-pages.tsx": {
     "p | Die gewählte Seite ist nicht verfügbar.": 1,

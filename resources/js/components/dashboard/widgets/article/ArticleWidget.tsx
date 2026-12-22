@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { PagePicker } from '@/components/workspace/PagePicker';
@@ -26,24 +27,26 @@ export function ArticleWidget({
     editing: boolean;
     change: (id: string, updates: Partial<Widget>) => void;
 }) {
-    const paths = useMemo(() => pageSearchPaths(navigation), [navigation]);
+    const { t } = useTranslation(['workspace', 'navigation']);
+    const unnamed = t('navigation:unnamed');
+    const paths = useMemo(() => pageSearchPaths(navigation, unnamed), [navigation, unnamed]);
     if (editing)
         return (
             <PagePicker
-                label="Dokument auswählen"
+                label={t('picker.document')}
                 value={widget.article_id ? String(widget.article_id) : null}
                 options={articles.map((article) => ({
                     value: String(article.id),
-                    label: article.title || 'Unbenannt',
+                    label: article.title.trim() ? article.title : unnamed,
                     detail: workspace ? paths.get(article.id) : article.workspace?.name,
                 }))}
                 onChange={(value) => change(widget.id, { article_id: Number(value) })}
             />
         );
     const article = articles.find((item) => item.id === widget.article_id);
-    if (!article) return <p className="p-4 text-sm text-muted-foreground">Dokument nicht verfügbar.</p>;
+    if (!article) return <p className="p-4 text-sm text-muted-foreground">{t('picker.missingDocument')}</p>;
     const articleWorkspace = article.workspace ?? workspace;
-    if (!articleWorkspace) return <p className="p-4 text-sm text-muted-foreground">Dokument nicht verfügbar.</p>;
+    if (!articleWorkspace) return <p className="p-4 text-sm text-muted-foreground">{t('picker.missingDocument')}</p>;
     return (
         <Link
             href={articleShow({ workspace: articleWorkspace, article })}
@@ -71,7 +74,7 @@ export function ArticleWidget({
                     className="size-6 shrink-0 object-contain text-white"
                     uploadUrl={showIcon.url({ workspace: articleWorkspace, article })}
                 />
-                <span className="text-xl font-semibold">{article.title || 'Unbenannt'}</span>
+                <span className="text-xl font-semibold">{article.title.trim() ? article.title : unnamed}</span>
             </span>
         </Link>
     );

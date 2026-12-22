@@ -136,5 +136,14 @@
         "to": "Bis",
         "clearDate": "Datum zurücksetzen",
         "titleOnly": "Nur Titel durchsuchen"
+    },
+    "picker": {
+        "document": "Dokument auswählen",
+        "missingDocument": "Dokument nicht verfügbar.",
+        "current": "Aktuelle Seite",
+        "source": "Ausgangsseite",
+        "parent": "Ausgangsseite der Unterseiten",
+        "missingPage": "Seite nicht verfügbar",
+        "hint": "Zeigt die direkten Unterseiten der gewählten Seite."
     }
 }

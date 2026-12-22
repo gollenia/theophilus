@@ -136,5 +136,14 @@
         "to": "To",
         "clearDate": "Reset date",
         "titleOnly": "Search titles only"
+    },
+    "picker": {
+        "document": "Select document",
+        "missingDocument": "Document unavailable.",
+        "current": "Current page",
+        "source": "Parent page",
+        "parent": "Parent page for subpages",
+        "missingPage": "Page unavailable",
+        "hint": "Shows the immediate subpages of the selected page."
     }
 }

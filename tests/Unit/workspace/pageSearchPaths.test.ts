@@ -23,7 +23,7 @@ test('describes the parent path for nested documents and collection entries', ()
         },
     ];
 
-    const paths = pageSearchPaths(tree);
+    const paths = pageSearchPaths(tree, 'Unbenannt');
 
     assert.equal(paths.get(10), undefined);
     assert.equal(paths.get(20), 'Projekt');

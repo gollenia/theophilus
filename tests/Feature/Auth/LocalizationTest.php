@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\InboxItem;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\LocalizationContext;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Jobs\DatabaseJob;
@@ -87,4 +89,20 @@ test('Laravel catalogs have the same keys and placeholders in all supported lang
     foreach (config('localization.languages') as $locale) {
         expect($catalog($locale))->toBe($catalog('de'));
     }
+});
+
+test('partial profile reloads carry the current language and independent regional format', function () {
+    $user = User::factory()->create(['locale' => 'en', 'regional_format' => 'de-AT']);
+    $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
+
+    $this->actingAs($user)->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $version ?? '',
+        'X-Inertia-Partial-Component' => 'profile/edit',
+        'X-Inertia-Partial-Data' => 'auth',
+    ])->get(route('profile.edit'))
+        ->assertOk()
+        ->assertJsonMissingPath('props.passkeys')
+        ->assertJsonPath('props.localization.locale', 'en')
+        ->assertJsonPath('props.localization.regional_format', 'de-AT');
 });
