@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Kbd } from '@/components/ui/kbd';
 
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { logout } from '@/routes';
 import { type SidebarUser, UserAvatar } from './UserAvatar';
 
@@ -26,26 +27,41 @@ export function SidebarAccount({
         auth: { user },
     } = usePage<{ auth: { user: SidebarUser } }>().props;
 
+    const trigger = (
+        <DropdownMenuTrigger
+            render={
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size={collapsed ? 'icon-sm' : 'lg'}
+                    aria-label="Benutzermenü öffnen"
+                    className={collapsed ? 'p-0' : 'h-12 w-full justify-start gap-2 px-2'}
+                >
+                    <UserAvatar user={user} />
+                    {!collapsed && (
+                        <span className="grid min-w-0 flex-1 text-left leading-tight">
+                            <span className="truncate text-sm font-medium">{user.name}</span>
+                            <span className="truncate text-xs font-normal text-muted-foreground">
+                                {user.is_admin ? 'Administrator' : 'Benutzer'}
+                            </span>
+                        </span>
+                    )}
+                </Button>
+            }
+        />
+    );
+
     return (
-        <div
-            className={`mt-auto shrink-0 border-t border-neutral-300 pt-3 dark:border-neutral-700 ${collapsed ? 'flex flex-col items-center gap-1' : 'flex items-center gap-1'}`}
-        >
+        <div className="mt-auto flex shrink-0 justify-center pt-2">
             <DropdownMenu>
-                <DropdownMenuTrigger
-                    render={
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            aria-label="Benutzermenü öffnen"
-                            className={
-                                collapsed ? 'size-8 p-0' : 'h-auto min-w-0 flex-1 justify-start gap-2 px-1 py-1.5'
-                            }
-                        >
-                            <UserAvatar user={user} />
-                            {!collapsed && <span className="min-w-0 truncate text-sm font-medium">{user.name}</span>}
-                        </Button>
-                    }
-                />
+                {collapsed ? (
+                    <Tooltip>
+                        <TooltipTrigger render={trigger} />
+                        <TooltipContent side="right">{user.name}</TooltipContent>
+                    </Tooltip>
+                ) : (
+                    trigger
+                )}
                 <DropdownMenuContent side="top" align="start" className="w-56">
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>

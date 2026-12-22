@@ -1,6 +1,7 @@
 import { Folder, icons } from 'lucide-react';
 
 import type { WorkspaceSummary } from '@/components/workspace/types';
+import { colorStyle } from '@/lib/color-palette';
 import { show as showWorkspaceIcon } from '@/routes/workspaces/icon';
 
 interface WorkspaceIconProps {
@@ -27,4 +28,14 @@ export function WorkspaceIcon({ workspace, className = 'size-4 shrink-0 text-mut
             : Folder;
 
     return <Icon aria-hidden="true" className={className} />;
+}
+
+export function WorkspaceIconBadge({ workspace }: { workspace: WorkspaceSummary }) {
+    return (
+        <span
+            className={`flex size-6 shrink-0 items-center justify-center rounded-md ${colorStyle(workspace.color).icon}`}
+        >
+            <WorkspaceIcon workspace={workspace} className="size-4 shrink-0 object-contain text-center leading-4" />
+        </span>
+    );
 }

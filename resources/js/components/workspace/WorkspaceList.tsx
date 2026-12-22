@@ -11,8 +11,7 @@ import {
 import { ShareWorkspaceDialog } from '@/components/workspace/ShareWorkspaceDialog';
 import { SidebarSection } from '@/components/workspace/SidebarSection';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
-import { colorStyle } from '@/lib/color-palette';
+import { WorkspaceIconBadge } from '@/components/workspace/WorkspaceIcon';
 import { show as workspaceShow, index as workspacesIndex } from '@/routes/workspaces';
 
 interface WorkspaceListProps {
@@ -60,14 +59,7 @@ export function WorkspaceList({
                                 className={`flex min-w-0 items-center gap-1.5 rounded-md py-1.5 px-2.5 text-sm hover:bg-stone-200/70 dark:hover:bg-accent ${activeWorkspace?.id === item.id ? 'bg-stone-200/70 font-medium text-foreground dark:bg-accent' : 'text-stone-700 dark:text-foreground'}`}
                                 href={workspaceShow(item)}
                             >
-                                <span
-                                    className={`flex size-6 shrink-0 items-center justify-center rounded-md ${colorStyle(item.color).icon}`}
-                                >
-                                    <WorkspaceIcon
-                                        workspace={item}
-                                        className="size-4 shrink-0 object-contain text-center"
-                                    />
-                                </span>
+                                <WorkspaceIconBadge workspace={item} />
                                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
                             </Link>
                         );

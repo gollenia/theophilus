@@ -18,7 +18,6 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { CollectionIcon } from '@/components/views/CollectionIcon';
-import { colorStyle } from '@/lib/color-palette';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { show as showCollection } from '@/routes/collections';
@@ -26,7 +25,7 @@ import { show as showCollectionIcon } from '@/routes/collections/icon';
 import { show as workspaceShow } from '@/routes/workspaces';
 import { articleNavigationProps } from './navigationPath';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
-import { WorkspaceIcon } from './WorkspaceIcon';
+import { WorkspaceIconBadge } from './WorkspaceIcon';
 
 type Resource = Pick<ArticleTreeItem, 'icon' | 'icon_type'> & { id: number };
 type Crumb = { title: string; icon: ReactNode; href?: string; only?: string[] };
@@ -53,17 +52,7 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
     const { component, props } = usePage<{ workspace?: WorkspaceSummary; article?: Resource; collection?: Resource }>();
     const home: Crumb = {
         title: workspace.name,
-        icon: (
-            <span className="relative shrink-0">
-                <WorkspaceIcon workspace={workspace} className={iconStyle} />
-                {workspace.color && (
-                    <span
-                        aria-hidden
-                        className={`absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full ring-1 ring-background ${colorStyle(workspace.color).dot}`}
-                    />
-                )}
-            </span>
-        ),
+        icon: <WorkspaceIconBadge workspace={workspace} />,
         href: workspace.role ? workspaceShow.url(workspace) : undefined,
     };
     const parents: Crumb[] = [home];
