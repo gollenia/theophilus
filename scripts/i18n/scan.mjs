@@ -3,6 +3,7 @@ import ts from 'typescript';
 const attributes = new Set([
     'alt',
     'aria-label',
+    'ariaLabel',
     'aria-description',
     'title',
     'placeholder',
@@ -17,13 +18,45 @@ const attributes = new Set([
 const calls =
     /^(?:(?:window\.)?(?:alert|confirm|prompt)|toast(?:\.(?:error|success|warning|info|message|loading))?|confirmDialog|showConfirm)$/;
 
+// Exempt only non-linguistic tokens in their actual UI context. Prose in
+// the same component, including code examples and shortcuts, still gets checked.
+const tokens = new Map([
+    ['span', new Set(['Aa', 'km', '°C', '0xFF', 'Bel Sebub AG', 'HAL9000', 'Thanos™'])],
+    ['div', new Set(['Wikipedia'])],
+    ['a', new Set(['Open-Meteo', 'CC BY 4.0'])],
+    ['img.alt', new Set(['Maptoolkit'])],
+    ['p', new Set(['/ Nominatim'])],
+    ['h2', new Set(['Theophilus'])],
+    ['dd', new Set(['MIT'])],
+    ['TabsTrigger', new Set(['Lucide'])],
+    ['CommandItem', new Set(['HTML'])],
+    ['Kbd', new Set(['Tab', 'Enter', 'Esc'])],
+    ['button', new Set(['ESC'])],
+    ['Input.placeholder', new Set(['https://…', 'sk-…', 'smtp.example.com'])],
+    ['Textarea.placeholder', new Set(['E = mc^2'])],
+    ['InputGroupInput.placeholder', new Set(['https://www.youtube.com/watch?v=…'])],
+]);
+
+function isTechnical(path, context, value) {
+    if (context === 'style' || tokens.get(context)?.has(value)) return true;
+    if (context === 'div' && path === 'components/landing/landing-mockup.tsx') return value === 't';
+    if (context === 'DropdownMenuShortcut') return /^\+Alt\+(?:⇧\+)?[D↑↓⌫]$/u.test(value);
+    if (context === 'code' && path === 'components/views/table/FormulaEditor.tsx') {
+        return /^(?:(?:avg|median|min|max)\(a, b\)|has_value\(ID\)|has_value\(1\) \? prop\(1\) : 0|and|or)$/.test(
+            value,
+        );
+    }
+    return false;
+}
+
 export function scan(path, source) {
     const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
     const lines = source.split(/\r?\n/);
     const results = [];
     function record(node, context, text) {
         const value = text.trim().replace(/\s+/gu, ' ');
-        if (!/\p{L}/u.test(value)) return;
+        const visible = value.replace(/&(?:hellip|gt|lt|nbsp|amp);/gu, '');
+        if (!/\p{L}/u.test(visible) || isTechnical(path, context, value)) return;
         const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line;
         if (/^\s*(?:\/\/|\{\/\*)\s*i18n-ignore-next-line:\s*\p{L}/u.test(lines[line - 1] ?? '')) return;
         results.push({ line: line + 1, key: `${context} | ${value}` });

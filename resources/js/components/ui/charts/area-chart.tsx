@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 // bklit AreaChart on native TanStack Charts (shares the cartesian kit with LineChart).
 import { useEffect } from 'react';
+import {useTranslation} from 'react-i18next';
 import type { AreaChartProps as CoreAreaChartProps } from './core/types/cartesian';
 import { CartesianChart } from './kit/cartesian/cartesian-chart';
 
@@ -19,10 +20,12 @@ const AreaChart = ({
     margin,
     aspectRatio,
     className,
-    ariaLabel = 'Area chart',
+    ariaLabel,
     revealSignature = '',
     ...rest
 }: Readonly<AreaChartProps>): ReactElement => {
+    const {t} = useTranslation('dashboard');
+    const loading = loadingLabel ?? t('loadingChart');
     useEffect(() => {
         onPhaseChange?.(status === 'loading' ? 'loading' : 'ready');
     }, [status, onPhaseChange]);
@@ -31,12 +34,12 @@ const AreaChart = ({
             key={revealSignature}
             {...rest}
             status={status}
-            loadingLabel={loadingLabel}
+            loadingLabel={loading}
             margin={margin}
             aspectRatio={aspectRatio}
             className={className}
-            ariaLabel={status === 'loading' ? 'Loading chart' : ariaLabel}
-            defaultAriaLabel={status === 'loading' ? 'Loading chart' : 'Area chart'}
+            ariaLabel={status === 'loading' ? loading : ariaLabel}
+            defaultAriaLabel={status === 'loading' ? loading : t('areaChart')}
         />
     );
 };

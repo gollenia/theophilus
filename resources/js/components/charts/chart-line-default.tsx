@@ -1,6 +1,7 @@
 'use client';
 
 import { TrendingUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartTooltip, Grid, Line, LineChart, XAxis } from '@/components/ui/charts';
 
@@ -37,28 +38,31 @@ const chartData = [
     { date: new Date(2026, 9, 31), pageviews: 9000, users: 2400 },
 ];
 
-export const ChartLineDefault = () => (
-    <Card>
-        <CardHeader>
-            <CardTitle>Line Chart</CardTitle>
-            <CardDescription>Users and pageviews, October 2026</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <LineChart ariaLabel="Line Chart" aspectRatio="2 / 1" data={chartData}>
-                <Grid horizontal />
-                <Line dataKey="users" label="Users" stroke="var(--chart-1)" />
-                <Line dataKey="pageviews" label="Pageviews" stroke="var(--chart-2)" />
-                <XAxis />
-                <ChartTooltip />
-            </LineChart>
-        </CardContent>
-        <CardFooter className="flex-col items-start gap-2 text-sm">
-            <div className="flex gap-2 font-medium leading-none">
-                Users up 100% this month <TrendingUp aria-hidden="true" className="size-4" />
-            </div>
-            <div className="text-muted-foreground leading-none">Daily users and pageviews for the last 30 days</div>
-        </CardFooter>
-    </Card>
-);
+export const ChartLineDefault = () => {
+    const { t } = useTranslation('dashboard');
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('lineChart')}</CardTitle>
+                <CardDescription>{t('exampleTraffic.traffic')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <LineChart ariaLabel={t('lineChart')} aspectRatio="2 / 1" data={chartData}>
+                    <Grid horizontal />
+                    <Line dataKey="users" label={t('exampleTraffic.users')} stroke="var(--chart-1)" />
+                    <Line dataKey="pageviews" label={t('exampleTraffic.pageviews')} stroke="var(--chart-2)" />
+                    <XAxis />
+                    <ChartTooltip />
+                </LineChart>
+            </CardContent>
+            <CardFooter className="flex-col items-start gap-2 text-sm">
+                <div className="flex gap-2 font-medium leading-none">
+                    {t('exampleTraffic.growth')} <TrendingUp aria-hidden="true" className="size-4" />
+                </div>
+                <div className="text-muted-foreground leading-none">{t('exampleTraffic.lastMonth')}</div>
+            </CardFooter>
+        </Card>
+    );
+};
 
 export default ChartLineDefault;

@@ -3,6 +3,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 // bklit LineChart on native TanStack Charts: children are config carriers,
 // compiled by the shared cartesian kit into one defineChart definition.
 import { useEffect } from 'react';
+import {useTranslation} from 'react-i18next';
 import type { LineChartProps as CoreLineChartProps } from './core/types/cartesian';
 import { CartesianChart } from './kit/cartesian/cartesian-chart';
 
@@ -24,6 +25,8 @@ export const LineChart = ({
     revealSignature = '',
     ...rest
 }: Readonly<LineChartProps>): ReactElement => {
+    const {t} = useTranslation('dashboard');
+    const loading = loadingLabel ?? t('loadingChart');
     useEffect(() => {
         onPhaseChange?.(status === 'loading' ? 'loading' : 'ready');
     }, [status, onPhaseChange]);
@@ -32,12 +35,12 @@ export const LineChart = ({
             key={revealSignature}
             {...rest}
             status={status}
-            loadingLabel={loadingLabel}
+            loadingLabel={loading}
             margin={margin}
             aspectRatio={aspectRatio}
             className={className}
-            ariaLabel={status === 'loading' ? 'Loading chart' : ariaLabel}
-            defaultAriaLabel={status === 'loading' ? 'Loading chart' : 'Line chart'}
+            ariaLabel={status === 'loading' ? loading : ariaLabel}
+            defaultAriaLabel={status === 'loading' ? loading : t('lineChart')}
         />
     );
 };

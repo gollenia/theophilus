@@ -138,6 +138,7 @@
     "legend": "Show legend",
     "grid": "Show grid",
     "collectionMissing": "Collection unavailable.",
+    "loadingChart": "Loading chart",
     "chart": "Chart",
     "barChart": "Bar chart",
     "columnChart": "Column chart",
@@ -380,5 +381,12 @@
     "overviewNamed": "Time for a quiet review, {{name}}",
     "awakeNamed": "Still awake, {{name}}?",
     "welcomeBackNamed": "Welcome back, {{name}}",
-    "niceToSeeNamed": "Good to see you, {{name}}"
+    "niceToSeeNamed": "Good to see you, {{name}}",
+    "exampleTraffic": {
+        "traffic": "Users and pageviews, October 2026",
+        "users": "Users",
+        "pageviews": "Pageviews",
+        "growth": "Users up 100% this month",
+        "lastMonth": "Daily users and pageviews for the last 30 days"
+    }
 }

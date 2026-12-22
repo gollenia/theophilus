@@ -138,6 +138,7 @@
     "legend": "Legende anzeigen",
     "grid": "Raster anzeigen",
     "collectionMissing": "Sammlung nicht verfügbar.",
+    "loadingChart": "Diagramm wird geladen",
     "chart": "Diagramm",
     "barChart": "Balkendiagramm",
     "columnChart": "Säulendiagramm",
@@ -380,5 +381,12 @@
     "overviewNamed": "Zeit für einen ruhigen Überblick, {{name}}",
     "awakeNamed": "Noch wach, {{name}}?",
     "welcomeBackNamed": "Willkommen zurück, {{name}}",
-    "niceToSeeNamed": "Gut, dich zu sehen, {{name}}"
+    "niceToSeeNamed": "Gut, dich zu sehen, {{name}}",
+    "exampleTraffic": {
+        "traffic": "Nutzer und Seitenaufrufe, Oktober 2026",
+        "users": "Nutzer",
+        "pageviews": "Seitenaufrufe",
+        "growth": "100 % mehr Nutzer in diesem Monat",
+        "lastMonth": "Tägliche Nutzer und Seitenaufrufe der letzten 30 Tage"
+    }
 }

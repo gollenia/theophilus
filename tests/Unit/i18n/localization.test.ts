@@ -72,3 +72,15 @@ test('file and media sizes use the chosen regional format', () => {
     assert.equal(at.fileSize(1572864), '1,5 MB');
     assert.equal(createFormatters('en-US').fileSize(1572864), '1.5 MB');
 });
+
+test('technical tokens do not hide nearby UI copy or labels', () => {
+    const source = `<><style>{'.title { display: block; }'}</style>
+        <Kbd>Tab</Kbd><Kbd>Speichern</Kbd><span>&hellip;</span>
+        <DropdownMenuShortcut>+Alt+⇧+D</DropdownMenuShortcut>
+        <code>avg(a, b)</code><code>Beispiel</code><Chart ariaLabel="Neue Nutzer" />
+        <p>Tab</p><span>10 km bis zum Ziel</span></>`;
+    assert.deepEqual(
+        scan('components/views/table/FormulaEditor.tsx', source).map(({ key }) => key),
+        ['Kbd | Speichern', 'code | Beispiel', 'Chart.ariaLabel | Neue Nutzer', 'p | Tab', 'span | 10 km bis zum Ziel'],
+    );
+});
