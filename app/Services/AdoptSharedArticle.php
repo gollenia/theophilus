@@ -119,10 +119,10 @@ class AdoptSharedArticle
             return $this->mediaIds[$id];
         }
         $asset = $this->assets[$id]
-            ?? throw new RuntimeException('Ein Bild ist nicht mehr verfügbar.');
+            ?? throw new RuntimeException(__('library.image_missing'));
         $userId = $user->id;
         if ($userId < 1) {
-            throw new RuntimeException('Der Benutzer ist nicht verfügbar.');
+            throw new RuntimeException(__('library.user_missing'));
         }
         $copy = $asset->replicate();
         $copy->workspace_id = $target->id;
@@ -133,7 +133,7 @@ class AdoptSharedArticle
         $copy->save();
 
         if ($copy->id < 1) {
-            throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
+            throw new RuntimeException(__('library.image_failed'));
         }
 
         return $this->mediaIds[$id] = $copy->id;
@@ -145,10 +145,10 @@ class AdoptSharedArticle
             return $this->fileIds[$id];
         }
         $file = $this->files[$id]
-            ?? throw new RuntimeException('Eine Datei ist nicht mehr verfügbar.');
+            ?? throw new RuntimeException(__('library.file_missing'));
         $userId = $user->id;
         if ($userId < 1) {
-            throw new RuntimeException('Der Benutzer ist nicht verfügbar.');
+            throw new RuntimeException(__('library.user_missing'));
         }
         $copy = $file->replicate();
         $copy->workspace_id = $target->id;
@@ -167,7 +167,7 @@ class AdoptSharedArticle
         }
         $copy = dirname($path).'/'.Str::uuid().'.'.pathinfo($path, PATHINFO_EXTENSION);
         if (! Storage::disk(config('filesystems.content_disk'))->copy($path, $copy)) {
-            throw new RuntimeException('Eine Datei konnte nicht kopiert werden.');
+            throw new RuntimeException(__('library.copy_failed'));
         }
         $this->copiedFiles[] = $copy;
 

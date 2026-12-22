@@ -100,7 +100,7 @@ class WorkspaceFileController extends Controller
                 }
                 $path = $file->store('workspace-files', config('filesystems.content_disk'));
                 if ($path === false) {
-                    throw new RuntimeException('Die Datei konnte nicht gespeichert werden.');
+                    throw new RuntimeException(__('library.file_failed'));
                 }
                 $stored = WorkspaceFile::query()->create([
                     'workspace_id' => $workspace->id, 'folder_id' => $data['folder_id'] ?? null,
@@ -183,7 +183,7 @@ class WorkspaceFileController extends Controller
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             $file = WorkspaceFile::query()->whereKey($workspaceFile->id)->lockForUpdate()->firstOrFail();
             if ($usage->articles($file)->isNotEmpty()) {
-                throw ValidationException::withMessages(['file' => 'Diese Datei wird noch in Dokumenten verwendet.']);
+                throw ValidationException::withMessages(['file' => __('library.file_used')]);
             }
             $path = $file->path;
             $file->delete();

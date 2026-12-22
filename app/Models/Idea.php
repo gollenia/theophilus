@@ -40,7 +40,7 @@ class Idea extends Model
     public function locked(int $version): self
     {
         $current = self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
-        abort_if($current->version !== $version, 409, 'Die Idee wurde inzwischen geändert. Bitte neu laden.');
+        abort_if($current->version !== $version, 409, __('library.idea_conflict'));
 
         return $current;
     }

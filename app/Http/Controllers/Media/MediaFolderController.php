@@ -53,7 +53,7 @@ class MediaFolderController extends Controller
         DB::transaction(function () use ($workspace, $mediaFolder): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             if (MediaFolder::query()->where('parent_id', $mediaFolder->id)->exists() || MediaAsset::query()->where('folder_id', $mediaFolder->id)->exists()) {
-                throw ValidationException::withMessages(['folder' => 'Nur leere Ordner können gelöscht werden.']);
+                throw ValidationException::withMessages(['folder' => __('library.folder_not_empty')]);
             }
             $mediaFolder->delete();
         });

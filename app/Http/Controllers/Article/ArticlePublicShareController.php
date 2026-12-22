@@ -49,6 +49,6 @@ class ArticlePublicShareController extends Controller
         $this->authorizeManagement($request, $workspace, $article);
         ArticlePublicShare::query()->where('article_id', $article->id)->delete();
 
-        return response()->json(['message' => 'Freigabe aufgehoben.']);
+        return response()->json(['message' => __('library.revoked')]);
     }
 }

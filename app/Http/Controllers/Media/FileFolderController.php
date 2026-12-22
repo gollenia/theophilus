@@ -53,7 +53,7 @@ class FileFolderController extends Controller
         DB::transaction(function () use ($workspace, $fileFolder): void {
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             if (FileFolder::query()->where('parent_id', $fileFolder->id)->exists() || WorkspaceFile::query()->where('folder_id', $fileFolder->id)->exists()) {
-                throw ValidationException::withMessages(['folder' => 'Nur leere Ordner können gelöscht werden.']);
+                throw ValidationException::withMessages(['folder' => __('library.folder_not_empty')]);
             }
             $fileFolder->delete();
         });

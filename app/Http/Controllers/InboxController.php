@@ -124,7 +124,7 @@ class InboxController extends Controller
             $workspace = Workspace::query()->whereKey($item->workspace_id)->lockForUpdate()->firstOrFail();
             $payload = $item->payload;
             if ($payload === null || ! isset($payload['content'])) {
-                throw ValidationException::withMessages(['proposal' => 'Der Vorschlag ist nicht vollständig.']);
+                throw ValidationException::withMessages(['proposal' => __('library.incomplete')]);
             }
             if ($item->type === 'mcp_create') {
                 abort_unless($user->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
@@ -136,11 +136,11 @@ class InboxController extends Controller
                     }
                 }
                 if (! isset($payload['title'])) {
-                    throw ValidationException::withMessages(['proposal' => 'Der Vorschlag ist nicht vollständig.']);
+                    throw ValidationException::withMessages(['proposal' => __('library.incomplete')]);
                 }
                 $parentId = $payload['parent_node_id'] ?? null;
                 if ($parentId !== null && ! NavigationNode::query()->where('workspace_id', $workspace->id)->where('navigable_type', Article::class)->whereKey($parentId)->whereHasMorph('navigable', [Article::class])->exists()) {
-                    throw ValidationException::withMessages(['proposal' => 'Die übergeordnete Seite ist nicht mehr verfügbar.']);
+                    throw ValidationException::withMessages(['proposal' => __('library.parent_missing')]);
                 }
                 $article = new Article(['title' => $payload['title'], ...isset($payload['icon']) ? ['icon' => $payload['icon'], 'icon_type' => 'lucide'] : []]);
                 $article->forceFill(['created_by' => $user->id, 'updated_by' => $user->id, 'mcp_created' => true]);
@@ -154,13 +154,13 @@ class InboxController extends Controller
             } else {
                 $article = Article::query()->whereKey($item->article_id)->where('workspace_id', $workspace->id)->where('is_template', false)->lockForUpdate()->first();
                 if (! $article) {
-                    throw ValidationException::withMessages(['proposal' => 'Das Dokument ist nicht mehr verfügbar.']);
+                    throw ValidationException::withMessages(['proposal' => __('library.document_missing')]);
                 }
                 Gate::forUser($user)->authorize('update', $article);
                 $document = $article->document()->lockForUpdate()->first();
                 $version = $document === null ? 1 : $document->content_version;
                 if ($version !== ($payload['base_version'] ?? null)) {
-                    throw ValidationException::withMessages(['proposal' => 'Das Dokument wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
+                    throw ValidationException::withMessages(['proposal' => __('library.document_changed')]);
                 }
                 if ($payload['native_blocks'] ?? false) {
                     try {
@@ -171,7 +171,7 @@ class InboxController extends Controller
                 }
                 app(DocumentTags::class)->validateLabels($payload['content'], $document->content ?? [], $workspace->id, $user);
                 if (isset($payload['icon']) && ($payload['before_icon'] ?? null) !== $article->only(['icon', 'icon_type', 'icon_path'])) {
-                    throw ValidationException::withMessages(['proposal' => 'Das Dokument-Icon wurde inzwischen geändert. Bitte erstelle einen neuen Vorschlag.']);
+                    throw ValidationException::withMessages(['proposal' => __('library.icon_changed')]);
                 }
                 if (isset($payload['icon'])) {
                     $oldIconPath = $article->icon_path;

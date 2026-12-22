@@ -55,7 +55,7 @@ class SharedPageController extends Controller
         $share = $this->share($token);
         $data = $request->validate(['password' => ['required', 'string', 'max:255']]);
         if ($share->password_hash !== null && ! Hash::check(hash('sha256', $data['password']), $share->password_hash)) {
-            throw ValidationException::withMessages(['password' => 'Das Passwort ist nicht richtig.']);
+            throw ValidationException::withMessages(['password' => __('library.password')]);
         }
         if ($share->password_hash !== null) {
             $request->session()->put('public_share.'.$share->id, $share->password_hash);

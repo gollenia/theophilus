@@ -44,7 +44,7 @@ class ArticleShareController extends Controller
             throw $exception;
         } catch (\Throwable $exception) {
             report($exception);
-            throw ValidationException::withMessages(['adopt' => 'Das Dokument konnte nicht vollständig übernommen werden. Die Freigabe bleibt erhalten.']);
+            throw ValidationException::withMessages(['adopt' => __('library.adopt_failed')]);
         }
 
         return redirect()->route('articles.show', [$target, $copy]);
@@ -95,7 +95,7 @@ class ArticleShareController extends Controller
             }
         });
 
-        return response()->json(['message' => 'Dokument geteilt.']);
+        return response()->json(['message' => __('library.shared')]);
     }
 
     public function update(Request $request, Workspace $workspace, Article $article, ArticleShare $articleShare): JsonResponse
@@ -105,7 +105,7 @@ class ArticleShareController extends Controller
         $data = $request->validate(['permission' => ['required', Rule::in(['view', 'edit'])]]);
         $articleShare->update($data);
 
-        return response()->json(['message' => 'Freigabe aktualisiert.']);
+        return response()->json(['message' => __('library.updated')]);
     }
 
     public function destroy(Request $request, Workspace $workspace, Article $article, ArticleShare $articleShare): JsonResponse
@@ -114,6 +114,6 @@ class ArticleShareController extends Controller
         abort_unless($articleShare->article_id === $article->id, 404);
         $articleShare->delete();
 
-        return response()->json(['message' => 'Freigabe entfernt.']);
+        return response()->json(['message' => __('library.removed')]);
     }
 }

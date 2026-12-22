@@ -108,7 +108,7 @@ class MediaAssetController extends Controller
             Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
             $asset = MediaAsset::query()->whereKey($mediaAsset->id)->lockForUpdate()->firstOrFail();
             if ($usage->articles($asset)->isNotEmpty()) {
-                return back()->withErrors(['media' => 'Dieses Medium wird noch in Artikeln verwendet.']);
+                return back()->withErrors(['media' => __('library.media_used')]);
             }
             $path = $asset->path;
             $asset->delete();
@@ -172,7 +172,7 @@ class MediaAssetController extends Controller
         $image = $request->file('image');
         $path = $image->store('media-assets', config('filesystems.content_disk'));
         if ($path === false) {
-            throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
+            throw new RuntimeException(__('library.image_failed'));
         }
         try {
             $asset = MediaAsset::query()->create(['workspace_id' => $workspace->id, 'folder_id' => $folderId, 'uploaded_by' => $request->user()->id, 'path' => $path, 'original_name' => $image->getClientOriginalName(), 'mime_type' => $image->getMimeType(), 'size' => $image->getSize()]);

@@ -101,3 +101,15 @@ test('missing audio rolls back a conversion even after transferring another file
     $this->assertDatabaseCount('idea_audios', 2);
     expect($workspace->articles()->count())->toBe(0);
 });
+
+test('audio idea titles and version conflicts use the owner language', function (string $language, string $title, string $conflict) {
+    $this->user->update(['locale' => $language]);
+    $this->idea->forceFill(['created_at' => '2026-03-15 12:00:00'])->save();
+    $id = $this->postJson(route('ideas.audio.store', $this->idea), ['file' => UploadedFile::fake()->create('test.webm', 20, 'audio/webm')])->assertCreated()->json('id');
+    $payload = ['version' => 1, 'content' => [['type' => 'idea_audio', 'file_id' => $id]]];
+    $this->patchJson(route('ideas.update', $this->idea), $payload)->assertOk()->assertJsonPath('title', $title);
+    $this->patchJson(route('ideas.update', $this->idea), $payload)->assertConflict()->assertJsonPath('message', $conflict);
+})->with([
+    ['de', 'Sprachaufnahme · 15. März', 'Die Idee wurde inzwischen geändert. Bitte neu laden.'],
+    ['en', 'Voice recording · March 15', 'The idea has changed. Please reload it.'],
+]);

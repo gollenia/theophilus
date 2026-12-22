@@ -25,12 +25,12 @@ class ArticleShareMailController extends Controller
             'format' => ['required', Rule::in(['link', 'pdf'])],
         ]);
         if (! SmtpSettings::query()->exists() && in_array(config('mail.default'), ['log', 'array', null], true)) {
-            throw ValidationException::withMessages(['mail' => 'Bitte richte zuerst den E-Mail-Versand in den Einstellungen ein.']);
+            throw ValidationException::withMessages(['mail' => __('library.configure_mail')]);
         }
         if ($data['format'] === 'link') {
             $share = ArticlePublicShare::query()->where('article_id', $article->id)->first();
             if (! $share) {
-                throw ValidationException::withMessages(['format' => 'Bitte gib zuerst den öffentlichen Link frei.']);
+                throw ValidationException::withMessages(['format' => __('library.enable_link')]);
             }
             SendSharedArticleMail::dispatch($article->id, $request->user()->id, $data['recipient'], $share->id)
                 ->onConnection('database')->onQueue('default')->afterCommit();
@@ -39,6 +39,6 @@ class ArticleShareMailController extends Controller
                 ->onConnection('database')->onQueue('pdf')->afterCommit();
         }
 
-        return response()->json(['message' => 'Die E-Mail wurde für den Versand vorgemerkt.'], 202);
+        return response()->json(['message' => __('library.queued')], 202);
     }
 }

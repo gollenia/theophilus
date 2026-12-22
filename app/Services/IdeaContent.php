@@ -53,9 +53,8 @@ class IdeaContent
         $text = trim(implode("\n", $lines));
         $title = Str::limit(Str::before($text, "\n"), 120, '…');
         if ($title === '' && $hasAudio) {
-            $created = $idea->created_at->copy();
-            $created->locale('de');
-            $title = 'Sprachaufnahme · '.$created->translatedFormat('j. F');
+            $created = $idea->created_at->copy()->locale(app()->getLocale());
+            $title = __('library.recording', ['date' => $created->translatedFormat(__('library.recording_date'))]);
         }
         $idea->update([
             'content' => $blocks,
@@ -97,7 +96,7 @@ class IdeaContent
     private function check(bool $valid): void
     {
         if (! $valid) {
-            throw ValidationException::withMessages(['content' => 'Dieser Inhalt wird in Ideen nicht unterstützt.']);
+            throw ValidationException::withMessages(['content' => __('library.unsupported')]);
         }
     }
 }

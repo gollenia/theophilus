@@ -74,11 +74,11 @@ class TagLinkController extends Controller
                 $doc = $article->document()->lockForUpdate()->first();
                 $id = $data['block_id'];
                 $text = $anchors->blocks($doc->content ?? [])[$id] ?? null;
-                abort_if($text === null, 409, 'Bitte den Block zuerst speichern.');
+                abort_if($text === null, 409, __('library.save_block'));
                 $key['block_id'] = $id;
                 if ($data['kind'] === 'text') {
                     $offset = (int) $data['position'];
-                    abort_if(mb_substr($text, $offset, mb_strlen($data['excerpt'])) !== $data['excerpt'], 409, 'Der Text hat sich geändert. Bitte erneut markieren.');
+                    abort_if(mb_substr($text, $offset, mb_strlen($data['excerpt'])) !== $data['excerpt'], 409, __('library.text_changed'));
                     $key['position'] = $offset;
                     $key['excerpt'] = $data['excerpt'];
                     $values = $anchors->anchor($id, $text, $offset, $data['excerpt']);

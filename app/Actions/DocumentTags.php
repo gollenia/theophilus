@@ -79,7 +79,7 @@ class DocumentTags
         }
         if (! $user->workspaces()->whereKey($workspaceId)->wherePivotIn('role', ['owner', 'editor'])->exists()
             || count($added) !== $this->names(array_keys($added), $workspaceId)->count()) {
-            throw ValidationException::withMessages(['content' => 'Ein eingefügter Tag ist für diesen Workspace nicht verfügbar.']);
+            throw ValidationException::withMessages(['content' => __('library.tag_unavailable')]);
         }
     }
 
