@@ -2,6 +2,23 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.0](https://github.com/gollenia/theophilus/releases/tag/v1.8.0) – 2026-12-22
+
+### Neu
+
+- Unter **Einstellungen → Benutzer** kannst du zwischen Deutsch und Englisch wechseln. Das Regionalformat für Datum, Uhrzeit und Zahlen wählst du unabhängig davon aus.
+- Die Sprachwahl gilt auch für den Blockeditor, Aufgaben, Kalender, Sammlungen, Dashboards, Ideen und den Posteingang. Eigene Inhalte und Bezeichnungen bleiben erhalten.
+- Die Landingpage, die Anmeldung und die Ersteinrichtung verwenden die bevorzugte unterstützte Browsersprache. Ohne passende Sprache erscheint die Oberfläche auf Deutsch.
+
+### Geändert
+
+- Hintergrundaufträge berücksichtigen die Sprache der jeweiligen Person und stellen den vorherigen Sprachkontext anschließend wieder her.
+- Der Editor und die Formelprüfung erkennen Fehler anhand fester Kennungen. Dadurch bleibt die Fehlerbehandlung beim Sprachwechsel gleich.
+
+### Hinweis zum Update
+
+- Eine Migration ergänzt `users.regional_format` mit dem Standardwert `de-AT`. Docker Compose führt sie beim Start aus, sofern `MIGRATE_ON_START` aktiviert ist. Bei manuellen Updates führe `php artisan migrate --force` aus.
+
 ## [v1.7.2](https://github.com/gollenia/theophilus/releases/tag/v1.7.2) – 2026-12-22
 
 ### Geändert
