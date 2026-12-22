@@ -37,10 +37,10 @@ export function TagEditor({
                 if (!v && !busy) close();
             }}
         >
-            <DialogContent className="gap-3 rounded-2xl border border-neutral-300 bg-neutral-100 p-4 ring-0 sm:max-w-sm dark:border-neutral-700 dark:bg-neutral-900">
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto max-md:[&_[data-slot=dialog-close]]:size-11 max-md:[&_[data-slot=dialog-close]]:top-1 max-md:[&_[data-slot=dialog-close]]:right-1 gap-3 rounded-2xl border border-neutral-300 bg-neutral-100 p-4 ring-0 sm:max-w-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <DialogTitle>{draft.id ? tCommon('tags.edit') : tCommon('tags.create')}</DialogTitle>
                 <form
-                    className="grid gap-4"
+                    className="grid min-w-0 grid-cols-1 gap-4"
                     onSubmit={async (e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -71,10 +71,12 @@ export function TagEditor({
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        className="h-auto min-w-0 rounded-full p-0"
+                                        className="h-auto min-w-0 shrink rounded-full p-0 max-md:min-h-11"
+                                        aria-label={tCommon('tags.chooseIcon')}
                                         title={tCommon('tags.chooseIcon')}
                                     >
                                         <TagBadge
+                                            prominent
                                             tag={{ ...draft, name: draft.name || tCommon('tags.iconPlaceholder') }}
                                         />
                                     </Button>
@@ -87,6 +89,7 @@ export function TagEditor({
                             />
                         </div>
                         <Input
+                            className="max-md:h-11"
                             aria-label={tCommon('tags.name')}
                             placeholder={tCommon('tags.name')}
                             required
@@ -96,7 +99,7 @@ export function TagEditor({
                         />
                         {!draft.id && (scopes.length > 0 || admin) && (
                             <WorkspaceSelect
-                                className="w-full min-w-0"
+                                className="w-full min-w-0 max-md:data-[size=default]:h-11"
                                 label={tCommon('tags.scope')}
                                 workspaces={scopes}
                                 includePersonal={personal}
@@ -112,7 +115,7 @@ export function TagEditor({
                             />
                         )}
                     </Card>
-                    <Button disabled={busy || !draft.name.trim()} type="submit">
+                    <Button className="max-md:h-11" disabled={busy || !draft.name.trim()} type="submit">
                         {tCommon('save')}
                     </Button>
                 </form>

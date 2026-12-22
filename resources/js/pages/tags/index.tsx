@@ -1,8 +1,8 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useRemember } from '@inertiajs/react';
 import { ArrowLeft, Globe, Pencil, Plus, Search, SquareCheck, Tags, Trash2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TagBadge } from '@/components/tags/TagBadge';
+import { TagBadge, TagIcon } from '@/components/tags/TagBadge';
 import { TagEditor } from '@/components/tags/TagEditor';
 import { api, scopeName, type Tag, tagError, useTags } from '@/components/tags/tags';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -11,10 +11,12 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { ListFilterPopover } from '@/components/ui/list-filter-popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { WorkspaceFilterButton } from '@/components/workspace/WorkspaceFilterButton';
-import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
+import { WorkspaceIcon, WorkspaceIconBadge } from '@/components/workspace/WorkspaceIcon';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { colorStyle } from '@/lib/color-palette';
 
 type Hit = {
     kind: 'article' | 'task' | 'block' | 'text' | 'label';
@@ -32,13 +34,22 @@ type Hit = {
 };
 type Props = { workspaces: WorkspaceSummary[]; selectedId: number | null; hits: Hit[] };
 export default function TagsPage({ workspaces, ...data }: Props) {
+    const [listFilter, setListFilter] = useRemember('', 'tags.search');
+    const [listScope, setListScope] = useRemember('all', 'tags.scope');
     return (
         <WorkspaceShell workspaces={workspaces}>
-            <Overview workspaces={workspaces} key={data.selectedId ?? 0} {...data} />
+            <Overview
+                workspaces={workspaces}
+                key={data.selectedId ?? 0}
+                {...data}
+                list={{ filter: listFilter, set: setListFilter, scope: listScope, choose: setListScope }}
+            />
         </WorkspaceShell>
     );
 }
-function Overview({ selectedId, hits, workspaces }: Props) {
+type Filters = { filter: string; set: (value: string) => void; scope: string; choose: (value: string) => void };
+function Overview({ selectedId, hits, workspaces, list }: Props & { list: Filters }) {
+    const mobile = useMobileSidebar();
     const { t: tLib } = useTranslation('library');
 
     const { t: common } = useTranslation('common');
@@ -50,8 +61,11 @@ function Overview({ selectedId, hits, workspaces }: Props) {
         label: tLib('inlineTag'),
     };
     const store = useTags();
-    const [filter, set] = useState('');
-    const [scope, choose] = useState('all');
+    const [hitFilter, setHitFilter] = useState('');
+    const [hitScope, setHitScope] = useState('all');
+    const { filter, set, scope, choose } = selectedId
+        ? { filter: hitFilter, set: setHitFilter, scope: hitScope, choose: setHitScope }
+        : list;
     const [kind, select] = useState('all');
     const [deleting, setDeleting] = useState<Tag | null>(null);
     const [editing, edit] = useState<Tag | null>(null);
@@ -73,7 +87,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
         ...workspaces.map((workspace) => ({
             key: String(workspace.id),
             name: workspace.name,
-            icon: <WorkspaceIcon workspace={workspace} />,
+            icon: mobile ? <WorkspaceIconBadge workspace={workspace} /> : <WorkspaceIcon workspace={workspace} />,
         })),
     ];
     const results = hits.filter(
@@ -101,6 +115,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                 <Button
                     variant="ghost"
                     size="icon-sm"
+                    className="max-md:size-11 max-md:[&_svg]:size-5"
                     aria-label={tLib('editNamed', { name: tag.name })}
                     onClick={() => edit(tag)}
                 >
@@ -110,6 +125,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                     <Button
                         variant="ghost"
                         size="icon-sm"
+                        className="max-md:size-11 max-md:[&_svg]:size-5"
                         aria-label={tLib('deleteNamed', { name: tag.name })}
                         onClick={() => setDeleting(tag)}
                     >
@@ -120,31 +136,52 @@ function Overview({ selectedId, hits, workspaces }: Props) {
         );
     }
     return (
-        <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-8">
+        <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 max-md:space-y-4 max-md:py-3 md:px-8">
             <Head title={current?.name ?? tLib('tags')} />
             {selectedId && (
-                <Link href="/tags" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                    <ArrowLeft className="size-4" />
-                    {tLib('allTags')}
-                </Link>
+                <div className="flex items-center justify-between">
+                    <Link
+                        href="/tags"
+                        preserveState={mobile}
+                        className="inline-flex items-center gap-2 text-sm text-muted-foreground max-md:min-h-11 max-md:pr-3"
+                    >
+                        <ArrowLeft className="size-4" />
+                        {tLib('allTags')}
+                    </Link>
+                    {mobile && current && actions(current)}
+                </div>
             )}
             <header className="flex flex-wrap items-center justify-between gap-3">
                 {current ? (
                     <>
-                        <h1 className="flex min-w-0 items-center gap-2">
-                            <TagBadge tag={current} />
-                            <span className="text-sm text-muted-foreground">{scopeName(current, scopes)}</span>
+                        <h1 className="flex min-w-0 items-center gap-2 max-md:flex-col max-md:items-start">
+                            {mobile ? (
+                                <span className="flex w-full items-start gap-2 text-xl font-semibold">
+                                    <span
+                                        className={`grid size-8 shrink-0 place-items-center rounded-full text-base [&_svg]:size-4 ${colorStyle(current.color).icon}`}
+                                    >
+                                        <TagIcon tag={current} />
+                                    </span>
+                                    <span className="min-w-0 wrap-anywhere">{current.name}</span>
+                                </span>
+                            ) : (
+                                <TagBadge tag={current} />
+                            )}
+                            <span className="text-sm text-muted-foreground wrap-anywhere max-md:pl-10">
+                                {scopeName(current, scopes)}
+                            </span>
                         </h1>
-                        {actions(current)}
+                        {!mobile && actions(current)}
                     </>
                 ) : (
-                    <h1 className="flex items-center gap-2 text-2xl font-semibold">
-                        <Tags />
+                    <h1 className="flex items-center gap-2 text-2xl font-semibold max-md:text-xl">
+                        <Tags className="max-md:hidden" />
                         {tLib('tags')}
                     </h1>
                 )}
                 {!selectedId && (
                     <Button
+                        className="max-md:h-11"
                         onClick={() =>
                             edit({
                                 id: 0,
@@ -162,14 +199,16 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                 )}
             </header>
             <div className="flex flex-wrap gap-2">
-                <div className="relative min-w-36 flex-1">
+                <div
+                    className={`relative min-w-36 flex-1 max-md:min-w-0 ${!selectedId ? 'max-[360px]:basis-full' : ''}`}
+                >
                     <Search
                         aria-hidden
                         className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
                     />
                     <Input
                         type="search"
-                        className={`pl-8 ${selectedId ? 'h-8 border-neutral-300 dark:border-neutral-700' : ''}`}
+                        className={`pl-8 max-md:h-11 ${selectedId ? 'h-8 border-neutral-300 dark:border-neutral-700' : ''}`}
                         aria-label={tLib('search')}
                         placeholder={selectedId ? tLib('hitsHint') : common('tags.placeholder')}
                         value={filter}
@@ -179,7 +218,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                 {!selectedId ? (
                     <WorkspaceSelect
                         label={common('tags.scope')}
-                        className="max-w-full"
+                        className="max-w-full max-md:data-[size=default]:h-11 min-[360px]:max-md:max-w-[45%] max-[360px]:w-full"
                         workspaces={workspaces}
                         includeAll
                         includeGlobal
@@ -189,6 +228,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                     />
                 ) : (
                     <ListFilterPopover
+                        compact={mobile}
                         active={scope !== 'all' || kind !== 'all'}
                         onReset={() => {
                             choose('all');
@@ -200,7 +240,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                             <div className="grid gap-1">
                                 {tLib('workspace')}
                                 <WorkspaceSelect
-                                    className="w-full"
+                                    className="w-full max-md:data-[size=default]:h-11"
                                     workspaces={[...hitSpaces.values()]}
                                     includeAll
                                     value={scope}
@@ -211,7 +251,10 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                         <div className="grid gap-1">
                             {tLib('type')}
                             <Select value={kind} onValueChange={(value) => value && select(value)}>
-                                <SelectTrigger className="w-full" aria-label={tLib('type')}>
+                                <SelectTrigger
+                                    className="w-full max-md:data-[size=default]:h-11"
+                                    aria-label={tLib('type')}
+                                >
                                     <SelectValue>{types[kind as keyof typeof types] ?? tLib('allTypes')}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent alignItemWithTrigger={false}>
@@ -228,25 +271,26 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                 )}
             </div>
             {!selectedId ? (
-                <div className="space-y-7">
+                <div className="space-y-7 max-md:space-y-5">
                     {groups.map(({ key, name, icon }) => {
                         const items = grouped.get(key);
                         if (!items) return null;
                         return (
                             <section key={key} aria-label={name}>
-                                <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                                <h2 className="mb-3 max-md:mb-1 flex items-center gap-2 text-sm font-medium text-muted-foreground">
                                     {icon}
                                     <span className="truncate">{name}</span>
                                 </h2>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-2 max-md:gap-y-0.5">
                                     {items.map((tag) => (
                                         <Link
                                             key={tag.id}
                                             href={`/tags/${tag.id}`}
+                                            preserveState={mobile}
                                             title={tag.name}
-                                            className="inline-flex max-w-full rounded-full transition-shadow hover:ring-2 hover:ring-neutral-300 focus-visible:ring-2 focus-visible:ring-ring dark:hover:ring-neutral-700"
+                                            className="inline-flex max-w-full items-center max-md:min-h-11 rounded-full transition-shadow hover:ring-2 hover:ring-neutral-300 focus-visible:ring-2 focus-visible:ring-ring dark:hover:ring-neutral-700"
                                         >
-                                            <TagBadge tag={tag} />
+                                            <TagBadge tag={tag} prominent />
                                         </Link>
                                     ))}
                                 </div>
@@ -262,7 +306,7 @@ function Overview({ selectedId, hits, workspaces }: Props) {
                         return (
                             <li
                                 key={h.kind + h.id}
-                                className="min-w-0 border-b border-neutral-300 px-2 py-5 transition-colors hover:bg-muted/30 dark:border-neutral-700"
+                                className="min-w-0 border-b border-neutral-300 px-2 py-5 max-md:px-0 max-md:py-4 transition-colors hover:bg-muted/30 dark:border-neutral-700"
                             >
                                 <div className="flex items-start gap-3">
                                     <Link
