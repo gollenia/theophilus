@@ -1,0 +1,140 @@
+{
+    "tree": {
+        "shortcut": "Für das aktuell geöffnete Dokument",
+        "pathMissing": "Der Dokumentpfad konnte nicht ermittelt werden.",
+        "copied": "Pfad kopiert",
+        "copyFailed": "Der Pfad konnte nicht kopiert werden.",
+        "empty": "Noch keine Dokumente",
+        "moveTitle": "„{{title}}“ verschieben",
+        "moveDescription": "Wähle die neue übergeordnete Seite oder die oberste Ebene. Unterseiten werden mitverschoben.",
+        "destination": "Ziel",
+        "chooseDestination": "Ziel auswählen",
+        "searchDestination": "Ziel suchen …",
+        "move": "Verschieben",
+        "moveFailed": "Verschieben fehlgeschlagen",
+        "saveFailed": "Die Änderung konnte nicht gespeichert werden. Der Dokumentbaum wird neu geladen.",
+        "pin": "Anpinnen",
+        "unpin": "Lösen",
+        "collapse": "Unterseiten einklappen",
+        "expand": "Unterseiten ausklappen",
+        "subtemplate": "Neue Untervorlage",
+        "subpage": "Neue Unterseite",
+        "copyPath": "Pfad kopieren",
+        "polish": "Text glätten",
+        "makeTemplate": "Aus dieser Seite Vorlage machen",
+        "duplicate": "Duplizieren",
+        "moveMenu": "Verschieben …",
+        "duplicateFailed": "Duplizieren fehlgeschlagen",
+        "duplicateError": "Das Element konnte nicht dupliziert werden.",
+        "add": "Hinzufügen",
+        "addUnder": "Unter „{{title}}“ hinzufügen",
+        "element": "Neues Element",
+        "document": "Neues Dokument",
+        "renameHint": "Gib einen neuen Namen ein.",
+        "rename": {
+            "template": "Vorlage umbenennen",
+            "article": "Seite umbenennen",
+            "collection": "Sammlung umbenennen"
+        },
+        "delete": {
+            "template": "Vorlage löschen?",
+            "article": "Seite löschen?",
+            "collection": "Sammlung löschen?"
+        },
+        "warning": {
+            "template": "„{{title}}“ wird gelöscht. Untervorlagen bleiben auf oberster Ebene erhalten.",
+            "article": "„{{title}}“ wird gelöscht. Unterseiten und Sammlungen bleiben auf oberster Ebene erhalten.",
+            "collection": "„{{title}}“ und alle Properties, Werte und Ansichten werden endgültig gelöscht. Enthaltene Einträge werden gelöscht."
+        }
+    },
+    "import": {
+        "action": "Importieren",
+        "title": "Dokument importieren",
+        "file": "Datei",
+        "hint": "Markdown oder Textdatei, maximal 2 MB. HTML und eingebettete Bilder werden noch nicht unterstützt.",
+        "busy": "Wird importiert …",
+        "collection": "Die Datei wird als neuer Eintrag in „{{title}}“ angelegt.",
+        "article": "Die Datei wird unter „{{title}}“ als neues Dokument angelegt."
+    },
+    "template": {
+        "choose": "Vorlage auswählen",
+        "hint": "Wähle eine Vorlage oder beginne mit einem leeren Dokument.",
+        "search": "Vorlagen suchen",
+        "placeholder": "Vorlagen suchen …",
+        "blank": "Leeres Dokument"
+    },
+    "name": "Name",
+    "create": {
+        "title": "Neuen Workspace erstellen",
+        "hint": "Workspaces bündeln deine Seiten und Dokumente.",
+        "description": "Beschreibung",
+        "optional": "(optional)",
+        "submit": "Workspace erstellen",
+        "example": "Zum Beispiel: Theologie"
+    },
+    "collection": {
+        "hint": "Sammlungen organisieren Einträge mit gemeinsamen Properties und Views.",
+        "parent": "Die Sammlung wird unter „{{title}}“ angelegt.",
+        "example": "Zum Beispiel: Projekte",
+        "submit": "Sammlung erstellen"
+    },
+    "edit": {
+        "hint": "Ändere den Namen, die Beschreibung und die Farbe dieses Workspaces.",
+        "icon": "Icon",
+        "iconTitle": "Workspace-Icon",
+        "color": "Workspace-Farbe",
+        "loading": "Emoji-Auswahl wird geladen …"
+    },
+    "delete": {
+        "title": "Workspace endgültig löschen?",
+        "warning": "„{{name}}“ und alle enthaltenen Seiten, Dokumente und Daten werden endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+        "submit": "Endgültig löschen"
+    },
+    "share": {
+        "title": "Workspace teilen",
+        "hint": "Teile „{{name}}“ mit anderen Nutzern. Sie erhalten Zugriff auf den gesamten Workspace.",
+        "choose": "Nutzer auswählen",
+        "access": "Zugriff",
+        "owner": "Eigentümer",
+        "write": "Schreibzugriff",
+        "writeFor": "Schreibzugriff für {{name}}",
+        "remove": "Zugriff für {{name}} entfernen",
+        "loadFailed": "Mitglieder konnten nicht geladen werden.",
+        "saveFailed": "Die Freigabe konnte nicht gespeichert werden. Bitte versuche es erneut."
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "overview": "Dein Überblick",
+        "emptyDescription": "Keine Beschreibung vorhanden.",
+        "empty": "Noch kein Workspace vorhanden. Erstelle einen Workspace für deine Dokumente."
+    },
+    "search": {
+        "workspace": "Durchsuche Dokumente im aktuellen Workspace.",
+        "global": "Durchsuche deine Dokumente und Bibelstellen.",
+        "title": "Dokumente durchsuchen",
+        "placeholder": "Dokumente oder Bibelstellen durchsuchen …",
+        "modal": "Im Modal öffnen",
+        "semanticFailed": "Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.",
+        "choose": "Wähle zuerst einen Workspace aus.",
+        "minimum": "Mindestens zwei Zeichen eingeben.",
+        "busy": "Suche läuft …",
+        "failed": "Die Suche ist fehlgeschlagen.",
+        "preview": "Wähle ein Suchergebnis für die Vorschau.",
+        "inPage": "In Seite",
+        "page": "Seite für Suchbereich suchen",
+        "pagePlaceholder": "Seite suchen …",
+        "clearPage": "Seitenfilter entfernen",
+        "active": "Datum aktiv",
+        "date": "Datum",
+        "dateType": "Datumstyp",
+        "edited": "Zuletzt bearbeitet",
+        "created": "Erstellt",
+        "today": "Heute",
+        "days_one": "{{count}} Tag",
+        "days_other": "{{count}} Tage",
+        "from": "Von",
+        "to": "Bis",
+        "clearDate": "Datum zurücksetzen",
+        "titleOnly": "Nur Titel durchsuchen"
+    }
+}

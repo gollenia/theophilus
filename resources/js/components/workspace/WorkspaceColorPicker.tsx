@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ColorPicker } from '@/components/ui/color-picker';
 
 interface WorkspaceColorPickerProps {
@@ -7,10 +8,11 @@ interface WorkspaceColorPickerProps {
 }
 
 export function WorkspaceColorPicker({ value, onChange, error }: WorkspaceColorPickerProps) {
+    const { t } = useTranslation(['workspace', 'common']);
     return (
         <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm font-medium">Farbe</legend>
-            <ColorPicker inline label="Workspace-Farbe" value={value} onChange={onChange} />
+            <legend className="mb-2 text-sm font-medium">{t('common:icon.color')}</legend>
+            <ColorPicker inline label={t('edit.color')} value={value} onChange={onChange} />
             {error && <p className="text-sm text-destructive">{error}</p>}
         </fieldset>
     );

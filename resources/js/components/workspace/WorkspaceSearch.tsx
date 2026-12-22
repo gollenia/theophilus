@@ -38,7 +38,7 @@ export function WorkspaceSearch({
     openInModal,
     onOpenInModalChange,
 }: WorkspaceSearchProps) {
-    const { t } = useTranslation('navigation');
+    const { t } = useTranslation(['workspace', 'navigation']);
     const modifier = useShortcutModifier();
     const modalSwitchId = useId();
     const { component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
@@ -145,19 +145,15 @@ export function WorkspaceSearch({
                     variant="outline"
                 >
                     <Search aria-hidden="true" />
-                    {t('sidebar.search')}
+                    {t('navigation:sidebar.search')}
                     <Kbd className="ml-auto">{`${modifier} K`}</Kbd>
                 </Button>
             )}
             <CommandDialog
-                description={
-                    onSelect
-                        ? 'Durchsuche Dokumente im aktuellen Workspace.'
-                        : 'Durchsuche deine Dokumente und Bibelstellen.'
-                }
+                description={onSelect ? t('search.workspace') : t('search.global')}
                 onOpenChange={setIsSearchOpen}
                 open={isSearchOpen}
-                title="Dokumente durchsuchen"
+                title={t('search.title')}
                 className={!onSelect ? 'top-[12%] sm:max-w-4xl' : undefined}
             >
                 <PageSearch
@@ -165,22 +161,22 @@ export function WorkspaceSearch({
                     query={query}
                     onQueryChange={setQuery}
                     autoFocus
-                    label="Dokumente durchsuchen"
-                    placeholder="Dokumente oder Bibelstellen durchsuchen …"
+                    label={t('search.title')}
+                    placeholder={t('search.placeholder')}
                     message={
                         onSelect && !workspace
-                            ? 'Wähle zuerst einen Workspace aus.'
+                            ? t('search.choose')
                             : query.trim().length < 2
-                              ? 'Mindestens zwei Zeichen eingeben.'
+                              ? t('search.minimum')
                               : isSearching
-                                ? 'Suche läuft …'
+                                ? t('search.busy')
                                 : searchFailed
-                                  ? 'Die Suche ist fehlgeschlagen.'
+                                  ? t('search.failed')
                                   : undefined
                     }
                     options={results.map((result, index) => ({
                         value: String(index),
-                        label: result.title || 'Unbenannt',
+                        label: result.title || t('navigation:unnamed'),
                         icon: (
                             <ArticleIcon
                                 article={result}
@@ -230,12 +226,12 @@ export function WorkspaceSearch({
                     {onOpenInModalChange && (
                         <label htmlFor={modalSwitchId} className="flex items-center gap-2 px-3 py-2 text-sm">
                             <Switch id={modalSwitchId} checked={openInModal} onCheckedChange={onOpenInModalChange} />
-                            Im Modal öffnen
+                            {t('search.modal')}
                         </label>
                     )}
                     {semanticSearchFailed && !isSearching && (
                         <p role="alert" className="px-3 py-2 text-sm text-destructive">
-                            Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.
+                            {t('search.semanticFailed')}
                         </p>
                     )}
                 </PageSearch>

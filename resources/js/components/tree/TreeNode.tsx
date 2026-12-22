@@ -18,6 +18,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShareArticleDialog } from '@/components/article/ShareArticleDialog';
 import { requestDocumentSmoothing } from '@/components/editor/text-smoothing-navigation';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
@@ -80,6 +81,7 @@ const TreeNode = ({
     onCopyPath,
     dragHandleRef,
 }: ArticleTreeNodeProps) => {
+    const { t } = useTranslation(['workspace', 'navigation', 'common']);
     const {
         url: currentUrl,
         component,
@@ -109,8 +111,7 @@ const TreeNode = ({
                 : duplicateCollection.url({ workspace, collection: resource }),
             {},
             {
-                onError: (errors) =>
-                    setDuplicateError(errors.duplicate ?? 'Das Element konnte nicht dupliziert werden.'),
+                onError: (errors) => setDuplicateError(errors.duplicate ?? t('tree.duplicateError')),
                 onFinish: () => setDuplicating(false),
             },
         );
@@ -134,7 +135,7 @@ const TreeNode = ({
                             {hasChildren ? (
                                 <button
                                     type="button"
-                                    aria-label={isExpanded ? 'Unterseiten einklappen' : 'Unterseiten ausklappen'}
+                                    aria-label={isExpanded ? t('tree.collapse') : t('tree.expand')}
                                     aria-expanded={isExpanded}
                                     className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center"
                                     onClick={(event) => {
@@ -195,7 +196,7 @@ const TreeNode = ({
                                             !title.trim() && 'text-neutral-400 dark:text-neutral-500',
                                         )}
                                     >
-                                        {title.trim() ? title : 'Ohne Titel'}
+                                        {title.trim() ? title : t('navigation:untitled')}
                                     </span>
                                 </span>
                             </Link>
@@ -229,14 +230,14 @@ const TreeNode = ({
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateChild && (
                         <ContextMenuItem onClick={() => onCreateChild(node.data)}>
                             <FilePlus2 aria-hidden="true" className="size-4" />
-                            {isTemplate ? 'Neue Untervorlage' : 'Neue Unterseite'}
+                            {isTemplate ? t('tree.subtemplate') : t('tree.subpage')}
                             {!isTemplate && <DocumentShortcut keys="Alt+N" />}
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && onCreateSibling && (
                         <ContextMenuItem onClick={() => onCreateSibling(node.data)}>
                             <FilePlus2 aria-hidden="true" className="size-4" />
-                            Neue Seite
+                            {t('navigation:actions.page')}
                             <DocumentShortcut keys="⇧+Alt+N" />
                         </ContextMenuItem>
                     )}
@@ -245,7 +246,7 @@ const TreeNode = ({
                         onCreateChildCollection && (
                             <ContextMenuItem onClick={() => onCreateChildCollection(node.data)}>
                                 <Database aria-hidden="true" className="size-4" />
-                                Neue Sammlung
+                                {t('navigation:actions.collection')}
                                 <DocumentShortcut keys="Alt+C" />
                             </ContextMenuItem>
                         )}
@@ -265,12 +266,12 @@ const TreeNode = ({
                         }
                     >
                         <ExternalLink aria-hidden="true" className="size-4" />
-                        In neuem Tab öffnen
+                        {t('navigation:actions.newTab')}
                     </ContextMenuItem>
                     {isArticle && onCopyPath && (
                         <ContextMenuItem onClick={() => onCopyPath(node.data)}>
                             <Copy aria-hidden="true" className="size-4" />
-                            Pfad kopieren
+                            {t('tree.copyPath')}
                         </ContextMenuItem>
                     )}
                     {isArticle && (
@@ -285,7 +286,7 @@ const TreeNode = ({
                             }
                         >
                             <Printer aria-hidden="true" className="size-4" />
-                            Drucken
+                            {t('navigation:topbar.print')}
                             <DocumentShortcut keys="P" />
                         </ContextMenuItem>
                     )}
@@ -301,14 +302,14 @@ const TreeNode = ({
                                 })
                             }
                         >
-                            <Sparkles aria-hidden="true" className="size-4" /> Text glätten
+                            <Sparkles aria-hidden="true" className="size-4" /> {t('tree.polish')}
                         </ContextMenuItem>
                     )}
 
                     {isArticle && !isTemplate && (workspace.role === 'owner' || workspace.role === 'editor') && (
                         <ContextMenuItem onClick={() => window.setTimeout(() => setIsShareDialogOpen(true), 0)}>
                             <Share2 aria-hidden="true" className="size-4" />
-                            Teilen
+                            {t('navigation:actions.share')}
                         </ContextMenuItem>
                     )}
                     {isArticle && !isTemplate && (workspace.role === 'owner' || workspace.role === 'editor') && (
@@ -316,7 +317,7 @@ const TreeNode = ({
                             onClick={() => router.post(storeTemplate.url({ workspace }), { source_id: resource.id })}
                         >
                             <FileStack aria-hidden="true" className="size-4" />
-                            Aus dieser Seite Vorlage machen
+                            {t('tree.makeTemplate')}
                         </ContextMenuItem>
                     )}
 
@@ -326,32 +327,33 @@ const TreeNode = ({
                     {(workspace.role === 'owner' || workspace.role === 'editor') && !isTemplate && (
                         <ContextMenuItem disabled={duplicating} onClick={duplicate}>
                             <Copy aria-hidden="true" className="size-4" />
-                            Duplizieren
+                            {t('tree.duplicate')}
                         </ContextMenuItem>
                     )}
                     {onMove && (
                         <ContextMenuItem onClick={() => onMove(node.data)}>
                             <FolderInput aria-hidden="true" className="size-4" />
-                            Verschieben …{isArticle && <DocumentShortcut keys="Alt+M" />}
+                            {t('tree.moveMenu')}
+                            {isArticle && <DocumentShortcut keys="Alt+M" />}
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && (
                         <ContextMenuItem onClick={() => setIsRenameDialogOpen(true)}>
                             <Pencil aria-hidden="true" className="size-4" />
-                            Umbenennen
+                            {t('navigation:actions.rename')}
                             {isArticle && <DocumentShortcut keys="Alt+U" />}
                         </ContextMenuItem>
                     )}
                     {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && (
                         <ContextMenuItem onClick={() => window.setTimeout(() => setIsIconDialogOpen(true), 0)}>
                             <PencilLine aria-hidden="true" className="size-4" />
-                            Icon ändern
+                            {t('navigation:actions.icon')}
                         </ContextMenuItem>
                     )}
                     {workspace.role === 'owner' && (
                         <ContextMenuItem variant="destructive" onClick={() => setIsDeleteDialogOpen(true)}>
                             <Trash2 aria-hidden="true" className="size-4 text-red-600" />
-                            Löschen
+                            {t('common:delete')}
                         </ContextMenuItem>
                     )}
                 </ContextMenuContent>
@@ -359,8 +361,8 @@ const TreeNode = ({
             <Dialog open={favoriteError} onOpenChange={setFavoriteError}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Angepinntes konnte nicht aktualisiert werden</DialogTitle>
-                        <DialogDescription>Bitte versuche es erneut.</DialogDescription>
+                        <DialogTitle>{t('navigation:sidebar.pinFailed')}</DialogTitle>
+                        <DialogDescription>{t('navigation:actions.tryAgain')}</DialogDescription>
                     </DialogHeader>
                 </DialogContent>
             </Dialog>
@@ -372,7 +374,7 @@ const TreeNode = ({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Duplizieren fehlgeschlagen</DialogTitle>
+                        <DialogTitle>{t('tree.duplicateFailed')}</DialogTitle>
                         <DialogDescription>{duplicateError}</DialogDescription>
                     </DialogHeader>
                 </DialogContent>

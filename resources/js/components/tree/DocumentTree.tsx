@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -51,6 +52,7 @@ export function DocumentTree({
     onCreateChildCollection,
     onImportChild,
 }: DocumentTreeProps) {
+    const { t } = useTranslation(['workspace', 'navigation', 'common']);
     const treeNodes = useMemo(() => toArticleTreeNodes(articles), [articles]);
     const storageKey = `document-tree-expanded:${workspace.id}`;
     const path =
@@ -78,7 +80,7 @@ export function DocumentTree({
     const [items, setItems] = useState(treeNodes);
     const [movingItem, setMovingItem] = useState<ArticleTreeItem | null>(null);
     const [moveParentId, setMoveParentId] = useState('root');
-    const [moveError, setMoveError] = useState('');
+    const [moveError, setMoveError] = useState(false);
     const itemsRef = useRef(items);
 
     itemsRef.current = items;
@@ -106,23 +108,24 @@ export function DocumentTree({
             itemsRef.current,
             workspace.name,
             String(item.id),
+            t('navigation:untitled'),
             activeArticleId,
             activeArticleTitle,
         );
         if (!path) {
-            toast.error('Der Dokumentpfad konnte nicht ermittelt werden.');
+            toast.error(t('tree.pathMissing'));
             return;
         }
         try {
             await navigator.clipboard.writeText(path);
-            toast.success('Pfad kopiert');
+            toast.success(t('tree.copied'));
         } catch {
-            toast.error('Der Pfad konnte nicht kopiert werden.');
+            toast.error(t('tree.copyFailed'));
         }
     }
     const destinationOptions = movingItem
         ? [
-              { id: 'root', label: 'Oberste Ebene' },
+              { id: 'root', label: t('navigation:folders.root') },
               ...destinations.map((item) => {
                   const names = [item.data.title];
                   let parentId = item.parentId;
@@ -177,7 +180,7 @@ export function DocumentTree({
     }, [activePathKey, activeArticleId, activeCollectionId, storageKey]);
 
     if (articles.length === 0) {
-        return <p className="px-2.5 py-1.5 text-sm text-muted-foreground">Noch keine Dokumente</p>;
+        return <p className="px-2.5 py-1.5 text-sm text-muted-foreground">{t('tree.empty')}</p>;
     }
 
     const canEdit = workspace.role === 'owner' || workspace.role === 'editor';
@@ -185,7 +188,7 @@ export function DocumentTree({
     return (
         <>
             <TreeView
-                aria-label="Dokumente"
+                aria-label={t('navigation:sidebar.documents')}
                 showGuideLines={false}
                 className="space-y-0.5"
                 renderDragOverlay={(props) => <TreeNode {...props} workspace={workspace} />}
@@ -251,42 +254,40 @@ export function DocumentTree({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>„{movingItem?.title}“ verschieben</DialogTitle>
-                        <DialogDescription>
-                            Wähle die neue übergeordnete Seite oder die oberste Ebene. Unterseiten werden mitverschoben.
-                        </DialogDescription>
+                        <DialogTitle>{t('tree.moveTitle', { title: movingItem?.title ?? '' })}</DialogTitle>
+                        <DialogDescription>{t('tree.moveDescription')}</DialogDescription>
                     </DialogHeader>
                     <span id="document-move-parent-label" className="text-sm font-medium">
-                        Ziel
+                        {t('tree.destination')}
                     </span>
                     <PagePicker
-                        label="Ziel"
+                        label={t('tree.destination')}
                         value={moveParentId}
                         options={destinationOptions.map((item) => ({ value: item.id, label: item.label }))}
                         onChange={setMoveParentId}
-                        placeholder="Ziel auswählen"
-                        searchPlaceholder="Ziel suchen …"
+                        placeholder={t('tree.chooseDestination')}
+                        searchPlaceholder={t('tree.searchDestination')}
                     />
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => setMovingItem(null)}>
-                            Abbrechen
+                            {t('common:cancel')}
                         </Button>
                         <Button type="button" onClick={moveItem}>
-                            Verschieben
+                            {t('tree.move')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
             <Dialog
-                open={moveError !== ''}
+                open={moveError}
                 onOpenChange={(open) => {
-                    if (!open) setMoveError('');
+                    if (!open) setMoveError(false);
                 }}
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Verschieben fehlgeschlagen</DialogTitle>
-                        <DialogDescription>{moveError}</DialogDescription>
+                        <DialogTitle>{t('tree.moveFailed')}</DialogTitle>
+                        <DialogDescription>{t('tree.saveFailed')}</DialogDescription>
                     </DialogHeader>
                 </DialogContent>
             </Dialog>
@@ -297,7 +298,7 @@ export function DocumentTree({
 function persistTree(
     items: TreeNodeNested<ArticleTreeItem>[],
     workspace: WorkspaceSummary,
-    setMoveError: (message: string) => void,
+    setMoveError: (failed: boolean) => void,
 ) {
     queueMicrotask(() => {
         router.put(
@@ -305,7 +306,7 @@ function persistTree(
             { items: toArticleTreePositions(items) },
             {
                 onError: () => {
-                    setMoveError('Die Änderung konnte nicht gespeichert werden. Der Dokumentbaum wird neu geladen.');
+                    setMoveError(true);
                     router.reload({ only: ['articles'] });
                 },
                 preserveScroll: true,

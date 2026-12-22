@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconStack } from '@/components/reui/icon-stack';
 import { Button } from '@/components/ui/button';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -10,6 +11,7 @@ import { colorStyle } from '@/lib/color-palette';
 import { show as workspaceShow } from '@/routes/workspaces';
 
 export function WorkspaceCards({ workspaces }: { workspaces: WorkspaceSummary[] }) {
+    const { t } = useTranslation('workspace');
     const [editing, setEditing] = useState<WorkspaceSummary | null>(null);
 
     return (
@@ -39,7 +41,7 @@ export function WorkspaceCards({ workspaces }: { workspaces: WorkspaceSummary[] 
                                     <div className="min-w-0 space-y-1">
                                         <h2 className="truncate text-base font-semibold">{workspace.name}</h2>
                                         <p className="line-clamp-2 whitespace-pre-line text-sm text-muted-foreground">
-                                            {workspace.description || 'Keine Beschreibung vorhanden.'}
+                                            {workspace.description || t('dashboard.emptyDescription')}
                                         </p>
                                     </div>
                                 </Link>
@@ -59,9 +61,7 @@ export function WorkspaceCards({ workspaces }: { workspaces: WorkspaceSummary[] 
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-muted-foreground">
-                        Noch kein Workspace vorhanden. Erstelle einen Workspace für deine Dokumente.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{t('dashboard.empty')}</p>
                 )}
             </div>
             {editing && (

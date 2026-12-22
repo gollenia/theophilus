@@ -31,6 +31,7 @@ export function documentTreePath(
     items: TreeNodeNested<ArticleTreeItem>[],
     workspaceName: string,
     nodeId: string,
+    untitled: string,
     activeArticleId?: number,
     activeArticleTitle?: string,
 ): string | null {
@@ -40,7 +41,7 @@ export function documentTreePath(
                 node.data.type === 'article' && node.data.resource_id === activeArticleId
                     ? (activeArticleTitle ?? node.data.title)
                     : node.data.title;
-            const label = title.trim() ? title : 'Ohne Titel';
+            const label = title.trim() ? title : untitled;
             if (node.id === nodeId) return [label];
             const child = find(node.children ?? []);
             if (child) return [label, ...child];

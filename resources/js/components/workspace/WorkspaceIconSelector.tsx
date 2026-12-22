@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { update as updateWorkspaceIcon } from '@/routes/workspaces/icon';
 import type { WorkspaceSummary } from './types';
@@ -12,6 +13,7 @@ interface WorkspaceIconSelectorProps {
 }
 
 export function WorkspaceIconSelector({ onOpenChange, open, workspace }: WorkspaceIconSelectorProps) {
+    const { t } = useTranslation(['workspace', 'common']);
     const workspaceIconRoute = updateWorkspaceIcon(workspace);
     const [error, setError] = useState('');
 
@@ -22,7 +24,7 @@ export function WorkspaceIconSelector({ onOpenChange, open, workspace }: Workspa
             { icon_type: iconType, icon },
             {
                 onSuccess: () => onOpenChange(false),
-                onError: (errors) => setError(errors.icon ?? 'Das Icon konnte nicht gespeichert werden.'),
+                onError: (errors) => setError(errors.icon ?? t('common:icon.saveError')),
                 preserveScroll: true,
             },
         );
@@ -36,7 +38,7 @@ export function WorkspaceIconSelector({ onOpenChange, open, workspace }: Workspa
             {
                 forceFormData: true,
                 onSuccess: () => onOpenChange(false),
-                onError: (errors) => setError(errors.icon_file ?? 'Das Icon konnte nicht gespeichert werden.'),
+                onError: (errors) => setError(errors.icon_file ?? t('common:icon.saveError')),
                 preserveScroll: true,
             },
         );
@@ -44,7 +46,7 @@ export function WorkspaceIconSelector({ onOpenChange, open, workspace }: Workspa
 
     return (
         <IconSelectorDialog
-            description="Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch."
+            description={t('common:icon.description')}
             error={error}
             onOpenChange={(next) => {
                 if (!next) setError('');
@@ -59,7 +61,7 @@ export function WorkspaceIconSelector({ onOpenChange, open, workspace }: Workspa
                     <span className="font-medium">{workspace.name}</span>
                 </div>
             }
-            title="Workspace-Icon"
+            title={t('edit.iconTitle')}
         />
     );
 }

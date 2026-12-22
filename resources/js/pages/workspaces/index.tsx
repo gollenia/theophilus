@@ -1,6 +1,7 @@
 import { Head, usePoll } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import type { Article, Widget } from '@/components/dashboard/dashboardTypes';
 import { useDashboardWidth } from '@/components/dashboard/useDashboardWidth';
@@ -31,14 +32,15 @@ export default function WorkspacesIndex({
     dashboardTables: Record<string, { properties: CollectionProperty[]; entries: CollectionEntry[] }>;
     dashboardFullWidth: boolean;
 }) {
+    const { t } = useTranslation(['workspace', 'navigation']);
     usePoll(30000, { only: ['inboxUnreadCount'] });
     const layout = useDashboardWidth(dashboardFullWidth, updateLayout.url());
     const [creatingWorkspace, setCreatingWorkspace] = useState(false);
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={t('dashboard.title')} />
             <Dashboard
-                title="Dein Überblick"
+                title={t('dashboard.overview')}
                 fullWidth={layout.fullWidth}
                 workspaces={workspaces}
                 layoutDisabled={layout.saving}
@@ -55,7 +57,7 @@ export default function WorkspacesIndex({
                 workspaceWidget={<WorkspaceCards workspaces={workspaces} />}
                 workspaceWidgetAction={
                     <Button type="button" size="sm" variant="ghost" onClick={() => setCreatingWorkspace(true)}>
-                        <Plus /> Neuer Workspace
+                        <Plus /> {t('navigation:actions.workspace')}
                     </Button>
                 }
             />

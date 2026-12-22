@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TreeView } from '@/components/ui/tree/TreeView';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { toArticleTreeNodes } from '@/lib/articleTree';
@@ -23,6 +24,7 @@ export function TemplateTree({
     templates: TemplateTreeItem[];
     activeId?: number;
 }) {
+    const { t } = useTranslation(['workspace', 'navigation']);
     const [expanded, setExpanded] = useState<string[]>([]);
     const items = useMemo(() => {
         function children(parent: number | null): ArticleTreeItem[] {
@@ -32,14 +34,14 @@ export function TemplateTree({
                     id: item.id,
                     resource_id: item.id,
                     type: 'article',
-                    title: item.title || 'Unbenannt',
+                    title: item.title || t('navigation:unnamed'),
                     icon: item.icon,
                     icon_type: item.icon_type,
                     children: children(item.id),
                 }));
         }
         return toArticleTreeNodes(children(null));
-    }, [templates]);
+    }, [templates, t]);
 
     useEffect(() => {
         const path: string[] = [];
@@ -53,7 +55,7 @@ export function TemplateTree({
 
     return (
         <TreeView
-            aria-label="Vorlagen"
+            aria-label={t('navigation:sidebar.templates')}
             showGuideLines={false}
             className="space-y-0.5"
             items={items}

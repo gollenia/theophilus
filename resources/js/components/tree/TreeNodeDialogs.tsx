@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { type FormEvent, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -31,6 +32,8 @@ export function TreeNodeDialogs({
     onRenameOpenChange: (open: boolean) => void;
     onDeleteOpenChange: (open: boolean) => void;
 }) {
+    const { t } = useTranslation(['workspace', 'navigation', 'common']);
+    const kind = isTemplate ? 'template' : node.type;
     const form = useForm({ title: node.title });
     const deletion = useForm({});
     const resource = { id: node.resource_id };
@@ -63,15 +66,13 @@ export function TreeNodeDialogs({
             <Dialog open={renaming} onOpenChange={onRenameOpenChange}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>
-                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Sammlung'} umbenennen
-                        </DialogTitle>
-                        <DialogDescription>Gib einen neuen Namen ein.</DialogDescription>
+                        <DialogTitle>{t(`tree.rename.${kind}`)}</DialogTitle>
+                        <DialogDescription>{t('tree.renameHint')}</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={rename} className="grid gap-4">
                         <Input
                             autoFocus
-                            aria-label="Name"
+                            aria-label={t('name')}
                             value={form.data.title}
                             onChange={(event) => form.setData('title', event.target.value)}
                         />
@@ -82,10 +83,10 @@ export function TreeNodeDialogs({
                         )}
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => onRenameOpenChange(false)}>
-                                Abbrechen
+                                {t('common:cancel')}
                             </Button>
                             <Button type="submit" disabled={form.processing || !form.data.title.trim()}>
-                                Umbenennen
+                                {t('navigation:actions.rename')}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -94,16 +95,8 @@ export function TreeNodeDialogs({
             <Dialog open={deleting} onOpenChange={onDeleteOpenChange}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>
-                            {isTemplate ? 'Vorlage' : node.type === 'article' ? 'Seite' : 'Sammlung'} löschen?
-                        </DialogTitle>
-                        <DialogDescription>
-                            {isTemplate
-                                ? `„${node.title}“ wird gelöscht. Untervorlagen bleiben auf oberster Ebene erhalten.`
-                                : node.type === 'article'
-                                  ? `„${node.title}“ wird gelöscht. Unterseiten und Sammlungen bleiben auf oberster Ebene erhalten.`
-                                  : `„${node.title}“ und alle Properties, Werte und Ansichten werden endgültig gelöscht. Enthaltene Einträge werden gelöscht.`}
-                        </DialogDescription>
+                        <DialogTitle>{t(`tree.delete.${kind}`)}</DialogTitle>
+                        <DialogDescription>{t(`tree.warning.${kind}`, { title: node.title })}</DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <Button
@@ -112,10 +105,10 @@ export function TreeNodeDialogs({
                             disabled={deletion.processing}
                             onClick={() => onDeleteOpenChange(false)}
                         >
-                            Abbrechen
+                            {t('common:cancel')}
                         </Button>
                         <Button type="button" variant="destructive" disabled={deletion.processing} onClick={remove}>
-                            Löschen
+                            {t('common:delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import type { SearchResult } from './searchTypes';
 
 export function SearchPreview({ result }: { result?: SearchResult }) {
-    if (!result) return <p className="p-5 text-sm text-muted-foreground">Wähle ein Suchergebnis für die Vorschau.</p>;
+    const { t } = useTranslation(['workspace', 'navigation']);
+    if (!result) return <p className="p-5 text-sm text-muted-foreground">{t('search.preview')}</p>;
 
     return (
         <div className="space-y-4 p-5">
@@ -16,7 +18,7 @@ export function SearchPreview({ result }: { result?: SearchResult }) {
             )}
             <div className="flex items-center gap-2">
                 <ArticleIcon article={result} uploadUrl={result.icon_url ?? undefined} className="size-6 shrink-0" />
-                <h3 className="truncate font-semibold">{result.title || 'Unbenannt'}</h3>
+                <h3 className="truncate font-semibold">{result.title || t('navigation:unnamed')}</h3>
             </div>
             {result.workspace_name && <p className="text-xs text-muted-foreground">{result.workspace_name}</p>}
             {result.block_id && result.excerpt && (

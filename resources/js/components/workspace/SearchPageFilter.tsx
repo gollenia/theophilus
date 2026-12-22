@@ -1,5 +1,6 @@
 import { ChevronDown, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { index as globalSearch } from '@/routes/global-search';
@@ -13,6 +14,7 @@ export function SearchPageFilter({
     filters: SearchFilters;
     onChange: (filters: SearchFilters) => void;
 }) {
+    const { t } = useTranslation(['workspace', 'navigation']);
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SearchResult[]>([]);
@@ -61,7 +63,7 @@ export function SearchPageFilter({
                 <PopoverTrigger
                     render={<Button type="button" variant="outline" size="sm" className="max-w-48 truncate" />}
                 >
-                    <span className="truncate">{filters.parent?.title || 'In Seite'}</span>
+                    <span className="truncate">{filters.parent?.title || t('search.inPage')}</span>
                     <ChevronDown />
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-72 p-0">
@@ -70,18 +72,12 @@ export function SearchPageFilter({
                         autoFocus
                         query={query}
                         onQueryChange={setQuery}
-                        label="Seite für Suchbereich suchen"
-                        placeholder="Seite suchen …"
-                        message={
-                            error
-                                ? 'Die Suche ist fehlgeschlagen.'
-                                : query.trim().length < 2
-                                  ? 'Mindestens zwei Zeichen eingeben.'
-                                  : undefined
-                        }
+                        label={t('search.page')}
+                        placeholder={t('search.pagePlaceholder')}
+                        message={error ? t('search.failed') : query.trim().length < 2 ? t('search.minimum') : undefined}
                         options={results.map((result) => ({
                             value: String(result.article_id),
-                            label: result.title || 'Unbenannt',
+                            label: result.title || t('navigation:unnamed'),
                             detail: result.workspace_name ?? undefined,
                         }))}
                         onSelect={(value) => {
@@ -89,7 +85,7 @@ export function SearchPageFilter({
                             if (result)
                                 onChange({
                                     ...filters,
-                                    parent: { id: result.article_id, title: result.title || 'Unbenannt' },
+                                    parent: { id: result.article_id, title: result.title || t('navigation:unnamed') },
                                 });
                             setOpen(false);
                         }}
@@ -101,7 +97,7 @@ export function SearchPageFilter({
                     type="button"
                     size="icon-sm"
                     variant="ghost"
-                    aria-label="Seitenfilter entfernen"
+                    aria-label={t('search.clearPage')}
                     onClick={() => onChange({ ...filters, parent: null })}
                 >
                     <X />

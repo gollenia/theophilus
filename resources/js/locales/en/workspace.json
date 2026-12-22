@@ -1,0 +1,140 @@
+{
+    "tree": {
+        "shortcut": "For the currently open document",
+        "pathMissing": "Could not determine the document path.",
+        "copied": "Path copied",
+        "copyFailed": "Could not copy the path.",
+        "empty": "No documents yet",
+        "moveTitle": "Move “{{title}}”",
+        "moveDescription": "Choose a new parent page or the top level. Subpages will move with the page.",
+        "destination": "Destination",
+        "chooseDestination": "Choose destination",
+        "searchDestination": "Search destinations…",
+        "move": "Move",
+        "moveFailed": "Move failed",
+        "saveFailed": "Could not save the change. The document tree will reload.",
+        "pin": "Pin",
+        "unpin": "Unpin",
+        "collapse": "Collapse subpages",
+        "expand": "Expand subpages",
+        "subtemplate": "New subtemplate",
+        "subpage": "New subpage",
+        "copyPath": "Copy path",
+        "polish": "Polish text",
+        "makeTemplate": "Turn this page into a template",
+        "duplicate": "Duplicate",
+        "moveMenu": "Move…",
+        "duplicateFailed": "Duplication failed",
+        "duplicateError": "Could not duplicate the item.",
+        "add": "Add",
+        "addUnder": "Add under “{{title}}”",
+        "element": "New item",
+        "document": "New document",
+        "renameHint": "Enter a new name.",
+        "rename": {
+            "template": "Rename template",
+            "article": "Rename page",
+            "collection": "Rename collection"
+        },
+        "delete": {
+            "template": "Delete template?",
+            "article": "Delete page?",
+            "collection": "Delete collection?"
+        },
+        "warning": {
+            "template": "“{{title}}” will be deleted. Its subtemplates will remain at the top level.",
+            "article": "“{{title}}” will be deleted. Its subpages and collections will remain at the top level.",
+            "collection": "“{{title}}” and all its properties, values and views will be permanently deleted. Its entries will also be deleted."
+        }
+    },
+    "import": {
+        "action": "Import",
+        "title": "Import document",
+        "file": "File",
+        "hint": "Markdown or text file, up to 2 MB. HTML and embedded images are not supported yet.",
+        "busy": "Importing…",
+        "collection": "The file will be added as a new entry in “{{title}}”.",
+        "article": "The file will be added as a new document under “{{title}}”."
+    },
+    "template": {
+        "choose": "Choose a template",
+        "hint": "Choose a template or start with a blank document.",
+        "search": "Search templates",
+        "placeholder": "Search templates…",
+        "blank": "Blank document"
+    },
+    "name": "Name",
+    "create": {
+        "title": "Create a new workspace",
+        "hint": "Workspaces bring your pages and documents together.",
+        "description": "Description",
+        "optional": "(optional)",
+        "submit": "Create workspace",
+        "example": "For example, Theology"
+    },
+    "collection": {
+        "hint": "Collections organize entries with shared properties and views.",
+        "parent": "The collection will be created under “{{title}}”.",
+        "example": "For example, Projects",
+        "submit": "Create collection"
+    },
+    "edit": {
+        "hint": "Change the name, description and color of this workspace.",
+        "icon": "Icon",
+        "iconTitle": "Workspace icon",
+        "color": "Workspace color",
+        "loading": "Loading emoji picker…"
+    },
+    "delete": {
+        "title": "Permanently delete workspace?",
+        "warning": "“{{name}}” and all its pages, documents and data will be permanently deleted. This action cannot be undone.",
+        "submit": "Delete permanently"
+    },
+    "share": {
+        "title": "Share workspace",
+        "hint": "Share “{{name}}” with other users. They will have access to the entire workspace.",
+        "choose": "Select user",
+        "access": "Access",
+        "owner": "Owner",
+        "write": "Write access",
+        "writeFor": "Write access for {{name}}",
+        "remove": "Remove access for {{name}}",
+        "loadFailed": "Could not load members.",
+        "saveFailed": "Could not save sharing settings. Please try again."
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "overview": "Your overview",
+        "emptyDescription": "No description available.",
+        "empty": "No workspaces yet. Create a workspace for your documents."
+    },
+    "search": {
+        "workspace": "Search documents in the current workspace.",
+        "global": "Search your documents and Bible passages.",
+        "title": "Search documents",
+        "placeholder": "Search documents or Bible passages…",
+        "modal": "Open in dialog",
+        "semanticFailed": "Semantic search failed. Keyword search is still available.",
+        "choose": "Select a workspace first.",
+        "minimum": "Enter at least two characters.",
+        "busy": "Searching…",
+        "failed": "Search failed.",
+        "preview": "Select a search result to preview it.",
+        "inPage": "In page",
+        "page": "Search for a page to limit the search scope",
+        "pagePlaceholder": "Search for a page…",
+        "clearPage": "Remove page filter",
+        "active": "Date filter active",
+        "date": "Date",
+        "dateType": "Date type",
+        "edited": "Last edited",
+        "created": "Created",
+        "today": "Today",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "from": "From",
+        "to": "To",
+        "clearDate": "Reset date",
+        "titleOnly": "Search titles only"
+    }
+}

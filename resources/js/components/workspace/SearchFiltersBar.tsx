@@ -1,4 +1,5 @@
 import { CalendarDays } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ export function SearchFiltersBar({
     onChange: (filters: SearchFilters) => void;
     workspaces: WorkspaceSummary[];
 }) {
+    const { t } = useTranslation('workspace');
     function preset(days: number) {
         const end = new Date();
         const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - days + 1);
@@ -42,7 +44,7 @@ export function SearchFiltersBar({
             <Popover>
                 <PopoverTrigger render={<Button type="button" size="sm" variant="outline" />}>
                     <CalendarDays />
-                    {filters.dateFrom || filters.dateTo ? 'Datum aktiv' : 'Datum'}
+                    {filters.dateFrom || filters.dateTo ? t('search.active') : t('search.date')}
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-72 space-y-3">
                     <Select
@@ -51,29 +53,29 @@ export function SearchFiltersBar({
                             if (value === 'created' || value === 'edited') onChange({ ...filters, dateField: value });
                         }}
                     >
-                        <SelectTrigger aria-label="Datumstyp">
+                        <SelectTrigger aria-label={t('search.dateType')}>
                             <SelectValue>
-                                {filters.dateField === 'edited' ? 'Zuletzt bearbeitet' : 'Erstellt'}
+                                {filters.dateField === 'edited' ? t('search.edited') : t('search.created')}
                             </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="edited">Zuletzt bearbeitet</SelectItem>
-                            <SelectItem value="created">Erstellt</SelectItem>
+                            <SelectItem value="edited">{t('search.edited')}</SelectItem>
+                            <SelectItem value="created">{t('search.created')}</SelectItem>
                         </SelectContent>
                     </Select>
                     <div className="flex flex-wrap gap-1">
                         <Button type="button" size="sm" variant="ghost" onClick={() => preset(1)}>
-                            Heute
+                            {t('search.today')}
                         </Button>
                         <Button type="button" size="sm" variant="ghost" onClick={() => preset(7)}>
-                            7 Tage
+                            {t('search.days', { count: 7 })}
                         </Button>
                         <Button type="button" size="sm" variant="ghost" onClick={() => preset(30)}>
-                            30 Tage
+                            {t('search.days', { count: 30 })}
                         </Button>
                     </div>
                     <Label>
-                        Von
+                        {t('search.from')}
                         <Input
                             type="date"
                             value={filters.dateFrom}
@@ -82,7 +84,7 @@ export function SearchFiltersBar({
                         />
                     </Label>
                     <Label>
-                        Bis
+                        {t('search.to')}
                         <Input
                             type="date"
                             value={filters.dateTo}
@@ -96,7 +98,7 @@ export function SearchFiltersBar({
                         variant="ghost"
                         onClick={() => onChange({ ...filters, dateFrom: '', dateTo: '' })}
                     >
-                        Datum zurücksetzen
+                        {t('search.clearDate')}
                     </Button>
                 </PopoverContent>
             </Popover>
@@ -105,7 +107,7 @@ export function SearchFiltersBar({
                     checked={filters.titleOnly}
                     onCheckedChange={(checked) => onChange({ ...filters, titleOnly: checked === true })}
                 />
-                Nur Titel durchsuchen
+                {t('search.titleOnly')}
             </Label>
         </div>
     );

@@ -1,5 +1,6 @@
 import { Database, FilePlus2, FileUp, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -20,6 +21,7 @@ export function TreeNodeCreateMenu({
     onCreateChildCollection: (article: ArticleTreeItem) => void;
     onImport: (article: ArticleTreeItem) => void;
 }) {
+    const { t } = useTranslation(['workspace', 'navigation']);
     const [open, setOpen] = useState(false);
     return (
         <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -29,8 +31,8 @@ export function TreeNodeCreateMenu({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Unter „${article.title}“ hinzufügen`}
-                        title="Hinzufügen"
+                        aria-label={t('tree.addUnder', { title: article.title })}
+                        title={t('tree.add')}
                         className={`shrink-0 text-muted-foreground transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 ${open ? 'opacity-100' : 'opacity-0'}`}
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={(event) => event.stopPropagation()}
@@ -42,15 +44,15 @@ export function TreeNodeCreateMenu({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48" onClick={(event) => event.stopPropagation()}>
                 <DropdownMenuItem onClick={() => window.setTimeout(() => onCreateChild(article), 0)}>
-                    <FilePlus2 /> {article.type === 'collection' ? 'Neues Element' : 'Neues Dokument'}
+                    <FilePlus2 /> {article.type === 'collection' ? t('tree.element') : t('tree.document')}
                 </DropdownMenuItem>
                 {article.type === 'article' && (
                     <DropdownMenuItem onClick={() => window.setTimeout(() => onCreateChildCollection(article), 0)}>
-                        <Database /> Neue Sammlung
+                        <Database /> {t('navigation:actions.collection')}
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => window.setTimeout(() => onImport(article), 0)}>
-                    <FileUp /> Importieren
+                    <FileUp /> {t('import.action')}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

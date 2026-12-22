@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -23,6 +24,7 @@ export function ImportDocumentDialog({
     workspace: WorkspaceSummary;
     onClose: () => void;
 }) {
+    const { t } = useTranslation('workspace');
     const form = useForm<{ parent_id: number; file: File | null }>({ parent_id: parent.id, file: null });
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -38,16 +40,16 @@ export function ImportDocumentDialog({
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Dokument importieren</DialogTitle>
+                    <DialogTitle>{t('import.title')}</DialogTitle>
                     <DialogDescription>
                         {parent.type === 'collection'
-                            ? `Die Datei wird als neuer Eintrag in „${parent.title}“ angelegt.`
-                            : `Die Datei wird unter „${parent.title}“ als neues Dokument angelegt.`}
+                            ? t('import.collection', { title: parent.title })
+                            : t('import.article', { title: parent.title })}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="import-document-file">Datei</Label>
+                        <Label htmlFor="import-document-file">{t('import.file')}</Label>
                         <Input
                             id="import-document-file"
                             type="file"
@@ -55,10 +57,7 @@ export function ImportDocumentDialog({
                             disabled={form.processing}
                             onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
                         />
-                        <p className="text-xs text-muted-foreground">
-                            Markdown oder Textdatei, maximal 2 MB. HTML und eingebettete Bilder werden noch nicht
-                            unterstützt.
-                        </p>
+                        <p className="text-xs text-muted-foreground">{t('import.hint')}</p>
                         {form.errors.file && (
                             <p role="alert" className="text-sm text-destructive">
                                 {form.errors.file}
@@ -72,7 +71,7 @@ export function ImportDocumentDialog({
                     </div>
                     <DialogFooter>
                         <Button type="submit" disabled={!form.data.file || form.processing}>
-                            {form.processing ? 'Wird importiert …' : 'Importieren'}
+                            {form.processing ? t('import.busy') : t('import.action')}
                         </Button>
                     </DialogFooter>
                 </form>

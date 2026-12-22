@@ -507,10 +507,6 @@
   "components/dashboard/widgets/weather/preview.tsx": {
     "span | Wien": 1
   },
-  "components/dashboard/widgets/workspaces/WorkspaceCards.tsx": {
-    "p | Keine Beschreibung vorhanden.": 1,
-    "p | Noch kein Workspace vorhanden. Erstelle einen Workspace für deine Dokumente.": 1
-  },
   "components/dashboard/widgets/workspaces/preview.tsx": {
     "div | Projekte": 1,
     "div | Bibliothek": 1
@@ -1602,74 +1598,6 @@
     "toast.error | Änderung nicht gespeichert": 1,
     "window.confirm | Aufgabe einschließlich Unteraufgaben löschen?": 1
   },
-  "components/tree/DocumentShortcut.tsx": {
-    "ContextMenuShortcut.title | Für das aktuell geöffnete Dokument": 1
-  },
-  "components/tree/DocumentTree.tsx": {
-    "toast.error | Der Dokumentpfad konnte nicht ermittelt werden.": 1,
-    "toast.success | Pfad kopiert": 1,
-    "toast.error | Der Pfad konnte nicht kopiert werden.": 1,
-    "p | Noch keine Dokumente": 1,
-    "TreeView.aria-label | Dokumente": 1,
-    "DialogTitle | “ verschieben": 1,
-    "DialogDescription | Wähle die neue übergeordnete Seite oder die oberste Ebene. Unterseiten werden mitverschoben.": 1,
-    "span | Ziel": 1,
-    "PagePicker.label | Ziel": 1,
-    "PagePicker.placeholder | Ziel auswählen": 1,
-    "PagePicker.searchPlaceholder | Ziel suchen …": 1,
-    "Button | Abbrechen": 1,
-    "Button | Verschieben": 1,
-    "DialogTitle | Verschieben fehlgeschlagen": 1
-  },
-  "components/tree/FavoriteMenuItem.tsx": {
-    "ContextMenuItem | Lösen": 1,
-    "ContextMenuItem | Anpinnen": 1
-  },
-  "components/tree/TemplateTree.tsx": {
-    "TreeView.aria-label | Vorlagen": 1
-  },
-  "components/tree/TreeNode.tsx": {
-    "button.aria-label | Unterseiten einklappen": 1,
-    "button.aria-label | Unterseiten ausklappen": 1,
-    "span | Ohne Titel": 1,
-    "ContextMenuItem | Neue Untervorlage": 1,
-    "ContextMenuItem | Neue Unterseite": 1,
-    "ContextMenuItem | Neue Seite": 1,
-    "ContextMenuItem | Neue Sammlung": 1,
-    "ContextMenuItem | In neuem Tab öffnen": 1,
-    "ContextMenuItem | Pfad kopieren": 1,
-    "ContextMenuItem | Drucken": 1,
-    "ContextMenuItem | Text glätten": 1,
-    "ContextMenuItem | Teilen": 1,
-    "ContextMenuItem | Aus dieser Seite Vorlage machen": 1,
-    "ContextMenuItem | Duplizieren": 1,
-    "ContextMenuItem | Verschieben …": 1,
-    "ContextMenuItem | Umbenennen": 1,
-    "ContextMenuItem | Icon ändern": 1,
-    "ContextMenuItem | Löschen": 1,
-    "DialogTitle | Angepinntes konnte nicht aktualisiert werden": 1,
-    "DialogDescription | Bitte versuche es erneut.": 1,
-    "DialogTitle | Duplizieren fehlgeschlagen": 1
-  },
-  "components/tree/TreeNodeCreateMenu.tsx": {
-    "Button.title | Hinzufügen": 1,
-    "DropdownMenuItem | Neues Element": 1,
-    "DropdownMenuItem | Neues Dokument": 1,
-    "DropdownMenuItem | Neue Sammlung": 1,
-    "DropdownMenuItem | Importieren": 1
-  },
-  "components/tree/TreeNodeDialogs.tsx": {
-    "DialogTitle | Vorlage": 2,
-    "DialogTitle | Seite": 2,
-    "DialogTitle | Sammlung": 2,
-    "DialogTitle | umbenennen": 1,
-    "DialogDescription | Gib einen neuen Namen ein.": 1,
-    "Input.aria-label | Name": 1,
-    "Button | Abbrechen": 2,
-    "Button | Umbenennen": 1,
-    "DialogTitle | löschen?": 1,
-    "Button | Löschen": 1
-  },
   "components/ui/blockquote-node.tsx": {
     "input.aria-label | Autor des Zitats": 1,
     "input.placeholder | Autor hinzufügen": 1
@@ -2114,13 +2042,6 @@
     "Button | Abbrechen": 1,
     "Button | Benutzer anlegen": 1
   },
-  "components/workspace/ImportDocumentDialog.tsx": {
-    "DialogTitle | Dokument importieren": 1,
-    "Label | Datei": 1,
-    "p | Markdown oder Textdatei, maximal 2 MB. HTML und eingebettete Bilder werden noch nicht unterstützt.": 1,
-    "Button | Wird importiert …": 1,
-    "Button | Importieren": 1
-  },
   "components/workspace/PasskeySettings.tsx": {
     "h2 | Passkeys": 1,
     "p | Melde dich mit deinem Gerät oder Passwortmanager an.": 1,
@@ -2152,32 +2073,6 @@
     "Label | Nachname": 1,
     "Label | E-Mail-Adresse": 1
   },
-  "components/workspace/SearchFiltersBar.tsx": {
-    "PopoverTrigger | Datum aktiv": 1,
-    "PopoverTrigger | Datum": 1,
-    "SelectTrigger.aria-label | Datumstyp": 1,
-    "SelectValue | Zuletzt bearbeitet": 1,
-    "SelectValue | Erstellt": 1,
-    "SelectItem | Zuletzt bearbeitet": 1,
-    "SelectItem | Erstellt": 1,
-    "Button | Heute": 1,
-    "Button | 7 Tage": 1,
-    "Button | 30 Tage": 1,
-    "Label | Von": 1,
-    "Label | Bis": 1,
-    "Button | Datum zurücksetzen": 1,
-    "Label | Nur Titel durchsuchen": 1
-  },
-  "components/workspace/SearchPageFilter.tsx": {
-    "span | In Seite": 1,
-    "PageSearch.label | Seite für Suchbereich suchen": 1,
-    "PageSearch.placeholder | Seite suchen …": 1,
-    "Button.aria-label | Seitenfilter entfernen": 1
-  },
-  "components/workspace/SearchPreview.tsx": {
-    "p | Wähle ein Suchergebnis für die Vorschau.": 1,
-    "h3 | Unbenannt": 1
-  },
   "components/workspace/SettingsDialog.tsx": {
     "DialogTitle | Einstellungen": 1,
     "DialogDescription | Persönliche Einstellungen und Verwaltung": 1,
@@ -2194,22 +2089,6 @@
     "DialogTitle | Einstellungen": 1,
     "DialogDescription | Persönliche Einstellungen und Verwaltung": 1
   },
-  "components/workspace/ShareWorkspaceDialog.tsx": {
-    "DialogTitle | Workspace teilen": 1,
-    "DialogDescription | Teile „": 1,
-    "DialogDescription | “ mit anderen Nutzern. Sie erhalten Zugriff auf den gesamten Workspace.": 1,
-    "SelectTrigger.aria-label | Nutzer auswählen": 1,
-    "SelectValue.placeholder | Nutzer auswählen": 1,
-    "Button | Teilen": 1,
-    "h3 | Zugriff": 1,
-    "span | Eigentümer": 1
-  },
-  "components/workspace/TemplateChoiceDialog.tsx": {
-    "DialogTitle | Vorlage auswählen": 1,
-    "DialogDescription | Wähle eine Vorlage oder beginne mit einem leeren Dokument.": 1,
-    "PageSearch.label | Vorlagen suchen": 1,
-    "PageSearch.placeholder | Vorlagen suchen …": 1
-  },
   "components/workspace/UserActions.tsx": {
     "toast.error | Der Benutzer konnte nicht geändert werden.": 4,
     "DropdownMenuItem | Administratorrechte entfernen": 1,
@@ -2225,50 +2104,6 @@
     "SortHeader.label | Letzter Login": 1,
     "SortHeader.label | Rolle": 1,
     "span | Aktionen": 1
-  },
-  "components/workspace/WorkspaceColorPicker.tsx": {
-    "legend | Farbe": 1,
-    "ColorPicker.label | Workspace-Farbe": 1
-  },
-  "components/workspace/WorkspaceDialogs.tsx": {
-    "DialogTitle | Neuen Workspace erstellen": 1,
-    "DialogDescription | Workspaces bündeln deine Seiten und Dokumente.": 1,
-    "Label | Beschreibung": 2,
-    "span | (optional)": 2,
-    "Button | Workspace erstellen": 1,
-    "DialogTitle | Neue Sammlung": 1,
-    "DialogDescription | Sammlungen organisieren Einträge mit gemeinsamen Properties und Views.": 1,
-    "Label | Name": 3,
-    "Input.placeholder | Zum Beispiel: Projekte": 1,
-    "Button | Sammlung erstellen": 1,
-    "DialogTitle | Workspace bearbeiten": 1,
-    "DialogDescription | Ändere den Namen, die Beschreibung und die Farbe dieses Workspaces.": 1,
-    "Button | Speichern": 1,
-    "DialogTitle | Workspace endgültig löschen?": 1,
-    "DialogDescription | “ und alle enthaltenen Seiten, Dokumente und Daten werden endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.": 1,
-    "Button | Abbrechen": 1,
-    "Button | Endgültig löschen": 1,
-    "Input.placeholder | Zum Beispiel: Theologie": 1,
-    "Label | Icon": 1,
-    "Button | Auswählen": 1,
-    "p | Emoji-Auswahl wird geladen …": 1
-  },
-  "components/workspace/WorkspaceIconSelector.tsx": {
-    "IconSelectorDialog.description | Wähle ein Emoji, ein Lucide-Icon oder lade eine PNG- beziehungsweise SVG-Datei hoch.": 1,
-    "IconSelectorDialog.title | Workspace-Icon": 1
-  },
-  "components/workspace/WorkspaceSearch.tsx": {
-    "CommandDialog.description | Durchsuche Dokumente im aktuellen Workspace.": 1,
-    "CommandDialog.description | Durchsuche deine Dokumente und Bibelstellen.": 1,
-    "CommandDialog.title | Dokumente durchsuchen": 1,
-    "PageSearch.label | Dokumente durchsuchen": 1,
-    "PageSearch.placeholder | Dokumente oder Bibelstellen durchsuchen …": 1,
-    "label | Im Modal öffnen": 1,
-    "p | Fehler bei der semantischen Suche. Die Stichwortsuche ist weiterhin verfügbar.": 1
-  },
-  "components/workspace/WriteAccessSwitch.tsx": {
-    "label | Schreibzugriff": 1,
-    "Switch.aria-label | Schreibzugriff": 1
   },
   "pages/articles/print.tsx": {
     "Head.title | Dokument": 1,
@@ -2536,10 +2371,5 @@
     "p | Noch keine Vorlagen vorhanden.": 1,
     "Link | Unbenannt": 1,
     "Button | Löschen": 1
-  },
-  "pages/workspaces/index.tsx": {
-    "Head.title | Dashboard": 1,
-    "Dashboard.title | Dein Überblick": 1,
-    "Button | Neuer Workspace": 1
   }
 }
