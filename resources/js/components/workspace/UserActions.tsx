@@ -63,7 +63,7 @@ export function UserActions({ user }: { user: ManagedUser }) {
             >
                 <Ellipsis />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-1rem)] wrap-anywhere">
                 <DropdownMenuItem onClick={() => change({ is_admin: !user.is_admin, is_active: user.is_active })}>
                     {user.is_admin ? <ShieldOff /> : <Shield />}
                     {user.is_admin ? t('users.demote') : t('users.promote')}

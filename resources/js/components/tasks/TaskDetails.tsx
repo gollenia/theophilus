@@ -164,7 +164,7 @@ export function TaskDetails({
                     <p className="text-muted-foreground">{tPlan('afterCreation')}</p>
                 )}
                 {!!id && (
-                    <Button variant="ghost" onClick={() => store.remove(id, close)}>
+                    <Button variant="destructive" onClick={() => store.remove(id, close)}>
                         <Trash2 />
                         {tPlan('deleteTask')}
                     </Button>
