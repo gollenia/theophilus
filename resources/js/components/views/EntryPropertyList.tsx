@@ -4,6 +4,7 @@ import { parseBibleReference } from './table/cells/BibleReferenceEditor';
 import { computedPropertyTypes } from './table/computedProperty';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
 import { formatDuration, safeWebUrl } from './table/propertyFormatting';
+import { RepeaterPreviewValue } from './table/RepeaterPreviewValue';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
 export function displayValue(
@@ -23,8 +24,8 @@ export function displayValue(
             .filter((relation) => relation.property_id === property.id && relation.target_article)
             .map((relation) => relation.target_article?.title || formats.unnamed)
             .join(', ');
+    if (property.type === 'repeater') return formats.repeater(property, value?.value_text).value;
     if (!value) return '';
-    if (property.type === 'repeater') return formats.repeater(property, value.value_text);
     if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
     if (property.type === 'person') return value.person?.name ?? '';
     if (property.type === 'duration') return formatDuration(value.value_number);
@@ -70,7 +71,14 @@ export function EntryPropertyList({
                             </dd>
                         </div>
                     );
-                const value = displayValue(entry, property, formats);
+                const preview =
+                    property.type === 'repeater'
+                        ? formats.repeater(
+                              property,
+                              entry.property_values.find((v) => v.property_id === property.id)?.value_text,
+                          )
+                        : null;
+                const value = preview?.value ?? displayValue(entry, property, formats);
                 const options =
                     property.type === 'select' || property.type === 'multi_select' || property.type === 'status'
                         ? entry.property_values.find((item) => item.property_id === property.id)?.options
@@ -86,7 +94,9 @@ export function EntryPropertyList({
                     >
                         <dt className={showLabels ? 'truncate text-muted-foreground' : 'sr-only'}>{property.name}</dt>
                         <dd className={showLabels ? 'min-w-0 text-right' : 'min-w-0'}>
-                            {options ? (
+                            {preview ? (
+                                <RepeaterPreviewValue preview={preview} />
+                            ) : options ? (
                                 <span className={`flex flex-wrap gap-1 ${showLabels ? 'justify-end' : ''}`}>
                                     {options.map((option) => (
                                         <PropertyOptionBadge key={option.id} option={option} />

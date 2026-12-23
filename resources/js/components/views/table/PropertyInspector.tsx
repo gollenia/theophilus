@@ -28,6 +28,7 @@ import {
     savePropertyRelations,
     savePropertyValue,
 } from './propertyValueApi';
+import { RepeaterPreviewValue } from './RepeaterPreviewValue';
 import type { CollectionEntry, CollectionProperty, LocationValue } from './types';
 
 interface Props {
@@ -85,6 +86,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                     const value = data.entry.property_values.find((item) => item.property_id === property.id);
                     const relations = data.entry.outgoing_relations.filter((item) => item.property_id === property.id);
                     const formula = data.entry.formula_results?.[property.id];
+                    const preview = property.type === 'repeater' ? formats.repeater(property, value?.value_text) : null;
                     let display: string = '';
                     if (computedPropertyTypes.includes(property.type))
                         display = formats.formatComputedProperty(data.entry, property.type);
@@ -92,7 +94,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                         display = formula?.error
                             ? ''
                             : formats.formatFormulaValue(formula?.value, property.configuration?.unit);
-                    else if (property.type === 'repeater') display = formats.repeater(property, value?.value_text);
+                    else if (preview) display = preview.value;
                     else if (property.type === 'number')
                         display = formats.formatNumber(
                             value?.value_number,
@@ -120,19 +122,20 @@ export function PropertyInspector({ workspace, data }: Props) {
                     else if (property.type === 'bible_reference')
                         display = parseBibleReference(value?.value_text)?.label ?? '';
                     else display = value?.value_text ?? '';
-                    const displayContent =
-                        (property.type === 'select' ||
-                            property.type === 'multi_select' ||
-                            property.type === 'status') &&
-                        value?.options.length ? (
-                            <span className="flex flex-wrap gap-1">
-                                {value.options.map((option) => (
-                                    <PropertyOptionBadge key={option.id} option={option} />
-                                ))}
-                            </span>
-                        ) : (
-                            display
-                        );
+                    const displayContent = preview?.value ? (
+                        <RepeaterPreviewValue preview={preview} />
+                    ) : (property.type === 'select' ||
+                          property.type === 'multi_select' ||
+                          property.type === 'status') &&
+                      value?.options.length ? (
+                        <span className="flex flex-wrap gap-1">
+                            {value.options.map((option) => (
+                                <PropertyOptionBadge key={option.id} option={option} />
+                            ))}
+                        </span>
+                    ) : (
+                        display
+                    );
                     const close = () => setEditing(null);
                     let editor = null;
                     if (editing === property.id) {
@@ -143,8 +146,9 @@ export function PropertyInspector({ workspace, data }: Props) {
                                     property={property}
                                     onClose={close}
                                     onSave={async (entry, schema, rows) => {
-                                        await savePropertyValue(context, entry, schema, rows);
+                                        const saved = await savePropertyValue(context, entry, schema, rows);
                                         router.reload({ only: ['propertyInspector'] });
+                                        return saved;
                                     }}
                                 />
                             );

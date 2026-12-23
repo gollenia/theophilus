@@ -1,9 +1,13 @@
-export const fieldTypes = ['text', 'number', 'boolean', 'date', 'select'] as const;
+export const fieldTypes = ['text', 'number', 'boolean', 'date', 'select', 'formula'] as const;
 export type RepeaterField = {
     key: string;
     label: string;
     type: (typeof fieldTypes)[number];
     options?: string[];
+    expression?: string;
+    unit?: string | null;
+    decimal_places?: number;
+    instructions?: Arithmetic;
 };
 export type RepeaterRow = Record<string, string | number | boolean | null>;
 
@@ -22,4 +26,75 @@ export function move<T>(items: T[], index: number, offset: number) {
     const [item] = next.splice(index, 1);
     next.splice(index + offset, 0, item);
     return next;
+}
+
+type Arithmetic = number | string | ['+' | '-' | '*' | '/', Arithmetic, Arithmetic];
+export const previewModes = ['compact', 'first', 'last', 'avg', 'sum', 'min', 'max', 'count'] as const;
+export type RepeaterPreview = {
+    mode: (typeof previewModes)[number];
+    field?: string;
+    unit?: string | null;
+    show_count?: boolean;
+};
+
+export function numericField(field: RepeaterField) {
+    return field.type === 'number' || field.type === 'formula';
+}
+
+// Use the server's validated syntax tree for both persisted rows and unsaved input.
+export function calculate(instructions: Arithmetic | undefined, row: RepeaterRow): number | null {
+    if (instructions === undefined) return null;
+    if (typeof instructions === 'number') return instructions;
+    if (typeof instructions === 'string') {
+        const value = row[instructions];
+        return value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+    }
+    const [operator, a, b] = instructions;
+    const left = calculate(a, row);
+    const right = calculate(b, row);
+    if (left === null || right === null) return null;
+    let result: number;
+    switch (operator) {
+        case '+':
+            result = left + right;
+            break;
+        case '-':
+            result = left - right;
+            break;
+        case '*':
+            result = left * right;
+            break;
+        case '/':
+            result = left / right;
+            break;
+    }
+    return Number.isFinite(result) ? result : null;
+}
+
+export function fieldValue(field: RepeaterField, row: RepeaterRow) {
+    return field.type === 'formula' ? calculate(field.instructions, row) : row[field.key];
+}
+
+export function summarize(rows: RepeaterRow[], field: RepeaterField, mode: RepeaterPreview['mode']) {
+    const values = rows.map((row) => fieldValue(field, row)).filter((v) => v != null && v !== '');
+    if (!values.length) return null;
+    if (mode === 'first') return values[0];
+    if (mode === 'last') return values.at(-1);
+    const numbers = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (!numbers.length) return null;
+    if (mode === 'max') return Math.max(...numbers);
+    if (mode === 'min') return Math.min(...numbers);
+    const sum = numbers.reduce((a, b) => a + b, 0);
+    return mode === 'avg' ? sum / numbers.length : sum;
+}
+
+export function normalizeRow(fields: RepeaterField[], values: RepeaterRow): RepeaterRow {
+    const row: RepeaterRow = {};
+    for (const field of fields) {
+        if (field.type === 'formula') continue;
+        const value = values[field.key];
+        if (value == null || String(value).trim() === '') continue;
+        row[field.key] = field.type === 'number' ? Number(value) : value;
+    }
+    return row;
 }

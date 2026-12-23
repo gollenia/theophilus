@@ -124,12 +124,13 @@ export function CollectionTableView({
             },
         });
     }
-    async function saveAndRefresh(action: () => Promise<unknown>): Promise<void> {
+    async function saveAndRefresh<T>(action: () => Promise<T>): Promise<T> {
         const state = refreshState.current;
         state.pending++;
         try {
-            await action();
+            const result = await action();
             state.dirty = true;
+            return result;
         } catch (error) {
             if (error instanceof RequestError && error.status === 409) markCollectionDirty(collection.id);
             throw error;

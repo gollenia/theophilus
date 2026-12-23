@@ -2,7 +2,7 @@ import i18n from 'i18next';
 import { socketHeaders, trackRealtimeWrite } from '@/lib/realtime';
 import { update as updateCell } from '@/routes/collections/cells';
 import { store as storeOption } from '@/routes/collections/properties/options';
-import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption } from './types';
+import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption, PropertyValue } from './types';
 
 type Context = { workspace: { slug: string }; collection: { id: number } };
 
@@ -28,7 +28,7 @@ export function csrfHeaders(): HeadersInit {
     };
 }
 
-export async function jsonRequest(url: string, data: unknown, method = 'PUT'): Promise<unknown> {
+export async function jsonRequest<T = unknown>(url: string, data: unknown, method = 'PUT'): Promise<T> {
     const finish = trackRealtimeWrite();
     try {
         const response = await fetch(url, { method, headers: csrfHeaders(), body: JSON.stringify(data) });
@@ -52,8 +52,8 @@ export function savePropertyValue(
     value: CellValue,
     optionId?: number | null,
     optionIds?: number[],
-): Promise<unknown> {
-    return jsonRequest(updateCell.url({ ...context, article, property }), {
+): Promise<PropertyValue> {
+    return jsonRequest<PropertyValue>(updateCell.url({ ...context, article, property }), {
         revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
         value,
         option_id: optionId,

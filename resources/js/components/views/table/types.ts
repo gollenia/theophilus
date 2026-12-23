@@ -1,4 +1,4 @@
-import type { RepeaterField } from './repeater';
+import type { RepeaterField, RepeaterPreview } from './repeater';
 export type PropertyType =
     | 'repeater'
     | 'created_time'
@@ -41,6 +41,7 @@ export interface CollectionProperty {
     people?: { id: number; name: string }[];
     configuration?: {
         fields?: RepeaterField[];
+        preview?: RepeaterPreview;
         show_in_calendar?: boolean;
         decimal_places?: number;
         unit?: string | null;

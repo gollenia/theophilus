@@ -5,6 +5,8 @@ import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, S
 import { useTranslation } from 'react-i18next';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
+import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
+import { RepeaterPreviewValue } from './RepeaterPreviewValue';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
@@ -152,12 +154,13 @@ export function CollectionTableGrid({
         grid.current?.setActivePosition({ rowIdx, idx: 1 }, { enableEditor: true, shouldFocus: true });
         onNewEntryFocused();
     }, [entries, newEntryId, onNewEntryFocused]);
+    const mobile = useMobileSidebar();
     const columns: readonly Column<CollectionEntry>[] = [
         { ...SelectColumn, frozen: true },
         {
             key: 'title',
             name: tView('title'),
-            frozen: true,
+            frozen: !mobile,
             width: columnWidths.title ?? 300,
             minWidth: 40,
             maxWidth: 4000,
@@ -274,13 +277,16 @@ export function CollectionTableGrid({
                     if (row.id === 0) return null;
                     if (property.type === 'tags') return <AssignedTags articleId={row.id} />;
                     const value = propertyValue(row, property.id);
-                    if (property.type === 'repeater')
-                        return (
-                            <span className="block truncate">
-                                {formats.repeater(property, value?.value_text) ||
-                                    (canEdit ? tView('repeater.addRow') : '')}
-                            </span>
+                    if (property.type === 'repeater') {
+                        const preview = formats.repeater(property, value?.value_text);
+                        return preview.value ? (
+                            <RepeaterPreviewValue preview={preview} />
+                        ) : canEdit ? (
+                            tView('repeater.openRows')
+                        ) : (
+                            ''
                         );
+                    }
                     if (property.type === 'bible_reference') {
                         const reference = parseBibleReference(value?.value_text);
                         return reference ? (

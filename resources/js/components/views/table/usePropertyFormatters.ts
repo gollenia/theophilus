@@ -4,7 +4,8 @@ import { useFormatters } from '@/i18n';
 import { formatComputedProperty } from './computedProperty';
 import { formatHistoricalDate } from './historicalDate';
 import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
-import { readRows } from './repeater';
+import type { PreviewValue } from './RepeaterPreviewValue';
+import { fieldValue, type RepeaterField, type RepeaterRow, readRows, summarize } from './repeater';
 import type { CollectionEntry, CollectionProperty, PropertyType } from './types';
 
 export function usePropertyFormatters() {
@@ -12,25 +13,40 @@ export function usePropertyFormatters() {
     const { region } = useFormatters();
     return useMemo(() => {
         const labels = { yes: t('yes'), no: t('no'), ce: t('ce'), bce: t('bce') };
+        function formatField(field: RepeaterField, value: RepeaterRow[string] | undefined, unit?: string | null) {
+            if (value == null) return '';
+            if (field.type === 'date') return formatDate(String(value), region);
+            if (field.type === 'formula' && typeof value === 'number')
+                return formatNumber(value, field.decimal_places ?? 2, unit || field.unit, region);
+            return formatFormulaValue(value, unit, labels, region);
+        }
         return {
-            repeater: (property: CollectionProperty, text?: string | null) => {
+            formatField,
+            repeater: (property: Pick<CollectionProperty, 'configuration'>, text?: string | null): PreviewValue => {
                 const rows = readRows(text);
                 const fields = property.configuration?.fields ?? [];
-                const preview = rows
+                const preview = property.configuration?.preview;
+                const count = t('repeater.rows', { count: rows.length });
+                if (preview?.mode === 'count') return { value: count };
+                if (!rows.length) return { value: '' };
+                if (preview && preview.mode !== 'compact') {
+                    const field = fields.find((f) => f.key === preview.field);
+                    if (field)
+                        return {
+                            value: formatField(field, summarize(rows, field, preview.mode), preview.unit) || '—',
+                            count: preview.show_count === false ? undefined : count,
+                        };
+                }
+                const value = rows
                     .slice(0, 2)
                     .map((row) =>
                         fields
-                            .map((field) => {
-                                const value = row[field.key];
-                                if (value == null) return '';
-                                if (field.type === 'date') return formatDate(String(value), region);
-                                return formatFormulaValue(value, null, labels, region);
-                            })
+                            .map((field) => formatField(field, fieldValue(field, row)))
                             .filter(Boolean)
                             .join(' · '),
                     )
                     .join('  /  ');
-                return rows.length > 2 ? `${preview}  +${rows.length - 2}` : preview;
+                return { value: rows.length > 2 ? `${value}  +${rows.length - 2}` : value };
             },
             unnamed: t('unnamed'),
             boolean: (value: boolean) => (value ? labels.yes : labels.no),
