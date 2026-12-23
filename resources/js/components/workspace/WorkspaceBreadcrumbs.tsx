@@ -18,6 +18,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ControlTooltip } from '@/components/ui/tooltip';
 import { CollectionIcon } from '@/components/views/CollectionIcon';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
@@ -148,13 +149,14 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
                                 className={current ? 'hidden min-w-0 max-w-[22%] @md:inline-flex' : 'min-w-0'}
                             >
                                 {parent.href ? (
-                                    <BreadcrumbLink
-                                        render={<Link href={parent.href} only={parent.only} />}
-                                        className={itemStyle}
-                                        title={parent.title}
-                                    >
-                                        <CrumbLabel {...parent} />
-                                    </BreadcrumbLink>
+                                    <ControlTooltip label={parent.title}>
+                                        <BreadcrumbLink
+                                            render={<Link href={parent.href} only={parent.only} />}
+                                            className={itemStyle}
+                                        >
+                                            <CrumbLabel {...parent} />
+                                        </BreadcrumbLink>
+                                    </ControlTooltip>
                                 ) : (
                                     <CrumbLabel {...parent} />
                                 )}
@@ -165,9 +167,11 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
                     <>
                         <BreadcrumbSeparator className="shrink-0" />
                         <BreadcrumbItem className="min-w-0">
-                            <BreadcrumbPage className={`${itemStyle} font-medium`} title={current.title}>
-                                <CrumbLabel {...current} />
-                            </BreadcrumbPage>
+                            <ControlTooltip label={current.title}>
+                                <BreadcrumbPage className={`${itemStyle} font-medium`}>
+                                    <CrumbLabel {...current} />
+                                </BreadcrumbPage>
+                            </ControlTooltip>
                         </BreadcrumbItem>
                     </>
                 )}

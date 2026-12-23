@@ -1,5 +1,6 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { cn } from 'cn';
+import type { ReactElement } from 'react';
 
 function TooltipProvider({ delay = 0, ...props }: TooltipPrimitive.Provider.Props) {
     return <TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />;
@@ -49,3 +50,20 @@ function TooltipContent({
 }
 
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger };
+
+export function ControlTooltip({
+    children,
+    label,
+    side = 'bottom',
+}: {
+    children: ReactElement;
+    label: string;
+    side?: 'top' | 'bottom';
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger render={children} delay={350} />
+            <TooltipContent side={side}>{label}</TooltipContent>
+        </Tooltip>
+    );
+}

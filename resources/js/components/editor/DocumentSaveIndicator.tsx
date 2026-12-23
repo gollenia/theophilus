@@ -1,5 +1,6 @@
 import { CircleAlert, CloudOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ControlTooltip } from '@/components/ui/tooltip';
 import { ConnectionIcon, useOnline } from '@/components/workspace/ConnectionIndicator';
 import { documentConnectionMessage, documentConnectionReason } from './document-connection';
 import { documentSaveIndicator } from './document-save-indicator';
@@ -29,27 +30,29 @@ export function DocumentSaveIndicator(props: DocumentSaveIndicatorProps) {
     if (online && serverRequestFailed && retry) {
         const action = tEditor('retrySave', { title });
         return (
-            <button
-                type="button"
-                onClick={retry}
-                title={action}
-                aria-label={action}
-                className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
-            >
-                <CloudOff aria-hidden="true" className="size-4" />
-            </button>
+            <ControlTooltip label={action}>
+                <button
+                    type="button"
+                    onClick={retry}
+                    aria-label={action}
+                    className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+                >
+                    <CloudOff aria-hidden="true" className="size-4" />
+                </button>
+            </ControlTooltip>
         );
     }
     if (icon === 'off') return <ConnectionIcon label={label} title={title} />;
 
     return (
-        <span
-            role="status"
-            aria-label={label}
-            title={title}
-            className="flex size-9 items-center justify-center text-muted-foreground"
-        >
-            <CircleAlert aria-hidden="true" className="size-4" />
-        </span>
+        <ControlTooltip label={title}>
+            <span
+                role="status"
+                aria-label={label}
+                className="flex size-9 items-center justify-center text-muted-foreground"
+            >
+                <CircleAlert aria-hidden="true" className="size-4" />
+            </span>
+        </ControlTooltip>
     );
 }

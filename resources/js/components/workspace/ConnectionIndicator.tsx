@@ -1,6 +1,7 @@
 import { CloudOff } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ControlTooltip } from '@/components/ui/tooltip';
 
 function subscribeToNetwork(callback: () => void) {
     window.addEventListener('online', callback);
@@ -28,13 +29,14 @@ export function ConnectionIndicator({ disconnected }: { disconnected: boolean })
 
 export function ConnectionIcon({ label, title = label }: { label: string; title?: string }) {
     return (
-        <span
-            role="status"
-            aria-label={label}
-            title={title}
-            className="flex size-9 items-center justify-center text-muted-foreground"
-        >
-            <CloudOff aria-hidden="true" className="size-4" />
-        </span>
+        <ControlTooltip label={title}>
+            <span
+                role="status"
+                aria-label={label}
+                className="flex size-9 items-center justify-center text-muted-foreground"
+            >
+                <CloudOff aria-hidden="true" className="size-4" />
+            </span>
+        </ControlTooltip>
     );
 }

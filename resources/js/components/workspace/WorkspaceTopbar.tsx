@@ -21,6 +21,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { ControlTooltip } from '@/components/ui/tooltip';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { isDarkMode, setDarkMode, subscribeToThemeChanges } from '@/lib/theme';
@@ -93,18 +94,19 @@ export function WorkspaceTopbar({
                     <Menu aria-hidden="true" className="size-6" />
                 </Button>
                 {onToggleCollectionNavigation && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={onToggleCollectionNavigation}
-                        aria-label={t('collection.toggle')}
-                        aria-controls="collection-navigation"
-                        aria-expanded={collectionNavigationOpen}
-                        title={t('collection.navigation')}
-                    >
-                        <PanelLeft aria-hidden="true" />
-                    </Button>
+                    <ControlTooltip label={t('collection.navigation')}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={onToggleCollectionNavigation}
+                            aria-label={t('collection.toggle')}
+                            aria-controls="collection-navigation"
+                            aria-expanded={collectionNavigationOpen}
+                        >
+                            <PanelLeft aria-hidden="true" />
+                        </Button>
+                    </ControlTooltip>
                 )}
                 {workspace && (
                     <WorkspaceBreadcrumbs
@@ -119,40 +121,38 @@ export function WorkspaceTopbar({
                 {statusIndicator}
                 <div className="flex items-center gap-2 px-2 text-muted-foreground">
                     <Sun aria-hidden="true" className="size-4" />
-                    <Switch
-                        aria-label={t('topbar.dark')}
-                        aria-keyshortcuts="Control+Alt+D Meta+Alt+D"
-                        title={t('topbar.toggleDark', { modifier })}
-                        checked={darkMode}
-                        onCheckedChange={setDarkMode}
-                    />
+                    <ControlTooltip label={t('topbar.toggleDark', { modifier })}>
+                        <Switch
+                            aria-label={t('topbar.dark')}
+                            aria-keyshortcuts="Control+Alt+D Meta+Alt+D"
+                            checked={darkMode}
+                            onCheckedChange={setDarkMode}
+                        />
+                    </ControlTooltip>
                     <Moon aria-hidden="true" className="size-4" />
                 </div>
                 {mcpCreated && (
-                    <span
-                        role="img"
-                        aria-label={t('topbar.mcp')}
-                        title={t('topbar.mcp')}
-                        className="flex size-9 items-center justify-center text-muted-foreground"
-                    >
-                        <Sparkles aria-hidden="true" className="size-4" />
-                    </span>
+                    <ControlTooltip label={t('topbar.mcp')}>
+                        <span
+                            role="img"
+                            aria-label={t('topbar.mcp')}
+                            className="flex size-9 items-center justify-center text-muted-foreground"
+                        >
+                            <Sparkles aria-hidden="true" className="size-4" />
+                        </span>
+                    </ControlTooltip>
                 )}
                 {(onOpenPresentation || onExportPdf || (workspace && activeArticleId)) && (
                     <DropdownMenu>
-                        <DropdownMenuTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={t('topbar.more')}
-                                    title={t('topbar.more')}
-                                />
-                            }
-                        >
-                            <Ellipsis aria-hidden="true" />
-                        </DropdownMenuTrigger>
+                        <ControlTooltip label={t('topbar.more')}>
+                            <DropdownMenuTrigger
+                                render={
+                                    <Button type="button" variant="ghost" size="icon" aria-label={t('topbar.more')} />
+                                }
+                            >
+                                <Ellipsis aria-hidden="true" />
+                            </DropdownMenuTrigger>
+                        </ControlTooltip>
                         <DropdownMenuContent align="end" className="w-max max-w-[calc(100vw-1rem)]">
                             {onOpenPresentation && (
                                 <DropdownMenuItem onClick={onOpenPresentation}>
@@ -182,18 +182,19 @@ export function WorkspaceTopbar({
                     </DropdownMenu>
                 )}
                 {onToggleInspector && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('topbar.inspector')}
-                        aria-keyshortcuts="Control+Alt+I Meta+Alt+I"
-                        title={t('topbar.toggleInspector', { modifier })}
-                        aria-expanded={inspectorOpen}
-                        onClick={onToggleInspector}
-                    >
-                        <PanelRight />
-                    </Button>
+                    <ControlTooltip label={t('topbar.toggleInspector', { modifier })}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('topbar.inspector')}
+                            aria-keyshortcuts="Control+Alt+I Meta+Alt+I"
+                            aria-expanded={inspectorOpen}
+                            onClick={onToggleInspector}
+                        >
+                            <PanelRight />
+                        </Button>
+                    </ControlTooltip>
                 )}
             </div>
         </header>
