@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'repeater_fields' => 'Use unique choices.',
+    'repeater_rows' => 'Check the entries and field types. Empty rows are not allowed.',
+    'repeater_in_use' => 'Existing entries prevent removing fields or choices or changing field types.',
+    'repeater_formula' => 'Check the repeater and numeric field keys in the expression.',
     'all_entries' => 'All entries',
     'historical' => 'Enter a valid historical date.',
     'passage' => 'Select a valid Bible passage.',

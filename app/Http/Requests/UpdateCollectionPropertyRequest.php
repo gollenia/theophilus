@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Property;
+use App\Services\Repeater;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,12 +18,13 @@ class UpdateCollectionPropertyRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...Repeater::rules($this->property()?->type === 'repeater', false),
             'name' => ['required', 'string', 'max:255'],
             'show_in_calendar' => ['sometimes', $this->property()?->type === 'date' ? 'required' : 'prohibited', 'boolean'],
             'decimal_places' => ['sometimes', $this->property()?->type === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],
             'unit' => ['sometimes', in_array($this->property()?->type, ['number', 'formula'], true) ? 'nullable' : 'prohibited', 'string', 'max:50'],
             'expression' => [$this->property()?->type === 'formula' ? 'required' : 'prohibited', 'string', 'max:4096'],
-            'options' => ['sometimes', 'array'],
+            'options' => $this->property()?->type === 'repeater' ? ['prohibited'] : ['sometimes', 'array'],
             'options.*.id' => ['nullable', 'integer', 'distinct'],
             'options.*.label' => ['required', 'string', 'max:255', 'distinct'],
             'options.*.status_group' => [$this->property()?->type === 'status' ? 'required' : 'prohibited', 'in:todo,in_progress,done'],

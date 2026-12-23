@@ -11,6 +11,7 @@ use App\Models\Property;
 use App\Models\Workspace;
 use App\Services\FormulaService;
 use App\Services\InvalidFormula;
+use App\Services\Repeater;
 use App\Services\UpdatePositions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,11 +31,16 @@ class CollectionPropertyController extends Controller
         $data = $request->validated();
         $dependencies = $property->type === 'formula' ? $this->validateFormula($formulaService, $data['expression'], $collection) : [];
         $options = $request->array('options');
-        DB::transaction(function () use ($property, $data, $dependencies, $options): void {
+        DB::transaction(function () use ($property, $data, $dependencies, $options, $collection, $formulaService): void {
             if ($property->type === 'formula') {
                 $this->saveFormula($property, $data['expression'], $dependencies);
             }
             $attributes = ['name' => $data['name']];
+            if (isset($data['fields'])) {
+                $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+                Repeater::checkChange($property, $data['fields']);
+                $attributes['configuration'] = [...$property->configuration, 'fields' => $data['fields']];
+            }
             if (array_key_exists('show_in_calendar', $data)) {
                 $attributes['configuration'] = [...($property->configuration ?? []), 'show_in_calendar' => (bool) $data['show_in_calendar']];
             }
@@ -49,6 +55,14 @@ class CollectionPropertyController extends Controller
                 $attributes['configuration'] = $configuration;
             }
             $property->update($attributes);
+            if (isset($data['fields'])) {
+                $collection->load('properties');
+                foreach ($this->dependentFormulas($collection, $property)->load('formula') as $dependent) {
+                    if ($dependent->formula) {
+                        $this->validateFormula($formulaService, $dependent->formula->expression, $collection);
+                    }
+                }
+            }
             if (! array_key_exists('options', $data)) {
                 return;
             }
@@ -115,8 +129,8 @@ class CollectionPropertyController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
     }
 
-    /** @return \Illuminate\Support\Collection<int, Property> */
-    private function dependentFormulas(Collection $collection, Property $property): \Illuminate\Support\Collection
+    /** @return \Illuminate\Database\Eloquent\Collection<int, Property> */
+    private function dependentFormulas(Collection $collection, Property $property): \Illuminate\Database\Eloquent\Collection
     {
         return $collection->properties()->where('type', 'formula')
             ->whereHas('dependencies', fn ($query) => $query->where('depends_on_property_id', $property->id)->where('dependency_kind', 'formula'))
@@ -168,11 +182,15 @@ class CollectionPropertyController extends Controller
                     throw ValidationException::withMessages(['insert_relative_to' => __('collections.position')]);
                 }
             }
+            if ($request->input('type') === 'repeater') {
+                Repeater::checkFields($request->validated('fields'));
+            }
             $property = $collection->properties()->create([
                 'name' => $request->string('name')->toString(),
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
                 'type' => $request->string('type')->toString(),
                 'configuration' => match ($request->input('type')) {
+                    'repeater' => ['fields' => $request->validated('fields')],
                     'date' => $request->boolean('show_in_calendar') ? ['show_in_calendar' => true] : null,
                     'number' => ['decimal_places' => $request->integer('decimal_places', 0), 'unit' => $request->input('unit')],
                     'formula' => $request->filled('unit') ? ['unit' => $request->input('unit')] : null,

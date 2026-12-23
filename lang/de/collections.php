@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'repeater_fields' => 'Bitte verwende eindeutige Auswahloptionen.',
+    'repeater_rows' => 'Prüfe die Einträge und Feldtypen. Leere Zeilen sind nicht erlaubt.',
+    'repeater_in_use' => 'Gespeicherte Einträge schützen diese Felder und Optionen vor dem Entfernen oder einem Typwechsel.',
+    'repeater_formula' => 'Prüfe den Repeater und die numerischen Feldschlüssel im Ausdruck.',
     'all_entries' => 'Alle Einträge',
     'historical' => 'Bitte ein gültiges historisches Datum eingeben.',
     'passage' => 'Bitte eine gültige Bibelstelle auswählen.',

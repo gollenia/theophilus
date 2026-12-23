@@ -81,7 +81,7 @@ class SortCollectionEntries
             }
 
             $column = match ($property->type) {
-                'number', 'historical_date', 'rating', 'duration' => 'value_number',
+                'number', 'historical_date', 'rating', 'duration', 'repeater' => 'value_number',
                 'date' => 'value_date',
                 'boolean' => 'value_boolean',
                 default => 'value_text',

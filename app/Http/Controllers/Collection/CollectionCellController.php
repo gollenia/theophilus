@@ -9,6 +9,7 @@ use App\Models\Collection;
 use App\Models\Property;
 use App\Models\PropertyValue;
 use App\Models\Workspace;
+use App\Services\Repeater;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +23,9 @@ class CollectionCellController extends Controller
 
         return DB::transaction(function () use ($request, $workspace, $article, $property): JsonResponse {
             Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+            if ($property->type === 'repeater') {
+                $property = Property::query()->whereKey($property->id)->sharedLock()->firstOrFail();
+            }
             $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
             if ((int) ($value->revision ?? 0) !== $request->integer('revision')) {
                 return response()->json(['message' => __('collections.reload')], 409);
@@ -74,6 +78,7 @@ class CollectionCellController extends Controller
             $value->value_user_id = $personId;
         }
         match ($property->type) {
+            'repeater' => $value->value_text = Repeater::encode($request->input('value'), $property->configuration['fields']),
             'number', 'rating', 'duration' => $value->value_number = $request->input('value'),
             'date' => $value->value_date = $request->input('value'),
             'boolean' => $value->value_boolean = $request->boolean('value'),
@@ -89,6 +94,10 @@ class CollectionCellController extends Controller
         if ($property->type === 'historical_date' && $request->input('value') !== null) {
             $date = json_decode($request->input('value'), true);
             $value->value_number = $date['era'] === 'bce' ? 1 - (int) $date['year'] : (int) $date['year'];
+        }
+        if ($property->type === 'repeater' && $value->value_text !== null) {
+            // Sort by row count without database-specific JSON queries.
+            $value->value_number = count($request->array('value'));
         }
         $value->save();
         if (in_array($property->type, ['select', 'status'], true)) {

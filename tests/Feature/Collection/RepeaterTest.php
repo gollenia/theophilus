@@ -1,0 +1,106 @@
+<?php
+
+use App\Actions\SortCollectionEntries;
+use App\Models\Article;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Services\CollectionChartData;
+use App\Services\FormulaService;
+
+beforeEach(function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::query()->create(['name' => 'Team', 'slug' => 'team']);
+    $workspace->members()->attach($user, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Training']);
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'All', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+    $this->collection = $collection;
+    $this->article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'A']);
+    $this->store = route('collections.properties.store', [$workspace, $collection]);
+    $this->fields = [
+        ['key' => 'weight', 'label' => 'Gewicht', 'type' => 'number'],
+        ['key' => 'reps', 'label' => 'Wiederholungen', 'type' => 'number'],
+        ['key' => 'note', 'label' => 'Notiz', 'type' => 'text'],
+        ['key' => 'done', 'label' => 'Erledigt', 'type' => 'boolean'],
+        ['key' => 'day', 'label' => 'Tag', 'type' => 'date'],
+        ['key' => 'side', 'label' => 'Seite', 'type' => 'select', 'options' => ['L', 'R']],
+    ];
+    $this->actingAs($user)->postJson($this->store, ['name' => 'Sets', 'type' => 'repeater', 'options' => [], 'fields' => $this->fields])->assertRedirect();
+    $property = $collection->properties()->sole();
+    $this->id = $property->id;
+    $this->cell = route('collections.cells.update', [$workspace, $collection, $this->article, $property]);
+    $this->edit = route('collections.properties.update', [$workspace, $collection, $property]);
+});
+
+test('rows retain types and order and respect revisions, schema changes and clearing', function () {
+    $rows = [['weight' => 0, 'note' => 'A', 'done' => false, 'day' => '2028-02-29', 'side' => 'L'], ['weight' => 2.5]];
+    $this->putJson($this->cell, ['revision' => 0, 'value' => $rows])->assertOk();
+    $this->putJson($this->cell, ['revision' => 0, 'value' => []])->assertConflict();
+    $result = $this->putJson($this->cell, ['revision' => 1, 'value' => array_reverse($rows)])->assertOk();
+    expect(json_decode($result->json('value_text'), true))->toBe(array_reverse($rows));
+    $fields = $this->fields;
+    $fields[0]['label'] = 'kg';
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $fields])->assertOk();
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_slice($fields, 1)])->assertUnprocessable();
+    $this->putJson($this->cell, ['revision' => 2, 'value' => []])->assertOk()->assertJsonPath('value_text', null);
+    $this->actingAs(User::factory()->create())->putJson($this->cell, ['revision' => 3, 'value' => $rows])->assertForbidden();
+});
+
+test('invalid field definitions and nested or untyped data cannot be saved', function () {
+    foreach (['collection', 'repeater', 'relation', 'formula', 'select'] as $type) {
+        $this->postJson($this->store, ['type' => 'repeater', 'name' => 'Invalid', 'fields' => [['type' => $type, 'key' => 'a', 'label' => 'A']]])->assertUnprocessable();
+    }
+    foreach ([['note' => ['bad']], ['other' => 4], ['day' => '2025-02-29'], ['side' => 'Z'], ['weight' => '12'], ['done' => 1], []] as $row) {
+        $this->putJson($this->cell, ['revision' => 0, 'value' => [$row]])->assertUnprocessable();
+    }
+    expect($this->article->propertyValues()->count())->toBe(0);
+});
+
+test('row arithmetic aggregates, chart values, dependencies and copy remapping use stable keys', function () {
+    $id = $this->id;
+    $rows = [['weight' => 100, 'reps' => 12], ['weight' => 110, 'reps' => 10], ['weight' => 110, 'reps' => 8]];
+    $this->putJson($this->cell, ['revision' => 0, 'value' => $rows])->assertOk();
+    $service = app(FormulaService::class);
+    $expr = "row_sum($id, \"weight * reps\")";
+    foreach ([$expr => 3180, "row_max($id, 'weight')" => 110, "row_min($id, 'reps')" => 8, "row_sum($id, 'reps')" => 30, "row_count($id)" => 3, "row_avg($id, 'reps')" => 10] as $formula => $expected) {
+        expect($service->evaluate($formula, $this->collection, $this->article))->toEqual($expected);
+    }
+    expect($service->remapReferences($expr, [$id => 88]))->toContain('row_sum(88,');
+    $this->postJson($this->store, ['type' => 'formula', 'name' => 'Max', 'expression' => "row_max($id, 'weight')"])->assertRedirect();
+    $formula = $this->collection->properties()->where('type', 'formula')->sole();
+    $this->assertDatabaseHas('property_dependencies', ['property_id' => $formula->id, 'depends_on_property_id' => $id]);
+    $chart = app(CollectionChartData::class)->forCollection($this->collection);
+    expect($chart['entries']->first()->formula_results[$formula->id]['value'])->toEqual(110);
+    $this->putJson($this->cell, ['revision' => 1, 'value' => []])->assertOk();
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_slice($this->fields, 1)])->assertUnprocessable();
+    foreach (["prop($id)", "row_sum($id, 'note')", "row_sum($id, 'weight.missing')", "row_sum($id, 'max(weight, reps)')", "row_count($id, 1)"] as $expression) {
+        $this->postJson($this->store, ['type' => 'formula', 'name' => 'Invalid', 'expression' => $expression])->assertUnprocessable();
+    }
+});
+
+test('missing measurements are skipped without losing zero values', function () {
+    $id = $this->id;
+    $service = app(FormulaService::class);
+    $evaluate = fn (string $formula) => $service->evaluate($formula, $this->collection, $this->article);
+    expect($evaluate("row_count($id)"))->toBe(0)
+        ->and($evaluate("row_max($id, 'weight')"))->toBeNull()
+        ->and($evaluate("row_sum($id, 'weight')"))->toBe(0);
+    $this->putJson($this->cell, ['revision' => 0, 'value' => [
+        ['weight' => 0, 'reps' => 12], ['reps' => 10], ['weight' => 20], ['weight' => 10, 'reps' => 2],
+    ]])->assertOk();
+    expect($evaluate("row_avg($id, 'weight * reps')"))->toEqual(10)
+        ->and($evaluate("row_avg($id, 'weight')"))->toEqual(10)
+        ->and($evaluate("row_count($id)"))->toEqual(4);
+});
+
+test('sorting a repeater column uses the row count instead of encoded text', function () {
+    $this->putJson($this->cell, ['revision' => 0, 'value' => [['weight' => 1], ['weight' => 2]]])->assertOk();
+    $other = $this->article->replicate();
+    $other->title = 'B';
+    $other->save();
+    $this->putJson(route('collections.cells.update', [$this->collection->workspace, $this->collection, $other, $this->id]), [
+        'revision' => 0, 'value' => [['weight' => 9]],
+    ])->assertOk();
+    $entries = $this->collection->articles();
+    app(SortCollectionEntries::class)->apply($entries, $this->collection, [['property_id' => $this->id, 'direction' => 'asc']]);
+    expect($entries->pluck('title')->all())->toBe(['B', 'A']);
+});
