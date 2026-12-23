@@ -22,7 +22,20 @@ const results = (query: string) =>
     commands.filter((item) => matchesCommand(item.title, item.code, query, commands)).map((item) => item.code);
 
 test('commands match by hidden identifier, German title and partial words', () => {
-    assert.deepEqual(results(''), ['todo', 'new_page', 'new_subpage', 'new_date', 'new_idea', 'settings']);
+    assert.deepEqual(results(''), [
+        'todo',
+        'new_page',
+        'new_subpage',
+        'new_date',
+        'new_idea',
+        'settings',
+        'inbox',
+        'calendar',
+        'tasks',
+        'ideas',
+        'tags',
+        'last_document',
+    ]);
     for (const { title, code } of commands) {
         assert.deepEqual(results(code), [code]);
         assert.deepEqual(results(title), [code]);
@@ -93,4 +106,21 @@ test('translated titles and stable command codes find the same actions', () => {
         commandGroups([{ value: 'reminder', page: true }], [], 'A & B', translate)[0].label,
         'Current page · A & B',
     );
+});
+
+test('navigation commands are grouped, searchable and deduplicated against recent commands', () => {
+    const groups = commandGroups(
+        commands.map(({ code }) => ({ value: code })),
+        ['calendar'],
+        '',
+        t,
+    );
+    assert.deepEqual(
+        groups.at(-1)?.items.map((item) => item.value),
+        ['inbox', 'tasks', 'ideas', 'tags', 'last_document'],
+    );
+    assert.equal(groups.flatMap((group) => group.items).filter((item) => item.value === 'calendar').length, 1);
+    assert.deepEqual(results('postbox'), ['inbox']);
+    assert.deepEqual(results('letzten dok'), ['last_document']);
+    assert.deepEqual(results('aufgaben'), ['tasks']);
 });

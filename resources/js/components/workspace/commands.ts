@@ -5,6 +5,7 @@ import {
     FileDown,
     FilePlus2,
     FileSymlink,
+    History,
     Lightbulb,
     Link2,
     ListChecks,
@@ -13,6 +14,9 @@ import {
     Tags,
 } from 'lucide-react';
 
+import { areas } from './areas.ts';
+
+const navigation = [...areas, { code: 'last_document', icon: History }] as const;
 const general = [
     {
         code: 'todo',
@@ -38,6 +42,7 @@ const general = [
         code: 'settings',
         icon: Settings,
     },
+    ...navigation,
 ] as const;
 
 export type CommandCode = (typeof general)[number]['code'];
@@ -52,6 +57,7 @@ export function localizedCommands(t: TFunction<'editor'>) {
 export function matchesCommand(title: string, code: string, query: string, commands: readonly { title: string }[]) {
     const term = query.toLowerCase().trim();
     if (code && commands.some((item) => item.title.toLowerCase() === term)) return title.toLowerCase() === term;
+    if (code === 'inbox' && term === 'postbox') return true;
     const words = term.split(/\s+/);
     const label = title.toLowerCase();
     return words.every((word) => label.includes(word) || code.includes(word));
@@ -117,9 +123,11 @@ export function commandGroups<T extends { value: string; page?: boolean }>(
 ) {
     const last = recent.flatMap((code) => options.filter((item) => item.value === code));
     const remaining = options.filter((item) => !recent.includes(item.value));
+    const isNavigation = (item: T) => navigation.some(({ code }) => code === item.value);
     return [
         { label: t('recentCommands'), items: last },
         { label: t('pageCommands', { title }), items: remaining.filter((item) => item.page) },
-        { label: t('commands'), items: remaining.filter((item) => !item.page) },
+        { label: t('commands'), items: remaining.filter((item) => !item.page && !isNavigation(item)) },
+        { label: t('navigationCommands'), items: remaining.filter(isNavigation) },
     ].filter((group) => group.items.length);
 }

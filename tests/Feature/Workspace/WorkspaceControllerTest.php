@@ -45,7 +45,14 @@ test('workspace overview shows six recent accessible documents across workspaces
         ->where('recentArticles.1.public_id', $articles[6]->public_id)
         ->where('recentArticles.5.id', $articles[2]->id));
 
+    $this->getJson(route('public-articles.last-visited'))->assertExactJson(['public_id' => $shared->public_id]);
+    $this->getJson(route('public-articles.last-visited', ['exclude' => $shared->id]))
+        ->assertExactJson(['public_id' => $articles[6]->public_id]);
+
     $shared->shares()->delete();
+    $this->getJson(route('public-articles.last-visited'))->assertExactJson(['public_id' => $articles[6]->public_id]);
+    $this->actingAs($other)->getJson(route('public-articles.last-visited'))->assertExactJson(['public_id' => null]);
+    $this->actingAs($user);
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page
         ->has('recentArticles', 6)->where('recentArticles.0.id', $articles[6]->id));
 });

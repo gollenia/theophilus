@@ -487,6 +487,7 @@ export function WorkspaceShell({
                 )}
                 {paletteOpen && (
                     <CommandPalette
+                        activeArticleId={activeArticleId}
                         close={() => setPaletteOpen(false)}
                         pageTitle={activeArticleTitle ?? t('untitled')}
                         pageActions={{

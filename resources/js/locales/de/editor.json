@@ -671,7 +671,33 @@
     "recentCommands": "Zuletzt verwendet",
     "pageCommands": "Aktuelle Seite · {{title}}",
     "commands": "Befehle",
+    "navigationCommands": "Navigation",
+    "noPreviousDocument": "Kein weiteres zuletzt geöffnetes Dokument verfügbar.",
     "palette": {
+        "inbox": {
+            "title": "Posteingang öffnen",
+            "description": "Benachrichtigungen in der Postbox ansehen."
+        },
+        "calendar": {
+            "title": "Kalender öffnen",
+            "description": "Termine und Erinnerungen ansehen."
+        },
+        "tasks": {
+            "title": "Aufgaben öffnen",
+            "description": "Zur Aufgabenübersicht springen."
+        },
+        "ideas": {
+            "title": "Ideen öffnen",
+            "description": "Gespeicherte Ideen durchsuchen und bearbeiten."
+        },
+        "tags": {
+            "title": "Tags öffnen",
+            "description": "Tags durchsuchen und verwalten."
+        },
+        "last_document": {
+            "title": "Zum letzten Dokument springen",
+            "description": "Das zuletzt besuchte andere Dokument öffnen."
+        },
         "todo": {
             "title": "Neue Aufgabe hinzufügen",
             "description": "Eine Aufgabe mit optionalem Zieldatum anlegen."

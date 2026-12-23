@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { Command, CommandDialog, CommandInput } from '@/components/ui/command';
@@ -9,7 +9,9 @@ import { toast } from '@/components/ui/sonner';
 import { request } from '@/lib/json-request';
 import { store as storeArticle } from '@/routes/articles';
 import { page as ideasPage, parents, store as storeIdea } from '@/routes/ideas';
+import { lastVisited, show as showArticle } from '@/routes/public-articles';
 import { page as tasksPage } from '@/routes/tasks';
+import { areaRoutes } from './areaRoutes';
 import { CommandResults, type Option } from './CommandResults';
 import {
     type CommandCode,
@@ -26,6 +28,7 @@ import { WorkspaceIcon } from './WorkspaceIcon';
 type Membership = WorkspaceSummary & { pivot?: { role: WorkspaceSummary['role'] } };
 
 export function CommandPalette({
+    activeArticleId,
     close,
     settings,
     createPage,
@@ -35,6 +38,7 @@ export function CommandPalette({
     workspace,
     workspaces,
 }: {
+    activeArticleId?: number;
     close: () => void;
     settings: () => void;
     createPage: () => void;
@@ -73,7 +77,44 @@ export function CommandPalette({
             workspace.role === 'editor' ||
             writable.some((item) => item.id === workspace.id));
 
+    const lookup = useRef<AbortController | null>(null);
+    useEffect(() => () => lookup.current?.abort(), []);
+
+    function navigate(area: keyof typeof areaRoutes) {
+        close();
+        router.visit(areaRoutes[area]());
+    }
+
     const actions: Record<CommandCode, () => void> = {
+        inbox: () => navigate('inbox'),
+        calendar: () => navigate('calendar'),
+        tasks: () => navigate('tasks'),
+        ideas: () => navigate('ideas'),
+        tags: () => navigate('tags'),
+        last_document: async () => {
+            const controller = new AbortController();
+            lookup.current = controller;
+            setPending(true);
+            try {
+                const { public_id } = await request<{ public_id: string | null }>(
+                    lastVisited({ query: { exclude: activeArticleId } }),
+                    undefined,
+                    controller.signal,
+                );
+                if (controller.signal.aborted) return;
+                if (!public_id) {
+                    toast.info(tEditor('noPreviousDocument'));
+                    return;
+                }
+                rememberCommand(userId, 'last_document');
+                close();
+                router.visit(showArticle(public_id));
+            } catch {
+                if (!controller.signal.aborted) toast.error(tEditor('couldNotLoadPages'));
+            } finally {
+                if (!controller.signal.aborted) setPending(false);
+            }
+        },
         todo: () => {
             close();
             if (component === 'tasks/index') {
@@ -180,7 +221,8 @@ export function CommandPalette({
             description,
             icon: <Icon aria-hidden="true" className="size-5 text-muted-foreground" />,
             run: () => {
-                if (code !== 'new_page' && code !== 'new_subpage' && code !== 'new_idea') rememberCommand(userId, code);
+                if (code !== 'new_page' && code !== 'new_subpage' && code !== 'new_idea' && code !== 'last_document')
+                    rememberCommand(userId, code);
                 actions[code]();
             },
         }));

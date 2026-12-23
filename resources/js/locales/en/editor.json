@@ -671,7 +671,33 @@
     "recentCommands": "Recently used",
     "pageCommands": "Current page · {{title}}",
     "commands": "Commands",
+    "navigationCommands": "Navigation",
+    "noPreviousDocument": "No other recently opened document is available.",
     "palette": {
+        "inbox": {
+            "title": "Open inbox",
+            "description": "View your notifications."
+        },
+        "calendar": {
+            "title": "Open calendar",
+            "description": "View events and reminders."
+        },
+        "tasks": {
+            "title": "Open tasks",
+            "description": "Go to your task overview."
+        },
+        "ideas": {
+            "title": "Open ideas",
+            "description": "Browse and edit your ideas."
+        },
+        "tags": {
+            "title": "Open tags",
+            "description": "Browse and manage tags."
+        },
+        "last_document": {
+            "title": "Go to last document",
+            "description": "Open the most recent document other than the current one."
+        },
         "todo": {
             "title": "Add a new task",
             "description": "Create a task with an optional due date."

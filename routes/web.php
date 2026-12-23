@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('tag-links/{article}/{link}', [TagLinkController::class, 'destroy'])->name('tag-links.destroy');
 
     Route::get('search', [ArticleSearchController::class, 'global'])->name('global-search.index');
+    Route::get('d/last', [PublicArticleController::class, 'lastVisited'])->name('public-articles.last-visited');
     Route::get('d/{publicId}', [PublicArticleController::class, 'show'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.show');
     Route::get('d/{publicId}/print', [PublicArticleController::class, 'printView'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.print');
     Route::get('d/{publicId}/blocks/{block}', [PublicArticleController::class, 'block'])->where('publicId', '[A-Za-z0-9_-]{22}')->name('public-articles.blocks.show');
