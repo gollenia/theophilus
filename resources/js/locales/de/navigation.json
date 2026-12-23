@@ -94,6 +94,11 @@
         "failed": "Die Einträge konnten nicht geladen werden."
     },
     "events": {
+        "localCalendar": "Theophilus",
+        "articleReminders": "Seitenerinnerungen",
+        "taskDeadlines": "Aufgaben mit Zieldatum",
+        "collectionDates": "Collection-Termine",
+        "googleCalendar": "Google Kalender",
         "title": "Termine",
         "connect": "Google Kalender verbinden",
         "loading": "Termine werden geladen …",

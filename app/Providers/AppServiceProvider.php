@@ -9,6 +9,7 @@ use App\Services\ArticleReminders;
 use App\Services\AudioTranscriptionProvider;
 use App\Services\Calendar\CalendarEventSource;
 use App\Services\Calendar\CollectionDateSource;
+use App\Services\Calendar\TaskDueDateSource;
 use App\Services\LocalizationContext;
 use App\Services\OpenAiTranscription;
 use App\Services\SmtpConfiguration;
@@ -35,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AudioTranscriptionProvider::class, OpenAiTranscription::class);
         $this->app->scoped(LocalizationContext::class);
         $this->app->singleton(SmtpConfiguration::class);
-        $this->app->tag([ArticleReminders::class, CollectionDateSource::class], CalendarEventSource::class);
+        $this->app->tag([ArticleReminders::class, CollectionDateSource::class, TaskDueDateSource::class], CalendarEventSource::class);
     }
 
     /**

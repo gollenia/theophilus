@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { calendarListCache, clearCalendarData } from '@/components/calendar/calendarDataCache';
 import { calendars as calendarsRoute } from '@/routes/google-calendar';
 
+import { useCalendarSelection } from './useCalendarSelection';
+
 export type GoogleCalendarInfo = {
     id: string;
     name: string;
@@ -16,6 +18,7 @@ type CalendarContext = {
     connected: boolean;
     userId: number | null;
     calendars: GoogleCalendarInfo[];
+    selection: ReturnType<typeof useCalendarSelection>;
     loading: boolean;
     error: string;
     revision: number;
@@ -40,6 +43,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
         data: connected && userId !== null ? (calendarListCache.read(String(userId)) ?? []) : [],
     }));
     const calendars = calendarState.userId === userId && connected ? calendarState.data : emptyCalendars;
+    const selection = useCalendarSelection(userId, calendars, page.component === 'calendar/index' ? page.url : '');
     const [loading, setLoading] = useState(false);
     const [failed, setFailed] = useState(false);
     const error = failed ? t('events.calendarsFailed') : '';
@@ -107,6 +111,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
             connected,
             userId,
             calendars,
+            selection,
             loading,
             error,
             revision,
@@ -121,6 +126,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
             connected,
             userId,
             calendars,
+            selection,
             loading,
             error,
             revision,

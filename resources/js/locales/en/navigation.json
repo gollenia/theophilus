@@ -94,6 +94,11 @@
         "failed": "Could not load entries."
     },
     "events": {
+        "localCalendar": "Theophilus",
+        "articleReminders": "Page reminders",
+        "taskDeadlines": "Task due dates",
+        "collectionDates": "Collection dates",
+        "googleCalendar": "Google Calendar",
         "title": "Events",
         "connect": "Connect Google Calendar",
         "loading": "Loading events…",
