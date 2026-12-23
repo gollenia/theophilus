@@ -16,6 +16,7 @@ import { MultiSelectEditor } from './cells/MultiSelectEditor';
 import { NumberEditor } from './cells/NumberCell';
 import { RatingCell } from './cells/RatingCell';
 import { RelationEditor } from './cells/RelationEditor';
+import { RepeaterEditor } from './cells/RepeaterEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { computedPropertyTypes } from './computedProperty';
@@ -91,6 +92,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                         display = formula?.error
                             ? ''
                             : formats.formatFormulaValue(formula?.value, property.configuration?.unit);
+                    else if (property.type === 'repeater') display = formats.repeater(property, value?.value_text);
                     else if (property.type === 'number')
                         display = formats.formatNumber(
                             value?.value_number,
@@ -134,7 +136,19 @@ export function PropertyInspector({ workspace, data }: Props) {
                     const close = () => setEditing(null);
                     let editor = null;
                     if (editing === property.id) {
-                        if (property.type === 'bible_reference')
+                        if (property.type === 'repeater')
+                            editor = (
+                                <RepeaterEditor
+                                    entry={data.entry}
+                                    property={property}
+                                    onClose={close}
+                                    onSave={async (entry, schema, rows) => {
+                                        await savePropertyValue(context, entry, schema, rows);
+                                        router.reload({ only: ['propertyInspector'] });
+                                    }}
+                                />
+                            );
+                        else if (property.type === 'bible_reference')
                             editor = (
                                 <BibleReferenceEditor
                                     value={value?.value_text}

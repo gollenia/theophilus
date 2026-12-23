@@ -267,7 +267,9 @@ export function CollectionTableView({
                 preserveScroll: true,
                 onError: (errors) =>
                     setFormulaError(
-                        errors.expression ??
+                        errors.fields ??
+                            Object.entries(errors).find(([key]) => key.startsWith('fields.'))?.[1] ??
+                            errors.expression ??
                             errors.decimal_places ??
                             errors.unit ??
                             errors.name ??
@@ -610,6 +612,9 @@ export function CollectionTableView({
                 onIconChange={savePropertyIcon}
                 onTitleSave={saveTitle}
                 onValueSave={saveValue}
+                onRowsSave={(entry, property, rows) =>
+                    saveAndRefresh(() => savePropertyValue({ workspace, collection }, entry, property, rows))
+                }
                 onCreateOption={createOption}
                 onRelationsSave={saveRelations}
                 onLocationSave={saveLocation}

@@ -5,7 +5,10 @@ import { store as storeOption } from '@/routes/collections/properties/options';
 import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption } from './types';
 
 type Context = { workspace: { slug: string }; collection: { id: number } };
-type CellValue = string | number | boolean | null;
+
+import type { RepeaterRow } from './repeater';
+
+type CellValue = RepeaterRow[] | string | number | boolean | null;
 
 export class RequestError extends Error {
     constructor(

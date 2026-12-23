@@ -24,6 +24,7 @@ export function displayValue(
             .map((relation) => relation.target_article?.title || formats.unnamed)
             .join(', ');
     if (!value) return '';
+    if (property.type === 'repeater') return formats.repeater(property, value.value_text);
     if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
     if (property.type === 'person') return value.person?.name ?? '';
     if (property.type === 'duration') return formatDuration(value.value_number);

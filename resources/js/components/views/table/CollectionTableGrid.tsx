@@ -22,6 +22,7 @@ import { MultiSelectEditor } from './cells/MultiSelectEditor';
 import { NumberEditor } from './cells/NumberCell';
 import { RatingCell } from './cells/RatingCell';
 import { RelationEditor } from './cells/RelationEditor';
+import { RepeaterEditor, type SaveRows } from './cells/RepeaterEditor';
 import { SelectEditor } from './cells/SelectCell';
 import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
@@ -57,6 +58,7 @@ interface Props {
     entries: CollectionEntry[];
     properties: CollectionProperty[];
     onTitleSave: (entry: CollectionEntry, title: string) => void;
+    onRowsSave: SaveRows;
     onValueSave: (
         entry: CollectionEntry,
         property: CollectionProperty,
@@ -110,6 +112,7 @@ export function CollectionTableGrid({
     entries,
     properties,
     onTitleSave,
+    onRowsSave,
     onValueSave,
     onColumnsReorder,
     columnWidths,
@@ -265,11 +268,19 @@ export function CollectionTableGrid({
                         </button>
                     </ColumnMenu>
                 ),
+                editable: property.type === 'repeater' ? canEdit : undefined,
                 editorOptions: { commitOnOutsideClick: false, closeOnExternalRowChange: false },
                 renderCell: ({ row }) => {
                     if (row.id === 0) return null;
                     if (property.type === 'tags') return <AssignedTags articleId={row.id} />;
                     const value = propertyValue(row, property.id);
+                    if (property.type === 'repeater')
+                        return (
+                            <span className="block truncate">
+                                {formats.repeater(property, value?.value_text) ||
+                                    (canEdit ? tView('repeater.addRow') : '')}
+                            </span>
+                        );
                     if (property.type === 'bible_reference') {
                         const reference = parseBibleReference(value?.value_text);
                         return reference ? (
@@ -374,6 +385,15 @@ export function CollectionTableGrid({
                         ? undefined
                         : ({ row, onClose }) => {
                               const value = propertyValue(row, property.id);
+                              if (property.type === 'repeater')
+                                  return (
+                                      <RepeaterEditor
+                                          entry={row}
+                                          property={property}
+                                          onClose={() => onClose(false)}
+                                          onSave={onRowsSave}
+                                      />
+                                  );
                               if (property.type === 'bible_reference')
                                   return (
                                       <BibleReferenceEditor
@@ -501,6 +521,12 @@ export function CollectionTableGrid({
                 if (args.row.id === 0) {
                     event.preventGridDefault();
                     onCreateEntry();
+                } else if (
+                    canEdit &&
+                    properties.some((p) => p.type === 'repeater' && args.column.key === `property-${p.id}`)
+                ) {
+                    event.preventGridDefault();
+                    args.setActivePosition(true);
                 }
             }}
             onCellDoubleClick={(args, event) => {

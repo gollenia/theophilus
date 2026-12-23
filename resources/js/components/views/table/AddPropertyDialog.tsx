@@ -10,6 +10,8 @@ import { CalendarPropertySwitch } from './CalendarPropertySwitch';
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
 import { propertyTypes } from './propertyTypes';
+import { fieldData, RepeaterFields } from './RepeaterFields';
+import { newField, type RepeaterField } from './repeater';
 import type { CollectionProperty, PropertyType } from './types';
 import { UnitInput } from './UnitInput';
 
@@ -31,6 +33,7 @@ export function AddPropertyDialog({
         type: PropertyType;
         options: string[];
         option_colors: (string | null)[];
+        fields?: RepeaterField[];
         expression?: string;
         show_in_calendar?: boolean;
         decimal_places?: number;
@@ -39,6 +42,7 @@ export function AddPropertyDialog({
 }) {
     const { t: tView } = useTranslation('collections');
 
+    const [fields, setFields] = useState<RepeaterField[]>([]);
     const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
@@ -54,6 +58,7 @@ export function AddPropertyDialog({
             setName('');
             setType('text');
             setTypeOpen(false);
+            setFields([newField()]);
             setShowInCalendar(false);
             setDecimalPlaces(0);
             setUnit('');
@@ -68,6 +73,7 @@ export function AddPropertyDialog({
         onSubmit({
             name,
             type,
+            ...(type === 'repeater' ? { fields: fieldData(fields) } : {}),
             options: filled.map((option) => option.label.trim()),
             option_colors: filled.map((option) => option.color),
             ...(type === 'date' ? { show_in_calendar: showInCalendar } : {}),
@@ -81,7 +87,7 @@ export function AddPropertyDialog({
             <PopoverContent
                 anchor={anchor}
                 align="start"
-                className="w-80 max-h-[min(80vh,var(--available-height))] overflow-y-auto"
+                className="w-80 max-w-[calc(100vw-1rem)] max-h-[min(80vh,var(--available-height))] overflow-y-auto"
             >
                 <PopoverTitle>{tView('addProperty')}</PopoverTitle>
                 <form className="grid gap-4" onSubmit={submit}>
@@ -146,6 +152,7 @@ export function AddPropertyDialog({
                             </Command>
                         </PopoverContent>
                     </Popover>
+                    {type === 'repeater' && <RepeaterFields fields={fields} onChange={setFields} />}
                     {type === 'date' && (
                         <CalendarPropertySwitch checked={showInCalendar} onChange={setShowInCalendar} />
                     )}

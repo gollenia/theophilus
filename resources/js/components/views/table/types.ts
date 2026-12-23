@@ -1,4 +1,6 @@
+import type { RepeaterField } from './repeater';
 export type PropertyType =
+    | 'repeater'
     | 'created_time'
     | 'last_edited_time'
     | 'word_count'
@@ -38,6 +40,7 @@ export interface CollectionProperty {
     formula?: { expression: string } | null;
     people?: { id: number; name: string }[];
     configuration?: {
+        fields?: RepeaterField[];
         show_in_calendar?: boolean;
         decimal_places?: number;
         unit?: string | null;

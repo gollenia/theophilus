@@ -55,19 +55,23 @@ export function FormulaEditor({
             )}
             <div>
                 <p className="mb-1 text-sm font-medium">{tView('insertProperty')}</p>
-                <div className="flex max-h-28 flex-wrap gap-1 overflow-auto">
+                <div className="flex max-h-56 flex-wrap gap-1 overflow-auto">
                     {properties.length ? (
-                        properties.map((property) => (
-                            <Button
-                                key={property.id}
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => insert(`prop(${property.id})`)}
-                            >
-                                {property.name}
-                            </Button>
-                        ))
+                        properties.map((property) =>
+                            property.type === 'repeater' ? (
+                                <RepeaterFunctions key={property.id} property={property} insert={insert} />
+                            ) : (
+                                <Button
+                                    key={property.id}
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => insert(`prop(${property.id})`)}
+                                >
+                                    {property.name}
+                                </Button>
+                            ),
+                        )
                     ) : (
                         <p className="text-sm text-muted-foreground">{tView('noPropertiesAvailable')}</p>
                     )}
@@ -90,5 +94,65 @@ export function FormulaEditor({
                 </p>
             </div>
         </div>
+    );
+}
+
+function RepeaterFunctions({ property, insert }: { property: CollectionProperty; insert: (text: string) => void }) {
+    const { t } = useTranslation('collections');
+    const fields = property.configuration?.fields?.filter((field) => field.type === 'number') ?? [];
+    return (
+        <details className="w-full min-w-0 rounded-md border border-neutral-300 px-2 py-1 text-sm dark:border-neutral-700">
+            <summary className="cursor-pointer truncate font-medium">{property.name}</summary>
+            <div className="mt-2 grid min-w-0 gap-2">
+                <Button
+                    type="button"
+                    className="justify-self-start"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => insert(`row_count(${property.id})`)}
+                >
+                    {t('repeater.count')}
+                </Button>
+                {fields.map((field) => (
+                    <div key={field.key}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="max-w-full"
+                            title={t('repeater.insert')}
+                            onClick={() => insert(field.key)}
+                        >
+                            <span className="truncate">{field.label}</span>
+                            <code className="truncate text-xs text-muted-foreground">{field.key}</code>
+                        </Button>
+                        <div className="flex flex-wrap gap-1">
+                            {(['sum', 'max', 'min', 'avg'] as const).map((method) => (
+                                <Button
+                                    key={method}
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => insert(`row_${method}(${property.id}, "${field.key}")`)}
+                                >
+                                    {t(`repeater.${method}`)}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+                {fields.length === 2 && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => insert(`row_sum(${property.id}, "${fields[0].key} * ${fields[1].key}")`)}
+                    >
+                        {t('repeater.product')}
+                    </Button>
+                )}
+                {fields.length > 0 && <p className="text-xs text-muted-foreground">{t('repeater.help')}</p>}
+            </div>
+        </details>
     );
 }

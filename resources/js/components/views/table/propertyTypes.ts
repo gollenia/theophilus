@@ -10,6 +10,7 @@ import {
     Link,
     Link2,
     List,
+    ListPlus,
     type LucideIcon,
     Mail,
     MapPin,
@@ -24,6 +25,7 @@ import {
 import type { PropertyType } from './types';
 
 export const propertyTypes: Record<PropertyType, { icon: LucideIcon }> = {
+    repeater: { icon: ListPlus },
     text: { icon: Type },
     created_time: { icon: CalendarDays },
     last_edited_time: { icon: CalendarClock },

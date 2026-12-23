@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { CalendarPropertySwitch } from './CalendarPropertySwitch';
 import { DecimalPlacesSelect } from './DecimalPlacesSelect';
 import { FormulaEditor } from './FormulaEditor';
+import { fieldData, RepeaterFields } from './RepeaterFields';
+import { newField, type RepeaterField } from './repeater';
 import type { CollectionProperty } from './types';
 import { UnitInput } from './UnitInput';
 
@@ -21,6 +23,7 @@ type Option = {
 export type PropertyUpdate = {
     name: string;
     options?: Option[];
+    fields?: RepeaterField[];
     expression?: string;
     decimal_places?: number;
     unit?: string | null;
@@ -46,6 +49,7 @@ export function EditPropertyDialog({
 }) {
     const { t: tView } = useTranslation('collections');
 
+    const [fields, setFields] = useState<RepeaterField[]>([]);
     const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
@@ -53,6 +57,7 @@ export function EditPropertyDialog({
     const [name, setName] = useState('');
     const [options, setOptions] = useState<Option[]>([]);
     useEffect(() => {
+        setFields(property?.configuration?.fields ?? [newField()]);
         setShowInCalendar(property?.configuration?.show_in_calendar ?? false);
         setDecimalPlaces(property?.configuration?.decimal_places ?? 0);
         setUnit(property?.configuration?.unit ?? '');
@@ -85,6 +90,7 @@ export function EditPropertyDialog({
                         if (!name.trim() || (hasOptions && options.some((option) => !option.label.trim()))) return;
                         onSave(property, {
                             name,
+                            ...(property.type === 'repeater' ? { fields: fieldData(fields) } : {}),
                             options: hasOptions ? options : undefined,
                             expression: property.type === 'formula' ? expression : undefined,
                             decimal_places: property.type === 'number' ? decimalPlaces : undefined,
@@ -101,6 +107,7 @@ export function EditPropertyDialog({
                     <p className="text-sm text-muted-foreground">
                         {tView('type')} {tView(`types.${property.type}`)}
                     </p>
+                    {property.type === 'repeater' && <RepeaterFields fields={fields} onChange={setFields} />}
                     {property.type === 'date' && (
                         <CalendarPropertySwitch checked={showInCalendar} onChange={setShowInCalendar} />
                     )}
