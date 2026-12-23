@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'future_date' => 'Choose a future date.',
+    'reminder_lead' => 'With this reminder offset, the reminder would already be due. Choose a later date.',
     'tag_unavailable' => 'An inserted tag is unavailable in this workspace.',
     'image_missing' => 'An image is no longer available.',
     'user_missing' => 'The user is unavailable.',

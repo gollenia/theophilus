@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'future_date' => 'Bitte wähle ein zukünftiges Datum.',
+    'reminder_lead' => 'Mit diesem Vorlauf wäre die Erinnerung bereits fällig. Bitte wähle ein späteres Datum.',
     'tag_unavailable' => 'Ein eingefügter Tag ist für diesen Workspace nicht verfügbar.',
     'image_missing' => 'Ein Bild ist nicht mehr verfügbar.',
     'user_missing' => 'Der Benutzer ist nicht verfügbar.',

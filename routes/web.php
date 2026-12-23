@@ -86,6 +86,9 @@ Route::middleware('auth')->group(function () {
     Route::get('tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'show'])->name('tasks.attachments.show');
     Route::delete('tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->name('tasks.attachments.destroy');
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::get('inbox/preview', [InboxController::class, 'preview'])->name('inbox.preview');
+    Route::patch('inbox/{inboxItem}', [InboxController::class, 'update'])->name('inbox.update');
+    Route::post('inbox/{inboxItem}/reschedule', [InboxController::class, 'reschedule'])->name('inbox.reschedule');
     Route::post('inbox/{inboxItem}/open', [InboxController::class, 'open'])->name('inbox.open');
     Route::post('inbox/{inboxItem}/approve', [InboxController::class, 'approve'])->name('inbox.approve');
     Route::delete('inbox/{inboxItem}', [InboxController::class, 'destroy'])->name('inbox.destroy');

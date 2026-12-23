@@ -3,6 +3,7 @@
 use App\Events\InboxItemCreated;
 use App\Models\Article;
 use App\Models\InboxItem;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Event;
@@ -149,4 +150,82 @@ test('the existing approval action opens the document by default', function () {
 
     $this->actingAs($this->owner)->post(route('inbox.approve', $proposal))
         ->assertRedirect(route('articles.show', [$this->workspace, $this->article]));
+});
+
+test('the inbox preview returns only the latest three recipient summaries without reading or exposing revoked items', function () {
+    $url = route('inbox.preview');
+    $this->getJson($url)->assertUnauthorized();
+    $this->actingAs($this->recipient)->getJson($url)->assertExactJson(['items' => []]);
+
+    $personal = ['recipient_id' => $this->recipient->id, 'workspace_id' => null, 'type' => 'personal_notification'];
+    InboxItem::factory()->create($personal + ['title' => 'Älter']);
+    $read = InboxItem::factory()->create($personal + ['title' => 'Gelesen', 'read_at' => now()]);
+    $unread = InboxItem::factory()->create($personal + ['title' => 'Persönlich', 'payload' => ['content' => ['private']]]);
+    $revoked = InboxItem::factory()->create([
+        'recipient_id' => $this->recipient->id, 'workspace_id' => $this->workspace->id,
+        'article_id' => $this->article->id, 'type' => 'article_shared', 'title' => 'Geheim',
+    ]);
+    InboxItem::factory()->create(['recipient_id' => $this->owner->id, 'workspace_id' => null, 'type' => 'personal_notification']);
+
+    $this->getJson($url)->assertOk()->assertExactJson(['items' => [
+        ['id' => $revoked->id, 'title' => null, 'type' => 'article_shared', 'read_at' => null],
+        ['id' => $unread->id, 'title' => 'Persönlich', 'type' => 'personal_notification', 'read_at' => null],
+        ['id' => $read->id, 'title' => 'Gelesen', 'type' => 'personal_notification', 'read_at' => $read->refresh()->read_at->toJSON()],
+    ]]);
+    expect($unread->refresh()->read_at)->toBeNull();
+});
+
+test('only the recipient can flag, unflag and mark a message unread independently', function () {
+    $item = InboxItem::factory()->create(['recipient_id' => $this->recipient->id, 'read_at' => now()]);
+    $url = route('inbox.update', $item);
+    $this->actingAs($this->owner)->patch($url, ['flagged' => true])->assertNotFound();
+    $this->actingAs($this->recipient)->patch($url, ['flagged' => true])->assertRedirect()->assertSessionHasNoErrors();
+    expect($item->refresh()->read_at)->not->toBeNull()->and($item->flagged)->toBeTrue();
+    $this->patch($url, ['unread' => true])->assertRedirect()->assertSessionHasNoErrors();
+    $this->get(route('inbox.index'))->assertInertia(fn ($page) => $page->where('items.0.flagged', true)->where('items.0.read_at', null)->where('inboxUnreadCount', 1)->where('items.0.can_reschedule', false));
+    $this->patch($url, ['flagged' => false])->assertSessionHasNoErrors();
+    expect($item->refresh()->flagged)->toBeFalse();
+    $this->post(route('inbox.reschedule', $item))->assertNotFound();
+});
+
+test('a page reminder can be delivered again once at local midnight while access lasts', function () {
+    $this->travelTo(now()->parse('2027-03-28 12:00 UTC'));
+    $item = InboxItem::factory()->create(['recipient_id' => $this->recipient->id, 'workspace_id' => $this->workspace->id, 'article_id' => $this->article->id, 'type' => 'article_reminder']);
+    $url = route('inbox.reschedule', $item);
+    $date = ['date' => '2027-03-29', 'timezone' => 'Europe/Vienna'];
+    $this->actingAs($this->owner)->post($url, $date)->assertNotFound();
+    $this->actingAs($this->recipient)->post($url, $date)->assertForbidden();
+    $this->workspace->members()->attach($this->recipient, ['role' => 'viewer']);
+    $this->post($url, ['date' => '2027-03-28'] + $date)->assertSessionHasErrors('date');
+    $this->post($url, $date)->assertSessionHasNoErrors();
+    expect($item->refresh()->read_at)->not->toBeNull();
+    $this->travel(599)->minutes();
+    $this->artisan('articles:send-reminders')->assertSuccessful();
+    expect(InboxItem::count())->toBe(1);
+    $this->travel(1)->minute();
+    $this->artisan('articles:send-reminders')->assertSuccessful();
+    $this->artisan('articles:send-reminders')->assertSuccessful();
+    expect(InboxItem::whereNull('read_at')->count())->toBe(1);
+});
+
+test('rescheduling a task keeps its local time and reminder offset and protects foreign and completed tasks', function () {
+    $this->travelTo(now()->parse('2027-03-27 12:00 UTC'));
+    $task = Task::factory()->create(['user_id' => $this->owner->id, 'due_date' => '2027-03-27', 'due_time' => '10:00:00', 'timezone' => 'Europe/Vienna', 'reminder_minutes' => 1440, 'reminded_at' => now()]);
+    $item = InboxItem::factory()->create(['recipient_id' => $this->recipient->id, 'workspace_id' => null, 'type' => 'task_reminder', 'payload' => ['task_id' => $task->id]]);
+    $date = ['date' => '2027-03-29', 'timezone' => 'Europe/Vienna'];
+    $url = route('inbox.reschedule', $item);
+    $this->actingAs($this->recipient)->post($url, $date)->assertNotFound();
+    $task->update(['user_id' => $this->recipient->id]);
+    $this->post($url, ['date' => '2027-03-28'] + $date)->assertSessionHasErrors('date');
+    expect($task->refresh()->due_date->toDateString())->toBe('2027-03-27');
+    $this->post($url, $date)->assertSessionHasNoErrors();
+    expect($task->refresh()->due_date->toDateString())->toBe('2027-03-29')
+        ->and($task->due_time)->toBe('10:00:00')->and($task->reminded_at)->toBeNull()
+        ->and($task->remind_at->utc()->toDateTimeString())->toBe('2027-03-28 08:00:00');
+    $this->travel(20)->hours();
+    $this->artisan('tasks:send-reminders')->assertSuccessful();
+    $this->artisan('tasks:send-reminders')->assertSuccessful();
+    expect(InboxItem::whereNull('read_at')->sole()->payload['task_id'])->toBe($task->id);
+    $task->update(['status' => 'completed']);
+    $this->post($url, $date)->assertNotFound();
 });
