@@ -1,19 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { CalendarDays, Inbox, Lightbulb, ListChecks, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { InboxTooltip } from '@/components/inbox/InboxTooltip';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { index as calendarIndex } from '@/routes/google-calendar';
-import { page as ideasPage } from '@/routes/ideas';
-import { index as inboxIndex } from '@/routes/inbox';
-import { page as tasksPage } from '@/routes/tasks';
-
-const tools = [
-    { key: 'inbox', icon: Inbox, href: inboxIndex },
-    { key: 'calendar', icon: CalendarDays, href: calendarIndex },
-    { key: 'tasks', icon: ListChecks, href: tasksPage },
-    { key: 'ideas', icon: Lightbulb, href: ideasPage },
-    { key: 'tags', icon: Tags, href: () => '/tags' },
-] as const;
+import { ControlTooltip } from '@/components/ui/tooltip';
+import { areaRoutes } from './areaRoutes';
+import { areas } from './areas';
 
 interface SidebarToolsProps {
     component: string;
@@ -30,16 +22,15 @@ export function SidebarTools({ component, unreadCount, mobile, onNavigate }: Sid
             aria-label={t('sidebar.tools')}
             className={mobile ? '-mx-3 flex shrink-0 border-t border-border px-1 pt-1.5' : 'flex items-center gap-1'}
         >
-            {tools.map(({ key, icon: Icon, href }) => {
+            {areas.map(({ code: key, icon: Icon }) => {
                 const active = component.startsWith(`${key}/`);
                 const highlighted = active && (mobile || (key !== 'inbox' && key !== 'calendar'));
                 const unread = key === 'inbox' && unreadCount > 0;
                 const label = t(`sidebar.${key}`);
-                return (
+                const trigger = (
                     <Button
                         key={key}
                         aria-label={unread ? t('sidebar.unread', { count: unreadCount }) : label}
-                        title={label}
                         size="icon-sm"
                         variant={highlighted ? 'secondary' : 'ghost'}
                         className={
@@ -49,41 +40,40 @@ export function SidebarTools({ component, unreadCount, mobile, onNavigate }: Sid
                         }
                         render={
                             <Link
-                                href={href()}
+                                href={areaRoutes[key]()}
                                 aria-current={active ? 'page' : undefined}
                                 onStart={mobile ? onNavigate : undefined}
                             />
                         }
                     >
-                        {mobile ? (
-                            <>
-                                <span className="relative">
-                                    <Icon aria-hidden className="size-6" />
-                                    {unread && (
-                                        <span
-                                            aria-hidden
-                                            className="absolute -top-1 -right-2 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-primary-foreground"
-                                        >
-                                            {unreadCount > 99 ? '99+' : unreadCount}
-                                        </span>
-                                    )}
-                                </span>
-                                <span className="max-w-full truncate">
-                                    {key === 'inbox' ? t('sidebar.postbox') : label}
-                                </span>
-                            </>
-                        ) : (
-                            <>
-                                <Icon aria-hidden />
-                                {unread && (
-                                    <span
-                                        aria-hidden
-                                        className="absolute top-0 right-0 size-2 rounded-full bg-blue-400"
-                                    />
-                                )}
-                            </>
+                        <span className="relative inline-flex">
+                            <Icon aria-hidden className={mobile ? 'size-6' : 'size-4'} />
+                            {unread && (
+                                <Badge
+                                    aria-hidden
+                                    size="xs"
+                                    variant="destructive"
+                                    className="pointer-events-none absolute -top-2 -right-2.5 tabular-nums md:-top-3"
+                                >
+                                    {unreadCount > 99 ? '99+' : unreadCount}
+                                </Badge>
+                            )}
+                        </span>
+                        {mobile && (
+                            <span className="max-w-full truncate">
+                                {key === 'inbox' ? t('sidebar.postbox') : label}
+                            </span>
                         )}
                     </Button>
+                );
+                return key === 'inbox' ? (
+                    <InboxTooltip key={key} unreadCount={unreadCount} mobile={mobile} onNavigate={onNavigate}>
+                        {trigger}
+                    </InboxTooltip>
+                ) : (
+                    <ControlTooltip label={label} key={key} side={mobile ? 'top' : 'bottom'}>
+                        {trigger}
+                    </ControlTooltip>
                 );
             })}
         </nav>

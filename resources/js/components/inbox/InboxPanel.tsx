@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Bell, Bot, Check, Inbox, ListChecks, Trash2, UserRound } from 'lucide-react';
+import { ArrowLeft, Bell, Bot, Check, Ellipsis, Flag, Inbox, ListChecks, UserRound } from 'lucide-react';
 import type { Value } from 'platejs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import { show as showArticle } from '@/routes/articles';
 import { approve, destroy, index, open } from '@/routes/inbox';
 import { page as tasksPage } from '@/routes/tasks';
 import { show as showWorkspace } from '@/routes/workspaces';
+import { InboxActions } from './InboxActions';
 
 type InboxType =
     | 'mcp_create'
@@ -27,6 +28,8 @@ type InboxType =
 export interface InboxItem {
     id: number;
     type: InboxType;
+    flagged: boolean;
+    can_reschedule: boolean;
     read_at: string | null;
     created_at: string | null;
     actor: string | null;
@@ -98,17 +101,15 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                             .slice(0, 2)
                             .join('')
                             .toUpperCase();
-                        return (
+                        const openItem = () =>
+                            router.post(open.url({ inboxItem: item.id }), mobile ? { open_in_inbox: true } : {}, {
+                                preserveScroll: mobile,
+                            });
+                        const row = (
                             <button
                                 key={item.id}
                                 type="button"
-                                onClick={() =>
-                                    router.post(
-                                        open.url({ inboxItem: item.id }),
-                                        mobile ? { open_in_inbox: true } : {},
-                                        { preserveScroll: mobile },
-                                    )
-                                }
+                                onClick={openItem}
                                 aria-current={selected?.id === item.id ? 'true' : undefined}
                                 className={`flex w-full items-start gap-3 max-md:py-4 border-b border-neutral-300 px-4 py-3 text-left hover:bg-accent/50 dark:border-neutral-700 ${selected?.id === item.id ? 'bg-accent' : ''}`}
                             >
@@ -139,6 +140,12 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                                             .join(' · ')}
                                     </span>
                                 </span>
+                                {item.flagged && (
+                                    <Flag
+                                        aria-label={tLib('flagged')}
+                                        className="mt-1 size-4 shrink-0 fill-current text-amber-600 dark:text-amber-400"
+                                    />
+                                )}
                                 {!item.read_at && (
                                     <>
                                         <span
@@ -149,6 +156,11 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                                     </>
                                 )}
                             </button>
+                        );
+                        return (
+                            <InboxActions key={item.id} item={item} onOpen={openItem} onDelete={() => removeItem(item)}>
+                                {row}
+                            </InboxActions>
                         );
                     })
                 ) : (
@@ -194,16 +206,16 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                                         .join(' · ')}
                                 </p>
                             </div>
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="max-md:size-11 max-md:[&_svg]:size-5"
-                                aria-label={isProposal ? tLib('reject') : tLib('removeItem')}
-                                title={isProposal ? tLib('reject') : tLib('removeItem')}
-                                onClick={() => removeItem(selected)}
-                            >
-                                <Trash2 />
-                            </Button>
+                            <InboxActions item={selected} onDelete={() => removeItem(selected)}>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="max-md:size-11 max-md:[&_svg]:size-5"
+                                    aria-label={tLib('actions')}
+                                >
+                                    <Ellipsis />
+                                </Button>
+                            </InboxActions>
                         </div>
                         {!selected.available ? (
                             <p className="mt-6 text-sm text-muted-foreground">{tLib('noAccess')}</p>
