@@ -2,6 +2,18 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.4](https://github.com/gollenia/theophilus/releases/tag/v1.8.4) – 2026-12-23
+
+### Neu
+
+- Mit dem Property-Typ „Repeater“ kannst du mehrere Einträge in einer Tabellenzelle erfassen. Du kombinierst Text, Zahlen, Ja/Nein-Felder, Datumsfelder und Auswahllisten und kannst die Einträge auch am Smartphone bearbeiten und verschieben.
+- Im Formeleditor kannst du Einträge zählen, Summen, Mittelwerte, Minima und Maxima berechnen und mehrere Zahlenfelder pro Zeile miteinander verrechnen. So lässt sich zum Beispiel das Trainingsvolumen aus Gewicht und Wiederholungen ermitteln.
+
+### Geändert
+
+- Liniendiagramme übernehmen die gemeinsame Einheit der Messreihen für Achse und Tooltip. Bei Messreihen mit Einheit passt sich die Skala den Werten an. Tage ohne Messwerte werden bei reinen Messreihen übersprungen.
+- Der Fortschrittsbalken bei App-Updates ist jetzt grau und bewegt sich langsamer.
+
 ## [v1.8.3](https://github.com/gollenia/theophilus/releases/tag/v1.8.3) – 2026-12-23
 
 ### Neu
