@@ -1,7 +1,11 @@
 import { router } from '@inertiajs/react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
+import { Button } from '@/components/ui/button';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
 import { update as updateArticle } from '@/routes/articles';
 import {
@@ -23,12 +27,13 @@ import { filterCollectionEntries } from '../collectionFilters';
 import { filterEntriesByTitle } from '../filterCollectionTitles';
 import { useCollectionFilters } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
-import { AddPropertyDialog } from './AddPropertyDialog';
+import { AddPropertyForm } from './AddPropertyForm';
 import { CollectionTableGrid } from './CollectionTableGrid';
 import { computedPropertyTypes } from './computedProperty';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { DeletePropertyDialog } from './DeletePropertyDialog';
-import { EditPropertyDialog, type PropertyUpdate } from './EditPropertyDialog';
+import { EditPropertyForm, type PropertyUpdate } from './EditPropertyForm';
+import { propertyTypes } from './propertyTypes';
 import {
     createPropertyOption,
     csrfHeaders,
@@ -45,6 +50,8 @@ import { type TableViewColumns, useColumnWidths } from './useColumnWidths';
 interface Props {
     ref?: Ref<CollectionTableViewHandle>;
     onCreateStarted: () => void;
+    propertyTarget: HTMLElement | null;
+    openPropertyInspector: () => void;
     toolbarTarget: HTMLElement | null;
     searchQuery: string;
     formulaProperties: CollectionProperty[];
@@ -62,6 +69,8 @@ export interface CollectionTableViewHandle {
 export function CollectionTableView({
     ref,
     onCreateStarted,
+    propertyTarget,
+    openPropertyInspector,
     toolbarTarget,
     searchQuery,
     formulaProperties,
@@ -91,13 +100,20 @@ export function CollectionTableView({
     const [sorts, setSorts] = useState<SortRule[]>(view.query_definition?.sorts ?? []);
     const [sorting, setSorting] = useState(false);
     const sortingRef = useRef(false);
-    const [isPropertyDialogOpen, setIsPropertyDialogOpen] = useState(false);
-    const [propertyAnchor, setPropertyAnchor] = useState<HTMLElement | null>(null);
-    const [insertPosition, setInsertPosition] = useState<{
-        insert_relative_to: number;
-        insert_side: 'left' | 'right';
-    } | null>(null);
-    const [editingProperty, setEditingProperty] = useState<CollectionProperty | null>(null);
+    const [action, setAction] = useState<
+        | { kind: 'edit'; property: CollectionProperty }
+        | { kind: 'add'; insert_relative_to: number; insert_side: 'left' | 'right' }
+        | null
+    >(null);
+    function closeProperty() {
+        setFormulaError(null);
+        setAction(null);
+    }
+    function editProperty(property: CollectionProperty) {
+        setFormulaError(null);
+        setAction({ kind: 'edit', property });
+        openPropertyInspector();
+    }
     const [error, setError] = useState<string | null>(null);
     const { widths: columnWidths, resize: resizeColumn } = useColumnWidths(
         view,
@@ -212,7 +228,7 @@ export function CollectionTableView({
         }
     }
     async function preparePropertyDeletion(property: CollectionProperty): Promise<void> {
-        setEditingProperty(null);
+        closeProperty();
         setPropertyToDelete(property);
         setDependentFormulas(null);
         setDeletePropertyError('');
@@ -244,7 +260,7 @@ export function CollectionTableView({
             }
             if (!response.ok) throw new Error();
             setPropertyToDelete(null);
-            router.reload({ only: ['entries', 'properties', 'formulaProperties', 'view'] });
+            router.reload({ only: ['entries', 'properties', 'cardProperties', 'formulaProperties', 'view'] });
         } catch {
             setDeletePropertyError(tView('propertyDeleteFailed'));
         } finally {
@@ -263,13 +279,20 @@ export function CollectionTableView({
     }): void {
         router.post(
             storeProperty.url({ workspace, collection }),
-            { ...data, ...insertPosition },
+            {
+                ...data,
+                insert_relative_to: action?.kind === 'add' ? action.insert_relative_to : undefined,
+                insert_side: action?.kind === 'add' ? action.insert_side : undefined,
+            },
             {
                 preserveScroll: true,
                 onError: (errors) =>
                     setFormulaError(
-                        errors.fields ??
-                            Object.entries(errors).find(([key]) => key.startsWith('fields.'))?.[1] ??
+                        errors.preview ??
+                            errors.fields ??
+                            Object.entries(errors).find(
+                                ([key]) => key.startsWith('fields.') || key.startsWith('preview.'),
+                            )?.[1] ??
                             errors.expression ??
                             errors.decimal_places ??
                             errors.unit ??
@@ -280,8 +303,7 @@ export function CollectionTableView({
                             tView('createPropertyFailed'),
                     ),
                 onSuccess: () => {
-                    setFormulaError(null);
-                    setIsPropertyDialogOpen(false);
+                    closeProperty();
                 },
             },
         );
@@ -475,11 +497,10 @@ export function CollectionTableView({
     function sortColumnDirection(propertyId: number, direction: 'asc' | 'desc'): void {
         void saveSorts([{ property_id: propertyId, direction }]);
     }
-    function insertProperty(propertyId: number, side: 'left' | 'right', anchor: HTMLElement): void {
-        setInsertPosition({ insert_relative_to: propertyId, insert_side: side });
-        setPropertyAnchor(anchor);
+    function insertProperty(propertyId: number, side: 'left' | 'right'): void {
+        setAction({ kind: 'add', insert_relative_to: propertyId, insert_side: side });
         setFormulaError(null);
-        setIsPropertyDialogOpen(true);
+        openPropertyInspector();
     }
     async function reorderColumns(source: string, target: string): Promise<void> {
         const sourceId = Number(source.replace('property-', ''));
@@ -525,7 +546,7 @@ export function CollectionTableView({
     }
     async function saveProperty(property: CollectionProperty, changes: PropertyUpdate): Promise<void> {
         if (property.id === 0) {
-            setEditingProperty(null);
+            closeProperty();
             return;
         }
         const previous = properties;
@@ -534,9 +555,8 @@ export function CollectionTableView({
         );
         try {
             await jsonRequest(updateProperty.url({ workspace, collection, property }), changes, 'PATCH');
-            setEditingProperty(null);
-            setFormulaError(null);
-            router.reload({ only: ['entries', 'properties', 'formulaProperties'] });
+            closeProperty();
+            router.reload({ only: ['entries', 'properties', 'cardProperties', 'formulaProperties'] });
         } catch (exception) {
             setProperties(previous);
             setFormulaError(exception instanceof Error ? exception.message : tView('propertyFailed'));
@@ -605,11 +625,9 @@ export function CollectionTableView({
                 onColumnsReorder={reorderColumns}
                 columnWidths={columnWidths}
                 onColumnResize={resizeColumn}
-                onEditProperty={setEditingProperty}
+                onEditProperty={editProperty}
                 onDeleteProperty={(property) => void preparePropertyDeletion(property)}
-                onEditTitleProperty={() =>
-                    setEditingProperty({ id: 0, name: tView('title'), type: 'text', options: [] })
-                }
+                onEditTitleProperty={() => editProperty({ id: 0, name: tView('title'), type: 'text', options: [] })}
                 onIconChange={savePropertyIcon}
                 onTitleSave={saveTitle}
                 onValueSave={saveValue}
@@ -651,31 +669,59 @@ export function CollectionTableView({
                 onClose={() => setEntryToDelete(null)}
                 onDelete={() => void deleteEntry()}
             />
-            <AddPropertyDialog
-                anchor={propertyAnchor}
-                properties={formulaProperties}
-                error={formulaError}
-                open={isPropertyDialogOpen}
-                onOpenChange={(open) => {
-                    setFormulaError(null);
-                    setIsPropertyDialogOpen(open);
-                }}
-                onSubmit={createProperty}
-            />
-            <EditPropertyDialog
-                onDelete={(property) => void preparePropertyDeletion(property)}
-                properties={formulaProperties}
-                error={formulaError}
-                open={editingProperty !== null}
-                property={editingProperty}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setFormulaError(null);
-                        setEditingProperty(null);
-                    }
-                }}
-                onSave={saveProperty}
-            />
+            {propertyTarget &&
+                createPortal(
+                    action?.kind === 'add' ? (
+                        <AddPropertyForm
+                            key={action.insert_relative_to + action.insert_side}
+                            properties={formulaProperties}
+                            error={formulaError}
+                            onCancel={closeProperty}
+                            onSubmit={createProperty}
+                        />
+                    ) : action?.kind === 'edit' ? (
+                        <EditPropertyForm
+                            key={action.property.id}
+                            property={action.property}
+                            entries={visibleEntries}
+                            onDelete={(property) => void preparePropertyDeletion(property)}
+                            properties={formulaProperties}
+                            error={formulaError}
+                            onCancel={closeProperty}
+                            onSave={saveProperty}
+                        />
+                    ) : (
+                        <InspectorSection title={tView('properties')}>
+                            <div className="flex flex-col gap-1">
+                                {properties.map((property) => {
+                                    const Icon = propertyTypes[property.type].icon;
+                                    return (
+                                        <Button
+                                            key={property.id}
+                                            type="button"
+                                            variant="ghost"
+                                            className="min-h-11 justify-start"
+                                            onClick={() => editProperty(property)}
+                                        >
+                                            <Icon />
+                                            <span className="flex-1 truncate text-left">{property.name}</span>
+                                            <ChevronRight />
+                                        </Button>
+                                    );
+                                })}
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => insertProperty(properties.at(-1)?.id ?? 0, 'right')}
+                                >
+                                    <Plus />
+                                    {tView('addProperty')}
+                                </Button>
+                            </div>
+                        </InspectorSection>
+                    ),
+                    propertyTarget,
+                )}
         </div>
     );
 }

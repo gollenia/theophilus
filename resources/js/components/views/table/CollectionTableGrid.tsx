@@ -71,7 +71,7 @@ interface Props {
     onColumnsReorder: (source: string, target: string) => void;
     columnWidths: Record<string, number>;
     onColumnResize: (key: string, width: number) => void;
-    onAddProperty: (propertyId: number, side: 'left' | 'right', anchor: HTMLElement) => void;
+    onAddProperty: (propertyId: number, side: 'left' | 'right') => void;
     onIconChange: (property: CollectionProperty, iconType: 'emoji' | 'lucide', icon: string) => void;
     onEditProperty: (property: CollectionProperty) => void;
     onDeleteProperty: (property: CollectionProperty) => void;
@@ -173,7 +173,7 @@ export function CollectionTableGrid({
                     titleColumn
                     onEdit={onEditTitleProperty}
                     onSort={(direction) => onSortDirection(0, direction)}
-                    onInsert={(side, anchor) => onAddProperty(0, side, anchor)}
+                    onInsert={(side) => onAddProperty(0, side)}
                 >
                     <button
                         type="button"
@@ -243,7 +243,7 @@ export function CollectionTableGrid({
                         onEdit={() => onEditProperty(property)}
                         onDelete={() => onDeleteProperty(property)}
                         onSort={(direction) => onSortDirection(property.id, direction)}
-                        onInsert={(side, anchor) => onAddProperty(property.id, side, anchor)}
+                        onInsert={(side) => onAddProperty(property.id, side)}
                     >
                         <PropertyIconSelector
                             property={property}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
@@ -115,6 +116,9 @@ function CollectionShowContent({
             /* Keep the selection for the current visit. */
         }
     }
+    const [propertyTarget, setPropertyTarget] = useState<HTMLDivElement | null>(null);
+    const [inspectorTab, setInspectorTab] = useState('collection');
+    const [inspectorRequest, requestInspector] = useState(0);
     const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const searchedEntries = useMemo(
@@ -233,45 +237,69 @@ function CollectionShowContent({
         { type: 'calendar', icon: CalendarDays, fallback: tView('calendar') },
         { type: 'gantt', icon: ChartGantt, fallback: tView('gantt') },
     ] as const;
+    const collectionPanel = (
+        <InspectorSection title={tView('collection')} icon={<ListTree />}>
+            <p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>
+            {collection.description && <p className="mt-2 text-sm">{collection.description}</p>}
+            {canEditViews && (
+                <div className="mt-5 space-y-2">
+                    <label htmlFor="collection-template" className="text-sm font-medium">
+                        {tView('defaultTemplate')}
+                    </label>
+                    <PagePicker
+                        id="collection-template"
+                        label={tView('defaultTemplate')}
+                        searchPlaceholder={tView('findTemplates')}
+                        value={collection.default_template_id?.toString() ?? 'none'}
+                        options={[
+                            { value: 'none', label: tView('noTemplate') },
+                            ...templates.map((template) => ({
+                                value: String(template.id),
+                                label: template.title || tView('unnamed'),
+                            })),
+                        ]}
+                        onChange={updateDefaultTemplate}
+                        disabled={savingTemplate}
+                    />
+                    <p className="text-xs text-muted-foreground">{tView('templateHint')}</p>
+                    {templateError && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {templateError}
+                        </p>
+                    )}
+                </div>
+            )}
+        </InspectorSection>
+    );
     return (
         <>
             <Head title={collection.name} />
             {hasRemoteChanges && <p role="status">{tView('conflict')}</p>}
             <WorkspaceShell
                 statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
+                inspectorOpenRequest={inspectorRequest}
                 inspector={
-                    <InspectorSection title={tView('collection')} icon={<ListTree />}>
-                        <p className="mt-2 text-sm text-muted-foreground">{collection.name}</p>
-                        {collection.description && <p className="mt-2 text-sm">{collection.description}</p>}
-                        {canEditViews && (
-                            <div className="mt-5 space-y-2">
-                                <label htmlFor="collection-template" className="text-sm font-medium">
-                                    {tView('defaultTemplate')}
-                                </label>
-                                <PagePicker
-                                    id="collection-template"
-                                    label={tView('defaultTemplate')}
-                                    searchPlaceholder={tView('findTemplates')}
-                                    value={collection.default_template_id?.toString() ?? 'none'}
-                                    options={[
-                                        { value: 'none', label: tView('noTemplate') },
-                                        ...templates.map((template) => ({
-                                            value: String(template.id),
-                                            label: template.title || tView('unnamed'),
-                                        })),
-                                    ]}
-                                    onChange={updateDefaultTemplate}
-                                    disabled={savingTemplate}
-                                />
-                                <p className="text-xs text-muted-foreground">{tView('templateHint')}</p>
-                                {templateError && (
-                                    <p role="alert" className="text-sm text-destructive">
-                                        {templateError}
-                                    </p>
-                                )}
-                            </div>
-                        )}
-                    </InspectorSection>
+                    canEditViews && activePresentation === 'table' ? (
+                        <Tabs
+                            value={inspectorTab}
+                            onValueChange={(tab) => {
+                                if (tab) setInspectorTab(tab);
+                            }}
+                        >
+                            <TabsList variant="inspector">
+                                <TabsTrigger value="collection">{tView('repeater.collectionTab')}</TabsTrigger>
+                                <TabsTrigger value="property">{tView('property')}</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="collection" keepMounted>
+                                {collectionPanel}
+                            </TabsContent>
+                            <TabsContent value="property" keepMounted className="min-w-0">
+                                <div ref={setPropertyTarget} />
+                            </TabsContent>
+                        </Tabs>
+                    ) : (
+                        collectionPanel
+                    )
                 }
                 activeCollectionId={collection.id}
                 activeArticleTitle={collection.name}
@@ -374,6 +402,11 @@ function CollectionShowContent({
                         {activePresentation === 'table' ? (
                             <CollectionTableView
                                 ref={tableRef}
+                                propertyTarget={canEditViews ? propertyTarget : null}
+                                openPropertyInspector={() => {
+                                    setInspectorTab('property');
+                                    requestInspector((n) => n + 1);
+                                }}
                                 onCreateStarted={() => setSearchQuery('')}
                                 toolbarTarget={toolbarTarget}
                                 searchQuery={searchQuery}

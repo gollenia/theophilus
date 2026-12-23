@@ -1,39 +1,35 @@
 import { ChevronsUpDown, Plus, X } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarPropertySwitch } from './CalendarPropertySwitch';
-import { DecimalPlacesSelect } from './DecimalPlacesSelect';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { FormulaEditor } from './FormulaEditor';
+import { PropertyCalendar, PropertyDetails, PropertyFormat, PropertyOptions } from './PropertySections';
 import { propertyTypes } from './propertyTypes';
-import { fieldData, RepeaterFields } from './RepeaterFields';
-import { newField, type RepeaterField } from './repeater';
+import { useRepeaterSettings } from './RepeaterFields';
+import type { RepeaterField, RepeaterPreview } from './repeater';
 import type { CollectionProperty, PropertyType } from './types';
-import { UnitInput } from './UnitInput';
 
-export function AddPropertyDialog({
-    open,
-    onOpenChange,
+export function AddPropertyForm({
+    onCancel,
     onSubmit,
     properties,
     error,
-    anchor,
 }: {
-    anchor: HTMLElement | null;
     properties: CollectionProperty[];
     error?: string | null;
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+    onCancel: () => void;
     onSubmit: (data: {
         name: string;
         type: PropertyType;
         options: string[];
         option_colors: (string | null)[];
         fields?: RepeaterField[];
+        preview?: RepeaterPreview;
         expression?: string;
         show_in_calendar?: boolean;
         decimal_places?: number;
@@ -42,7 +38,7 @@ export function AddPropertyDialog({
 }) {
     const { t: tView } = useTranslation('collections');
 
-    const [fields, setFields] = useState<RepeaterField[]>([]);
+    const repeater = useRepeaterSettings();
     const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
     const [unit, setUnit] = useState('');
@@ -53,27 +49,17 @@ export function AddPropertyDialog({
     const TypeIcon = propertyTypes[type].icon;
     const nextOptionId = useRef(1);
     const [options, setOptions] = useState([{ id: 0, label: '', color: null as string | null }]);
-    useEffect(() => {
-        if (open) {
-            setName('');
-            setType('text');
-            setTypeOpen(false);
-            setFields([newField()]);
-            setShowInCalendar(false);
-            setDecimalPlaces(0);
-            setUnit('');
-            setExpression('');
-            setOptions([{ id: nextOptionId.current++, label: '', color: null }]);
-        }
-    }, [open]);
+    if (repeater.editor) return repeater.editor;
+    const invalid = !name.trim() || (type === 'repeater' && !repeater.valid);
     function submit(event: FormEvent): void {
         event.preventDefault();
+        if (invalid) return;
         const filled =
             type === 'select' || type === 'multi_select' ? options.filter((option) => option.label.trim()) : [];
         onSubmit({
             name,
             type,
-            ...(type === 'repeater' ? { fields: fieldData(fields) } : {}),
+            ...(type === 'repeater' ? repeater.data : {}),
             options: filled.map((option) => option.label.trim()),
             option_colors: filled.map((option) => option.color),
             ...(type === 'date' ? { show_in_calendar: showInCalendar } : {}),
@@ -83,16 +69,14 @@ export function AddPropertyDialog({
         });
     }
     return (
-        <Popover open={open} onOpenChange={onOpenChange}>
-            <PopoverContent
-                anchor={anchor}
-                align="start"
-                className="w-80 max-w-[calc(100vw-1rem)] max-h-[min(80vh,var(--available-height))] overflow-y-auto"
-            >
-                <PopoverTitle>{tView('addProperty')}</PopoverTitle>
-                <form className="grid gap-4" onSubmit={submit}>
+        <div className="flex min-w-0 flex-col gap-3">
+            <form className="grid grid-cols-1 gap-3" onSubmit={submit}>
+                <PropertyDetails title={tView('addProperty')}>
+                    <Label htmlFor="new-property-name">{tView('name')}</Label>{' '}
                     <Input
                         autoFocus
+                        id="new-property-name"
+                        className="bg-card"
                         placeholder={tView('name')}
                         value={name}
                         onChange={(event) => setName(event.target.value)}
@@ -152,83 +136,91 @@ export function AddPropertyDialog({
                             </Command>
                         </PopoverContent>
                     </Popover>
-                    {type === 'repeater' && <RepeaterFields fields={fields} onChange={setFields} />}
-                    {type === 'date' && (
-                        <CalendarPropertySwitch checked={showInCalendar} onChange={setShowInCalendar} />
-                    )}
-                    {type === 'number' && <DecimalPlacesSelect value={decimalPlaces} onChange={setDecimalPlaces} />}
-                    {(type === 'number' || type === 'formula') && <UnitInput value={unit} onChange={setUnit} />}
-                    {type === 'formula' && (
-                        <FormulaEditor
-                            value={expression}
-                            onChange={setExpression}
-                            properties={properties}
-                            error={error}
-                        />
-                    )}
-                    {(type === 'select' || type === 'multi_select') && (
-                        <div className="grid gap-2">
-                            {options.map((option, index) => (
-                                <div className="flex gap-2" key={option.id}>
-                                    <ColorPicker
-                                        label={tView('optionColor', { name: option.label || tView('option') })}
-                                        value={option.color}
-                                        onChange={(color) =>
-                                            setOptions(
-                                                options.map((item, itemIndex) =>
-                                                    itemIndex === index ? { ...item, color } : item,
-                                                ),
-                                            )
+                </PropertyDetails>
+                {type === 'repeater' && repeater.overview}
+                {type === 'date' && <PropertyCalendar checked={showInCalendar} onChange={setShowInCalendar} />}
+                {type === 'number' && (
+                    <PropertyFormat
+                        unit={unit}
+                        onUnit={setUnit}
+                        decimals={decimalPlaces}
+                        onDecimals={setDecimalPlaces}
+                    />
+                )}
+                {type === 'formula' && (
+                    <>
+                        <FormulaEditor value={expression} onChange={setExpression} properties={properties} />
+                        <PropertyFormat compact unit={unit} onUnit={setUnit} />
+                    </>
+                )}
+                {(type === 'select' || type === 'multi_select') && (
+                    <PropertyOptions>
+                        {options.map((option, index) => (
+                            <div className="flex gap-2" key={option.id}>
+                                <ColorPicker
+                                    label={tView('optionColor', { name: option.label || tView('option') })}
+                                    value={option.color}
+                                    onChange={(color) =>
+                                        setOptions(
+                                            options.map((item, itemIndex) =>
+                                                itemIndex === index ? { ...item, color } : item,
+                                            ),
+                                        )
+                                    }
+                                />
+                                <Input
+                                    placeholder={tView('option')}
+                                    value={option.label}
+                                    onChange={(event) =>
+                                        setOptions(
+                                            options.map((item, itemIndex) =>
+                                                itemIndex === index ? { ...item, label: event.target.value } : item,
+                                            ),
+                                        )
+                                    }
+                                />
+                                {options.length > 1 && (
+                                    <Button
+                                        size="icon-sm"
+                                        aria-label={tView('delete')}
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            setOptions(options.filter((_, itemIndex) => itemIndex !== index))
                                         }
-                                    />
-                                    <Input
-                                        placeholder={tView('option')}
-                                        value={option.label}
-                                        onChange={(event) =>
-                                            setOptions(
-                                                options.map((item, itemIndex) =>
-                                                    itemIndex === index ? { ...item, label: event.target.value } : item,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                    {options.length > 1 && (
-                                        <Button
-                                            size="icon-sm"
-                                            type="button"
-                                            variant="ghost"
-                                            onClick={() =>
-                                                setOptions(options.filter((_, itemIndex) => itemIndex !== index))
-                                            }
-                                        >
-                                            <X />
-                                        </Button>
-                                    )}
-                                </div>
-                            ))}
-                            <Button
-                                size="sm"
-                                type="button"
-                                variant="outline"
-                                onClick={() =>
-                                    setOptions([...options, { id: nextOptionId.current++, label: '', color: null }])
-                                }
-                            >
-                                <Plus />
-                                {tView('option')}
-                            </Button>
-                        </div>
-                    )}
-                    {error && type !== 'formula' && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {error}
-                        </p>
-                    )}
-                    <div className="flex justify-end">
-                        <Button type="submit">{tView('add')}</Button>
-                    </div>
-                </form>
-            </PopoverContent>
-        </Popover>
+                                    >
+                                        <X />
+                                    </Button>
+                                )}
+                            </div>
+                        ))}
+                        <Button
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                setOptions([...options, { id: nextOptionId.current++, label: '', color: null }])
+                            }
+                        >
+                            <Plus />
+                            {tView('option')}
+                        </Button>
+                    </PropertyOptions>
+                )}
+                {error && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {error}
+                    </p>
+                )}
+                <div className="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" onClick={onCancel}>
+                        {tView('cancel')}
+                    </Button>
+                    <Button type="submit" disabled={invalid}>
+                        {tView('add')}
+                    </Button>
+                </div>
+            </form>
+        </div>
     );
 }
