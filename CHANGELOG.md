@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.5](https://github.com/gollenia/theophilus/releases/tag/v1.8.5) – 2026-12-23
+
+### Neu
+
+- Repeater können pro Eintrag eine Formel berechnen, etwa Gewicht mal Wiederholungen. Die Ergebnisse lassen sich in weiteren Formeln zusammenfassen.
+- Für die Zellenvorschau kannst du ein Feld und den ersten oder letzten Wert, die Summe, den Durchschnitt, das Minimum oder das Maximum wählen. Einheit und Anzahl der Einträge lassen sich zusätzlich anzeigen.
+
+### Geändert
+
+- In der Tabellenansicht findest du die Einstellungen für Collection und Property in zwei Tabs im Inspektor. Die einzelnen Bereiche lassen sich aufklappen. Repeater-Felder kannst du dort sortieren und einzeln bearbeiten.
+- Ein Klick auf eine Repeater-Zelle öffnet die Tabelle der Einträge. Zum Hinzufügen und Bearbeiten öffnet sich ein eigenes Formular. Nach dem Speichern oder Abbrechen kehrst du zur Übersicht zurück.
+- Der Formeleditor zeigt Feldnamen an und schlägt passende Felder und Funktionen vor. Über die Code-Ansicht kannst du den ursprünglichen Ausdruck bearbeiten.
+
 ## [v1.8.4](https://github.com/gollenia/theophilus/releases/tag/v1.8.4) – 2026-12-23
 
 ### Neu
