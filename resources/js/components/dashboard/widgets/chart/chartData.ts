@@ -98,6 +98,12 @@ export function chartData(
             if (number !== null) values[index].push(number);
         });
     }
+    // A missing measurement must not introduce a zero into a trend line.
+    if (settings.chart_type === 'line' && settings.series.every((s) => s.aggregation !== 'count')) {
+        for (const [name, values] of groups) {
+            if (values.every((numbers) => numbers.length === 0)) groups.delete(name);
+        }
+    }
     const result = Array.from(groups, ([name, values]) => {
         const point: Record<string, string | number> = { name };
         settings.series.forEach((series, index) => {

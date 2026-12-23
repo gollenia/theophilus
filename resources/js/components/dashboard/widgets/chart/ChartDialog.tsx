@@ -148,6 +148,7 @@ export function ChartDialog({
                                     <p className="text-sm text-muted-foreground">{tDash('incomplete')}</p>
                                 ) : (
                                     <DashboardChart
+                                        properties={table.properties}
                                         settings={settings}
                                         data={chartData(table.entries, table.properties, settings, formats)}
                                     />

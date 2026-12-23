@@ -43,7 +43,11 @@ export function ChartBlockPreview({
             : manualChartData(manual, settings, { value: tDashboard('value'), unnamed: tDashboard('unnamed') });
     return (
         <div className="flex h-80 w-full min-w-0 flex-col">
-            <DashboardChart data={chart.data} settings={chart.settings} />
+            <DashboardChart
+                properties={source === 'collection' ? collection.data?.properties : undefined}
+                data={chart.data}
+                settings={chart.settings}
+            />
         </div>
     );
 }

@@ -38,6 +38,7 @@ export function ChartWidget({
                 />
             ) : dashboardTables[String(widget.collection_id)] && widget.chart ? (
                 <DashboardChart
+                    properties={dashboardTables[String(widget.collection_id)].properties}
                     settings={widget.chart}
                     data={chartData(
                         dashboardTables[String(widget.collection_id)].entries,
