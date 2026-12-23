@@ -2,6 +2,28 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.3](https://github.com/gollenia/theophilus/releases/tag/v1.8.3) – 2026-12-23
+
+### Neu
+
+- Im Kalender lassen sich Google-Kalender, Seitenerinnerungen, Aufgaben mit Zieldatum und Collection-Termine einzeln einblenden. Die Auswahl bleibt pro Benutzer im Browser gespeichert.
+- Die Postbox zeigt die Zahl ungelesener Nachrichten und eine Vorschau der drei neuesten Einträge. Per Rechtsklick oder langem Drücken kannst du Nachrichten markieren, auf ungelesen setzen oder löschen.
+- Seitenerinnerungen lassen sich direkt im Posteingang erneut planen. Bei Aufgabenerinnerungen kannst du das Zieldatum ändern.
+- Die Befehlspalette öffnet Postbox, Kalender, Aufgaben, Ideen, Tags und das zuletzt besuchte andere Dokument.
+
+### Geändert
+
+- Aufgaben erscheinen auch am Desktop als Karten mit einem farbigen Rand für den Workspace. Die Filter unterstützen die Suche. Auf dem Smartphone zeigt ein kleiner Kreis den Fortschritt.
+- Workspaces stehen in der Seitenleiste zu zweit nebeneinander. Auf dem Smartphone haben Termine größere Schaltflächen und Dashboard-Widgets mehr Platz.
+
+### Behoben
+
+- Nach der Update-Bestätigung wartet die App auf die Installation und Aktivierung des Service Workers. Ein animierter Balken zeigt die Wartezeit an. Dadurch entfällt die zweite Aufforderung beim Neuladen.
+
+### Hinweis für den Betrieb
+
+- Die neue Datenbankmigration ergänzt die Spalte `flagged` für bestehende und neue Postbox-Nachrichten.
+
 ## [v1.8.2](https://github.com/gollenia/theophilus/releases/tag/v1.8.2) – 2026-12-22
 
 ### Geändert
