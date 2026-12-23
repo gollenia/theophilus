@@ -91,11 +91,11 @@ function UpcomingEventsSidebar() {
                     {t('events.connect')}
                 </Link>
             ) : error || eventsError ? (
-                <p role="alert" className="px-2.5 py-1 text-xs text-destructive">
+                <p role="alert" className="px-2.5 py-1 text-xs mobile-nav:text-sm text-destructive">
                     {error || t('events.failed')}
                 </p>
             ) : (loading || eventsLoading) && events.length === 0 ? (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">{t('events.loading')}</p>
+                <p className="px-2.5 py-1 text-xs mobile-nav:text-sm text-muted-foreground">{t('events.loading')}</p>
             ) : events.length ? (
                 <nav aria-label={t('events.upcoming')} className="mt-2 grid gap-0.5">
                     {events.map(({ event, calendar }) => (
@@ -104,23 +104,23 @@ function UpcomingEventsSidebar() {
                             href={calendarIndex.url({
                                 query: { calendar: calendar.id, date: eventDate(event), event: event.id },
                             })}
-                            className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 hover:bg-accent/50"
+                            className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-1.5 hover:bg-accent/50 mobile-nav:gap-3 mobile-nav:py-3"
                         >
                             <span
-                                className="size-2.5 shrink-0 rounded-sm bg-muted-foreground"
+                                className="size-2.5 shrink-0 rounded-sm bg-muted-foreground mobile-nav:size-3.5"
                                 style={calendar.color ? { backgroundColor: calendar.color } : undefined}
                             />
-                            <span className="min-w-0 flex-1 truncate text-sm">
+                            <span className="min-w-0 flex-1 truncate text-sm mobile-nav:text-[17px] mobile-nav:leading-6">
                                 {event.summary || t('events.event')}
                             </span>
-                            <span className="shrink-0 text-xs text-muted-foreground">
+                            <span className="shrink-0 text-xs text-muted-foreground mobile-nav:text-[15px] mobile-nav:tabular-nums">
                                 {formatEventStart(event, undefined, region)}
                             </span>
                         </Link>
                     ))}
                 </nav>
             ) : (
-                <p className="px-2.5 py-1 text-xs text-muted-foreground">{t('events.empty')}</p>
+                <p className="px-2.5 py-1 text-xs mobile-nav:text-sm text-muted-foreground">{t('events.empty')}</p>
             )}
         </SidebarSection>
     );

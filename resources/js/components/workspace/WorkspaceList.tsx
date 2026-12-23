@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react';
+import { cn } from 'cn';
 import { MoreHorizontal, PencilLine, Settings2, Share2 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -12,7 +14,8 @@ import {
 import { ShareWorkspaceDialog } from '@/components/workspace/ShareWorkspaceDialog';
 import { SidebarSection } from '@/components/workspace/SidebarSection';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { WorkspaceIconBadge } from '@/components/workspace/WorkspaceIcon';
+import { WorkspaceIcon } from '@/components/workspace/WorkspaceIcon';
+import { workspaceColor } from '@/lib/color-palette';
 import { show as workspaceShow, index as workspacesIndex } from '@/routes/workspaces';
 
 interface WorkspaceListProps {
@@ -54,16 +57,30 @@ export function WorkspaceList({
                     </div>
                 }
             >
-                <nav className="mt-1 grid gap-0.5">
+                <nav className="mt-1 grid grid-cols-2 gap-1.5 mobile-nav:gap-2 [&>*]:min-w-0">
                     {displayedWorkspaces.map((item) => {
+                        const active = activeWorkspace?.id === item.id;
                         const workspaceLink = (
-                            <Link
-                                className={`flex min-w-0 items-center gap-1.5 rounded-md py-1.5 px-2.5 text-sm hover:bg-stone-200/70 dark:hover:bg-accent ${activeWorkspace?.id === item.id ? 'bg-stone-200/70 font-medium text-foreground dark:bg-accent' : 'text-stone-700 dark:text-foreground'}`}
-                                href={workspaceShow(item)}
+                            <Button
+                                variant="outline"
+                                nativeButton={false}
+                                render={<Link href={workspaceShow(item)} />}
+                                aria-current={active ? 'page' : undefined}
+                                title={item.name}
+                                style={{ '--workspace-color': workspaceColor(item.color) } as CSSProperties}
+                                className={cn(
+                                    'w-full min-w-0 justify-start gap-2.5 text-left shadow-none mobile-nav:h-12',
+                                    active
+                                        ? 'border-(--workspace-color)/55 bg-(--workspace-color)/15 font-semibold hover:bg-(--workspace-color)/20 dark:border-(--workspace-color)/60 dark:bg-(--workspace-color)/20 dark:hover:bg-(--workspace-color)/25'
+                                        : 'border-(--workspace-color)/25 bg-(--workspace-color)/5 font-normal hover:bg-(--workspace-color)/10 dark:border-(--workspace-color)/30 dark:bg-(--workspace-color)/10 dark:hover:bg-(--workspace-color)/15',
+                                )}
                             >
-                                <WorkspaceIconBadge workspace={item} />
-                                <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                            </Link>
+                                <WorkspaceIcon
+                                    workspace={item}
+                                    className="size-4 shrink-0 object-contain text-center leading-4 text-[color-mix(in_oklab,var(--workspace-color)_60%,var(--foreground))] mobile-nav:size-5 mobile-nav:leading-5"
+                                />
+                                <span className="min-w-0 truncate">{item.name}</span>
+                            </Button>
                         );
 
                         if (item.role !== 'owner') {

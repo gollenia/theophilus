@@ -18,6 +18,7 @@ import { DocumentTree } from '@/components/tree/DocumentTree';
 import { TemplateTree, type TemplateTreeItem } from '@/components/tree/TemplateTree';
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { ControlTooltip } from '@/components/ui/tooltip';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
@@ -229,30 +230,33 @@ export function WorkspaceSidebar({
                 <SidebarResizeHandle width={sidebarWidth} onWidthChange={changeSidebarWidth} />
             )}
             <div className="flex shrink-0 items-center justify-between gap-1">
-                {isMobile && <SidebarAccount openPanel={openPanel} variant="mobile" />}
-                <Button
-                    aria-label={toggleLabel}
-                    onClick={onToggleCollapsed}
-                    size="icon-sm"
-                    className={isMobile ? 'size-11' : undefined}
-                    title={toggleLabel}
-                    variant="ghost"
-                >
-                    {isMobile ? (
-                        <X aria-hidden className="size-5" />
-                    ) : isCollapsed ? (
-                        <PanelLeftOpen aria-hidden />
-                    ) : (
-                        <PanelLeftClose aria-hidden />
-                    )}
-                </Button>
+                {isMobile && (
+                    <>
+                        <SidebarAccount openPanel={openPanel} variant="mobile" />
+                        <div className="min-w-0 flex-1 [&>button]:mt-0 [&>button]:h-11 [&>button]:text-base [&_kbd]:hidden">
+                            {search}
+                        </div>
+                    </>
+                )}
+                <ControlTooltip label={toggleLabel}>
+                    <Button
+                        aria-label={toggleLabel}
+                        onClick={onToggleCollapsed}
+                        size="icon-sm"
+                        className={isMobile ? 'size-11' : undefined}
+                        variant="ghost"
+                    >
+                        {isMobile ? (
+                            <X aria-hidden className="size-5" />
+                        ) : isCollapsed ? (
+                            <PanelLeftOpen aria-hidden />
+                        ) : (
+                            <PanelLeftClose aria-hidden />
+                        )}
+                    </Button>
+                </ControlTooltip>
                 {!isMobile && !isCollapsed && tools}
             </div>
-            {isMobile && (
-                <div className="shrink-0 py-2 [&>button]:mt-0 [&>button]:h-11 [&>button]:text-base [&_kbd]:hidden">
-                    {search}
-                </div>
-            )}
             {!isCollapsed && (
                 <div
                     className={

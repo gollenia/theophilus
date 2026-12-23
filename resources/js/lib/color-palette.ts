@@ -72,3 +72,9 @@ export const colorPalette = {
 export function colorStyle(color?: string | null) {
     return colorPalette[color as keyof typeof colorPalette] ?? colorPalette.default;
 }
+
+export function workspaceColor(color?: string | null) {
+    return color && color !== 'default' && Object.hasOwn(colorPalette, color)
+        ? `var(--color-${color}-500)`
+        : 'var(--color-neutral-400)';
+}

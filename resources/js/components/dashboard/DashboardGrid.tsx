@@ -103,10 +103,7 @@ export function DashboardGrid<T extends GridWidget>({
                 </button>
             )}
             {mounted && compact && !(editing && showOriginal) ? (
-                <div
-                    className="grid grid-cols-1 @min-[640px]:grid-cols-2"
-                    style={{ gap: dashboardGridGap, padding: dashboardGridGap }}
-                >
+                <div className="grid grid-cols-1 md:p-3 @min-[640px]:grid-cols-2" style={{ gap: dashboardGridGap }}>
                     {items.map(({ index, full }) => {
                         const child = content[index];
                         if (!isValidElement(child)) return child;
