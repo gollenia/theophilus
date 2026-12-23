@@ -1,29 +1,12 @@
 import { router } from '@inertiajs/react';
 import { renderUpdatePrompt, type UpdatePrompt } from '@/components/application-update';
+import { activatePendingUpdate } from './activate-worker';
 import { prepareUpdate } from './update-guards';
 
 let reason: UpdatePrompt['reason'] = 'available';
 let state: UpdatePrompt['state'] = 'ready';
 let destination: string | null = null;
-let registration: ServiceWorkerRegistration | null = null;
-
-function activateUpdate(worker: ServiceWorker): Promise<boolean> {
-    return new Promise((resolve) => {
-        const timer = window.setTimeout(() => finish(false), 10000);
-        function finish(success: boolean) {
-            window.clearTimeout(timer);
-            worker.removeEventListener('statechange', onStateChange);
-            resolve(success);
-        }
-        function onStateChange() {
-            if (worker.state === 'activated') finish(true);
-            else if (worker.state === 'redundant') finish(false);
-        }
-        worker.addEventListener('statechange', onStateChange);
-        worker.postMessage({ type: 'ACTIVATE_UPDATE' });
-        onStateChange();
-    });
-}
+let registration: Promise<ServiceWorkerRegistration | null> | undefined;
 
 function render() {
     renderUpdatePrompt({
@@ -59,10 +42,7 @@ async function applyUpdate() {
     render();
     try {
         const result = await prepareUpdate(
-            () => {
-                const worker = registration?.waiting;
-                return worker ? activateUpdate(worker) : Promise.resolve(true);
-            },
+            () => activatePendingUpdate(registration),
             () => navigator.onLine,
         );
         if (result !== 'ready') {
@@ -95,15 +75,13 @@ export function registerServiceWorker() {
     window.addEventListener('vite:preloadError', () => {
         if (navigator.onLine) {
             showUpdate('load');
-            void registration?.update().catch(() => {});
         }
     });
 
     if (!('serviceWorker' in navigator)) return;
-    void navigator.serviceWorker
+    registration = navigator.serviceWorker
         .register('/service-worker.js', { updateViaCache: 'none' })
         .then((currentRegistration) => {
-            registration = currentRegistration;
             if (currentRegistration.waiting && navigator.serviceWorker.controller) showUpdate('available');
             currentRegistration.addEventListener('updatefound', () => {
                 const installing = currentRegistration.installing;
@@ -112,13 +90,16 @@ export function registerServiceWorker() {
                 });
             });
             const check = () => {
-                if (document.visibilityState === 'visible') void currentRegistration.update().catch(() => {});
+                if (state !== 'updating' && document.visibilityState === 'visible')
+                    void currentRegistration.update().catch(() => {});
             };
             document.addEventListener('visibilitychange', check);
             window.addEventListener('online', check);
             window.setInterval(check, 30 * 60 * 1000);
+            return currentRegistration;
         })
         .catch(() => {
             // The application remains usable when service workers are unavailable.
+            return null;
         });
 }

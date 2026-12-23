@@ -7,7 +7,7 @@
         "build:landing": "vite build --config vite.landing.config.ts",
         "dev:landing": "vite --config vite.landing.config.ts",
         "test:landing": "APP_URL=https://landing-test.invalid vite build --config vite.landing.config.ts && node --experimental-strip-types --test tests/Unit/landing/landingBuild.test.ts tests/Unit/landing/landingDev.test.ts tests/Unit/landing/nagSelection.test.ts",
-        "test:pwa": "node --experimental-strip-types --test tests/Unit/pwa/pwaManifest.test.mjs tests/Unit/pwa/serviceWorker.test.mjs tests/Unit/pwa/faviconTheme.test.ts",
+        "test:pwa": "node --experimental-strip-types --test tests/Unit/pwa/pwaManifest.test.mjs tests/Unit/pwa/serviceWorker.test.mjs tests/Unit/pwa/faviconTheme.test.ts tests/Unit/pwa/activateWorker.test.ts tests/Unit/ui/updateGuards.test.ts",
         "test:interactive": "node --experimental-strip-types --test tests/Unit/editor/interactiveSchemaContract.test.ts tests/Unit/editor/interactivePreview.test.mjs",
         "dev": "vite",
         "i18n:check": "node scripts/i18n/check.mjs && node --experimental-strip-types --test tests/Unit/i18n/*.test.ts",

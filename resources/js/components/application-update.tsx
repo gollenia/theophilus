@@ -1,4 +1,4 @@
-import { LoaderCircle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
 
 export type UpdatePrompt = {
     reason: 'available' | 'navigation' | 'load';
@@ -46,6 +47,14 @@ function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt
                     </DialogTitle>
                     <DialogDescription>{t(`update.${reason}`)}</DialogDescription>
                 </DialogHeader>
+                {busy && (
+                    <Progress
+                        value={null}
+                        aria-label={t('update.updating')}
+                        aria-valuetext={t('update.updating')}
+                        indicatorClassName="w-1/3 bg-linear-to-r from-indigo-500 via-violet-500 to-fuchsia-500 motion-safe:animate-[update-slide_1.2s_ease-in-out_infinite_alternate] motion-reduce:w-full"
+                    />
+                )}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
@@ -58,16 +67,7 @@ function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt
                         </Button>
                     )}
                     <Button onClick={apply} disabled={busy}>
-                        {busy ? (
-                            <>
-                                <LoaderCircle className="animate-spin" />
-                                {t('update.updating')}
-                            </>
-                        ) : error ? (
-                            t('retry')
-                        ) : (
-                            t('update.now')
-                        )}
+                        {busy ? t('update.updating') : error ? t('retry') : t('update.now')}
                     </Button>
                 </DialogFooter>
             </DialogContent>
