@@ -9,6 +9,7 @@ import { ChartChoice } from './ChartChoice';
 import { ChartFilterEditor } from './ChartFilterEditor';
 import { chartColors } from './ChartLegend';
 import type { ChartSettings } from './chartData';
+import { chartMeasurements, measurementId } from './chartMeasurements';
 import { PieChartEditor } from './PieChartEditor';
 
 export function ChartSettingsEditor({
@@ -24,7 +25,7 @@ export function ChartSettingsEditor({
 
     const fieldId = useId();
     const category = properties.find((property) => property.id === settings.category.property_id);
-    const numeric = properties.filter((property) => property.type === 'number' || property.type === 'formula');
+    const numeric = chartMeasurements(properties);
     const updateSeries = (index: number, patch: Partial<ChartSettings['series'][number]>) =>
         onChange({
             ...settings,
@@ -124,8 +125,11 @@ export function ChartSettingsEditor({
                         ? settings.series.slice(0, 1)
                         : settings.series
                     ).map((series, index) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: Series have no persistent identifier and are edited in place.
-                        <div key={`${index}-${series.property_id}`} className="grid gap-3 rounded-lg border p-4">
+                        <div
+                            // biome-ignore lint/suspicious/noArrayIndexKey: Series have no persistent identifier and are edited in place.
+                            key={`${index}-${series.property_id}`}
+                            className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border p-4"
+                        >
                             <div className="flex items-center gap-2">
                                 <span
                                     aria-hidden="true"
@@ -134,7 +138,12 @@ export function ChartSettingsEditor({
                                 />
                                 <Input
                                     aria-label={tDash('seriesLabel', { n: index + 1 })}
-                                    placeholder={tDash('series', { n: index + 1 })}
+                                    placeholder={
+                                        series.aggregation === 'count'
+                                            ? tDash('count')
+                                            : (numeric.find((item) => item.value === measurementId(series))?.label ??
+                                              tDash('series', { n: index + 1 }))
+                                    }
                                     value={series.label ?? ''}
                                     maxLength={100}
                                     onChange={(event) => updateSeries(index, { label: event.target.value })}
@@ -154,23 +163,33 @@ export function ChartSettingsEditor({
                                           ]
                                         : []),
                                 ]}
-                                onChange={(value) =>
+                                onChange={(value) => {
+                                    const source =
+                                        value === 'count'
+                                            ? undefined
+                                            : (numeric.find((item) => item.value === measurementId(series)) ??
+                                              numeric[0]);
                                     updateSeries(index, {
                                         aggregation: value as typeof series.aggregation,
-                                        property_id: value === 'count' ? null : (numeric[0]?.id ?? null),
+                                        property_id: source?.property.id ?? null,
+                                        repeater_field: source?.field?.key,
                                         filters: value === 'count' ? (series.filters ?? []) : [],
-                                    })
-                                }
+                                    });
+                                }}
                             />
                             {series.aggregation !== 'count' && (
                                 <ChartChoice
                                     label={tDash('valueN', { n: index + 1 })}
-                                    value={String(series.property_id ?? '')}
-                                    options={numeric.map((property) => ({
-                                        value: String(property.id),
-                                        label: property.name,
-                                    }))}
-                                    onChange={(value) => updateSeries(index, { property_id: Number(value) })}
+                                    value={measurementId(series)}
+                                    options={numeric}
+                                    onChange={(value) => {
+                                        const source = numeric.find((item) => item.value === value);
+                                        if (source)
+                                            updateSeries(index, {
+                                                property_id: source.property.id,
+                                                repeater_field: source.field?.key,
+                                            });
+                                    }}
                                 />
                             )}
                             {series.aggregation === 'count' && (
@@ -213,7 +232,7 @@ export function ChartSettingsEditor({
                                     ...settings,
                                     series: [
                                         ...settings.series,
-                                        { property_id: null, aggregation: 'count', label: tDash('count') },
+                                        { property_id: null, aggregation: 'count', label: null },
                                     ],
                                 })
                             }

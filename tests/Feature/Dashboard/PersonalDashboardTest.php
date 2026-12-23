@@ -317,3 +317,30 @@ test('dashboard validation uses the current user language', function (string $lo
     ['de', 'Ungültige Rasterposition.'],
     ['en', 'Invalid grid position.'],
 ]);
+
+test('chart series select numeric and calculated repeater fields only within the selected property', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Training', 'slug' => 'training']);
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $collection = $workspace->collections()->create(['name' => 'Training']);
+    $sets = $collection->properties()->create(['name' => 'Sets', 'key' => 'sets', 'type' => 'repeater', 'configuration' => ['fields' => [
+        ['key' => 'weight', 'type' => 'number', 'label' => 'Weight'],
+        ['key' => 'double', 'type' => 'formula', 'label' => 'Double', 'expression' => 'weight * 2', 'instructions' => ['*', 'weight', 2]],
+        ['key' => 'note', 'type' => 'text', 'label' => 'Note'],
+    ]]]);
+    $number = $collection->properties()->create(['name' => 'Age', 'key' => 'age', 'type' => 'number']);
+    $widget = personalWidget('chart', ['collection_id' => $collection->id, 'chart' => [
+        'chart_type' => 'line', 'orientation' => 'vertical', 'category' => ['property_id' => null, 'date_interval' => null],
+        'series' => [
+            ['property_id' => $sets->id, 'repeater_field' => 'weight', 'aggregation' => 'max', 'label' => null],
+            ['property_id' => $sets->id, 'repeater_field' => 'double', 'aggregation' => 'avg', 'label' => null],
+        ],
+        'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
+    ]]);
+    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.chart.series.1.repeater_field', 'double'));
+    foreach ([[$sets->id, 'missing'], [$sets->id, 'note'], [$sets->id, null], [$number->id, 'weight']] as [$id, $key]) {
+        $widget['chart']['series'][0] = ['property_id' => $id, 'repeater_field' => $key, 'aggregation' => 'max', 'label' => null];
+        $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
+    }
+});

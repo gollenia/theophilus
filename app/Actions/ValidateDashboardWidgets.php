@@ -163,8 +163,20 @@ class ValidateDashboardWidgets
     private function validateAggregation(Collection $collection, array $series): void
     {
         $property = $collection->properties->firstWhere('id', $series['property_id'] ?? null);
-        if ($series['aggregation'] === 'count' && ($series['property_id'] ?? null) !== null) {
+        $key = $series['repeater_field'] ?? null;
+        if ($series['aggregation'] === 'count' && (($series['property_id'] ?? null) !== null || $key !== null)) {
             throw ValidationException::withMessages(['widgets' => __('dashboard.count_property')]);
+        }
+        if ($key !== null) {
+            if ($property?->type === 'repeater') {
+                foreach ($property->configuration['fields'] ?? [] as $field) {
+                    if ($field['key'] === $key && in_array($field['type'], ['number', 'formula'], true)) {
+                        return;
+                    }
+                }
+            }
+
+            throw ValidationException::withMessages(['widgets' => __('dashboard.numeric')]);
         }
         if ($series['aggregation'] !== 'count' && (! $property || ! in_array($property->type, ['number', 'formula'], true))) {
             throw ValidationException::withMessages(['widgets' => __('dashboard.numeric')]);

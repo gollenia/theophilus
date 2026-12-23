@@ -8,6 +8,7 @@ Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Co
 
 - Repeater können pro Eintrag eine Formel berechnen, etwa Gewicht mal Wiederholungen. Die Ergebnisse lassen sich in weiteren Formeln zusammenfassen.
 - Für die Zellenvorschau kannst du ein Feld und den ersten oder letzten Wert, die Summe, den Durchschnitt, das Minimum oder das Maximum wählen. Einheit und Anzahl der Einträge lassen sich zusätzlich anzeigen.
+- Im Diagrammblock und im Dashboard kannst du Zahlen- und Formelfelder aus Repeatern direkt als Messwerte auswählen. So lässt sich etwa die Summe der Höhenmeter pro Monat als Linie darstellen.
 
 ### Geändert
 

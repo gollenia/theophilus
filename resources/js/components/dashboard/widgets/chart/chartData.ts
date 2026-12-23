@@ -1,8 +1,9 @@
 import i18n from 'i18next';
 import { displayValue } from '../../../views/EntryPropertyList';
 import type { CollectionEntry, CollectionProperty } from '../../../views/table/types';
-import { type Aggregation, aggregate, numericValue } from '../aggregation';
+import { type Aggregation, aggregate } from '../aggregation';
 import { type ChartFilter, matchesChartFilters } from './chartFilters';
+import { chartMeasurements, type Measurement, measurementId, measurementValues } from './chartMeasurements';
 import { chartPieData } from './chartPieData';
 
 export type ChartSettings = {
@@ -10,12 +11,11 @@ export type ChartSettings = {
     gauge_max?: number;
     orientation: 'horizontal' | 'vertical';
     category: { property_id: number | null; date_interval: 'day' | 'month' | 'year' | null };
-    series: {
-        property_id: number | null;
+    series: (Measurement & {
         aggregation: Aggregation;
         label: string | null;
         filters?: ChartFilter[];
-    }[];
+    })[];
     sort: { by: 'category' | 'value'; direction: 'asc' | 'desc' };
     limit: number | null;
     show_legend: boolean;
@@ -37,9 +37,7 @@ export const defaultChartSettings: ChartSettings = {
         {
             property_id: null,
             aggregation: 'count',
-            get label() {
-                return i18n.t('dashboard:count');
-            },
+            label: null,
         },
     ],
     sort: { by: 'category', direction: 'asc' },
@@ -58,6 +56,8 @@ export function chartData(
         return chartPieData(entries, properties, settings.pie, settings.filters ?? []);
     }
     const category = properties.find((property) => property.id === settings.category.property_id);
+    const measurements = chartMeasurements(properties);
+    const sources = settings.series.map((series) => measurements.find((m) => m.value === measurementId(series)));
     const groups = new Map<string, number[][]>();
     const categorySortKeys = new Map<string, string>();
     for (const entry of entries) {
@@ -93,9 +93,7 @@ export function chartData(
                 if (matchesChartFilters(entry, properties, series.filters ?? [])) values[index].push(1);
                 return;
             }
-            const property = properties.find((item) => item.id === series.property_id);
-            const number = property ? numericValue(entry, property) : null;
-            if (number !== null) values[index].push(number);
+            for (const value of measurementValues(entry, sources[index])) values[index].push(value);
         });
     }
     // A missing measurement must not introduce a zero into a trend line.

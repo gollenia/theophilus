@@ -21,8 +21,8 @@ export function ChartChoice({
                     if (next !== null) onChange(next);
                 }}
             >
-                <SelectTrigger className="w-full bg-background" size="sm" aria-label={label}>
-                    <SelectValue />
+                <SelectTrigger className="min-w-0 w-full bg-background" size="sm" aria-label={label}>
+                    <SelectValue className="block min-w-0 truncate" />
                 </SelectTrigger>
                 <SelectContent>
                     {options.map((option) => (
