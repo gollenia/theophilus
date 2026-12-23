@@ -2,7 +2,14 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
-export type PageSearchOption = { value: string; label: string; detail?: string; searchText?: string; icon?: ReactNode };
+export type PageSearchOption = {
+    value: string;
+    label: string;
+    detail?: string;
+    searchText?: string;
+    icon?: ReactNode;
+    display?: ReactNode;
+};
 
 export function PageSearch({
     options,
@@ -109,7 +116,9 @@ export function PageSearch({
                                     >
                                         {option.icon}
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate">{option.label || t('untitled')}</span>
+                                            {option.display ?? (
+                                                <span className="block truncate">{option.label || t('untitled')}</span>
+                                            )}
                                             {option.detail && (
                                                 <span className="block truncate text-xs text-muted-foreground">
                                                     {option.detail}

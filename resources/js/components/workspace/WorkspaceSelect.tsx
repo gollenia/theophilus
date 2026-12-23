@@ -1,6 +1,7 @@
 import { Globe, Layers, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { OptionCombobox } from './PagePicker';
 import type { WorkspaceSummary } from './types';
 import { WorkspaceIcon } from './WorkspaceIcon';
 
@@ -13,6 +14,7 @@ interface WorkspaceSelectProps {
     includeGlobal?: boolean;
     includePersonal?: boolean;
     label?: string;
+    searchPlaceholder?: string;
     size?: 'sm' | 'default';
     className?: string;
 }
@@ -27,6 +29,7 @@ export function WorkspaceSelect({
     includeGlobal = false,
     includePersonal = false,
     label,
+    searchPlaceholder,
     className,
 }: WorkspaceSelectProps) {
     const { t } = useTranslation('common');
@@ -57,6 +60,18 @@ export function WorkspaceSelect({
             ),
         })),
     ];
+    if (searchPlaceholder) {
+        return (
+            <OptionCombobox
+                label={label ?? t('workspace.choose')}
+                className={className}
+                searchPlaceholder={searchPlaceholder}
+                value={value}
+                options={options.map(({ name, ...option }) => ({ ...option, label: name }))}
+                onChange={onChange}
+            />
+        );
+    }
     const selected = options.find((option) => option.value === value);
     return (
         <Select

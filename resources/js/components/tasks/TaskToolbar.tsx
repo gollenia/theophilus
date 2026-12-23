@@ -1,7 +1,8 @@
-import { ArrowDownWideNarrow, Columns3, Ellipsis, List, Plus, Search, X } from 'lucide-react';
+import { ArrowDownWideNarrow, Columns3, Ellipsis, List, ListChecks, Plus, Search, Tags, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { TagBadge } from '@/components/tags/TagBadge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import {
@@ -15,8 +16,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { ListFilterPopover } from '@/components/ui/list-filter-popover';
+import { OptionCombobox } from '@/components/workspace/PagePicker';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
+import { taskStatusIcons } from './TaskBoard';
 import { defaults, taskTabs } from './taskFilters';
 import { sortLabels, type TaskSort } from './taskSorting';
 import { statuses, type Tag } from './tasks';
@@ -55,6 +58,7 @@ export function TaskToolbar({
 
     const [searchOpen, setSearchOpen] = useState(Boolean(search));
     const input = useRef<HTMLInputElement>(null);
+    const pickerProps = { className: 'max-md:h-11', searchPlaceholder: tPlan('search') };
     const filter = (
         <ListFilterPopover
             compact={mobile}
@@ -67,7 +71,8 @@ export function TaskToolbar({
             <div className="grid gap-1">
                 {tPlan('workspace')}
                 <WorkspaceSelect
-                    className="w-full"
+                    {...pickerProps}
+                    label={tPlan('workspace')}
                     workspaces={workspaces}
                     value={filters.workspace || 'all'}
                     includeAll
@@ -75,35 +80,40 @@ export function TaskToolbar({
                     onChange={(workspace) => set({ ...filters, workspace: workspace === 'all' ? '' : workspace })}
                 />
             </div>
-            {(
-                [
-                    ['tag', tPlan('tag'), tags.map((t) => [String(t.id), t.name])],
-                    [
-                        'status',
-                        tPlan('status'),
-                        Object.entries(statuses)
-                            .map(([id, key]) => [id, tPlan(key)])
-                            .filter(([key]) => key !== 'completed'),
-                    ],
-                ] as const
-            ).map(([field, label, options]) =>
-                field === 'status' && filters.tab === 'completed' ? null : (
-                    <label className="grid gap-1" key={field}>
-                        {label}
-                        <select
-                            className="rounded-md border bg-background p-2"
-                            value={filters[field]}
-                            onChange={(e) => set({ ...filters, [field]: e.target.value })}
-                        >
-                            <option value="">{tPlan('all')}</option>
-                            {options.map(([id, name]) => (
-                                <option value={id} key={id}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                ),
+            <div className="grid min-w-0 gap-1">
+                {tPlan('tag')}
+                <OptionCombobox
+                    {...pickerProps}
+                    label={tPlan('tag')}
+                    value={filters.tag || 'all'}
+                    options={[
+                        { value: 'all', label: tPlan('all'), icon: <Tags aria-hidden /> },
+                        ...tags.map((tag) => ({
+                            value: String(tag.id),
+                            label: tag.name,
+                            display: <TagBadge tag={tag} />,
+                        })),
+                    ]}
+                    onChange={(tag) => set({ ...filters, tag: tag === 'all' ? '' : tag })}
+                />
+            </div>
+            {filters.tab !== 'completed' && (
+                <div className="grid gap-1">
+                    {tPlan('status')}
+                    <OptionCombobox
+                        {...pickerProps}
+                        label={tPlan('status')}
+                        value={filters.status || 'all'}
+                        options={[
+                            { value: 'all', label: tPlan('all'), icon: <ListChecks aria-hidden /> },
+                            ...(['pending', 'in_progress'] as const).map((value) => {
+                                const Icon = taskStatusIcons[value];
+                                return { value, label: tPlan(statuses[value]), icon: <Icon aria-hidden /> };
+                            }),
+                        ]}
+                        onChange={(status) => set({ ...filters, status: status === 'all' ? '' : status })}
+                    />
+                </div>
             )}
         </ListFilterPopover>
     );

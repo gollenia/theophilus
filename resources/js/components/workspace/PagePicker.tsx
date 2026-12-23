@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +7,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { PageAddCombobox, type PageAddComboboxProps } from './PageAddCombobox';
 import { PageSearch, type PageSearchOption } from './PageSearch';
 
-type ReplaceProps = {
-    mode?: 'replace';
+type OptionComboboxProps = {
+    className?: string;
     label: string;
     value: string | null;
     options: PageSearchOption[];
@@ -18,12 +19,15 @@ type ReplaceProps = {
     id?: string;
 };
 
-export function PagePicker(props: ReplaceProps | ({ mode: 'add' } & PageAddComboboxProps)) {
+export function PagePicker(
+    props: ({ mode?: 'replace' } & OptionComboboxProps) | ({ mode: 'add' } & PageAddComboboxProps),
+) {
     if (props.mode === 'add') return <PageAddCombobox {...props} />;
-    return <ReplacePagePicker {...props} />;
+    return <OptionCombobox {...props} />;
 }
 
-function ReplacePagePicker({
+export function OptionCombobox({
+    className,
     label,
     value,
     options,
@@ -32,8 +36,9 @@ function ReplacePagePicker({
     placeholder,
     searchPlaceholder,
     id,
-}: ReplaceProps) {
+}: OptionComboboxProps) {
     const { t } = useTranslation('common');
+    const selected = options.find((option) => option.value === value);
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
 
@@ -53,10 +58,13 @@ function ReplacePagePicker({
                         aria-label={label}
                         aria-expanded={open}
                         disabled={disabled}
-                        className="w-full justify-between font-normal"
+                        className={cn('w-full min-w-0 justify-between font-normal', className)}
                     >
-                        <span className="min-w-0 truncate">
-                            {options.find((option) => option.value === value)?.label || (placeholder ?? t('select'))}
+                        <span className="flex min-w-0 items-center gap-2">
+                            {selected?.icon}
+                            {selected?.display ?? (
+                                <span className="truncate">{selected?.label || (placeholder ?? t('select'))}</span>
+                            )}
                         </span>
                         <ChevronsUpDown className="size-4 text-muted-foreground" />
                     </Button>

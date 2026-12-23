@@ -128,7 +128,6 @@ const subscribeToNothing = () => () => {};
 const getIsMounted = () => true;
 const getIsMountedOnServer = () => false;
 
-const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 10 } };
 const TOUCH_SENSOR_OPTIONS = {
     activationConstraint: { delay: 250, tolerance: 5 },
 };
@@ -166,6 +165,7 @@ export interface KanbanRootProps<T>
     onMove?: (event: KanbanMoveEvent) => void;
     onValueCommit?: (value: Record<string, T[]>, meta: KanbanCommitMeta<T>) => void;
     restoreOnCancel?: boolean;
+    mouseActivationDistance?: number;
     onDragStart?: (event: DragStartEvent) => void;
     onDragEnd?: (event: DragEndEvent) => void;
     onDragCancel?: (event: DragCancelEvent) => void;
@@ -183,6 +183,7 @@ function Kanban<T>({
     onMove,
     onValueCommit,
     restoreOnCancel = false,
+    mouseActivationDistance = 10,
     onDragStart,
     onDragEnd,
     onDragCancel,
@@ -210,8 +211,12 @@ function Kanban<T>({
         index: number;
     } | null>(null);
 
+    const mouseOptions = useMemo(
+        () => ({ activationConstraint: { distance: mouseActivationDistance } }),
+        [mouseActivationDistance],
+    );
     const sensors = useSensors(
-        useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS),
+        useSensor(MouseSensor, mouseOptions),
         useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS),
         useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
     );

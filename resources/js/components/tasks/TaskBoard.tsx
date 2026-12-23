@@ -14,7 +14,7 @@ import { statuses, type Task } from './tasks';
 import type { TaskStore } from './useTasks';
 
 type Status = Task['status'];
-const icons = { pending: Circle, in_progress: CircleDashed, completed: CircleCheck };
+export const taskStatusIcons = { pending: Circle, in_progress: CircleDashed, completed: CircleCheck };
 const columnOrder = Object.keys(statuses) as Status[];
 
 interface Props {
@@ -86,6 +86,7 @@ export function SortableTaskBoard<T extends { id: number | string; title: string
     return (
         <Kanban<T>
             value={columns}
+            mouseActivationDistance={3}
             getItemValue={(task) => String(task.id)}
             restoreOnCancel
             onValueChange={(next) => {
@@ -106,7 +107,7 @@ export function SortableTaskBoard<T extends { id: number | string; title: string
             {renderCreate ? (
                 <KanbanBoard className="flex items-stretch overflow-x-auto py-5">
                     {columnOrder.map((status) => {
-                        const Icon = icons[status];
+                        const Icon = taskStatusIcons[status];
                         return (
                             <KanbanColumn
                                 key={status}

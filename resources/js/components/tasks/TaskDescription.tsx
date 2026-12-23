@@ -22,7 +22,7 @@ export function TaskDescription({ input, description, editing, setEditing, save 
         return (
             <button
                 type="button"
-                className="mt-1 block w-full cursor-text wrap-anywhere text-left text-sm whitespace-pre-wrap text-muted-foreground hover:text-foreground"
+                className="mt-1 block w-full cursor-text truncate text-left text-sm text-muted-foreground hover:text-foreground"
                 onClick={() => setEditing(true)}
             >
                 {description}

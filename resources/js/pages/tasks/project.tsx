@@ -130,9 +130,7 @@ function Project({ projectId, workspaces }: { projectId: number; workspaces: Wor
                                 </Button>
                             </div>
                             {task.description && (
-                                <p className="max-w-prose wrap-anywhere text-sm whitespace-pre-wrap text-muted-foreground">
-                                    {task.description}
-                                </p>
+                                <p className="truncate text-sm text-muted-foreground">{task.description}</p>
                             )}
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                                 <span className="min-w-0 truncate">{workspace?.name ?? tPlan('general')}</span>
