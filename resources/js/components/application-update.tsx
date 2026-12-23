@@ -52,7 +52,7 @@ function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt
                         value={null}
                         aria-label={t('update.updating')}
                         aria-valuetext={t('update.updating')}
-                        indicatorClassName="w-1/3 bg-linear-to-r from-indigo-500 via-violet-500 to-fuchsia-500 motion-safe:animate-[update-slide_1.2s_ease-in-out_infinite_alternate] motion-reduce:w-full"
+                        indicatorClassName="w-1/3 bg-neutral-500 dark:bg-neutral-400 motion-safe:animate-[update-slide_1.6s_ease-in-out_infinite_alternate] motion-reduce:w-full"
                     />
                 )}
                 {error && (
