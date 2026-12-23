@@ -31,15 +31,14 @@ class CollectionPropertyController extends Controller
         $data = $request->validated();
         $dependencies = $property->type === 'formula' ? $this->validateFormula($formulaService, $data['expression'], $collection) : [];
         $options = $request->array('options');
-        DB::transaction(function () use ($property, $data, $dependencies, $options, $collection, $formulaService): void {
+        DB::transaction(function () use (&$property, $data, $dependencies, $options, $collection, $formulaService): void {
             if ($property->type === 'formula') {
                 $this->saveFormula($property, $data['expression'], $dependencies);
             }
             $attributes = ['name' => $data['name']];
-            if (isset($data['fields'])) {
+            if (isset($data['fields']) || isset($data['preview'])) {
                 $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
-                Repeater::checkChange($property, $data['fields']);
-                $attributes['configuration'] = [...$property->configuration, 'fields' => $data['fields']];
+                $attributes['configuration'] = Repeater::configuration($data, $property);
             }
             if (array_key_exists('show_in_calendar', $data)) {
                 $attributes['configuration'] = [...($property->configuration ?? []), 'show_in_calendar' => (bool) $data['show_in_calendar']];
@@ -182,15 +181,12 @@ class CollectionPropertyController extends Controller
                     throw ValidationException::withMessages(['insert_relative_to' => __('collections.position')]);
                 }
             }
-            if ($request->input('type') === 'repeater') {
-                Repeater::checkFields($request->validated('fields'));
-            }
             $property = $collection->properties()->create([
                 'name' => $request->string('name')->toString(),
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
                 'type' => $request->string('type')->toString(),
                 'configuration' => match ($request->input('type')) {
-                    'repeater' => ['fields' => $request->validated('fields')],
+                    'repeater' => Repeater::configuration($request->validated()),
                     'date' => $request->boolean('show_in_calendar') ? ['show_in_calendar' => true] : null,
                     'number' => ['decimal_places' => $request->integer('decimal_places', 0), 'unit' => $request->input('unit')],
                     'formula' => $request->filled('unit') ? ['unit' => $request->input('unit')] : null,

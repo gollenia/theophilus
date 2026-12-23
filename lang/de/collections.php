@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'repeater_preview' => 'Wähle ein passendes Feld für die Vorschau.',
+    'repeater_expression' => 'Prüfe die Formel für „:field“. Verwende nur Zahlenfelder dieses Repeaters und die vier Grundrechenarten.',
     'repeater_fields' => 'Bitte verwende eindeutige Auswahloptionen.',
     'repeater_rows' => 'Prüfe die Einträge und Feldtypen. Leere Zeilen sind nicht erlaubt.',
     'repeater_in_use' => 'Gespeicherte Einträge schützen diese Felder und Optionen vor dem Entfernen oder einem Typwechsel.',

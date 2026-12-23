@@ -104,3 +104,41 @@ test('sorting a repeater column uses the row count instead of encoded text', fun
     app(SortCollectionEntries::class)->apply($entries, $this->collection, [['property_id' => $this->id, 'direction' => 'asc']]);
     expect($entries->pluck('title')->all())->toBe(['B', 'A']);
 });
+
+test('calculated fields are read-only and available to formulas and charts after renaming and reordering', function () {
+    $id = $this->id;
+    $rows = [['weight' => 100, 'reps' => 12], ['weight' => 110, 'reps' => 10], ['weight' => 110, 'reps' => 8], ['weight' => 20, 'reps' => 0], ['weight' => 9]];
+    $this->putJson($this->cell, ['revision' => 0, 'value' => $rows])->assertOk();
+    $fields = [...$this->fields, ['key' => 'volume', 'label' => 'Volume', 'type' => 'formula', 'expression' => 'weight * reps', 'unit' => 'kg', 'decimal_places' => 2],
+        ['key' => 'ratio', 'label' => 'Ratio', 'type' => 'formula', 'expression' => '-(weight + 1) / reps']];
+    $preview = ['mode' => 'sum', 'field' => 'volume', 'show_count' => true];
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $fields, 'preview' => $preview])->assertOk()
+        ->assertJsonPath('configuration.fields.6.instructions', ['*', 'weight', 'reps'])
+        ->assertJsonPath('configuration.preview', $preview);
+    $this->putJson($this->cell, ['revision' => 1, 'value' => [['weight' => 1, 'volume' => 99]]])->assertUnprocessable();
+    $this->postJson($this->store, ['type' => 'formula', 'name' => 'Total', 'expression' => "row_sum($id, 'volume')"])->assertRedirect();
+    $fields[0]['label'] = 'kg';
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_reverse($fields)])->assertOk();
+    $chart = app(CollectionChartData::class)->forCollection($this->collection);
+    $total = $this->collection->properties->firstWhere('type', 'formula');
+    expect($chart['entries']->first()->formula_results[$total->id]['value'])->toEqual(3180)
+        ->and(app(FormulaService::class)->evaluate("row_count($id)", $this->collection, $this->article))->toEqual(5)
+        ->and(app(FormulaService::class)->evaluate("row_min($id, 'ratio')", $this->collection, $this->article))->toEqual(-111 / 8)
+        ->and(json_decode($this->article->propertyValues()->sole()->value_text, true))->toEqual($rows);
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $this->fields, 'preview' => ['mode' => 'compact']])->assertUnprocessable();
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_slice($fields, 0, 7)])->assertOk();
+});
+
+test('preview and row formulas reject invalid references and incompatible fields', function () {
+    $formula = ['type' => 'formula', 'key' => 'total', 'label' => 'Total', 'expression' => 'weight * reps'];
+    $payload = ['name' => 'More', 'type' => 'repeater', 'fields' => [...$this->fields, $formula]];
+    $this->postJson($this->store, [...$payload, 'preview' => ['mode' => 'avg', 'field' => 'total']])->assertRedirect();
+    foreach (['note + 1', 'total + 1', 'missing', 'weight ** 2', 'weight +', 'reps.foo'] as $expression) {
+        $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => [...$this->fields, $formula, [...$formula, 'key' => 'other', 'label' => 'Other', 'expression' => $expression]]])->assertUnprocessable();
+    }
+    foreach ([['mode' => 'first'], ['mode' => 'max', 'field' => 'note'], ['mode' => 'last', 'field' => 'unknown'], ['mode' => 'unknown']] as $preview) {
+        $this->patchJson($this->edit, ['name' => 'Sets', 'preview' => $preview])->assertUnprocessable();
+    }
+    $this->patchJson($this->edit, ['name' => 'Sets', 'preview' => ['mode' => 'first', 'field' => 'note']])->assertOk();
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_slice($this->fields, 3)])->assertUnprocessable();
+});

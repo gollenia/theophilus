@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'repeater_preview' => 'Select a compatible field for the preview.',
+    'repeater_expression' => 'Check the formula for “:field”. Use only number fields from this repeater and basic arithmetic.',
     'repeater_fields' => 'Use unique choices.',
     'repeater_rows' => 'Check the entries and field types. Empty rows are not allowed.',
     'repeater_in_use' => 'Existing entries prevent removing fields or choices or changing field types.',

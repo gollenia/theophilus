@@ -11,29 +11,65 @@ final class Repeater
     public static function rules(bool $repeater, bool $creating): array
     {
         if (! $repeater) {
-            return ['fields' => ['missing']];
+            return ['fields' => ['missing'], 'preview' => ['missing']];
         }
 
         return [
             'fields' => [$creating ? 'required' : 'sometimes', 'array', 'list', 'min:1', 'max:24'],
-            'fields.*' => ['array:key,label,type,options'],
+            'preview' => ['sometimes', 'array:mode,field,unit,show_count'],
+            'preview.mode' => ['required_with:preview', 'in:compact,first,last,sum,avg,min,max,count'],
+            'preview.field' => ['nullable', 'string', 'max:48'],
+            'preview.unit' => ['nullable', 'string', 'max:50'],
+            'preview.show_count' => ['sometimes', 'boolean'],
+            'fields.*' => ['array:key,label,type,options,expression,unit,decimal_places'],
             'fields.*.key' => ['required', 'string', 'distinct', 'regex:/^[a-z][a-z0-9_]{0,47}$/D', 'not_in:true,false,null,and,or,not,in,matches,contains,constructor,prototype'],
             'fields.*.label' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
-            'fields.*.type' => ['required', 'in:text,number,boolean,date,select'],
+            'fields.*.type' => ['required', 'in:text,number,boolean,date,select,formula'],
+            'fields.*.expression' => ['required_if:fields.*.type,formula', 'exclude_unless:fields.*.type,formula', 'string', 'max:1024'],
+            'fields.*.unit' => ['exclude_unless:fields.*.type,formula', 'nullable', 'string', 'max:50'],
+            'fields.*.decimal_places' => ['exclude_unless:fields.*.type,formula', 'integer', 'between:0,6'],
             'fields.*.options' => ['required_if:fields.*.type,select', 'exclude_unless:fields.*.type,select', 'array', 'list', 'min:1', 'max:100'],
             'fields.*.options.*' => ['required', 'string', 'max:100'],
         ];
     }
 
-    /** @param list<array<string,mixed>> $fields */
-    public static function checkFields(array $fields): void
+    /**
+     * @param  array<string,mixed>  $data
+     * @return array<string,mixed>
+     */
+    public static function configuration(array $data, ?Property $property = null): array
     {
-        foreach ($fields as $field) {
+        $config = $property->configuration ?? [];
+        $fields = $data['fields'] ?? $config['fields'];
+        $preview = $data['preview'] ?? $config['preview'] ?? ['mode' => 'compact'];
+        $columns = array_column($fields, null, 'key');
+        $mode = $preview['mode'] ?? null;
+        if (! in_array($mode, ['compact', 'count'], true)) {
+            $field = $columns[$preview['field'] ?? ''] ?? null;
+            if (! $field || ! $mode || (! in_array($mode, ['first', 'last'], true) && ! in_array($field['type'], ['number', 'formula'], true))) {
+                throw ValidationException::withMessages(['preview' => __('collections.repeater_preview')]);
+            }
+        }
+        $numbers = array_values(array_filter($fields, fn ($field) => $field['type'] === 'number'));
+        foreach ($fields as $i => $field) {
             $options = $field['options'] ?? [];
             if (count($options) !== count(array_unique($options))) {
                 throw ValidationException::withMessages(['fields' => __('collections.repeater_fields')]);
             }
+            if ($field['type'] === 'formula') {
+                try {
+                    $expression = new RepeaterExpression($field['expression'], $numbers);
+                    $fields[$i]['instructions'] = $expression->instructions();
+                } catch (InvalidFormula) {
+                    throw ValidationException::withMessages(['fields' => __('collections.repeater_expression', ['field' => $field['label']])]);
+                }
+            }
         }
+        if ($property) {
+            self::checkChange($property, $fields);
+        }
+
+        return [...$config, 'fields' => $fields, 'preview' => $preview];
     }
 
     /** @param list<array<string,mixed>> $fields */
@@ -52,7 +88,7 @@ final class Repeater
                 throw $invalid();
             }
             foreach ($row as $key => $value) {
-                if (! isset($columns[$key])) {
+                if (! isset($columns[$key]) || $columns[$key]['type'] === 'formula') {
                     throw $invalid();
                 }
                 if ($value === null) {
@@ -81,11 +117,13 @@ final class Repeater
     }
 
     /** @param list<array<string,mixed>> $fields */
-    public static function checkChange(Property $property, array $fields): void
+    private static function checkChange(Property $property, array $fields): void
     {
-        self::checkFields($fields);
         $next = array_column($fields, null, 'key');
         foreach ($property->configuration['fields'] as $old) {
+            if ($old['type'] === 'formula') {
+                continue;
+            }
             $field = $next[$old['key']] ?? null;
             if (! $field || $old['type'] !== $field['type'] || array_diff($old['options'] ?? [], $field['options'] ?? [])) {
                 if ($property->values()->whereNotNull('value_text')->exists()) {
