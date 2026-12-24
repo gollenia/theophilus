@@ -33,3 +33,10 @@ test('falls back to the table for invalid, unavailable, or inaccessible saved vi
     assert.equal(availableViewPresentation('cards', ['table', 'cards']), 'cards');
     assert.equal(availableViewPresentation('gantt', ['table', 'gantt']), 'gantt');
 });
+
+test('restores a dashboard only while the view is available', () => {
+    const saved = readViewPresentation({ getItem: () => 'dashboard' }, 'collection');
+    assert.equal(saved, 'dashboard');
+    assert.equal(availableViewPresentation(saved, ['table', 'dashboard']), 'dashboard');
+    assert.equal(availableViewPresentation(saved, ['table']), 'table');
+});

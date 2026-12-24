@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Collection\CollectionCellController;
 use App\Http\Controllers\Collection\CollectionController;
+use App\Http\Controllers\Collection\CollectionDashboardController;
 use App\Http\Controllers\Collection\CollectionEntryController;
 use App\Http\Controllers\Collection\CollectionIconController;
 use App\Http\Controllers\Collection\CollectionNavigationController;
@@ -24,6 +25,9 @@ Route::patch('collections/{collection}/properties/{property}', [CollectionProper
 Route::get('collections/{collection}/properties/{property}/deletion', [CollectionPropertyController::class, 'deletion'])->withoutScopedBindings()->name('collections.properties.deletion');
 Route::delete('collections/{collection}/properties/{property}', [CollectionPropertyController::class, 'destroy'])->withoutScopedBindings()->name('collections.properties.destroy');
 Route::put('collections/{collection}/properties/{property}/icon', [CollectionPropertyController::class, 'updateIcon'])->name('collections.properties.icon.update');
+Route::get('collections/{collection}/dashboard', [CollectionDashboardController::class, 'show'])->name('collections.dashboard.show');
+Route::put('collections/{collection}/dashboard', [CollectionDashboardController::class, 'update'])->name('collections.dashboard.update');
+Route::put('collections/{collection}/dashboard/layout', [CollectionDashboardController::class, 'layout'])->name('collections.dashboard.layout');
 Route::put('collections/{collection}/board', [CollectionViewController::class, 'board'])->name('collections.board.configure');
 Route::put('collections/{collection}/board/move', [CollectionViewController::class, 'move'])->name('collections.board.move');
 Route::put('collections/{collection}/timeline', [CollectionViewController::class, 'timeline'])->name('collections.timeline.configure');

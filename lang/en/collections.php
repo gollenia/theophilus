@@ -43,6 +43,7 @@ return [
     'progress' => 'In progress',
     'calendar' => 'Calendar',
     'map' => 'Map',
+    'dashboard' => 'Dashboard',
     'list' => 'List',
     'cards' => 'Cards',
     'todo' => 'Not started',

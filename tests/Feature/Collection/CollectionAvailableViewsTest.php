@@ -3,6 +3,7 @@
 use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function availableViewsFixture(string $role = 'editor'): array
@@ -313,4 +314,55 @@ test('historical date properties are accepted for gantt views', function () {
     $property = $collection->properties()->create(['name' => 'Datierung', 'key' => 'datierung', 'type' => 'historical_date']);
     $this->actingAs($user)->putJson(route('collections.gantt.configure', [$workspace, $collection]), ['start_property_id' => $property->id, 'end_property_id' => $property->id, 'visible_months' => 12000])->assertOk();
     $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn (Assert $page) => $page->where('ganttView.settings.start_property_id', $property->id)->where('ganttView.settings.visible_months', 12000));
+});
+
+test('collection dashboards keep their own widgets, layout and icon across archival', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $args = [$workspace, $collection];
+    $url = route('collections.dashboard.show', $args);
+    $view = ['presentation_type' => 'dashboard'];
+    $this->actingAs($user)->getJson($url)->assertNotFound();
+    $this->postJson(route('collections.view.store', $args), $view)->assertOk();
+    $this->patchJson(route('collections.view.rename', $args), $view + ['name' => 'Training'])->assertOk();
+    $this->patchJson(route('collections.view.icon', $args), $view + ['icon_type' => 'emoji', 'icon' => '🏋️'])->assertOk();
+    $this->get(route('collections.show', $args))->assertInertia(fn (Assert $page) => $page
+        ->where('availableViews', ['table', 'dashboard'])->where('viewNames.dashboard', 'Training')->missing('dashboardTables'));
+    $other = $workspace->collections()->create(['name' => 'Gewicht']);
+    foreach ([$collection, $other] as $source) {
+        Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $source->id, 'title' => $source->name]);
+    }
+    $widget = ['id' => fake()->uuid(), 'type' => 'metric', 'collection_id' => $other->id, 'metric' => ['aggregation' => 'count'], 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16];
+    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->putJson(route('collections.dashboard.layout', $args), ['full_width' => false])->assertOk();
+    $this->deleteJson(route('collections.view.destroy', $args), $view)->assertOk();
+    $this->getJson($url)->assertNotFound();
+    $this->putJson($url, ['widgets' => []])->assertNotFound();
+    $this->postJson(route('collections.view.store', $args), $view)->assertOk()->assertJsonPath('settings.icon', '🏋️');
+    $this->getJson($url)->assertOk()->assertJsonPath('dashboard.0.collection_id', $other->id)
+        ->assertJsonPath('dashboardFullWidth', false)->assertJsonCount(1, 'dashboardTables')
+        ->assertJsonPath("dashboardTables.{$other->id}.entries.0.title", 'Gewicht');
+    $this->getJson($url.'?dashboard_preview='.$collection->id)->assertJsonCount(1, 'dashboardTables')
+        ->assertJsonPath("dashboardTables.{$collection->id}.entries.0.title", $collection->name);
+    expect($workspace->fresh()->dashboard ?? [])->toBe([]);
+});
+
+test('collection dashboards enforce workspace permissions and keep recent visits personal', function () {
+    [$editor, $workspace, $collection] = availableViewsFixture();
+    $args = [$workspace, $collection];
+    $url = route('collections.dashboard.show', $args);
+    $this->actingAs($editor)->postJson(route('collections.view.store', $args), ['presentation_type' => 'dashboard'])->assertOk();
+    $other = Workspace::query()->create(['name' => 'Other', 'slug' => 'other']);
+    $outside = $other->collections()->create(['name' => 'Other']);
+    $widget = ['id' => fake()->uuid(), 'type' => 'collection_table', 'collection_id' => $outside->id, 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16];
+    $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
+    $this->getJson($url.'?dashboard_preview='.$outside->id)->assertJsonCount(0, 'dashboardTables');
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Visit']);
+    DB::table('article_visits')->insert(['user_id' => $editor->id, 'article_id' => $article->id, 'visited_at' => now()]);
+    $this->getJson($url)->assertJsonCount(1, 'recentArticles');
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $this->actingAs($viewer)->getJson($url)->assertOk()->assertJsonCount(0, 'recentArticles');
+    $this->putJson($url, ['widgets' => []])->assertForbidden();
+    $this->putJson(route('collections.dashboard.layout', $args), ['full_width' => true])->assertForbidden();
+    $this->actingAs(User::factory()->create())->getJson($url)->assertForbidden();
 });

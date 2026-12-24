@@ -19,7 +19,7 @@ class CollectionViewController extends Controller
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validate([
-            'presentation_type' => ['required', 'in:table,cards,board,timeline,map,calendar,gantt,list'],
+            'presentation_type' => ['required', 'in:table,cards,board,timeline,map,calendar,gantt,list,dashboard'],
             'icon_type' => ['nullable', 'in:emoji,lucide', 'required_with:icon'],
             'icon' => ['nullable', 'string', 'max:255', 'required_with:icon_type'],
         ]);
@@ -42,7 +42,7 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['presentation_type' => ['required', 'in:table,cards,board,timeline,map,calendar,gantt,list'], 'name' => ['required', 'string', 'max:255']]);
+        $data = $request->validate(['presentation_type' => ['required', 'in:table,cards,board,timeline,map,calendar,gantt,list,dashboard'], 'name' => ['required', 'string', 'max:255']]);
         $view = $collection->views()->where('presentation_type', $data['presentation_type'])->whereNull('archived_at')->firstOrFail();
         $view->update(['name' => $data['name']]);
 
@@ -53,7 +53,7 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map,calendar,gantt,list']]);
+        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map,calendar,gantt,list,dashboard']]);
 
         DB::transaction(function () use ($collection, $data): void {
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
@@ -68,14 +68,14 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map,calendar,gantt,list']]);
+        $data = $request->validate(['presentation_type' => ['required', 'in:cards,board,timeline,map,calendar,gantt,list,dashboard']]);
         $view = DB::transaction(function () use ($collection, $workspace, $data) {
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
 
             $view = $collection->views()->firstOrCreate(
                 ['presentation_type' => $data['presentation_type']],
                 ['workspace_id' => $workspace->id, 'name' => match ($data['presentation_type']) {
-                    'board' => 'Board', 'timeline' => 'Timeline', 'map' => __('collections.map'), 'calendar' => __('collections.calendar'), 'gantt' => 'Gantt', 'list' => __('collections.list'), default => __('collections.cards')
+                    'board' => 'Board', 'timeline' => 'Timeline', 'map' => __('collections.map'), 'calendar' => __('collections.calendar'), 'gantt' => 'Gantt', 'list' => __('collections.list'), 'dashboard' => __('collections.dashboard'), default => __('collections.cards')
                 }, 'query_definition' => ['sorts' => []]],
             );
             if ($view->archived_at !== null) {

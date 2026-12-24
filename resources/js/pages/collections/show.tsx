@@ -3,6 +3,7 @@ import {
     CalendarDays,
     ChartGantt,
     Columns3,
+    LayoutDashboard,
     LayoutGrid,
     List,
     ListTree,
@@ -52,6 +53,7 @@ import {
     icon as updateViewIcon,
 } from '@/routes/collections/view';
 
+const CollectionDashboardView = lazy(() => import('@/components/views/CollectionDashboardView'));
 const CollectionMapView = lazy(() => import('@/components/views/map/CollectionMapView'));
 const CollectionCalendarView = lazy(() => import('@/components/views/calendar/CollectionCalendarView'));
 const CollectionGanttView = lazy(() => import('@/components/views/gantt/CollectionGanttView'));
@@ -132,6 +134,7 @@ function CollectionShowContent({
             /* Keep the selection for the current visit. */
         }
     }
+    const [dashboardInspector, setDashboardInspector] = useState<HTMLDivElement | null>(null);
     const [propertyTarget, setPropertyTarget] = useState<HTMLDivElement | null>(null);
     const [inspectorTab, setInspectorTab] = useState('collection');
     const [inspectorRequest, requestInspector] = useState(0);
@@ -246,6 +249,7 @@ function CollectionShowContent({
     const canEditViews = workspace.role === 'owner' || workspace.role === 'editor';
     const tabs = [
         { type: 'table', icon: Table2, fallback: tView('table') },
+        { type: 'dashboard', icon: LayoutDashboard, fallback: tView('dashboard') },
         { type: 'list', icon: List, fallback: tView('list') },
         { type: 'cards', icon: LayoutGrid, fallback: tView('cards') },
         { type: 'board', icon: Columns3, fallback: tView('board') },
@@ -304,7 +308,9 @@ function CollectionShowContent({
                 statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
                 inspectorOpenRequest={inspectorRequest}
                 inspector={
-                    canEditViews && activePresentation === 'table' ? (
+                    activePresentation === 'dashboard' ? (
+                        <div ref={setDashboardInspector} />
+                    ) : canEditViews && activePresentation === 'table' ? (
                         <Tabs
                             value={inspectorTab}
                             onValueChange={(tab) => {
@@ -333,9 +339,10 @@ function CollectionShowContent({
                 workspaces={workspaces}
             >
                 <section className="w-full px-10 py-12">
-                    <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
-                    <p className="text-sm text-muted-foreground">{tView('collection')}</p>
-                    <h1 className="mt-1 text-3xl font-semibold tracking-tight">{collection.name}</h1>
+                    <div className="flex items-center gap-3">
+                        <CollectionIconSelector collection={collection} workspace={workspace} canEdit={canEditViews} />
+                        <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words">{collection.name}</h1>
+                    </div>
                     {collection.description && <p className="mt-3 text-muted-foreground">{collection.description}</p>}
                     <div className="mt-8 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -364,6 +371,8 @@ function CollectionShowContent({
                                     ))}
                                 {(workspace.role === 'owner' || workspace.role === 'editor') && (
                                     <AddCollectionView
+                                        hasDashboard={availableViews.includes('dashboard')}
+                                        onAddDashboard={() => void addView('dashboard')}
                                         hasList={availableViews.includes('list')}
                                         onAddList={() => void addView('list')}
                                         hasGantt={hasGantt}
@@ -406,11 +415,13 @@ function CollectionShowContent({
                                 {/* biome-ignore lint/a11y/useSemanticElements: This portal hosts view action buttons, not form fields. */}
                                 <div
                                     ref={setToolbarTarget}
-                                    className="flex items-center gap-1"
+                                    className="flex flex-wrap items-center gap-1"
                                     role="group"
                                     aria-label={tView('viewSettings')}
                                 />
-                                <CollectionTitleSearch value={searchQuery} onChange={setSearchQuery} />
+                                {activePresentation !== 'dashboard' && (
+                                    <CollectionTitleSearch value={searchQuery} onChange={setSearchQuery} />
+                                )}
                                 {canEditViews && activePresentation === 'table' && (
                                     <CollectionSmartFill
                                         workspace={workspace}
@@ -419,7 +430,7 @@ function CollectionShowContent({
                                         properties={properties}
                                     />
                                 )}
-                                {canEditViews && (
+                                {canEditViews && activePresentation !== 'dashboard' && (
                                     <Button
                                         type="button"
                                         size="sm"
@@ -465,6 +476,18 @@ function CollectionShowContent({
                                 view={view}
                                 workspace={workspace}
                             />
+                        ) : activePresentation === 'dashboard' ? (
+                            <Suspense fallback={<p role="status">{tView('loadingDashboard')}</p>}>
+                                <CollectionDashboardView
+                                    workspace={workspace}
+                                    workspaces={workspaces}
+                                    articles={articles}
+                                    collection={collection}
+                                    inspector={dashboardInspector}
+                                    toolbar={toolbarTarget}
+                                    openInspector={() => requestInspector((value) => value + 1)}
+                                />
+                            </Suspense>
                         ) : activePresentation === 'board' ? (
                             <CollectionBoardView
                                 toolbarTarget={toolbarTarget}

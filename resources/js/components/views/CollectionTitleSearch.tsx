@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 export function CollectionTitleSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     const { t: tView } = useTranslation('collections');
 
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(Boolean(value));
     const inputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {

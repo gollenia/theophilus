@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AddWidget } from '@/components/dashboard/DashboardAddWidget';
 import { DashboardDecorationWidget } from '@/components/dashboard/DashboardDecorationWidget';
@@ -31,6 +32,7 @@ export function Dashboard({
     dashboardTables,
     saveUrl,
     title,
+    embedded,
     workspaceWidget,
     workspaceWidgetAction,
     fullWidth,
@@ -53,7 +55,14 @@ export function Dashboard({
     }[];
     dashboardTables: Record<string, { properties: CollectionProperty[]; entries: CollectionEntry[] }>;
     saveUrl: string;
-    title: string;
+    title?: string;
+    embedded?: {
+        inspector: HTMLElement | null;
+        toolbar: HTMLElement | null;
+        openInspector: () => void;
+        dataUrl: string;
+        collectionId: number;
+    };
     workspaceWidget?: ReactNode;
     workspaceWidgetAction?: ReactNode;
     fullWidth: boolean;
@@ -78,9 +87,32 @@ export function Dashboard({
     const [previewTables, setPreviewTables] = useState<typeof dashboardTables>({});
     const requestedPreviews = useRef(new Set<number>());
     const selectedWidget = widgets.find((widget) => widget.id === selectedId);
+    const dataUrl = embedded?.dataUrl;
     const selectedCollectionId = selectedWidget?.collection_id;
+    // Keep requests alive when the user selects another widget or saves before a preview arrives.
+    useEffect(() => {
+        if (!dataUrl) return;
+        for (const widget of widgets) {
+            const id = widget.collection_id;
+            if (!id || dashboardTables[id] || previewTables[id] || requestedPreviews.current.has(id)) continue;
+            requestedPreviews.current.add(id);
+            const url = new URL(dataUrl, window.location.href);
+            url.searchParams.set('dashboard_preview', String(id));
+            fetch(url, { headers: { Accept: 'application/json' } })
+                .then(async (response) => {
+                    if (!response.ok) throw new Error();
+                    const result = await response.json();
+                    setPreviewTables((tables) => ({ ...tables, ...result.dashboardTables }));
+                })
+                .catch(() => {
+                    requestedPreviews.current.delete(id);
+                    setError(tDash('previewFailed'));
+                });
+        }
+    }, [dataUrl, widgets, dashboardTables, previewTables, tDash]);
     useEffect(() => {
         if (
+            dataUrl ||
             !editing ||
             !selectedCollectionId ||
             dashboardTables[String(selectedCollectionId)] ||
@@ -99,7 +131,7 @@ export function Dashboard({
                     ...(page.props.dashboardTables as typeof dashboardTables),
                 })),
         });
-    }, [editing, selectedCollectionId, dashboardTables, previewTables]);
+    }, [editing, selectedCollectionId, dashboardTables, previewTables, dataUrl]);
     const tables = { ...previewTables, ...dashboardTables };
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the draft only when switching workspaces.
     useEffect(() => {
@@ -117,7 +149,8 @@ export function Dashboard({
     function selectWidget(id: string) {
         setSelectedId(id);
         setInspectorTab('widget');
-        setInspectorOpenRequest((request) => request + 1);
+        if (embedded) embedded.openInspector();
+        else setInspectorOpenRequest((request) => request + 1);
     }
     const mapCollection = dashboardCollections.find((item) => locationFields(item).length > 0);
     function add(type: Widget['type']) {
@@ -150,6 +183,9 @@ export function Dashboard({
                 grid_version: 2,
                 text: '',
                 article_id: type === 'article' ? dashboardArticles[0]?.id : null,
+                ...(type === 'countdown' && embedded
+                    ? { collection_id: embedded.collectionId, countdown: { source: 'collection' as const } }
+                    : {}),
                 ...(type === 'bible' ? { bible: { mode: 'fixed' as const } } : {}),
                 ...(type === 'weather' ? { weather: { mode: 'today' as const } } : {}),
                 ...(type === 'greeting_heading' ? { greeting: { show_name: true } } : {}),
@@ -192,12 +228,170 @@ export function Dashboard({
             setSavedWidgets(widgets);
             setEditing(false);
             setSelectedId(null);
-            router.reload({ only: ['dashboardTables'] });
+            if (!embedded) router.reload({ only: ['dashboardTables'] });
         } catch {
             setError(tDash('saveError'));
         } finally {
             setSaving(false);
         }
+    }
+    const inspector = (
+        <DashboardInspector
+            fullWidth={fullWidth}
+            disabled={layoutDisabled}
+            error={layoutError}
+            onChange={onWidthChange}
+            tab={inspectorTab}
+            onTabChange={setInspectorTab}
+            editing={editing}
+            widget={selectedWidget}
+            workspace={workspace}
+            articles={articles}
+            dashboardArticles={dashboardArticles}
+            dashboardCollections={dashboardCollections}
+            dashboardTables={tables}
+            change={change}
+            onSelectIcon={() => setIconWidgetId(selectedId)}
+        />
+    );
+    const controls = (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+            {!embedded && <h1 className="text-2xl font-semibold">{title}</h1>}
+            {canEdit &&
+                (editing ? (
+                    <div className="flex flex-wrap gap-2">
+                        <AddWidget
+                            personal={!workspace}
+                            hasTasksWidget={hasTasksWidget}
+                            hasTaskBoard={hasTaskBoard}
+                            hasArticles={dashboardArticles.length > 0}
+                            hasLocations={!!mapCollection}
+                            hasCollections={dashboardCollections.length > 0}
+                            onAdd={add}
+                        />
+                        <Button
+                            variant="outline"
+                            disabled={saving}
+                            onClick={() => {
+                                setWidgets(savedWidgets);
+                                setEditing(false);
+                                setSelectedId(null);
+                                setError('');
+                            }}
+                        >
+                            {tDash('cancel')}
+                        </Button>
+                        <Button disabled={saving} onClick={() => void save()}>
+                            {saving ? tDash('saving') : tDash('save')}
+                        </Button>
+                    </div>
+                ) : (
+                    <Button variant="outline" onClick={() => setEditing(true)}>
+                        {tDash('edit')}
+                    </Button>
+                ))}
+        </div>
+    );
+    const content = (
+        <section className={`mx-auto w-full space-y-4 ${embedded ? '' : 'p-6'} ${fullWidth ? '' : 'max-w-7xl'}`}>
+            {!embedded && controls}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+            {widgets.length === 0 && (
+                <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                    {canEdit ? tDash('emptyEdit') : tDash('empty')}
+                </p>
+            )}
+            <DashboardTasks workspaceId={workspace?.id} mode={hasTaskBoard ? 'all' : hasTasksWidget ? 'open' : null}>
+                <DashboardGrid widgets={widgets} setWidgets={setWidgets} editing={editing}>
+                    {widgets.map((widget) =>
+                        widget.type === 'divider' ||
+                        widget.type === 'heading' ||
+                        widget.type === 'greeting_heading' ||
+                        widget.type === 'spacer' ? (
+                            <div key={widget.id} className="group/widget relative">
+                                {editing && (
+                                    <button
+                                        type="button"
+                                        aria-label={tDash('selectWidget', {
+                                            name: workspaceWidgetHeaders[widget.type].defaultTitle,
+                                        })}
+                                        aria-pressed={selectedId === widget.id}
+                                        onClick={() => selectWidget(widget.id)}
+                                        className={`absolute inset-0 z-10 cursor-grab rounded-md active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-sky-500' : 'group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
+                                    />
+                                )}
+                                <DashboardDecorationWidget
+                                    widget={widget}
+                                    editing={editing}
+                                    onRemove={() =>
+                                        setWidgets((items) => items.filter((item) => item.id !== widget.id))
+                                    }
+                                />
+                            </div>
+                        ) : (
+                            <div
+                                key={widget.id}
+                                className={`group/widget flex flex-col overflow-hidden text-card-foreground ${widget.show_border === false ? 'bg-transparent' : `rounded-lg border ${widget.type === 'text' ? (textWidgetColors[widget.color ?? 'default']?.className ?? textWidgetColors.default.className) : 'bg-card border-neutral-300 dark:border-border'}`}`}
+                            >
+                                {editing && (
+                                    <button
+                                        type="button"
+                                        aria-label={tDash('selectWidget', {
+                                            name: workspaceWidgetHeaders[widget.type].defaultTitle,
+                                        })}
+                                        aria-pressed={selectedId === widget.id}
+                                        onClick={() => selectWidget(widget.id)}
+                                        className={`absolute inset-0 z-10 cursor-grab rounded-lg active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-inset ring-sky-500' : 'ring-inset group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
+                                    />
+                                )}
+                                <DashboardWidgetContent
+                                    widget={widget}
+                                    editing={editing}
+                                    workspace={workspace}
+                                    articles={articles}
+                                    dashboardArticles={dashboardArticles}
+                                    recentArticles={recentArticles}
+                                    newestArticles={newestArticles}
+                                    dashboardCollections={dashboardCollections}
+                                    dashboardTables={tables}
+                                    change={change}
+                                    onRemove={() =>
+                                        setWidgets((items) => items.filter((item) => item.id !== widget.id))
+                                    }
+                                    workspaceWidget={workspaceWidget}
+                                    workspaceWidgetAction={workspaceWidgetAction}
+                                />
+                            </div>
+                        ),
+                    )}
+                </DashboardGrid>
+            </DashboardTasks>
+            <IconSelectorDialog
+                open={iconWidgetId !== null}
+                onOpenChange={(open) => {
+                    if (!open) setIconWidgetId(null);
+                }}
+                title={tDash('widgetIcon')}
+                description={tDash('headerIcon')}
+                onSelectIcon={(icon_type, icon) => {
+                    if (iconWidgetId) change(iconWidgetId, { icon_type, icon });
+                    setIconWidgetId(null);
+                }}
+            />
+        </section>
+    );
+    if (embedded) {
+        return (
+            <>
+                {embedded.inspector && createPortal(inspector, embedded.inspector)}
+                {embedded.toolbar && createPortal(controls, embedded.toolbar)}
+                {content}
+            </>
+        );
     }
     return (
         <WorkspaceShell
@@ -205,154 +399,9 @@ export function Dashboard({
             workspace={workspace}
             workspaces={workspaces}
             inspectorOpenRequest={inspectorOpenRequest}
-            inspector={
-                <DashboardInspector
-                    fullWidth={fullWidth}
-                    disabled={layoutDisabled}
-                    error={layoutError}
-                    onChange={onWidthChange}
-                    tab={inspectorTab}
-                    onTabChange={setInspectorTab}
-                    editing={editing}
-                    widget={selectedWidget}
-                    workspace={workspace}
-                    articles={articles}
-                    dashboardArticles={dashboardArticles}
-                    dashboardCollections={dashboardCollections}
-                    dashboardTables={tables}
-                    change={change}
-                    onSelectIcon={() => setIconWidgetId(selectedId)}
-                />
-            }
+            inspector={inspector}
         >
-            <section className={`mx-auto w-full space-y-4 p-6 ${fullWidth ? '' : 'max-w-7xl'}`}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-2xl font-semibold">{title}</h1>
-                    {canEdit &&
-                        (editing ? (
-                            <div className="flex flex-wrap gap-2">
-                                <AddWidget
-                                    personal={!workspace}
-                                    hasTasksWidget={hasTasksWidget}
-                                    hasTaskBoard={hasTaskBoard}
-                                    hasArticles={dashboardArticles.length > 0}
-                                    hasLocations={!!mapCollection}
-                                    hasCollections={dashboardCollections.length > 0}
-                                    onAdd={add}
-                                />
-                                <Button
-                                    variant="outline"
-                                    disabled={saving}
-                                    onClick={() => {
-                                        setWidgets(savedWidgets);
-                                        setEditing(false);
-                                        setSelectedId(null);
-                                        setError('');
-                                    }}
-                                >
-                                    {tDash('cancel')}
-                                </Button>
-                                <Button disabled={saving} onClick={() => void save()}>
-                                    {saving ? tDash('saving') : tDash('save')}
-                                </Button>
-                            </div>
-                        ) : (
-                            <Button variant="outline" onClick={() => setEditing(true)}>
-                                {tDash('edit')}
-                            </Button>
-                        ))}
-                </div>
-                {error && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
-                {widgets.length === 0 && (
-                    <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-                        {canEdit ? tDash('emptyEdit') : tDash('empty')}
-                    </p>
-                )}
-                <DashboardTasks
-                    workspaceId={workspace?.id}
-                    mode={hasTaskBoard ? 'all' : hasTasksWidget ? 'open' : null}
-                >
-                    <DashboardGrid widgets={widgets} setWidgets={setWidgets} editing={editing}>
-                        {widgets.map((widget) =>
-                            widget.type === 'divider' ||
-                            widget.type === 'heading' ||
-                            widget.type === 'greeting_heading' ||
-                            widget.type === 'spacer' ? (
-                                <div key={widget.id} className="group/widget relative">
-                                    {editing && (
-                                        <button
-                                            type="button"
-                                            aria-label={tDash('selectWidget', {
-                                                name: workspaceWidgetHeaders[widget.type].defaultTitle,
-                                            })}
-                                            aria-pressed={selectedId === widget.id}
-                                            onClick={() => selectWidget(widget.id)}
-                                            className={`absolute inset-0 z-10 cursor-grab rounded-md active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-sky-500' : 'group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
-                                        />
-                                    )}
-                                    <DashboardDecorationWidget
-                                        widget={widget}
-                                        editing={editing}
-                                        onRemove={() =>
-                                            setWidgets((items) => items.filter((item) => item.id !== widget.id))
-                                        }
-                                    />
-                                </div>
-                            ) : (
-                                <div
-                                    key={widget.id}
-                                    className={`group/widget flex flex-col overflow-hidden text-card-foreground ${widget.show_border === false ? 'bg-transparent' : `rounded-lg border ${widget.type === 'text' ? (textWidgetColors[widget.color ?? 'default']?.className ?? textWidgetColors.default.className) : 'bg-card border-neutral-300 dark:border-border'}`}`}
-                                >
-                                    {editing && (
-                                        <button
-                                            type="button"
-                                            aria-label={tDash('selectWidget', {
-                                                name: workspaceWidgetHeaders[widget.type].defaultTitle,
-                                            })}
-                                            aria-pressed={selectedId === widget.id}
-                                            onClick={() => selectWidget(widget.id)}
-                                            className={`absolute inset-0 z-10 cursor-grab rounded-lg active:cursor-grabbing ${selectedId === widget.id ? 'ring-2 ring-inset ring-sky-500' : 'ring-inset group-hover/widget:ring-1 group-hover/widget:ring-sky-500/50'}`}
-                                        />
-                                    )}
-                                    <DashboardWidgetContent
-                                        widget={widget}
-                                        editing={editing}
-                                        workspace={workspace}
-                                        articles={articles}
-                                        dashboardArticles={dashboardArticles}
-                                        recentArticles={recentArticles}
-                                        newestArticles={newestArticles}
-                                        dashboardCollections={dashboardCollections}
-                                        dashboardTables={tables}
-                                        change={change}
-                                        onRemove={() =>
-                                            setWidgets((items) => items.filter((item) => item.id !== widget.id))
-                                        }
-                                        workspaceWidget={workspaceWidget}
-                                        workspaceWidgetAction={workspaceWidgetAction}
-                                    />
-                                </div>
-                            ),
-                        )}
-                    </DashboardGrid>
-                </DashboardTasks>
-                <IconSelectorDialog
-                    open={iconWidgetId !== null}
-                    onOpenChange={(open) => {
-                        if (!open) setIconWidgetId(null);
-                    }}
-                    title={tDash('widgetIcon')}
-                    description={tDash('headerIcon')}
-                    onSelectIcon={(icon_type, icon) => {
-                        if (iconWidgetId) change(iconWidgetId, { icon_type, icon });
-                        setIconWidgetId(null);
-                    }}
-                />
-            </section>
+            {content}
         </WorkspaceShell>
     );
 }

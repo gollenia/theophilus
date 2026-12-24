@@ -2,6 +2,7 @@ import {
     CalendarDays,
     ChartGantt,
     Columns3,
+    LayoutDashboard,
     LayoutGrid,
     List,
     ListTree,
@@ -15,6 +16,8 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export function AddCollectionView({
+    hasDashboard,
+    onAddDashboard,
     hasList,
     onAddList,
     hasCards,
@@ -31,6 +34,8 @@ export function AddCollectionView({
     onAddCalendar,
     onAddGantt,
 }: {
+    hasDashboard: boolean;
+    onAddDashboard: () => void;
     hasList: boolean;
     onAddList: () => void;
     hasCards: boolean;
@@ -102,6 +107,13 @@ export function AddCollectionView({
             reason: hasList ? tView('exists') : undefined,
             action: onAddList,
         },
+        {
+            label: 'dashboard' as const,
+            icon: LayoutDashboard,
+            disabled: hasDashboard || pending,
+            reason: hasDashboard ? tView('exists') : undefined,
+            action: onAddDashboard,
+        },
     ];
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -114,7 +126,7 @@ export function AddCollectionView({
             />
             <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] space-y-3">
                 <p className="text-sm font-medium">{tView('addNewView')}</p>
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-3 gap-1">
                     {choices.map(({ label, icon: Icon, disabled, reason, action }) => (
                         <button
                             key={label}
@@ -125,7 +137,7 @@ export function AddCollectionView({
                                 setOpen(false);
                                 action?.();
                             }}
-                            className="flex h-16 w-18 flex-col items-center justify-center gap-1 rounded-md text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex h-16 w-22 flex-col items-center justify-center gap-1 rounded-md text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <Icon aria-hidden="true" className="size-5" />
                             <span>{tView(label)}</span>

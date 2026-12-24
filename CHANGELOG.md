@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.8](https://github.com/gollenia/theophilus/tree/v1.8.8) – 2026-12-24
+
+### Neu
+
+- Über das Plus neben den Ansichten kannst du einer Sammlung ein Dashboard hinzufügen. Es bietet dieselben Widgets wie das Workspace-Dashboard und hat ein eigenes, gemeinsames Layout.
+- Die aktuelle Sammlung ist als Datenquelle vorausgewählt. Pro Widget kannst du eine andere Sammlung desselben Workspaces auswählen. Für die Auswertung gelten nur die Filter des jeweiligen Widgets.
+- Wenn du die Dashboard-Ansicht entfernst und später wieder hinzufügst, bleiben Widgets und Layout erhalten.
+
+### Geändert
+
+- Bei Sammlungen steht das Icon jetzt wie bei normalen Seiten neben dem Titel. Die zusätzliche Beschriftung „Sammlung“ entfällt.
+- Die README ist jetzt auf Englisch und beschreibt die aktuellen Funktionen sowie die Einrichtung mit PostgreSQL und Reverb.
+
 ## [v1.8.7](https://github.com/gollenia/theophilus/tree/v1.8.7) – 2026-12-24
 
 ### Neu

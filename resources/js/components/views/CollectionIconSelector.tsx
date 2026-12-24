@@ -25,7 +25,7 @@ export function CollectionIconSelector({ workspace, collection, canEdit }: Props
             className="size-10 shrink-0 text-3xl text-foreground"
         />
     );
-    if (!canEdit) return <div className="flex size-16 items-center justify-center">{icon}</div>;
+    if (!canEdit) return <div className="flex size-16 shrink-0 items-center justify-center">{icon}</div>;
     function save(data: { icon_type: 'emoji' | 'lucide' | 'upload'; icon?: string; icon_file?: File }) {
         setError('');
         router.post(

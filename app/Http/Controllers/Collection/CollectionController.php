@@ -64,7 +64,7 @@ class CollectionController extends Controller
                 $column->property->formula?->setAttribute('preview', $previews[$column->property_id]);
             }
         }
-        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
+        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list', 'dashboard'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
         $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
         $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         if ($collection->properties->contains('type', 'person')) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Workspace;
 
 use App\Actions\PersonalDashboardData;
 use App\Actions\ValidateDashboardWidgets;
+use App\Actions\WorkspaceDashboardData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DestroyWorkspaceRequest;
 use App\Http\Requests\StoreWorkspaceRequest;
@@ -11,11 +12,8 @@ use App\Http\Requests\UpdateWorkspaceDashboardRequest;
 use App\Http\Requests\UpdateWorkspaceRequest;
 use App\Jobs\GenerateArticleEmbeddings;
 use App\Models\Article;
-use App\Models\Property;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\CollectionChartData;
-use App\Services\FormulaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -99,7 +97,7 @@ class WorkspaceController extends Controller
         return redirect()->route('workspaces.show', $workspace);
     }
 
-    public function show(Workspace $workspace, FormulaService $formulaService): Response|RedirectResponse
+    public function show(Workspace $workspace, WorkspaceDashboardData $dashboardData): Response|RedirectResponse
     {
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
         $articles = $workspace->navigationTree();
@@ -110,16 +108,8 @@ class WorkspaceController extends Controller
             'workspaces' => $this->workspaces(),
             'dashboard' => $workspace->dashboard ?? [],
             'dashboardFullWidth' => $workspace->dashboard_full_width,
-            'dashboardCollections' => $workspace->collections()->with('properties')->orderBy('name')->get(['id', 'name']),
-            'dashboardTables' => fn () => $this->dashboardTables($workspace, $formulaService),
-            'dashboardArticles' => $workspace->articles()->where('is_template', false)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at']),
-            'newestArticles' => $workspace->articles()->where('is_template', false)->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get(['id', 'title', 'icon', 'icon_type', 'updated_at', 'created_at']),
-            'recentArticles' => $workspace->articles()->where('is_template', false)
-                ->join('article_visits', 'article_visits.article_id', '=', 'articles.id')
-                ->where('article_visits.user_id', request()->user()->id)
-                ->orderByDesc('article_visits.visited_at')->orderByDesc('articles.id')
-                ->limit(50)->get(['articles.id', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.updated_at', 'article_visits.visited_at'])
-                ->each(fn ($article) => $article->visited_at = Carbon::parse($article->visited_at)->toISOString()),
+            ...$dashboardData->props($workspace),
+            'dashboardTables' => fn () => $dashboardData->tables($workspace, $workspace->dashboard ?? [], request()->integer('dashboard_preview')),
         ]);
     }
 
@@ -130,22 +120,6 @@ class WorkspaceController extends Controller
         $workspace->forceFill(['dashboard' => $data['widgets']])->save();
 
         return response()->json(['widgets' => $workspace->dashboard]);
-    }
-
-    /** @return array<int, array{properties: \Illuminate\Database\Eloquent\Collection<int, Property>, entries: \Illuminate\Database\Eloquent\Collection<int, Article>}> */
-    private function dashboardTables(Workspace $workspace, FormulaService $formulaService): array
-    {
-        $ids = collect($workspace->dashboard ?? [])->whereIn('type', ['collection_table', 'map', 'metric', 'chart', 'countdown'])->pluck('collection_id')->filter();
-        if (request()->integer('dashboard_preview') > 0) {
-            $ids->push(request()->integer('dashboard_preview'));
-        }
-        $ids = $ids->unique();
-
-        $chartData = new CollectionChartData($formulaService);
-
-        return $workspace->collections()->whereIn('id', $ids)->with(['properties.options', 'properties.formula', 'articles.propertyValues.options', 'articles.propertyValues.person:id,name', 'articles.outgoingRelations.targetArticle'])->get()->mapWithKeys(
-            fn ($collection): array => [$collection->id => $chartData->forCollection($collection)],
-        )->all();
     }
 
     public function update(UpdateWorkspaceRequest $request, Workspace $workspace): RedirectResponse

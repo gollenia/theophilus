@@ -1,26 +1,38 @@
 # Theophilus
 
-Theophilus ist eine selbst gehostete Anwendung für persönliches Wissensmanagement. Sie organisiert Dokumente in Workspaces und verbindet sie mit strukturierten Collections, einer Bibelansicht und einer MCP-Schnittstelle.
+Theophilus is a self-hosted knowledge management app. Organize documents in workspaces, turn related pages into structured collections, and use the same data in calendars, charts, and dashboards. The interface is available in English and German. You can choose regional formats for dates, times, and numbers independently of the interface language.
 
-## Funktionen
+## Features
 
-- Dokumente in einer hierarchischen Seitenstruktur erstellen, bearbeiten und verlinken; Inhalte mit dem Blockeditor und Vorlagen gestalten.
-- Collections mit typisierten Properties und Ansichten wie Tabelle, Board, Timeline, Kalender und geografischer Karte verwalten.
-- Workspace-Dashboards mit Widgets und Diagrammen gestalten; zuletzt verwendete Seiten werden pro Mitglied erfasst.
-- Dokumente suchen und über MCP für berechtigte Clients zugänglich machen und bearbeiten.
-- Benutzer und Workspace-Berechtigungen verwalten; Anmeldung unter anderem mit Zwei-Faktor-Authentifizierung und Passkeys.
+- **Documents** — Write in a block editor, organize pages in a hierarchy, link related documents, and reuse templates. Insert Bible passages by translation and verse range, record audio, or export a document as a PDF.
+- **Planning** — Capture ideas and track tasks and subtasks in list, Kanban, or Gantt views. Show Google calendars, page reminders, task due dates, and collection events together. Reschedule reminders from the inbox.
+- **Search and navigation** — Find pages by text or tag, revisit recently opened documents, and switch between tools with the command palette. An optional semantic search service can find related content by meaning.
+- **Dashboards** — Build separate dashboards for workspaces and collections using the same widget catalog. You can also embed a chart directly in a document.
+- **Access** — Manage workspace membership and permissions, sign in with passkeys or two-factor authentication, and grant external clients access through the [Model Context Protocol](#mcp).
 
-Die Änderungen der veröffentlichten Versionen sind im [Changelog](CHANGELOG.md) dokumentiert.
+### Collections
 
-## Voraussetzungen
+Each entry is a document with typed properties. Filter and sort entries, then choose a table, list, cards, board, calendar, timeline, Gantt chart, or map to explore the data.
 
-Für die lokale Entwicklung werden PHP 8.5, Composer, Node.js und pnpm benötigt. Die CI verwendet Node.js 22; das Container-Build verwendet Node.js 24 und pnpm 11.9.0. Für die Standardeinstellung in `.env.example` wird SQLite benötigt.
+- **Table** — Headers stay visible as you scroll. Rename the title column per collection, unpin it, or show just the icon for a property. Text cells suggest values already used in the column. Arrow keys save the current edit and move between cells.
+- **List** — Entries start collapsed. On desktop, selected properties line up in columns. On a phone, expand a row to see its properties or open the document directly.
+- **Dashboard** — Use the plus button beside the view tabs to add a shared dashboard. Widgets default to the current collection and can draw data from another collection in the same workspace. Each widget uses its own filters, independently of the table search and filters.
+- **Formulas** — The editor suggests fields and functions by name. Preview results as you type, including counts, sums, averages, minima, and maxima across repeated rows.
+- **Live updates** — The table defers background updates while you edit. If the server rejects a save because the cell has changed, a notice identifies the affected property.
 
-## Lokal starten
+For example, create a collection with one document per exercise. Add a **Repeater** property called *Sets* with a date, weight, and repetition count for each row. Calculate training volume by multiplying weight by repetitions, then sum the rows for the exercise. To see progress over time, plot the individual weights against their dates in a line chart in the repeater, a document, or a dashboard.
+
+See the [changelog](CHANGELOG.md) for changes by version.
+
+## Local development
+
+Use PHP 8.5, Composer, Node.js, and pnpm. The default [local configuration](.env.example) uses SQLite, so enable the PHP SQLite driver. CI and the container build use Node.js 24 and pnpm 11.9.0.
+
+From the project root on a fresh checkout, run
 
 ```bash
-composer install
 cp .env.example .env
+composer install
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
@@ -30,48 +42,86 @@ pnpm install --frozen-lockfile
 pnpm run build
 ```
 
-In `.env` einen zufälligen `SETUP_TOKEN` mit mindestens 32 Zeichen setzen. Anschließend den Entwicklungsserver starten:
+Set `SETUP_TOKEN` in `.env` to a random value of at least 32 characters. You can generate one with `openssl rand -hex 32`. Start the development server with
 
 ```bash
 composer run dev
 ```
 
-Beim ersten Start `/setup` aufrufen und mit dem Einrichtungsschlüssel das erste Administratorkonto anlegen. Weitere Benutzer werden über die Benutzerverwaltung angelegt. Für Bibel- und semantische Suchfunktionen müssen die entsprechenden Dienste erreichbar und ihre URLs in der Umgebung konfiguriert sein; für die semantische Suche wird außerdem ein gemeinsamer `SEMANTIC_SEARCH_TOKEN` benötigt.
+Open [the setup page](http://localhost:8000/setup) and enter the token to create the first administrator account. Add other users through user management.
+
+### Optional integrations
+
+| Feature | Configuration |
+| --- | --- |
+| Bible passages | Point `BIBLE_API_URL` at a running Bible API. |
+| Semantic search | Set `SEMANTIC_SEARCH_URL` and use the same `SEMANTIC_SEARCH_TOKEN` in the app and search service. |
+| Live updates | Set `BROADCAST_CONNECTION=reverb`, configure the Reverb credentials and host settings in `.env`, and run `php artisan reverb:start` in a separate terminal. |
+| Google Calendar | Configure `GOOGLE_CALENDAR_CLIENT_ID` and `GOOGLE_CALENDAR_CLIENT_SECRET`. |
+| Audio transcription | Add a personal API key in **Settings → OpenAI**. A worker must process the `transcription` queue. |
 
 ## Docker Compose
 
-Die Datei [compose.yaml](compose.yaml) beschreibt den Produktions-Stack mit Anwendung, eigener Landingpage, Queues einschließlich PDF-Worker, Scheduler, MariaDB, Bibel-API und semantischer Suche. Sie verwendet standardmäßig veröffentlichte Images; bei Bedarf lassen sich die Image-Adressen über `APP_IMAGE`, `LANDING_IMAGE`, `SEARCH_IMAGE` und `BIBLE_IMAGE` überschreiben.
+[compose.yaml](compose.yaml) runs the app, landing page, PostgreSQL 17, Laravel Reverb, scheduler, and separate workers for default jobs, PDFs, and transcription. It also includes the Bible API and semantic search service.
 
-Vor dem Start mindestens `APP_KEY`, `APP_URL`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `SEMANTIC_SEARCH_TOKEN` und für die Ersteinrichtung `SETUP_TOKEN` in der Compose-Umgebung setzen. Den Anwendungsschlüssel einmalig als `base64:` gefolgt von `openssl rand -base64 32` erzeugen und dauerhaft beibehalten.
+### Configure the deployment
+
+Set the following variables in your Compose environment. Use a separate deployment configuration from the local development setup.
+
+| Variable | Value |
+| --- | --- |
+| `APP_URL` | Full public URL of the app, for example `https://app.example.org`. |
+| `APP_KEY` | Generate once with `printf 'base64:%s\n' "$(openssl rand -base64 32)"`. Keep the same key across deployments. |
+| `POSTGRES_PASSWORD` | A persistent password for the PostgreSQL database. |
+| `SETUP_TOKEN` | A random secret of at least 32 characters for initial setup. |
+| `SEMANTIC_SEARCH_TOKEN` | A private token shared by the app and the search service. |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | An application identifier, a public client key, and a separate private secret for Reverb. |
+| `REVERB_PUBLIC_HOST` | Public WebSocket hostname, for example `ws.example.org`. The defaults use HTTPS on port 443. |
+
+The stack pulls published images by default. Override `APP_IMAGE`, `LANDING_IMAGE`, `SEARCH_IMAGE`, or `BIBLE_IMAGE` to select specific images.
 
 ```bash
+docker compose config --quiet
 docker compose pull
 docker compose up -d
 ```
 
-Die Landingpage wird als eigenständiges Image `ghcr.io/gollenia/theophilus-landing` veröffentlicht. Ihre Inhalte liegen in `resources/js/components/landing`; lokal lässt sie sich mit `pnpm run dev:landing` bearbeiten und mit `pnpm run build:landing` bauen. Nach Änderungen muss das Image neu gebaut und in Dokploy aktualisiert werden. Der Link zur App verwendet die Compose-Variable `APP_URL`.
+The `migrate` service ensures Passport signing keys exist and runs database migrations by default. Set `MIGRATE_ON_START=false` if you manage migrations separately.
 
-Der Dienst `web` stellt intern Port 8080 bereit. Der Dienst `landing` stellt ebenfalls Port 8080 bereit. In Dokploy wird `app.theophilus.at` mit `web` und `theophilus.at` mit `landing` verbunden; `APP_URL` muss die vollständige App-Adresse `https://app.theophilus.at` enthalten. Für den Zugriff muss ein Reverse-Proxy beziehungsweise in Dokploy die öffentliche Domain mit diesem Dienst verbunden werden; die Compose-Datei veröffentlicht selbst keinen Host-Port. Für rein lokales HTTP ist `SESSION_SECURE_COOKIE=false` vorgesehen.
+### Route traffic and finish setup
 
-Die Volumes `database`, `app-private` und `app-public` zusammen sichern. Im privaten Volume liegen auch die dauerhaft benötigten Passport-Schlüssel. Das Volume `semantic-models` enthält die Modelle des Suchdienstes.
+Compose exposes internal ports only. Connect a reverse proxy or Dokploy domain to each public service.
+
+| Example hostname | Internal destination | Purpose |
+| --- | --- | --- |
+| `app.example.org` | `web:8080` | Application and setup page |
+| `example.org` | `landing:8080` | Landing page with a link to `APP_URL` |
+| `ws.example.org` | `reverb:8080` | Live updates, with WebSocket support enabled |
+
+Open `/setup` on the app domain and use `SETUP_TOKEN` to create the first administrator account. For local HTTP-only testing, set `SESSION_SECURE_COOKIE=false`.
+
+**Backups** — Back up the `postgres-data`, `app-private`, and `app-public` volumes together. The private volume holds the Passport signing keys. The `semantic-models` volume stores the search models.
 
 ## MCP
 
-Die MCP-Schnittstelle liegt unter `/mcp` und verwendet OAuth über Laravel Passport. Der Zugriff auf Workspaces und die erlaubten MCP-Aktionen werden in den MCP-Einstellungen verwaltet. Der Dienst berücksichtigt die Berechtigungen des angemeldeten Benutzers und des jeweiligen Workspaces.
+Connect an MCP client to `/mcp` on your app domain and authorize it with OAuth through Laravel Passport. In MCP settings, choose which workspaces the client can read or write and which actions it can perform. The signed-in user's workspace permissions still apply.
 
-## Entwicklung und Prüfungen
+## Development commands
 
 ```bash
-pnpm run dev                 # Vite-Entwicklungsserver
-pnpm run build               # Produktions-Build
+pnpm run dev                 # Vite development server
+pnpm run build               # Production frontend build
 pnpm run types:check         # TypeScript
 pnpm run check               # Biome
-vendor/bin/pest              # PHP-Tests
-node --experimental-strip-types --test tests/Unit/*/*.test.ts tests/Unit/*/*.test.mjs  # Frontend-Unit-Tests
+pnpm run i18n:check          # Translation checks and tests
+pnpm run i18n:lint           # Check for untranslated UI text
+vendor/bin/pest              # PHP tests
+node --experimental-strip-types --test tests/Unit/*/*.test.ts tests/Unit/*/*.test.mjs
+composer ci:check            # Combined frontend and PHP checks
 ```
 
-`composer ci:check` führt die im Projekt definierten CI-Prüfungen aus. Der vollständige Biome-Lauf kann derzeit bei den importierten Chart-Kit-Dateien Fehler und Warnungen melden.
+The [landing page](resources/js/components/landing) ships as a separate image, `ghcr.io/gollenia/theophilus-landing`. Use `pnpm run dev:landing` for local development and `pnpm run build:landing` for a production build. Rebuild and redeploy the landing image to publish changes.
 
-## Lizenz
+## License
 
-Die Lizenzangabe des Projekts steht in [composer.json](composer.json). Hinweise und Lizenztexte des importierten Chart-Kits stehen in dessen [NOTICE](resources/js/components/ui/charts/NOTICE).
+Theophilus is licensed under the MIT license as declared in [composer.json](composer.json). See the chart kit's [NOTICE](resources/js/components/ui/charts/NOTICE) for third-party licenses and attribution.
