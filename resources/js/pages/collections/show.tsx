@@ -8,12 +8,15 @@ import {
     ListTree,
     Map as MapIcon,
     Plus,
+    RefreshCw,
     Table2,
+    TriangleAlert,
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
@@ -109,7 +112,10 @@ function CollectionShowContent({
     const { t: tView } = useTranslation('collections');
 
     useDocumentFavicon(collection, showCollectionIcon.url({ workspace, collection }), 'collection');
-    const { hasRemoteChanges, disconnected } = useCollectionRealtime(collection.id);
+    const [conflictProperty, setConflictProperty] = useState<string | null>(null);
+    const [confirmReload, setConfirmReload] = useState(false);
+    const hasConflict = conflictProperty !== null;
+    const disconnected = useCollectionRealtime(collection.id, hasConflict);
     const storageKey = `collection-presentation:${workspace.slug}:${collection.id}`;
     const [presentation, setCurrentPresentation] = useState<ViewPresentation>(() => {
         try {
@@ -285,7 +291,15 @@ function CollectionShowContent({
     return (
         <>
             <Head title={collection.name} />
-            {hasRemoteChanges && <p role="status">{tView('conflict')}</p>}
+            {hasConflict && confirmReload && (
+                <ConfirmDialog
+                    title={tView('refreshCollection')}
+                    description={tView('discardConflict')}
+                    confirmLabel={tView('refresh')}
+                    onCancel={() => setConfirmReload(false)}
+                    onConfirm={() => window.location.reload()}
+                />
+            )}
             <WorkspaceShell
                 statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
                 inspectorOpenRequest={inspectorRequest}
@@ -368,6 +382,26 @@ function CollectionShowContent({
                                     />
                                 )}
                             </div>
+                            {hasConflict && (
+                                <div
+                                    role="status"
+                                    className="flex min-w-0 max-w-full items-center gap-2 rounded-md bg-amber-500/10 pl-2 text-xs text-amber-900 dark:text-amber-200"
+                                >
+                                    <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+                                    <span className="min-w-0 wrap-anywhere py-1">
+                                        {tView('conflict', { property: conflictProperty })}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => setConfirmReload(true)}
+                                    >
+                                        <RefreshCw aria-hidden="true" />
+                                        {tView('refresh')}
+                                    </Button>
+                                </div>
+                            )}
                             <div className="ml-auto flex items-center gap-2">
                                 {/* biome-ignore lint/a11y/useSemanticElements: This portal hosts view action buttons, not form fields. */}
                                 <div
@@ -420,6 +454,7 @@ function CollectionShowContent({
                                     setInspectorTab('property');
                                     requestInspector((n) => n + 1);
                                 }}
+                                onCellConflict={setConflictProperty}
                                 onCreateStarted={() => setSearchQuery('')}
                                 toolbarTarget={toolbarTarget}
                                 searchQuery={searchQuery}
@@ -488,6 +523,7 @@ function CollectionShowContent({
                             </Suspense>
                         ) : (
                             <CollectionCardView
+                                titleColumnName={view.settings?.title_column_name}
                                 layout={activePresentation}
                                 toolbarTarget={toolbarTarget}
                                 searchQuery={searchQuery}

@@ -23,10 +23,12 @@ function prepareDraft(filters: CollectionFilters): CollectionFilters {
 
 export function CollectionFilterPopover({
     properties,
+    titleColumnName,
     filters,
     onChange,
 }: {
     properties: CollectionProperty[];
+    titleColumnName?: string;
     filters: CollectionFilters;
     onChange: (filters: CollectionFilters) => void;
 }) {
@@ -47,7 +49,10 @@ export function CollectionFilterPopover({
 
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(() => prepareDraft(filters));
-    const fields: CollectionProperty[] = [{ id: 0, name: tView('title'), type: 'text', options: [] }, ...properties];
+    const fields: CollectionProperty[] = [
+        { id: 0, name: titleColumnName ?? tView('title'), type: 'text', options: [] },
+        ...properties,
+    ];
     const fieldLabels = Object.fromEntries(fields.map((field) => [String(field.id), field.name]));
     const incomplete = draft.rules.some(
         (rule) =>

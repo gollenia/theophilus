@@ -29,10 +29,16 @@ export function socketHeaders(): Record<string, string> {
 }
 
 let pendingWrites = 0;
-const dirtyCollections = new Set<number>();
+const writeListeners = new Set<() => void>();
+
+export function onRealtimeWrite(listener: () => void) {
+    writeListeners.add(listener);
+    return () => writeListeners.delete(listener);
+}
 
 export function trackRealtimeWrite(): () => void {
     pendingWrites++;
+    for (const listener of writeListeners) listener();
     return () => {
         pendingWrites--;
     };
@@ -40,12 +46,4 @@ export function trackRealtimeWrite(): () => void {
 
 export function hasPendingRealtimeWrites(): boolean {
     return pendingWrites > 0;
-}
-
-export function markCollectionDirty(id: number): void {
-    dirtyCollections.add(id);
-}
-
-export function isCollectionDirty(id: number): boolean {
-    return dirtyCollections.has(id);
 }

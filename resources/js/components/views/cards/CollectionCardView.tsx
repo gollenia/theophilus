@@ -26,6 +26,7 @@ interface Props {
     searchQuery: string;
     workspace: { slug: string; role?: string | null };
     collection: { id: number };
+    titleColumnName?: string;
     entries: CollectionEntry[];
     properties: CollectionProperty[];
 }
@@ -36,6 +37,7 @@ export function CollectionCardView({
     searchQuery,
     workspace,
     collection,
+    titleColumnName,
     entries,
     properties,
 }: Props) {
@@ -122,14 +124,25 @@ export function CollectionCardView({
                     heading={layout === 'list' ? tView('list') : undefined}
                     onCoverChange={layout === 'cards' ? updateShowCover : undefined}
                 />
-                <CollectionFilterPopover properties={properties} filters={filters} onChange={setFilters} />
+                <CollectionFilterPopover
+                    titleColumnName={titleColumnName}
+                    properties={properties}
+                    filters={filters}
+                    onChange={setFilters}
+                />
             </ViewToolbarSlot>
             {sortedEntries.length === 0 ? (
                 <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                     {entries.length === 0 ? tView('noEntries') : tView('noMatches')}
                 </p>
             ) : layout === 'list' ? (
-                <CollectionListView entries={sortedEntries} workspace={workspace} properties={visibleProperties} />
+                <CollectionListView
+                    titleColumnName={titleColumnName}
+                    entries={sortedEntries}
+                    workspace={workspace}
+                    properties={properties}
+                    columns={visibleProperties}
+                />
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {sortedEntries.map((entry) => (

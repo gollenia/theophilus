@@ -247,17 +247,26 @@ class CollectionViewController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validated();
         $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
-        if (array_key_exists('column_width', $data)) {
+        if (isset($data['column_label'])) {
+            $label = $data['column_label'];
+            $column = $view->columns()->where('property_id', $label['property_id'])->firstOrFail();
+            $column->update(['settings' => [...($column->settings ?? []), 'hide_name' => (bool) $label['hidden']]]);
+        }
+        $settings = $request->safe()->only(['title_column_name']);
+        if (isset($data['column_width'])) {
             $width = $data['column_width'];
             if ((int) $width['property_id'] === 0) {
-                DB::transaction(function () use ($view, $width): void {
-                    $lockedView = $view->newQuery()->whereKey($view->id)->lockForUpdate()->firstOrFail();
-                    $lockedView->update(['settings' => [...($lockedView->settings ?? []), 'title_column_width' => (int) $width['width']]]);
-                });
+                $settings['title_column_width'] = (int) $width['width'];
             } else {
                 $column = $view->columns()->where('property_id', $width['property_id'])->firstOrFail();
                 $column->update(['width' => $width['width']]);
             }
+        }
+        if ($settings !== []) {
+            DB::transaction(function () use ($view, $settings): void {
+                $lockedView = $view->newQuery()->whereKey($view->id)->lockForUpdate()->firstOrFail();
+                $lockedView->update(['settings' => [...($lockedView->settings ?? []), ...$settings]]);
+            });
         }
         if (array_key_exists('sorts', $data)) {
             $propertyIds = collect($request->array('sorts'))->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);

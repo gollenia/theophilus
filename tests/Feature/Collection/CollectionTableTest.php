@@ -174,6 +174,58 @@ test('updates only valid table view sorts and column positions', function () {
     expect($second->fresh()->position)->toBe(0);
 });
 
+test('renames the title column only for this collection without changing articles or settings', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Wildspitze']);
+    $other = $workspace->collections()->create(['name' => 'Bücher']);
+    $otherView = $other->views()->create(['workspace_id' => $workspace->id, 'name' => 'Alle', 'presentation_type' => 'table']);
+    $view->update(['settings' => ['title_column_width' => 320]]);
+    $url = route('collections.view.update', [$workspace, $collection]);
+    $this->actingAs($editor)->putJson($url, ['title_column_name' => ' Gipfel '])->assertOk()
+        ->assertJsonPath('settings.title_column_name', 'Gipfel')
+        ->assertJsonPath('settings.title_column_width', 320);
+    $this->putJson($url, ['column_width' => ['property_id' => 0, 'width' => 240]])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page
+        ->where('view.settings.title_column_name', 'Gipfel')
+        ->where('view.settings.title_column_width', 240));
+    expect($article->fresh()->title)->toBe('Wildspitze')
+        ->and($otherView->fresh()->settings['title_column_name'] ?? null)->toBeNull();
+
+    foreach ([' ', str_repeat('a', 256)] as $invalid) {
+        $this->putJson($url, ['title_column_name' => $invalid])->assertJsonValidationErrors('title_column_name');
+    }
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $this->actingAs($viewer)->putJson($url, ['title_column_name' => 'Andere'])->assertForbidden();
+    expect($view->fresh()->settings['title_column_name'])->toBe('Gipfel');
+});
+
+test('hides only the property header label and preserves its width and settings', function () {
+    [$editor, $workspace, $collection, $view] = tableWorkspace();
+    $property = $collection->properties()->create(['name' => 'Griff', 'key' => 'griff', 'type' => 'text']);
+    $column = $view->columns()->create(['property_id' => $property->id, 'position' => 0, 'width' => 182, 'settings' => ['existing' => true]]);
+    $url = route('collections.view.update', [$workspace, $collection]);
+    $payload = ['column_label' => ['property_id' => $property->id, 'hidden' => true]];
+    $viewer = User::factory()->create();
+    $workspace->members()->attach($viewer, ['role' => 'viewer']);
+    $this->actingAs($viewer)->putJson($url, $payload)->assertForbidden();
+    $this->actingAs($editor)->putJson($url, ['column_label' => ['property_id' => 0, 'hidden' => true]])->assertUnprocessable();
+    $this->putJson($url, ['column_label' => ['property_id' => $property->id]])->assertUnprocessable();
+    $other = $workspace->collections()->create(['name' => 'Andere']);
+    $foreign = $other->properties()->create(['name' => 'Ort', 'key' => 'ort', 'type' => 'text']);
+    $this->putJson($url, ['column_label' => ['property_id' => $foreign->id, 'hidden' => true]])->assertNotFound();
+
+    foreach ([true, false] as $hidden) {
+        $payload['column_label']['hidden'] = $hidden;
+        $this->putJson($url, $payload)->assertOk();
+        $this->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn ($page) => $page
+            ->where('view.columns.0.settings.hide_name', $hidden)
+            ->where('properties.0.name', 'Griff'));
+        expect($column->fresh()->width)->toBe(182)
+            ->and($column->fresh()->settings['existing'])->toBeTrue();
+    }
+});
+
 test('stores title and property column widths with the table view', function () {
     [$editor, $workspace, $collection, $view] = tableWorkspace();
     $property = $collection->properties()->create(['name' => 'Status', 'key' => 'status', 'type' => 'text']);

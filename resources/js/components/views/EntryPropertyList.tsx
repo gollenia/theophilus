@@ -58,24 +58,23 @@ export function EntryPropertyList({
     properties: CollectionProperty[];
     className?: string;
     showLabels?: boolean;
-    layout?: 'preview' | 'details';
+    layout?: 'column' | 'details';
 }) {
     const formats = usePropertyFormatters();
-    const listClasses = layout
-        ? `grid gap-x-6 gap-y-3 px-3 pb-3 text-sm empty:hidden @xl:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] @xl:px-9 [&>div]:min-w-0 [&>div]:block [&_dt]:text-xs [&_dd]:text-left [&_dd>span]:justify-start [&_[data-slot=badge]]:max-w-full ${
-              layout === 'preview'
-                  ? '@max-xl:[&>div:not(:first-child)]:hidden [&_dd]:max-h-5 [&_dd]:overflow-hidden [&_[data-slot=badge]]:truncate'
-                  : 'peer pt-3 [overflow-wrap:anywhere] [&_.truncate]:whitespace-normal [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:whitespace-normal'
-          }`
-        : className;
+    const listClasses =
+        layout === 'details'
+            ? 'peer grid gap-x-6 gap-y-3 px-3 py-3 text-sm empty:hidden [overflow-wrap:anywhere] @xl:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] @xl:px-9 [&>div]:min-w-0 [&>div]:block [&_dt]:text-xs [&_dd]:text-left [&_dd>span]:justify-start [&_.truncate]:whitespace-normal [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:whitespace-normal'
+            : layout === 'column'
+              ? 'overflow-hidden whitespace-nowrap [&_dd]:overflow-hidden [&_dd>.flex]:flex-nowrap [&_[data-slot=badge]]:max-w-full [&_[data-slot=badge]]:truncate'
+              : className;
     return (
         <dl className={listClasses ?? 'w-full space-y-1.5'}>
             {properties.map((property) => {
                 if (property.type === 'tags')
                     return (
-                        <div key={property.id} className="flex flex-wrap gap-1">
+                        <div key={property.id} className="flex min-w-0 flex-wrap gap-1">
                             {showLabels && <dt className="text-muted-foreground">{property.name}</dt>}
-                            <dd>
+                            <dd className="min-w-0">
                                 <AssignedTags articleId={entry.id} readOnly />
                             </dd>
                         </div>
@@ -98,7 +97,9 @@ export function EntryPropertyList({
                         className={
                             showLabels
                                 ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm'
-                                : 'min-w-0 text-sm text-muted-foreground'
+                                : layout === 'column'
+                                  ? 'min-w-0 text-sm'
+                                  : 'min-w-0 text-sm text-muted-foreground'
                         }
                     >
                         <dt className={showLabels ? 'truncate text-muted-foreground' : 'sr-only'}>{property.name}</dt>

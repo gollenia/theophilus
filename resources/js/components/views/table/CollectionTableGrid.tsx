@@ -1,15 +1,22 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
+import {
+    type Column,
+    type ColumnWidths,
+    DataGrid,
+    type DataGridHandle,
+    type RenderCheckboxProps,
+    SelectColumn,
+} from 'react-data-grid';
 import { useTranslation } from 'react-i18next';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
-import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { RepeaterPreviewValue } from './RepeaterPreviewValue';
 import 'react-data-grid/lib/styles.css';
 
 import { type BibleReference, BibleReferencePopover } from '@/components/editor/plugins/bible-kit';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { show as showArticle } from '@/routes/articles';
 import { show as showArticleIcon } from '@/routes/articles/icon';
@@ -38,6 +45,8 @@ import type { CollectionEntry, CollectionProperty, PropertyValue, SortRule } fro
 
 interface Props {
     canEdit: boolean;
+    collectionId: number;
+    titleColumnName: string;
     sorts: SortRule[];
     sorting: boolean;
     onSort: (propertyId: number) => void;
@@ -59,6 +68,7 @@ interface Props {
     onCreateOption: (property: CollectionProperty, label: string) => Promise<import('./types').PropertyOption>;
     workspace: { slug: string };
     entries: CollectionEntry[];
+    allEntries: CollectionEntry[];
     properties: CollectionProperty[];
     onTitleSave: (entry: CollectionEntry, title: string) => void;
     onRowsSave: SaveRows;
@@ -70,6 +80,8 @@ interface Props {
         optionIds?: number[],
     ) => void;
     onColumnsReorder: (source: string, target: string) => void;
+    hiddenNames: ReadonlySet<number>;
+    onColumnNameHidden: (id: number, hidden: boolean) => void;
     columnWidths: Record<string, number>;
     onColumnResize: (key: string, width: number) => void;
     onAddProperty: (propertyId: number, side: 'left' | 'right') => void;
@@ -115,10 +127,13 @@ function FormulaCell({
     return result?.error ? '' : format(result?.value, property.configuration?.unit);
 }
 
+const emptyWidths: ColumnWidths = new Map();
 const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
 export function CollectionTableGrid({
     canEdit,
+    collectionId,
+    titleColumnName,
     sorts,
     sorting,
     onSort,
@@ -133,12 +148,15 @@ export function CollectionTableGrid({
     onNewEntryFocused,
     workspace,
     entries,
+    allEntries,
     properties,
     onTitleSave,
     onRowsSave,
     onValueSave,
     onColumnsReorder,
     columnWidths,
+    hiddenNames,
+    onColumnNameHidden,
     onColumnResize,
     onAddProperty,
     onIconChange,
@@ -159,6 +177,8 @@ export function CollectionTableGrid({
     }
 
     const grid = useRef<DataGridHandle>(null);
+    const [gridWidth, setGridWidth] = useState(0);
+    const [scrollbarHeight, setScrollbarHeight] = useState(0);
     const [formulaDraft] = useState(createFormulaDraft);
     useLayoutEffect(() => {
         const element = grid.current?.element;
@@ -172,8 +192,14 @@ export function CollectionTableGrid({
             const offset = Math.max(0, (topbar?.getBoundingClientRect().bottom ?? 0) - top);
             element.style.setProperty('--collection-header-offset', `${offset}px`);
         }
-        updateOffset();
-        const observer = new ResizeObserver(updateOffset);
+        function measure() {
+            if (!element) return;
+            setGridWidth(element.clientWidth);
+            setScrollbarHeight(element.offsetHeight - element.clientHeight);
+            updateOffset();
+        }
+        measure();
+        const observer = new ResizeObserver(measure);
         observer.observe(element);
         if (topbar) observer.observe(topbar);
         window.addEventListener('scroll', updateOffset, { passive: true });
@@ -198,35 +224,61 @@ export function CollectionTableGrid({
         grid.current?.setActivePosition({ rowIdx, idx: 1 }, { enableEditor: true, shouldFocus: true });
         onNewEntryFocused();
     }, [entries, newEntryId, onNewEntryFocused]);
-    const mobile = useMobileSidebar();
-    const columns: readonly Column<CollectionEntry>[] = [
+    const pinKey = `collection-table-title-pinned:${workspace.slug}:${collectionId}`;
+    const [titlePinned, setTitlePinned] = useState(() => {
+        try {
+            return window.localStorage.getItem(pinKey) !== 'false';
+        } catch {
+            return true;
+        }
+    });
+    function toggleTitlePin() {
+        const next = !titlePinned;
+        setTitlePinned(next);
+        try {
+            window.localStorage.setItem(pinKey, String(next));
+        } catch {
+            // Keep the choice for this visit when browser storage is unavailable.
+        }
+    }
+    // Leave room for the selection column and at least part of the scrolling columns.
+    const maxTitleWidth = titlePinned && gridWidth ? Math.max(40, Math.min(4000, gridWidth - 180)) : 4000;
+    // Keep the grid's intrinsic measurements separate from the saved, manually sized columns.
+    const [measurement, setMeasurement] = useState<{
+        rows: CollectionEntry[];
+        names: ReadonlySet<number>;
+        widths: ColumnWidths;
+    }>();
+    const measured =
+        measurement?.rows === allEntries && measurement?.names === hiddenNames ? measurement.widths : emptyWidths;
+    const columns: Column<CollectionEntry>[] = [
         { ...SelectColumn, frozen: true },
         {
             key: 'title',
-            name: tView('title'),
-            frozen: !mobile,
-            width: columnWidths.title ?? 300,
+            name: titleColumnName,
+            frozen: titlePinned,
+            width: Math.min(columnWidths.title ?? 300, maxTitleWidth),
             minWidth: 40,
-            maxWidth: 4000,
+            maxWidth: maxTitleWidth,
             resizable: true,
             renderHeaderCell: () => (
                 <ColumnMenu
                     canEdit={canEdit}
                     sortable
                     sorting={sorting}
-                    titleColumn
+                    titleColumn={{ pinned: titlePinned, toggle: toggleTitlePin }}
                     onEdit={onEditTitleProperty}
                     onSort={(direction) => onSortDirection(0, direction)}
                     onInsert={(side) => onAddProperty(0, side)}
                 >
                     <button
                         type="button"
-                        aria-label={sortLabel(0, tView('title'))}
+                        aria-label={sortLabel(0, titleColumnName)}
                         className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
                         disabled={!canEdit || sorting}
                         onClick={() => onSort(0)}
                     >
-                        <span className="flex-1 truncate">{tView('title')}</span>
+                        <span className="flex-1 truncate">{titleColumnName}</span>
                         {sorts.find((sort) => sort.property_id === 0)?.direction === 'desc' ? (
                             <ArrowDown className="size-4" />
                         ) : sorts.some((sort) => sort.property_id === 0) ? (
@@ -265,14 +317,16 @@ export function CollectionTableGrid({
                 <TitleEditor title={row.title} onClose={onClose} onSave={(title) => onTitleSave(row, title)} />
             ),
         },
-        ...properties.map(
-            (property): Column<CollectionEntry> => ({
+        ...properties.map((property): Column<CollectionEntry> => {
+            const hidden = hiddenNames.has(property.id);
+            const sorted = sorts.some((sort) => sort.property_id === property.id);
+            return {
                 key: `property-${property.id}`,
                 name: property.name,
-                width: columnWidths[`property-${property.id}`] ?? 200,
-                minWidth: 40,
-                maxWidth: 4000,
-                resizable: true,
+                width: hidden ? 'fit-content(360px)' : (columnWidths[`property-${property.id}`] ?? 200),
+                minWidth: hidden ? (sorted ? 64 : 48) : 40,
+                maxWidth: hidden ? 360 : 4000,
+                resizable: !hidden,
                 draggable: true,
                 renderHeaderCell: () => (
                     <ColumnMenu
@@ -283,7 +337,11 @@ export function CollectionTableGrid({
                             !computedPropertyTypes.includes(property.type)
                         }
                         sorting={sorting}
-                        titleColumn={false}
+                        columnName={{
+                            name: property.name,
+                            hidden,
+                            toggle: () => onColumnNameHidden(property.id, !hidden),
+                        }}
                         onEdit={() => onEditProperty(property)}
                         onDelete={() => onDeleteProperty(property)}
                         onSort={(direction) => onSortDirection(property.id, direction)}
@@ -296,7 +354,7 @@ export function CollectionTableGrid({
                         <button
                             type="button"
                             aria-label={sortLabel(property.id, property.name)}
-                            className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
+                            className="flex h-6 min-w-0 flex-1 items-center gap-1 text-left text-sm font-medium"
                             disabled={
                                 !canEdit ||
                                 sorting ||
@@ -306,10 +364,10 @@ export function CollectionTableGrid({
                             }
                             onClick={() => onSort(property.id)}
                         >
-                            <span className="flex-1 truncate">{property.name}</span>
+                            {!hidden && <span className="flex-1 truncate">{property.name}</span>}
                             {sorts.find((sort) => sort.property_id === property.id)?.direction === 'desc' ? (
                                 <ArrowDown className="size-4" />
-                            ) : sorts.some((sort) => sort.property_id === property.id) ? (
+                            ) : sorted ? (
                                 <ArrowUp className="size-4" />
                             ) : null}
                         </button>
@@ -511,6 +569,7 @@ export function CollectionTableGrid({
                               if (property.type === 'number')
                                   return (
                                       <NumberEditor
+                                          selectOnOpen
                                           onDraft={preview}
                                           clearDraft={formulaDraft.clear}
                                           value={value?.value_number ?? null}
@@ -556,6 +615,11 @@ export function CollectionTableGrid({
                                   );
                               return (
                                   <TextEditor
+                                      suggestions={
+                                          property.type === 'text'
+                                              ? { entries: allEntries, propertyId: property.id, entryId: row.id }
+                                              : undefined
+                                      }
                                       onDraft={preview}
                                       clearDraft={formulaDraft.clear}
                                       value={value?.value_text ?? ''}
@@ -564,12 +628,46 @@ export function CollectionTableGrid({
                                   />
                               );
                           },
-            }),
-        ),
+            };
+        }),
     ];
+    if (canEdit) {
+        const usedWidth = columns.reduce(
+            (total, column) =>
+                total +
+                (typeof column.width === 'number'
+                    ? column.width
+                    : (measured.get(column.key)?.width ?? column.minWidth ?? 0)),
+            0,
+        );
+        const label = tView('addProperty');
+        columns.push({
+            key: 'add-property',
+            name: label,
+            minWidth: 40,
+            width: Math.max(40, gridWidth - usedWidth),
+            headerCellClass: '@container px-0! border-e-0!',
+            cellClass: 'border-e-0!',
+            renderCell: () => null,
+            renderHeaderCell: ({ tabIndex }) => (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    tabIndex={tabIndex}
+                    aria-label={label}
+                    title={label}
+                    className="h-full w-full justify-start rounded-none px-3 font-normal text-muted-foreground"
+                    onClick={() => onAddProperty(properties.at(-1)?.id ?? 0, 'right')}
+                >
+                    <Plus aria-hidden="true" />
+                    <span className="hidden @min-[12rem]:inline">{label}</span>
+                </Button>
+            ),
+        });
+    }
     const emptyRow: CollectionEntry = { id: 0, title: '', property_values: [], outgoing_relations: [] };
     const rows = [...entries, emptyRow];
-    const height = 36 + rows.length * 36 + 16;
+    const height = 36 + rows.length * 36 + scrollbarHeight;
     return (
         <DataGrid
             ref={grid}
@@ -578,9 +676,17 @@ export function CollectionTableGrid({
             selectedRows={selectedRows}
             onSelectedRowsChange={setSelectedRows}
             isRowSelectionDisabled={(row) => row.id === 0}
-            className="w-full rounded-lg border scheme-light !overflow-auto dark:scheme-dark [scroll-padding-block-start:calc(var(--rdg-header-row-height)+var(--collection-header-offset,0px))]!"
+            className="w-full rounded-none border-0! scheme-light !overflow-auto dark:scheme-dark [scroll-padding-block-start:calc(var(--rdg-header-row-height)+var(--collection-header-offset,0px))]!"
             headerRowClass="[&>.rdg-cell]:sticky! [&>.rdg-cell]:[inset-block-start:var(--collection-header-offset,0px)]! [&>.rdg-cell]:bg-(--rdg-header-background-color)"
             columns={columns}
+            columnWidths={measured}
+            onColumnWidthsChange={(widths) =>
+                setMeasurement({
+                    rows: allEntries,
+                    names: hiddenNames,
+                    widths: new Map([...widths].filter(([, width]) => width.type === 'measured')),
+                })
+            }
             rows={rows}
             rowHeight={36}
             headerRowHeight={36}
@@ -594,6 +700,7 @@ export function CollectionTableGrid({
                     ?.blur();
             }}
             onCellClick={(args, event) => {
+                if (args.column.key === 'add-property') return;
                 if (args.row.id === 0) {
                     event.preventGridDefault();
                     onCreateEntry();
@@ -634,7 +741,7 @@ export function CollectionTableGrid({
                     }
                     return;
                 }
-                if (args.row.id !== 0) return;
+                if (args.row.id !== 0 || args.column?.key === 'add-property') return;
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventGridDefault();
                     event.preventDefault();

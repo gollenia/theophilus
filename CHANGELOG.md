@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.7](https://github.com/gollenia/theophilus/tree/v1.8.7) – 2026-12-24
+
+### Neu
+
+- Textfelder schlagen beim Tippen bereits vorhandene Werte derselben Spalte vor. Mit den Pfeiltasten wechselst du weiterhin zwischen den Zellen.
+- Du kannst die Titelspalte pro Collection umbenennen und ihre Fixierung aufheben. Bei Eigenschaften mit Icon kannst du den Namen im Spaltenkopf ausblenden.
+
+### Geändert
+
+- In der Listenansicht bleibt jeder Eintrag zunächst einzeilig. Auf dem Desktop stehen die ausgewählten Eigenschaften in ausgerichteten Spalten. Auf dem Smartphone siehst du die Details beim Aufklappen.
+- Die Tabelle hat keinen äußeren Rahmen mehr. Über das Plus am rechten Rand fügst du eine Eigenschaft hinzu.
+- Der Eingabedialog für Repeater zeigt nur noch „Abbrechen“ und „Speichern“.
+
+### Behoben
+
+- Beim Überschreiben einer Zahl bleiben keine alten Nachkommastellen stehen.
+- Die Tabelle warnt nur noch, wenn der Server beim Speichern einen Versionskonflikt meldet. Der Hinweis nennt die betroffene Eigenschaft.
+
 ## [v1.8.6](https://github.com/gollenia/theophilus/releases/tag/v1.8.6) – 2026-12-24
 
 ### Neu

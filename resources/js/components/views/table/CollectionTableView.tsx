@@ -1,12 +1,11 @@
 import { router } from '@inertiajs/react';
 import { ChevronRight, Plus } from 'lucide-react';
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
-import { isCollectionDirty, markCollectionDirty } from '@/lib/realtime';
 import { update as updateArticle } from '@/routes/articles';
 import {
     destroy as destroyEntry,
@@ -29,6 +28,7 @@ import { useCollectionFilters } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { AddPropertyForm } from './AddPropertyForm';
 import { CollectionTableGrid } from './CollectionTableGrid';
+import { createCellWrites } from './cellWrites';
 import { computedPropertyTypes } from './computedProperty';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { DeletePropertyDialog } from './DeletePropertyDialog';
@@ -51,6 +51,7 @@ import { type TableViewColumns, useColumnWidths } from './useColumnWidths';
 interface Props {
     ref?: Ref<CollectionTableViewHandle>;
     onCreateStarted: () => void;
+    onCellConflict: (property: string) => void;
     propertyTarget: HTMLElement | null;
     openPropertyInspector: () => void;
     toolbarTarget: HTMLElement | null;
@@ -70,6 +71,7 @@ export interface CollectionTableViewHandle {
 export function CollectionTableView({
     ref,
     onCreateStarted,
+    onCellConflict,
     propertyTarget,
     openPropertyInspector,
     toolbarTarget,
@@ -83,6 +85,21 @@ export function CollectionTableView({
 }: Props) {
     const { t: tView } = useTranslation('collections');
 
+    const hiddenNames = useMemo(
+        () =>
+            new Set(
+                view.columns.flatMap((column) =>
+                    column.property_id && column.settings?.hide_name ? [column.property_id] : [],
+                ),
+            ),
+        [view.columns],
+    );
+    const titleProperty: CollectionProperty = {
+        id: 0,
+        name: view.settings?.title_column_name ?? tView('title'),
+        type: 'text',
+        options: [],
+    };
     const [propertyToDelete, setPropertyToDelete] = useState<CollectionProperty | null>(null);
     const [dependentFormulas, setDependentFormulas] = useState<{ id: number; name: string }[] | null>(null);
     const [deletePropertyError, setDeletePropertyError] = useState('');
@@ -123,16 +140,22 @@ export function CollectionTableView({
         workspace.role === 'owner' || workspace.role === 'editor',
         () => setError(tView('widthFailed')),
     );
-    useEffect(() => setEntries(initialEntries), [initialEntries]);
+    const [writes] = useState(createCellWrites);
+    const refreshState = useRef({ pending: 0, cells: new Set<string>(), reloading: false, conflict: false });
+    useEffect(() => {
+        const state = refreshState.current;
+        if (state.conflict || state.pending || state.cells.size) return;
+        writes.refreshed();
+        setEntries(initialEntries);
+    }, [initialEntries, writes]);
     useEffect(() => setProperties(initialProperties), [initialProperties]);
     useEffect(() => setSorts(view.query_definition?.sorts ?? []), [view.query_definition]);
 
-    const refreshState = useRef({ pending: 0, cells: new Set<string>(), reloading: false });
     function refreshEntries(): void {
         const state = refreshState.current;
-        if (state.pending > 0 || state.reloading || !state.cells.size || isCollectionDirty(collection.id)) return;
-        const headers: Record<string, string> =
-            state.cells.size <= 100 ? { 'X-Collection-Cells': [...state.cells].join(',') } : {};
+        if (state.pending > 0 || state.reloading || !state.cells.size || state.conflict) return;
+        const cells = [...state.cells];
+        const headers: Record<string, string> = cells.length <= 100 ? { 'X-Collection-Cells': cells.join(',') } : {};
         state.cells.clear();
         state.reloading = true;
         router.reload({
@@ -140,6 +163,9 @@ export function CollectionTableView({
             headers,
             onFinish: () => {
                 state.reloading = false;
+                // A concurrent edit can make this response stale. Include these cells
+                // with the next partial reload so their confirmed revisions survive.
+                if (state.pending || state.cells.size) for (const cell of cells) state.cells.add(cell);
                 refreshEntries();
             },
         });
@@ -147,16 +173,21 @@ export function CollectionTableView({
     async function saveAndRefresh<T>(
         entry: CollectionEntry,
         property: CollectionProperty,
-        action: () => Promise<T>,
+        action: (revision: number) => Promise<T>,
     ): Promise<T> {
         const state = refreshState.current;
         state.pending++;
         try {
-            const result = await action();
-            state.cells.add(`${entry.id}:${property.id}`);
+            const key = `${entry.id}:${property.id}`;
+            const revision = entry.property_values.find((item) => item.property_id === property.id)?.revision ?? 0;
+            const result = await writes.save(key, revision, action);
+            state.cells.add(key);
             return result;
         } catch (error) {
-            if (error instanceof RequestError && error.status === 409) markCollectionDirty(collection.id);
+            if (error instanceof RequestError && error.status === 409) {
+                state.conflict = true;
+                onCellConflict(property.name);
+            }
             throw error;
         } finally {
             state.pending--;
@@ -386,8 +417,8 @@ export function CollectionTableView({
         };
         applyValue(entry, nextValue);
         try {
-            await saveAndRefresh(entry, property, () =>
-                savePropertyValue({ workspace, collection }, entry, property, value, optionId, optionIds),
+            await saveAndRefresh(entry, property, (revision) =>
+                savePropertyValue({ workspace, collection, revision }, entry, property, value, optionId, optionIds),
             );
         } catch (error) {
             if (error instanceof RequestError && error.status === 409) {
@@ -396,8 +427,6 @@ export function CollectionTableView({
                         item.id === entry.id ? { ...item, formula_results: entry.formula_results } : item,
                     ),
                 );
-                markCollectionDirty(collection.id);
-                setError(tView('cellConflict'));
             } else {
                 setEntries(previous);
                 setError(tView('cellFailed'));
@@ -443,12 +472,13 @@ export function CollectionTableView({
             ),
         );
         try {
-            await saveAndRefresh(entry, property, () =>
-                savePropertyRelations({ workspace, collection }, entry, property, articleIds),
+            await saveAndRefresh(entry, property, (revision) =>
+                savePropertyRelations({ workspace, collection, revision }, entry, property, articleIds),
             );
         } catch (error) {
-            if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
-            setError(error instanceof RequestError && error.status === 409 ? error.message : tView('linksFailed'));
+            if (error instanceof RequestError && error.status === 409) return;
+            setEntries(previous);
+            setError(tView('linksFailed'));
         }
     }
     async function saveLocation(
@@ -483,12 +513,13 @@ export function CollectionTableView({
             ),
         );
         try {
-            await saveAndRefresh(entry, property, () =>
-                savePropertyLocation({ workspace, collection }, entry, property, location),
+            await saveAndRefresh(entry, property, (revision) =>
+                savePropertyLocation({ workspace, collection, revision }, entry, property, location),
             );
         } catch (error) {
-            if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
-            setError(error instanceof RequestError && error.status === 409 ? error.message : tView('placeFailed'));
+            if (error instanceof RequestError && error.status === 409) return;
+            setEntries(previous);
+            setError(tView('placeFailed'));
         }
     }
     async function saveSorts(nextSorts: SortRule[]): Promise<void> {
@@ -544,6 +575,22 @@ export function CollectionTableView({
             setError(tView('orderFailed'));
         }
     }
+    async function setColumnNameHidden(propertyId: number, hidden: boolean) {
+        try {
+            await jsonRequest(updateView.url({ workspace, collection }), {
+                column_label: { property_id: propertyId, hidden },
+            });
+            router.replaceProp('view.columns', (current: unknown) =>
+                (current as TableViewColumns['columns']).map((column) =>
+                    column.property_id === propertyId
+                        ? { ...column, settings: { ...column.settings, hide_name: hidden } }
+                        : column,
+                ),
+            );
+        } catch {
+            setError(tView('propertyFailed'));
+        }
+    }
     async function savePropertyIcon(
         property: CollectionProperty,
         iconType: 'emoji' | 'lucide',
@@ -569,7 +616,18 @@ export function CollectionTableView({
     }
     async function saveProperty(property: CollectionProperty, changes: PropertyUpdate): Promise<void> {
         if (property.id === 0) {
-            closeProperty();
+            const name = changes.name.trim();
+            try {
+                if (name !== property.name) {
+                    const updated = await jsonRequest<TableViewColumns>(updateView.url({ workspace, collection }), {
+                        title_column_name: name,
+                    });
+                    router.replaceProp('view.settings', updated.settings);
+                }
+                closeProperty();
+            } catch (exception) {
+                setFormulaError(exception instanceof Error ? exception.message : tView('propertyFailed'));
+            }
             return;
         }
         const previous = properties;
@@ -602,7 +660,7 @@ export function CollectionTableView({
             <ViewToolbarSlot target={toolbarTarget}>
                 <SortRulesPopover
                     properties={[
-                        { id: 0, name: tView('title'), type: 'text', options: [] },
+                        titleProperty,
                         ...properties.filter(
                             (property) => property.type !== 'formula' && !computedPropertyTypes.includes(property.type),
                         ),
@@ -611,6 +669,7 @@ export function CollectionTableView({
                     onChange={saveSorts}
                 />
                 <CollectionFilterPopover
+                    titleColumnName={titleProperty.name}
                     properties={properties}
                     filters={filters}
                     onChange={(next) => {
@@ -628,6 +687,9 @@ export function CollectionTableView({
                 </p>
             )}
             <CollectionTableGrid
+                key={collection.id}
+                collectionId={collection.id}
+                titleColumnName={titleProperty.name}
                 canEdit={workspace.role === 'owner' || workspace.role === 'editor'}
                 sorts={sorts}
                 sorting={sorting}
@@ -643,20 +705,28 @@ export function CollectionTableView({
                 onNewEntryFocused={() => setNewEntryId(null)}
                 workspace={workspace}
                 entries={visibleEntries}
+                allEntries={entries}
                 properties={properties}
                 onAddProperty={insertProperty}
                 onColumnsReorder={reorderColumns}
+                hiddenNames={hiddenNames}
+                onColumnNameHidden={setColumnNameHidden}
                 columnWidths={columnWidths}
                 onColumnResize={resizeColumn}
                 onEditProperty={editProperty}
                 onDeleteProperty={(property) => void preparePropertyDeletion(property)}
-                onEditTitleProperty={() => editProperty({ id: 0, name: tView('title'), type: 'text', options: [] })}
+                onEditTitleProperty={() => editProperty(titleProperty)}
                 onIconChange={savePropertyIcon}
                 onTitleSave={saveTitle}
                 onValueSave={saveValue}
                 onRowsSave={(entry, property, rows) =>
-                    saveAndRefresh(entry, property, async () => {
-                        const saved = await savePropertyValue({ workspace, collection }, entry, property, rows);
+                    saveAndRefresh(entry, property, async (revision) => {
+                        const saved = await savePropertyValue(
+                            { workspace, collection, revision },
+                            entry,
+                            property,
+                            rows,
+                        );
                         applyValue(entry, saved);
                         return saved;
                     })
@@ -720,7 +790,7 @@ export function CollectionTableView({
                     ) : (
                         <InspectorSection title={tView('properties')}>
                             <div className="flex flex-col gap-1">
-                                {properties.map((property) => {
+                                {[titleProperty, ...properties].map((property) => {
                                     const Icon = propertyTypes[property.type].icon;
                                     return (
                                         <Button

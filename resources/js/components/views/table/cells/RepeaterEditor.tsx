@@ -152,16 +152,13 @@ export function RepeaterEditor({
             setPending(false);
         }
     }
-    async function submit(draft: RepeaterRow, another: boolean) {
+    async function submit(draft: RepeaterRow) {
         if (!editing) return;
         const values = normalizeRow(fields, draft);
         if (!Object.keys(values).length) return setError(t('repeater.emptyRow'));
         const row = { ...editing, values };
         const next = editIndex === -1 ? [...rows, row] : rows.map((r) => (r.id === row.id ? row : r));
-        if (await persist(next)) {
-            if (another && next.length < maxRows) create();
-            else edit(null);
-        }
+        if (await persist(next)) edit(null);
     }
     const alert = error && (
         <p role="alert" className="text-sm text-destructive">
@@ -353,7 +350,6 @@ export function RepeaterEditor({
                         formulaDraft={formulaDraft}
                         schema={schema}
                         index={editIndex}
-                        canAddAnother={editIndex < 0 && rows.length + 1 < maxRows}
                         pending={pending}
                         error={error}
                         onCancel={() => edit(null)}
@@ -373,7 +369,6 @@ function RowForm({
     initial,
     schema,
     index,
-    canAddAnother,
     pending,
     error,
     onCancel,
@@ -383,11 +378,10 @@ function RowForm({
     initial: RepeaterRow;
     schema: CollectionProperty;
     index: number;
-    canAddAnother: boolean;
     pending: boolean;
     error: string;
     onCancel: () => void;
-    onSubmit: (draft: RepeaterRow, another: boolean) => Promise<void>;
+    onSubmit: (draft: RepeaterRow) => Promise<void>;
 }) {
     const { t } = useTranslation('collections');
     const { formatField, formatFormulaValue } = usePropertyFormatters();
@@ -426,8 +420,7 @@ function RowForm({
                     onSubmit={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        const submitter = (e.nativeEvent as SubmitEvent).submitter;
-                        void onSubmit(values, submitter?.getAttribute('name') === 'another');
+                        void onSubmit(values);
                     }}
                 >
                     <fieldset disabled={pending} className="grid min-h-0 min-w-0 gap-4 overflow-auto p-1">
@@ -473,27 +466,13 @@ function RowForm({
                             {error}
                         </p>
                     )}
-                    <div className="grid gap-2">
-                        <div className="flex justify-end gap-2 [&>button]:max-sm:h-11 [&>button]:max-sm:flex-1">
-                            <Button type="button" disabled={pending} variant="outline" onClick={() => onCancel()}>
-                                {t('cancel')}
-                            </Button>
-                            <Button type="submit" disabled={pending}>
-                                {t('save')}
-                            </Button>
-                        </div>
-                        {canAddAnother && (
-                            <Button
-                                type="submit"
-                                name="another"
-                                variant="ghost"
-                                className="h-auto min-h-10 whitespace-normal"
-                                disabled={pending}
-                            >
-                                <Plus />
-                                {t('repeater.saveAnother')}
-                            </Button>
-                        )}
+                    <div className="flex justify-end gap-2 [&>button]:max-sm:h-11 [&>button]:max-sm:flex-1">
+                        <Button type="button" disabled={pending} variant="outline" onClick={onCancel}>
+                            {t('cancel')}
+                        </Button>
+                        <Button type="submit" disabled={pending}>
+                            {t('save')}
+                        </Button>
                     </div>
                 </form>
             </DialogContent>

@@ -7,7 +7,9 @@ export function NumberEditor({
     onClose,
     onDraft,
     clearDraft,
+    selectOnOpen,
 }: {
+    selectOnOpen?: boolean;
     onDraft?: (value: number | null) => void;
     clearDraft?: () => void;
     value: number | string | null;
@@ -20,7 +22,13 @@ export function NumberEditor({
     }
     return (
         <TextEditor
-            value={value?.toString() ?? ''}
+            selectOnOpen={selectOnOpen}
+            value={
+                value
+                    ?.toString()
+                    .replace(/(\.\d*?)0+$/, '$1')
+                    .replace(/\.$/, '') ?? ''
+            }
             onClose={onClose}
             validate={(draft) => {
                 const parsed = parse(draft);

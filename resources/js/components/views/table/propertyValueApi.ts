@@ -4,7 +4,7 @@ import { update as updateCell } from '@/routes/collections/cells';
 import { store as storeOption } from '@/routes/collections/properties/options';
 import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption, PropertyValue } from './types';
 
-type Context = { workspace: { slug: string }; collection: { id: number } };
+type Context = { revision?: number; workspace: { slug: string }; collection: { id: number } };
 
 import type { RepeaterRow } from './repeater';
 
@@ -54,7 +54,8 @@ export function savePropertyValue(
     optionIds?: number[],
 ): Promise<PropertyValue> {
     return jsonRequest<PropertyValue>(updateCell.url({ ...context, article, property }), {
-        revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
+        revision:
+            context.revision ?? article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
         value,
         option_id: optionId,
         option_ids: optionIds,
@@ -68,7 +69,8 @@ export function savePropertyRelations(
     articleIds: number[],
 ): Promise<unknown> {
     return jsonRequest(updateCell.url({ ...context, article, property }), {
-        revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
+        revision:
+            context.revision ?? article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
         article_ids: articleIds,
     });
 }
@@ -80,7 +82,8 @@ export function savePropertyLocation(
     location: LocationValue | null,
 ): Promise<unknown> {
     return jsonRequest(updateCell.url({ ...context, article, property }), {
-        revision: article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
+        revision:
+            context.revision ?? article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
         location,
     });
 }

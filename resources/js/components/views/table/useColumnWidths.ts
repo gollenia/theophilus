@@ -3,8 +3,8 @@ import { update as updateView } from '@/routes/collections/view';
 import { jsonRequest } from './propertyValueApi';
 
 export type TableViewColumns = {
-    settings: { title_column_width?: number } | null;
-    columns: { property_id: number | null; width: number | null }[];
+    settings: { title_column_width?: number; title_column_name?: string } | null;
+    columns: { property_id: number | null; width: number | null; settings?: { hide_name?: boolean } | null }[];
 };
 
 export function useColumnWidths(
