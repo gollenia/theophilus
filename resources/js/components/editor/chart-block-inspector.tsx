@@ -2,9 +2,8 @@ import { ChartColumn as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChartFilterEditor } from '@/components/dashboard/widgets/chart/ChartFilterEditor';
-import { ChartSettingsEditor } from '@/components/dashboard/widgets/chart/ChartSettingsEditor';
-import { type ChartSettings, defaultChartSettings } from '@/components/dashboard/widgets/chart/chartData';
+import { CollectionChartEditor } from '@/components/dashboard/widgets/chart/CollectionChartEditor';
+import type { ChartSettings } from '@/components/dashboard/widgets/chart/chartData';
 import { getChartSettings, getManualChartData, type ManualChartData } from '@/components/editor/chart-block-data';
 import { useChartCollection } from '@/components/editor/chart-collection';
 import { ChartDataDialog } from '@/components/editor/chart-data-dialog';
@@ -207,58 +206,15 @@ export function ChartBlockInspector({
                         )}
                     </>
                 ) : (
-                    <>
-                        <div className="space-y-1">
-                            <span className="text-xs font-medium">{tEditor('collection')}</span>
-                            <Select
-                                items={Object.fromEntries(collections.map((item) => [String(item.id), item.name]))}
-                                value={collectionId === null ? null : String(collectionId)}
-                                disabled={!canEdit}
-                                onValueChange={(value) => {
-                                    if (value)
-                                        update({
-                                            collectionId: Number(value),
-                                            settings: { ...defaultChartSettings, chart_type: settings.chart_type },
-                                        });
-                                }}
-                            >
-                                <SelectTrigger aria-label={tEditor('collection')} className="w-full">
-                                    <SelectValue placeholder={tEditor('selectCollection')} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {collections.map((item) => (
-                                        <SelectItem key={item.id} value={String(item.id)}>
-                                            {item.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        {(loadError || collection.error) && (
-                            <p role="alert" className="text-sm text-destructive">
-                                {tEditor('couldNotLoadCollectionData')}
-                            </p>
-                        )}
-                        {collection.data && (
-                            <div aria-disabled={!canEdit}>
-                                <ChartFilterEditor
-                                    properties={collection.data.properties}
-                                    filters={settings.filters ?? []}
-                                    onChange={(filters) => {
-                                        if (canEdit) setSettings({ ...settings, filters });
-                                    }}
-                                />
-                                <ChartSettingsEditor
-                                    entries={collection.data.entries}
-                                    properties={collection.data.properties}
-                                    settings={settings}
-                                    onChange={(next) => {
-                                        if (canEdit) setSettings(next);
-                                    }}
-                                />
-                            </div>
-                        )}
-                    </>
+                    <CollectionChartEditor
+                        collections={collections}
+                        collectionId={collectionId}
+                        table={collection.data}
+                        settings={settings}
+                        disabled={!canEdit}
+                        loadError={loadError || collection.error}
+                        onChange={(nextId, next) => update({ collectionId: nextId, settings: next })}
+                    />
                 )}
             </div>
         </InspectorSection>

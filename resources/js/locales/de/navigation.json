@@ -1,4 +1,10 @@
 {
+    "bottomPanel": {
+        "resize": "Editorhöhe ändern",
+        "maximize": "Editor maximieren",
+        "restore": "Editorgröße wiederherstellen",
+        "close": "Editor schließen"
+    },
     "sidebar": {
         "tools": "Werkzeuge",
         "postbox": "Postbox",

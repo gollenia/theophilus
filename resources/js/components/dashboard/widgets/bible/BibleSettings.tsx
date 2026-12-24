@@ -1,9 +1,7 @@
-import { BookOpen } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BibleDialog } from '@/components/bible/BibleDialog';
+import { BibleForm } from '@/components/bible/BibleForm';
 import { useBibleTranslations } from '@/components/editor/bible-translations';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { WidgetSelect } from '../../DashboardWidgetSelect';
 import type { Widget } from '../../dashboardTypes';
@@ -18,7 +16,7 @@ export function BibleSettings({
     const { t: tDash } = useTranslation('dashboard');
 
     const id = useId();
-    const [open, setOpen] = useState(false);
+
     const translations = useBibleTranslations();
     const settings = widget.bible;
     const daily = settings?.mode === 'daily';
@@ -67,23 +65,14 @@ export function BibleSettings({
                     <p className="text-xs text-muted-foreground">{tDash('languages')}</p>
                 </div>
             ) : (
-                <>
-                    {reference && (
-                        <p className="text-sm">
-                            {reference.label} ·{' '}
-                            {translations.find((item) => item.translation === reference.translation)?.name}
-                        </p>
-                    )}
-                    <Button type="button" className="w-full" variant="outline" onClick={() => setOpen(true)}>
-                        <BookOpen /> {tDash('pickPassage')}
-                    </Button>
-                </>
-            )}
-            {open && (
-                <BibleDialog
+                <BibleForm
                     initial={reference ?? null}
-                    onClose={() => setOpen(false)}
-                    onSelect={(next) => change(widget.id, { bible: { ...settings, mode: 'fixed', reference: next } })}
+                    defaultTranslation={translation}
+                    onSelect={(next) =>
+                        change(widget.id, {
+                            bible: { ...settings, mode: 'fixed', translation: next.translation, reference: next },
+                        })
+                    }
                 />
             )}
         </div>

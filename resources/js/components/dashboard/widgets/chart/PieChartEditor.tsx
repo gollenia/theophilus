@@ -47,7 +47,7 @@ export function PieChartEditor({
     return (
         <section className="flex flex-col gap-3">
             <h3 className="text-sm font-medium text-muted-foreground">{tDash('makeSlices')}</h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 @lg:grid-cols-3">
                 {(
                     [
                         { value: 'property', label: tDash('byProperty') },
@@ -83,7 +83,7 @@ export function PieChartEditor({
                     {pie.ranges.map((range, index) => (
                         <div
                             key={range.id}
-                            className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                            className="grid gap-2 rounded-lg border p-3 @lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
                         >
                             <Input
                                 aria-label={tDash('rangeName', { n: index + 1 })}

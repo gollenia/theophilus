@@ -56,7 +56,7 @@ export function ChartSettingsEditor({
         <div className="flex flex-col gap-6">
             <fieldset className="flex flex-col gap-3">
                 <legend className="text-sm font-medium text-muted-foreground">{tDash('chartType')}</legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-5 @sm:grid-cols-3">
                     {(
                         [
                             { value: 'bar', label: tDash('bar'), icon: ChartColumn },
@@ -135,7 +135,7 @@ export function ChartSettingsEditor({
                         <h3 className="text-sm font-medium text-muted-foreground">
                             {settings.chart_type === 'pie' ? tDash('splitBy') : tDash('groupEntries')}
                         </h3>
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-3 @lg:grid-cols-2">
                             <ChartChoice
                                 label={tDash('groupBy')}
                                 value={String(settings.category.property_id ?? 'title')}

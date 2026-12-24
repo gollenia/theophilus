@@ -8,15 +8,21 @@ export function InspectorSection({
     icon,
     children,
     defaultOpen = true,
+    open,
+    onOpenChange,
 }: {
     title: string;
     icon?: ReactNode;
     children: ReactNode;
     defaultOpen?: boolean;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     return (
         <Collapsible.Root
-            defaultOpen={defaultOpen}
+            open={open}
+            onOpenChange={onOpenChange}
+            defaultOpen={open === undefined ? defaultOpen : undefined}
             render={
                 <Card className="min-w-0 gap-0 overflow-visible rounded-lg border border-neutral-200 py-0 shadow-none ring-0 dark:border-neutral-700" />
             }

@@ -3,16 +3,17 @@ import { EquationPlugin, InlineEquationPlugin, useEquationElement } from '@plate
 import katex from 'katex';
 import { useTranslation } from 'react-i18next';
 import 'katex/contrib/mhchem';
-import type { TElement, TEquationElement } from 'platejs';
-import { type PlateEditor, PlateElement, type PlateElementProps } from 'platejs/react';
-import { createContext, useContext, useEffect, useRef } from 'react';
+import type { TEquationElement } from 'platejs';
+import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
+import { useContext, useEffect, useRef } from 'react';
 
-export const EquationContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
+import { SourceContext } from '../source-context';
 
 function EquationElement(props: PlateElementProps<TEquationElement>) {
     const { t: tEditor } = useTranslation('editor');
 
-    const selectEquation = useContext(EquationContext);
+    const readOnly = useReadOnly();
+    const selectEquation = useContext(SourceContext);
     const expression = String(props.element.texExpression ?? '');
     const katexRef = useRef<HTMLDivElement>(null);
     useEquationElement({
@@ -30,18 +31,18 @@ function EquationElement(props: PlateElementProps<TEquationElement>) {
     return (
         <PlateElement {...props} className="my-3">
             <div contentEditable={false} className="relative rounded-md hover:bg-muted/50">
-                <button
-                    type="button"
-                    aria-label={tEditor('editEquationInInspector')}
-                    className="absolute inset-0 w-full cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={select}
-                />
+                {!readOnly && (
+                    <button
+                        type="button"
+                        aria-label={tEditor('editEquation')}
+                        className="absolute inset-0 w-full cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={select}
+                    />
+                )}
                 <div ref={katexRef} className="pointer-events-none overflow-x-auto text-center" />
-                {!expression && (
-                    <p className="pointer-events-none p-3 text-sm text-muted-foreground">
-                        {tEditor('enterAnEquationInTheInspector')}
-                    </p>
+                {!readOnly && !expression && (
+                    <p className="pointer-events-none p-3 text-sm text-muted-foreground">{tEditor('enterEquation')}</p>
                 )}
             </div>
             {props.children}
@@ -52,7 +53,8 @@ function EquationElement(props: PlateElementProps<TEquationElement>) {
 function InlineEquationElement(props: PlateElementProps<TEquationElement>) {
     const { t: tEditor } = useTranslation('editor');
 
-    const selectEquation = useContext(EquationContext);
+    const readOnly = useReadOnly();
+    const selectEquation = useContext(SourceContext);
     const expression = String(props.element.texExpression ?? '');
     const katexRef = useRef<HTMLSpanElement>(null);
     useEffect(() => {
@@ -62,17 +64,20 @@ function InlineEquationElement(props: PlateElementProps<TEquationElement>) {
     return (
         <PlateElement {...props} as="span">
             <span contentEditable={false} className="relative inline-block rounded-sm hover:bg-muted/50">
-                <button
-                    type="button"
-                    aria-label={tEditor('editEquationInInspector')}
-                    className="absolute inset-0 w-full cursor-pointer"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                        const path = props.editor.api.findPath(props.element);
-                        if (path) props.editor.tf.select(path);
-                        selectEquation(props.editor, props.element);
-                    }}
-                />
+                {!readOnly && (
+                    <button
+                        type="button"
+                        aria-label={tEditor('editEquation')}
+                        className="absolute inset-0 w-full cursor-pointer"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                            const path = props.editor.api.findPath(props.element);
+                            if (path) props.editor.tf.select(path);
+                            selectEquation(props.editor, props.element);
+                        }}
+                    />
+                )}
+                {!readOnly && !expression && <span className="px-1 text-muted-foreground">∑</span>}
                 <span ref={katexRef} className="pointer-events-none" />
             </span>
             {props.children}

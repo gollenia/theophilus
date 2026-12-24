@@ -12,7 +12,8 @@ import { WidgetIcon } from './WidgetTitle';
 import { ArticleWidget } from './widgets/article/ArticleWidget';
 import { BibleSettings } from './widgets/bible/BibleSettings';
 import { BookmarksSettings } from './widgets/bookmarks/BookmarksSettings';
-import { ChartWidget } from './widgets/chart/ChartWidget';
+import { CollectionChartEditor } from './widgets/chart/CollectionChartEditor';
+import { defaultChartSettings } from './widgets/chart/chartData';
 import { CollectionTableWidget } from './widgets/collection_table/CollectionTableWidget';
 import { CountdownSettings } from './widgets/countdown/CountdownSettings';
 import { MapSettings } from './widgets/map/MapSettings';
@@ -35,6 +36,7 @@ export function DashboardInspector({
     dashboardArticles,
     dashboardCollections,
     dashboardTables,
+    previewFailed,
     change,
     onSelectIcon,
 }: {
@@ -51,6 +53,7 @@ export function DashboardInspector({
     dashboardArticles: Article[];
     dashboardCollections: DashboardCollection[];
     dashboardTables: Record<string, DashboardTable>;
+    previewFailed: boolean;
     change: (id: string, updates: Partial<Widget>) => void;
     onSelectIcon: () => void;
 }) {
@@ -295,12 +298,16 @@ export function DashboardInspector({
                                         />
                                     )}
                                     {widget.type === 'chart' && (
-                                        <ChartWidget
-                                            widget={widget}
-                                            editing
-                                            dashboardCollections={dashboardCollections}
-                                            dashboardTables={dashboardTables}
-                                            change={change}
+                                        <CollectionChartEditor
+                                            key={widget.id}
+                                            collections={dashboardCollections}
+                                            collectionId={widget.collection_id ?? null}
+                                            table={dashboardTables[String(widget.collection_id)]}
+                                            settings={widget.chart ?? defaultChartSettings}
+                                            loadError={previewFailed}
+                                            onChange={(collection_id, chart) =>
+                                                change(widget.id, { collection_id, chart })
+                                            }
                                         />
                                     )}
                                 </div>

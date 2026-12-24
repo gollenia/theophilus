@@ -2,6 +2,18 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.9](https://github.com/gollenia/theophilus/tree/v1.8.9) – 2026-12-24
+
+### Neu
+
+- LaTeX, Mermaid und ChordPro bearbeitest du in einem höhenverstellbaren CodeMirror-Editor unter dem Dokument. Die Vorschau und der Inspektor bleiben dabei sichtbar.
+- Bei der Bibelstellenauswahl kannst du nach Buch und Kapitel suchen. Im Dokument und im Dashboard-Widget wählst du die Stelle direkt im Inspektor aus.
+
+### Geändert
+
+- Diagramme im Workspace- und Sammlungsdashboard verwenden dieselben Einstellungen im Inspektor wie Diagrammblöcke im Dokument.
+- Die Marginalien stehen unter den Blockeinstellungen und sind bei leeren Blöcken ohne Marker und Randnotizen zunächst eingeklappt. Vorhandene Randnotizen werden mit ihrer Anzahl angezeigt.
+
 ## [v1.8.8](https://github.com/gollenia/theophilus/tree/v1.8.8) – 2026-12-24
 
 ### Neu

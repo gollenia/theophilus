@@ -77,7 +77,7 @@ export function DashboardCartesianChart({
                 <ChartTooltip
                     dateLabels={labels}
                     content={({ point }) => (
-                        <div className="rounded-md border bg-popover p-2 text-xs text-popover-foreground shadow-md">
+                        <div className="rounded-md border border-neutral-300 bg-popover p-2 text-xs text-popover-foreground shadow-md dark:border-border">
                             <p className="font-medium">{String(point.name)}</p>
                             {series.map((item) => (
                                 <p key={item.key}>

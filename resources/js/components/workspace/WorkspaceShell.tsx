@@ -48,6 +48,7 @@ interface WorkspaceShellProps {
     activeArticleTitle?: string;
     articles?: ArticleTreeItem[];
     children: ReactNode;
+    bottomPanel?: ReactNode;
     inspector?: ReactNode;
     detailPanel?: { title: string; content: ReactNode; close: () => void };
     collectionNavigation?: { id: number; name: string } | null;
@@ -68,6 +69,7 @@ export function WorkspaceShell({
     activeArticleTitle,
     articles = [],
     children,
+    bottomPanel,
     inspector,
     detailPanel,
     collectionNavigation,
@@ -395,7 +397,7 @@ export function WorkspaceShell({
                         />
                     )}
 
-                    <div className="min-w-0 flex-1">
+                    <div className={bottomPanel ? 'flex min-w-0 flex-1 flex-col' : 'min-w-0 flex-1'}>
                         <WorkspaceTopbar
                             activeArticleId={activeArticleId}
                             navigationPath={navigationPath ?? []}
@@ -422,7 +424,8 @@ export function WorkspaceShell({
                                 {shortcutError}
                             </p>
                         )}
-                        <main>{children}</main>
+                        <main className={bottomPanel ? 'flex-1' : undefined}>{children}</main>
+                        {bottomPanel}
                     </div>
 
                     {(detailPanel || (inspector && inspectorOpen)) && (

@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import i18n from 'i18next';
-import type { TElement, Value } from 'platejs';
+import { RangeApi, type TElement, type Value } from 'platejs';
 import type { PlateEditor as EditorInstance } from 'platejs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { useArticleLayout } from '@/components/article/useArticleLayout';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
+import type { BibleInsertion } from '@/components/editor/bible-inspector';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { DocumentSaveIndicator, type DocumentSaveIndicatorProps } from '@/components/editor/DocumentSaveIndicator';
 import { getDocumentOutline, type OutlineHeading } from '@/components/editor/document-outline';
@@ -17,6 +18,7 @@ import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
 import { ProjectBlocksProvider } from '@/components/editor/project-block-data';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
+import { SourceEditor } from '@/components/editor/SourceEditor';
 import { useAnnotations } from '@/components/editor/use-annotations';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -107,10 +109,8 @@ function ArticleContent({
     const [selectedTable, setSelectedTable] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedColumns, setSelectedColumns] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedCallout, setSelectedCallout] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
-    const [selectedEquation, setSelectedEquation] = useState<{ editor: EditorInstance; element: TElement } | null>(
-        null,
-    );
-    const [selectedMermaid, setSelectedMermaid] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedSource, setSelectedSource] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [sourceSettings, setSourceSettings] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedChart, setSelectedChart] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedPropertyBlock, setSelectedPropertyBlock] = useState<{
         editor: EditorInstance;
@@ -175,16 +175,18 @@ function ArticleContent({
         },
         [article.id],
     );
+    const [bibleInsertion, setBibleInsertion] = useState<BibleInsertion | null>(null);
     const [block, setBlock] = useState<SelectedBlock | null>(null);
     // biome-ignore lint/correctness/useExhaustiveDependencies: The selected blocks belong to the previous article after navigation.
     useEffect(() => {
+        setBibleInsertion(null);
         setBlock(null);
         setSelectedImage(null);
         setSelectedTable(null);
         setSelectedColumns(null);
         setSelectedCallout(null);
-        setSelectedEquation(null);
-        setSelectedMermaid(null);
+        setSelectedSource(null);
+        setSourceSettings(null);
         setSelectedChart(null);
         setSelectedPropertyBlock(null);
     }, [article.id]);
@@ -287,6 +289,11 @@ function ArticleContent({
             />
 
             <WorkspaceShell
+                bottomPanel={
+                    canEditDocument && selectedSource ? (
+                        <SourceEditor source={selectedSource} onClose={() => setSelectedSource(null)} />
+                    ) : null
+                }
                 mcpCreated={article.mcp_created === true}
                 statusIndicator={
                     saveIndicator?.articleId === article.id ? (
@@ -296,6 +303,11 @@ function ArticleContent({
                 collectionNavigation={propertyInspector?.collection ?? null}
                 inspector={
                     <ArticleInspector
+                        insertion={canEditDocument ? bibleInsertion : null}
+                        onFinishInsertion={(next) => {
+                            setBibleInsertion(null);
+                            if (next) setBlock(next);
+                        }}
                         tab={inspectorTab}
                         onTabChange={setInspectorTab}
                         document={{
@@ -331,8 +343,7 @@ function ArticleContent({
                             table: selectedTable,
                             columns: selectedColumns,
                             callout: selectedCallout,
-                            equation: selectedEquation,
-                            mermaid: selectedMermaid,
+                            sourceSettings,
                             chart: selectedChart,
                             propertyBlock: selectedPropertyBlock,
                             workspace,
@@ -342,8 +353,7 @@ function ArticleContent({
                             onTableChange: setSelectedTable,
                             onColumnsChange: setSelectedColumns,
                             onCalloutChange: setSelectedCallout,
-                            onEquationChange: setSelectedEquation,
-                            onMermaidChange: setSelectedMermaid,
+                            onSourceSettingsChange: setSourceSettings,
                             onChartChange: setSelectedChart,
                             onPropertyBlockChange: setSelectedPropertyBlock,
                         }}
@@ -465,7 +475,25 @@ function ArticleContent({
                         onStatisticsChange={updateStatistics}
                         onSavedAt={updateSavedAt}
                         onSaveStateChange={updateSaveIndicator}
+                        onInsertBible={(editor) => {
+                            if (!editor.selection || !canEditDocument) return;
+                            setBibleInsertion({ editor, selection: editor.selection });
+                            setInspectorTab('block');
+                            setInspectorOpenRequest((value) => value + 1);
+                        }}
                         onBlockChange={(next) => {
+                            // Removing the slash command also reports the paragraph at the insertion point.
+                            if (next) {
+                                const selection = next.editor.selection;
+                                setBibleInsertion((pending) =>
+                                    pending &&
+                                    next.type !== 'bible_reference' &&
+                                    selection &&
+                                    RangeApi.equals(pending.selection, selection)
+                                        ? pending
+                                        : null,
+                                );
+                            }
                             setBlock(next);
                             if (next?.type !== 'img') setSelectedImage(null);
                             if (
@@ -481,6 +509,7 @@ function ArticleContent({
                             }
                         }}
                         onOpenBlockSettings={(next) => {
+                            setBibleInsertion(null);
                             setBlock(next);
                             setInspectorTab('block');
                             setInspectorOpenRequest((value) => value + 1);
@@ -511,19 +540,11 @@ function ArticleContent({
                                 setInspectorOpenRequest((value) => value + 1);
                             }
                         }}
-                        onSelectEquation={(editor, element) => {
-                            setSelectedEquation(element ? { editor, element } : null);
-                            if (element) {
-                                setInspectorTab('block');
-                                setInspectorOpenRequest((value) => value + 1);
-                            }
-                        }}
-                        onSelectMermaid={(editor, element) => {
-                            setSelectedMermaid(element ? { editor, element } : null);
-                            if (element) {
-                                setInspectorTab('block');
-                                setInspectorOpenRequest((value) => value + 1);
-                            }
+                        onSelectSource={(editor, element) => {
+                            setSelectedSource(element && canEditDocument ? { editor, element } : null);
+                            const settings = element?.type === 'mermaid' || element?.type === 'music';
+                            setSourceSettings(settings ? { editor, element } : null);
+                            if (settings) setInspectorTab('block');
                         }}
                         onSelectChart={(editor, element) => {
                             setSelectedChart(element ? { editor, element } : null);

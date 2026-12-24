@@ -1,62 +1,70 @@
-import { cn } from 'cn';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { StateField } from '@codemirror/state';
+import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view';
+import { highlightSource, type SourceField } from './source-highlight';
 
-export function CodeEditor({
-    id,
-    value,
-    onChange,
-    highlight,
-    placeholder,
-    className,
-}: {
-    id: string;
-    value: string;
-    onChange: (value: string) => void;
-    highlight: (source: string) => ReactNode;
-    placeholder?: string;
-    className?: string;
-}) {
-    // Plate publishes node changes after React restores controlled inputs.
-    // Echo edits immediately so the browser keeps the caret and selection.
-    const [text, setText] = useState(value);
-    useLayoutEffect(() => {
-        setText(value);
-    }, [value]);
+const theme = EditorView.theme({
+    '&': { height: '100%', color: 'var(--foreground)', backgroundColor: 'var(--background)' },
+    '&.cm-focused': { outline: 'none' },
+    '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '14px', lineHeight: '1.6' },
+    '.cm-content': { caretColor: 'var(--foreground)', padding: '8px 0' },
+    '.cm-line': { padding: '0 12px' },
+    '.cm-gutters': {
+        backgroundColor: 'var(--background)',
+        color: 'var(--muted-foreground)',
+        borderColor: 'var(--border)',
+        padding: '0 4px',
+    },
+    '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--muted) 55%, transparent)' },
+    '.cm-placeholder': { color: 'var(--muted-foreground)' },
+});
 
-    const highlightRef = useRef<HTMLPreElement>(null);
-
-    return (
-        <div
-            className={cn(
-                'relative min-h-0 overflow-hidden rounded-md border border-input bg-background font-mono text-sm leading-6 shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
-                className,
-            )}
-        >
-            <pre
-                ref={highlightRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-0 m-0 min-w-full w-max whitespace-pre p-3 font-mono text-sm leading-6 text-inherit"
-            >
-                {highlight(text)}
-                {'\n'}
-            </pre>
-            <textarea
-                id={id}
-                value={text}
-                onChange={(event) => {
-                    const next = event.currentTarget.value;
-                    setText(next);
-                    onChange(next);
-                }}
-                onScroll={(event) => {
-                    if (highlightRef.current)
-                        highlightRef.current.style.transform = `translate(${-event.currentTarget.scrollLeft}px, ${-event.currentTarget.scrollTop}px)`;
-                }}
-                placeholder={placeholder}
-                spellCheck={false}
-                wrap="off"
-                className="absolute inset-0 size-full resize-none overflow-auto whitespace-pre border-0 bg-transparent p-3 font-mono text-sm leading-6 text-transparent caret-foreground outline-none placeholder:text-muted-foreground"
-            />
-        </div>
-    );
+export function createCodeEditor(
+    parent: HTMLElement,
+    field: SourceField,
+    label: string,
+    hint: string,
+    doc: string,
+    onChange: (value: string) => void,
+) {
+    function marks(text: string) {
+        return Decoration.set(
+            highlightSource(field, text).flatMap((token) => {
+                if (token.kind === 'text') return [];
+                const cls =
+                    token.kind === 'comment'
+                        ? 'text-muted-foreground italic'
+                        : token.kind === 'directive'
+                          ? 'text-violet-700 dark:text-violet-400'
+                          : 'text-blue-700 dark:text-blue-400';
+                return [Decoration.mark({ class: cls }).range(token.start, token.start + token.text.length)];
+            }),
+        );
+    }
+    return new EditorView({
+        parent,
+        doc,
+        extensions: [
+            theme,
+            lineNumbers(),
+            highlightActiveLine(),
+            history(),
+            keymap.of([...defaultKeymap, ...historyKeymap]),
+            EditorView.contentAttributes.of({
+                'aria-label': label,
+                spellcheck: 'false',
+                autocorrect: 'off',
+                autocapitalize: 'off',
+            }),
+            placeholder(hint),
+            StateField.define({
+                create: (state) => marks(state.doc.toString()),
+                update: (value, tr) => (tr.docChanged ? marks(tr.newDoc.toString()) : value),
+                provide: (field) => EditorView.decorations.from(field),
+            }),
+            EditorView.updateListener.of((update) => {
+                if (update.docChanged) onChange(update.state.doc.toString());
+            }),
+        ],
+    });
 }

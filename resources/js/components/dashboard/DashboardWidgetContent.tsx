@@ -160,11 +160,9 @@ export function DashboardWidgetContent({
                         </Suspense>
                     ) : widget.type === 'chart' ? (
                         <ChartWidget
-                            widget={widget}
-                            editing={false}
-                            dashboardCollections={dashboardCollections}
-                            dashboardTables={dashboardTables}
-                            change={change}
+                            table={dashboardTables[String(widget.collection_id)]}
+                            settings={widget.chart}
+                            loading={editing && !!collection}
                         />
                     ) : widget.type === 'collection_table' ? (
                         <CollectionTableWidget

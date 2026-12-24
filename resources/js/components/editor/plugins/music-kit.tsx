@@ -1,23 +1,29 @@
 import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { formatMusic } from '@/components/editor/music';
-import { MusicEditorDialog, musicKeys } from '@/components/editor/music-editor-dialog';
 import { MusicSongView } from '@/components/editor/music-song-view';
 import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
+import { musicKeys } from '../music-keys';
+import { SourceContext } from '../source-context';
 
 function MusicBlock(props: PlateElementProps) {
     const { t: tEditor } = useTranslation('editor');
 
     const readOnly = useReadOnly();
     const source = typeof props.element.chordpro === 'string' ? props.element.chordpro : '';
-    const [editing, setEditing] = useState(!source);
+    const selectSource = useContext(SourceContext);
     const [semitones, setSemitones] = useState(0);
     const key =
         typeof props.element.musicKey === 'string' && musicKeys.includes(props.element.musicKey)
             ? props.element.musicKey
             : null;
+    const [previousKey, setPreviousKey] = useState(key);
+    if (previousKey !== key) {
+        setPreviousKey(key);
+        setSemitones(0);
+    }
     let preview = '';
     let song: ReturnType<typeof formatMusic> | null = null;
     let displayedKey: string | null = null;
@@ -38,15 +44,23 @@ function MusicBlock(props: PlateElementProps) {
             <BlockEditToolbar
                 contentEditable={false}
                 className="overflow-hidden [&>[data-slot=button-group]]:print:hidden"
-                actionLabel="Musikblock-Aktionen"
+                actionLabel={tEditor('music')}
                 actions={
-                    (readOnly || !editing) && ((source.trim() && !invalid) || !readOnly) ? (
+                    (source.trim() && !invalid) || !readOnly ? (
                         <MusicToolbarActions
                             canTranspose={!!source.trim() && !invalid}
                             displayedKey={displayedKey}
                             semitones={semitones}
                             onTranspose={(change) => setSemitones((value) => value + change)}
-                            onEdit={!readOnly ? () => setEditing(true) : undefined}
+                            onEdit={
+                                !readOnly
+                                    ? () => {
+                                          const path = props.editor.api.findPath(props.element);
+                                          if (path) props.editor.tf.select(path);
+                                          selectSource(props.editor, props.element);
+                                      }
+                                    : undefined
+                            }
                         />
                     ) : null
                 }
@@ -63,23 +77,6 @@ function MusicBlock(props: PlateElementProps) {
                     )}
                 </div>
             </BlockEditToolbar>
-            {!readOnly && (
-                <MusicEditorDialog
-                    open={editing}
-                    onOpenChange={setEditing}
-                    source={source}
-                    musicKey={key}
-                    onSourceChange={(value) => {
-                        const path = props.editor.api.findPath(props.element);
-                        if (path) props.editor.tf.setNodes({ chordpro: value }, { at: path });
-                    }}
-                    onKeyChange={(value) => {
-                        const path = props.editor.api.findPath(props.element);
-                        if (path) props.editor.tf.setNodes({ musicKey: value }, { at: path });
-                        setSemitones(0);
-                    }}
-                />
-            )}
             {props.children}
         </PlateElement>
     );

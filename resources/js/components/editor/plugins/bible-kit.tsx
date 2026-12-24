@@ -1,9 +1,8 @@
 import { BookOpen, Pencil } from 'lucide-react';
 import type { TElement } from 'platejs';
-import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
+import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BibleDialog as BiblePicker } from '@/components/bible/BibleDialog';
 import { type BibleReference, type BibleVerse, request } from '@/components/bible/bible-api';
 import { bibleTextSizeClass, bibleTextStyle } from '@/components/editor/bible-text-style';
 import { useBibleTranslations } from '@/components/editor/bible-translations';
@@ -14,13 +13,11 @@ export { type BibleReference, type BibleVerse, fetchBibleVerses } from '@/compon
 export type BibleDisplay = 'none' | 'popup' | 'inline';
 export type Reference = TElement &
     BibleReference & { display?: BibleDisplay; verses?: BibleVerse[]; versePerLine?: boolean };
-export const BibleContext = createContext<{ edit: (element: Reference) => void; select: (element: Reference) => void }>(
-    { edit: () => {}, select: () => {} },
-);
+export const BibleContext = createContext<(element: Reference) => void>(() => {});
 
 function BibleElement(props: PlateElementProps<Reference>) {
     const { element } = props;
-    const { edit, select } = useContext(BibleContext);
+    const select = useContext(BibleContext);
     const readOnly = useReadOnly();
     return (
         <PlateElement {...props} as="span">
@@ -28,7 +25,7 @@ function BibleElement(props: PlateElementProps<Reference>) {
                 <BibleReferenceDisplay
                     reference={element}
                     onSelect={readOnly ? undefined : () => select(element)}
-                    onEdit={readOnly ? undefined : () => edit(element)}
+                    onEdit={readOnly ? undefined : () => select(element)}
                 />
             </span>
             {props.children}
@@ -225,39 +222,3 @@ export const BibleKit = [
         node: { isElement: true, isInline: true, isVoid: true },
     }).withComponent(BibleElement),
 ];
-
-export function BibleDialog({
-    editor,
-    selection,
-    initial,
-    onClose,
-}: {
-    editor: PlateEditor;
-    selection?: PlateEditor['selection'];
-    initial: Reference | null;
-    onClose: () => void;
-}) {
-    return (
-        <BiblePicker
-            initial={initial}
-            onClose={onClose}
-            onSelect={(values, verses) => {
-                if (initial) {
-                    const path =
-                        editor.api.findPath(initial) ??
-                        (typeof initial.id === 'string'
-                            ? editor.api.node<TElement>({ at: [], match: { id: initial.id } })?.[1]
-                            : undefined);
-                    if (!path) throw new Error();
-                    editor.tf.setNodes(
-                        initial.display === 'inline' || initial.verses ? { ...values, verses: verses } : values,
-                        { at: path },
-                    );
-                } else {
-                    if (selection) editor.tf.select(selection);
-                    editor.tf.insertNodes({ type: 'bible_reference', ...values, children: [{ text: '' }] });
-                }
-            }}
-        />
-    );
-}

@@ -8,7 +8,6 @@ import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 
 export function MermaidInspector({
     mermaid,
@@ -21,11 +20,10 @@ export function MermaidInspector({
 }) {
     const { t: tEditor } = useTranslation('editor');
 
-    const inputId = useId();
     const lookId = useId();
     const themeId = useId();
     const { editor, element } = mermaid;
-    function update(properties: { source?: string; look?: MermaidLook; theme?: MermaidTheme }) {
+    function update(properties: { look?: MermaidLook; theme?: MermaidTheme }) {
         const path =
             editor.api.findPath(element) ??
             (typeof element.id === 'string'
@@ -82,19 +80,6 @@ export function MermaidInspector({
                         </SelectContent>
                     </Select>
                     <FieldDescription>{tEditor('mermaidThemeOverride')}</FieldDescription>
-                </Field>
-                <Field className="gap-2">
-                    <FieldLabel htmlFor={inputId}>{tEditor('mermaidCode')}</FieldLabel>
-                    <Textarea
-                        id={inputId}
-                        value={typeof element.source === 'string' ? element.source : ''}
-                        disabled={!canEdit}
-                        rows={12}
-                        spellCheck={false}
-                        className="font-mono text-sm"
-                        onChange={(event) => update({ source: event.target.value })}
-                    />
-                    <FieldDescription>{tEditor('previewUpdateHint')}</FieldDescription>
                 </Field>
             </div>
         </InspectorSection>

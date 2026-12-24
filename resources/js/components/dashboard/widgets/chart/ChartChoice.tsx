@@ -4,10 +4,14 @@ export function ChartChoice({
     label,
     value,
     options,
+    placeholder,
+    disabled,
     onChange,
 }: {
     label: string;
-    value: string;
+    value: string | null;
+    placeholder?: string;
+    disabled?: boolean;
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
 }) {
@@ -16,13 +20,14 @@ export function ChartChoice({
             <span className="text-xs font-medium">{label}</span>
             <Select
                 items={Object.fromEntries(options.map((option) => [option.value, option.label]))}
+                disabled={disabled}
                 value={value}
                 onValueChange={(next) => {
                     if (next !== null) onChange(next);
                 }}
             >
                 <SelectTrigger className="min-w-0 w-full bg-background" size="sm" aria-label={label}>
-                    <SelectValue className="block min-w-0 truncate" />
+                    <SelectValue placeholder={placeholder} className="block min-w-0 truncate" />
                 </SelectTrigger>
                 <SelectContent>
                     {options.map((option) => (

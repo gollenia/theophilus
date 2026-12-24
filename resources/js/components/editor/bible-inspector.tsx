@@ -1,16 +1,11 @@
-import { BookOpen, MessageSquare, Pencil, Text } from 'lucide-react';
+import { BookOpen, MessageSquare, Text } from 'lucide-react';
 import type { TElement } from 'platejs';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { setBibleDisplay } from '@/components/editor/bible-display';
+import { BibleForm } from '@/components/bible/BibleForm';
+import { sameBiblePassage, setBibleDisplay } from '@/components/editor/bible-display';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
-import {
-    BibleDialog,
-    type BibleDisplay,
-    fetchBibleVerses,
-    type Reference,
-} from '@/components/editor/plugins/bible-kit';
-import { Button } from '@/components/ui/button';
+import { type BibleDisplay, fetchBibleVerses, type Reference } from '@/components/editor/plugins/bible-kit';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Switch } from '@/components/ui/switch';
 
@@ -31,7 +26,7 @@ export function BibleInspector({
     ] as const;
 
     const group = useId();
-    const [editing, setEditing] = useState(false);
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const active = useRef(0);
@@ -77,20 +72,36 @@ export function BibleInspector({
     return (
         <InspectorSection title={tEditor('biblePassage')} icon={<BookOpen />}>
             <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between gap-2">
+                {canEdit ? (
+                    <BibleForm
+                        key={JSON.stringify([
+                            reference.translation,
+                            reference.book,
+                            reference.chapter,
+                            reference.start,
+                            reference.end,
+                        ])}
+                        initial={reference}
+                        disabled={loading}
+                        onSelect={(values, verses) => {
+                            const current = findCurrent();
+                            if (current?.[0].type !== 'bible_reference' || editor.api.isReadOnly())
+                                throw new Error(tEditor('passageChanged'));
+                            const latest = current[0] as Reference;
+                            if (!sameBiblePassage(latest, reference)) throw new Error(tEditor('passageChanged'));
+                            active.current++;
+                            setLoading(false);
+                            setError('');
+                            editor.tf.setNodes(
+                                latest.display === 'inline' || latest.verses ? { ...values, verses } : values,
+                                { at: current[1] },
+                            );
+                            refresh();
+                        }}
+                    />
+                ) : (
                     <span className="text-sm font-medium">{reference.label}</span>
-                    {canEdit && (
-                        <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="ghost"
-                            aria-label={tEditor('editBiblePassage')}
-                            onClick={() => setEditing(true)}
-                        >
-                            <Pencil />
-                        </Button>
-                    )}
-                </div>
+                )}
                 <fieldset disabled={!canEdit || loading}>
                     <legend className="mb-2 text-sm">{tEditor('displayMode')}</legend>
                     <div className="grid grid-cols-3 gap-2">
@@ -146,16 +157,47 @@ export function BibleInspector({
                     </p>
                 )}
             </div>
-            {editing && (
-                <BibleDialog
-                    editor={editor}
-                    initial={reference}
-                    onClose={() => {
-                        setEditing(false);
-                        refresh();
-                    }}
-                />
-            )}
+        </InspectorSection>
+    );
+}
+
+export type BibleInsertion = {
+    editor: SelectedBlock['editor'];
+    selection: NonNullable<SelectedBlock['editor']['selection']>;
+};
+
+export function BibleInsertionInspector({
+    insertion,
+    onFinish,
+}: {
+    insertion: BibleInsertion;
+    onFinish: (block: SelectedBlock | null) => void;
+}) {
+    const { t } = useTranslation('editor');
+    const { editor, selection } = insertion;
+    const target = useRef<ReturnType<typeof editor.api.rangeRef> | null>(null);
+    useLayoutEffect(() => {
+        const range = editor.api.rangeRef(selection);
+        target.current = range;
+        return () => {
+            range.unref();
+            target.current = null;
+        };
+    }, [editor, selection]);
+    return (
+        <InspectorSection title={t('biblePassage')} icon={<BookOpen />}>
+            <BibleForm
+                initial={null}
+                onCancel={() => onFinish(null)}
+                onSelect={(values) => {
+                    const at = target.current?.current;
+                    if (!at || editor.api.isReadOnly()) throw new Error(t('passageChanged'));
+                    const id = crypto.randomUUID();
+                    editor.tf.insertNodes({ id, type: 'bible_reference', ...values, children: [{ text: '' }] }, { at });
+                    const entry = editor.api.node<TElement>({ at: [], match: { id } });
+                    onFinish(entry ? { editor, element: entry[0], path: entry[1], type: 'bible_reference' } : null);
+                }}
+            />
         </InspectorSection>
     );
 }

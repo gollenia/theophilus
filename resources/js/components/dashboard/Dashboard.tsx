@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AddWidget } from '@/components/dashboard/DashboardAddWidget';
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { prepareChart } from './widgets/chart/chartDraft';
 import { locationFields } from './widgets/map/MapSettings';
 import { DashboardTasks } from './widgets/tasks/DashboardTasks';
 
@@ -85,6 +86,10 @@ export function Dashboard({
     const [inspectorTab, setInspectorTab] = useState('dashboard');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
     const [previewTables, setPreviewTables] = useState<typeof dashboardTables>({});
+    const [previewErrors, setPreviewErrors] = useState<Set<number>>(() => new Set());
+    const previewFailed = useCallback((id: number) => {
+        setPreviewErrors((ids) => new Set(ids).add(id));
+    }, []);
     const requestedPreviews = useRef(new Set<number>());
     const selectedWidget = widgets.find((widget) => widget.id === selectedId);
     const dataUrl = embedded?.dataUrl;
@@ -94,7 +99,14 @@ export function Dashboard({
         if (!dataUrl) return;
         for (const widget of widgets) {
             const id = widget.collection_id;
-            if (!id || dashboardTables[id] || previewTables[id] || requestedPreviews.current.has(id)) continue;
+            if (
+                !id ||
+                previewErrors.has(id) ||
+                dashboardTables[id] ||
+                previewTables[id] ||
+                requestedPreviews.current.has(id)
+            )
+                continue;
             requestedPreviews.current.add(id);
             const url = new URL(dataUrl, window.location.href);
             url.searchParams.set('dashboard_preview', String(id));
@@ -102,19 +114,20 @@ export function Dashboard({
                 .then(async (response) => {
                     if (!response.ok) throw new Error();
                     const result = await response.json();
+                    if (!result.dashboardTables?.[id]) throw new Error();
                     setPreviewTables((tables) => ({ ...tables, ...result.dashboardTables }));
                 })
                 .catch(() => {
-                    requestedPreviews.current.delete(id);
-                    setError(tDash('previewFailed'));
+                    previewFailed(id);
                 });
         }
-    }, [dataUrl, widgets, dashboardTables, previewTables, tDash]);
+    }, [dataUrl, widgets, dashboardTables, previewTables, previewErrors, previewFailed]);
     useEffect(() => {
         if (
             dataUrl ||
             !editing ||
             !selectedCollectionId ||
+            previewErrors.has(selectedCollectionId) ||
             dashboardTables[String(selectedCollectionId)] ||
             previewTables[String(selectedCollectionId)] ||
             requestedPreviews.current.has(selectedCollectionId)
@@ -125,13 +138,18 @@ export function Dashboard({
             only: ['dashboardTables'],
             data: { dashboard_preview: selectedCollectionId },
             preserveUrl: true,
-            onSuccess: (page) =>
-                setPreviewTables((tables) => ({
-                    ...tables,
-                    ...(page.props.dashboardTables as typeof dashboardTables),
-                })),
+            onSuccess: (page) => {
+                const loaded = page.props.dashboardTables as typeof dashboardTables | undefined;
+                if (!loaded?.[selectedCollectionId]) return previewFailed(selectedCollectionId);
+                setPreviewTables((tables) => ({ ...tables, ...loaded }));
+            },
+            onError: () => previewFailed(selectedCollectionId),
+            onNetworkError: () => {
+                previewFailed(selectedCollectionId);
+                return false;
+            },
         });
-    }, [editing, selectedCollectionId, dashboardTables, previewTables, dataUrl]);
+    }, [editing, selectedCollectionId, dashboardTables, previewTables, dataUrl, previewErrors, previewFailed]);
     const tables = { ...previewTables, ...dashboardTables };
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the draft only when switching workspaces.
     useEffect(() => {
@@ -140,6 +158,7 @@ export function Dashboard({
         setEditing(false);
         setSelectedId(null);
         setPreviewTables({});
+        setPreviewErrors(new Set());
         requestedPreviews.current.clear();
         setInspectorTab('dashboard');
         setError('');
@@ -205,6 +224,7 @@ export function Dashboard({
         ]);
     }
     function change(id: string, updates: Partial<Widget>) {
+        if (updates.chart) setError('');
         setWidgets((items) => items.map((item) => (item.id === id ? { ...item, ...updates } : item)));
     }
     async function save() {
@@ -216,16 +236,37 @@ export function Dashboard({
             setError(tDash('chooseBible'));
             return;
         }
+        const prepared: Widget[] = [];
+        for (const widget of widgets) {
+            if (widget.type !== 'chart') {
+                prepared.push(widget);
+                continue;
+            }
+            const table = tables[String(widget.collection_id)];
+            if (!table || !widget.chart) {
+                selectWidget(widget.id);
+                setError(tDash('incomplete'));
+                return;
+            }
+            const { chart, error } = prepareChart(widget.chart, table.properties);
+            if (error) {
+                selectWidget(widget.id);
+                setError(tDash(error));
+                return;
+            }
+            prepared.push({ ...widget, chart });
+        }
         setSaving(true);
         setError('');
         try {
             const response = await fetch(saveUrl, {
                 method: 'PUT',
                 headers: csrfHeaders(),
-                body: JSON.stringify({ widgets }),
+                body: JSON.stringify({ widgets: prepared }),
             });
             if (!response.ok) throw new Error();
-            setSavedWidgets(widgets);
+            setWidgets(prepared);
+            setSavedWidgets(prepared);
             setEditing(false);
             setSelectedId(null);
             if (!embedded) router.reload({ only: ['dashboardTables'] });
@@ -250,6 +291,7 @@ export function Dashboard({
             dashboardArticles={dashboardArticles}
             dashboardCollections={dashboardCollections}
             dashboardTables={tables}
+            previewFailed={!!selectedCollectionId && previewErrors.has(selectedCollectionId)}
             change={change}
             onSelectIcon={() => setIconWidgetId(selectedId)}
         />
@@ -295,6 +337,25 @@ export function Dashboard({
     const content = (
         <section className={`mx-auto w-full space-y-4 ${embedded ? '' : 'p-6'} ${fullWidth ? '' : 'max-w-7xl'}`}>
             {!embedded && controls}
+            {editing && selectedCollectionId && previewErrors.has(selectedCollectionId) && (
+                <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+                    {tDash('previewFailed')}
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                            requestedPreviews.current.delete(selectedCollectionId);
+                            setPreviewErrors((errors) => {
+                                const next = new Set(errors);
+                                next.delete(selectedCollectionId);
+                                return next;
+                            });
+                        }}
+                    >
+                        {tDash('retry')}
+                    </Button>
+                </div>
+            )}
             {error && (
                 <p role="alert" className="text-sm text-destructive">
                     {error}

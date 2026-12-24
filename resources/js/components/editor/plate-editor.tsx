@@ -26,7 +26,7 @@ import { PdfExport } from '@/components/editor/PdfExport';
 import { pdfExportValue } from '@/components/editor/pdf-export-value';
 import { AudioBlockContext, AudioBlockKit } from '@/components/editor/plugins/audio-block-kit';
 import { BasicNodesKit } from '@/components/editor/plugins/basic-nodes-kit';
-import { BibleContext, BibleDialog, BibleKit, type Reference } from '@/components/editor/plugins/bible-kit';
+import { BibleContext, BibleKit } from '@/components/editor/plugins/bible-kit';
 import {
     BlockPlaceholderKit,
     BlockPlaceholderPlugin,
@@ -39,7 +39,7 @@ import { CodeBlockKit } from '@/components/editor/plugins/code-block-kit';
 import { ColumnKit } from '@/components/editor/plugins/column-kit';
 import { ContentBlocksKit } from '@/components/editor/plugins/content-blocks-kit';
 import { BlockCommentContext, DndKit } from '@/components/editor/plugins/dnd-kit';
-import { EquationContext, EquationKit } from '@/components/editor/plugins/equation-kit';
+import { EquationKit } from '@/components/editor/plugins/equation-kit';
 import { ExcalidrawKit } from '@/components/editor/plugins/excalidraw-kit';
 import { ExitBreakKit } from '@/components/editor/plugins/exit-break-kit';
 import { FileBlockContext, FileBlockKit } from '@/components/editor/plugins/file-block-kit';
@@ -48,7 +48,7 @@ import { ImageContext, ImageKit } from '@/components/editor/plugins/image-kit';
 import { InteractiveKit } from '@/components/editor/plugins/interactive-kit';
 import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
-import { MermaidContext, MermaidKit } from '@/components/editor/plugins/mermaid-kit';
+import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
 import { PropertyBlockContext, PropertyBlockKit } from '@/components/editor/plugins/property-block-kit';
 import { SlashKit } from '@/components/editor/plugins/slash-kit';
@@ -80,6 +80,7 @@ import { show as showPublicArticle } from '@/routes/public-articles';
 import { BlockSettingsContext } from './block-settings-context';
 import { ListProjectDialog } from './list-project-dialog';
 import { ProjectBlockKit } from './project-block';
+import { isSourceBlock, SourceContext } from './source-context';
 
 type Document = { content: Value; content_version: number };
 export type PresentationHandle = {
@@ -103,11 +104,11 @@ type Props = {
     onSelectTable: (editor: EditorInstance, element: TElement | null) => void;
     onSelectColumns: (editor: EditorInstance, element: TElement | null) => void;
     onSelectCallout: (editor: EditorInstance, element: TElement | null) => void;
-    onSelectEquation: (editor: EditorInstance, element: TElement | null) => void;
-    onSelectMermaid: (editor: EditorInstance, element: TElement | null) => void;
+    onSelectSource: (editor: EditorInstance, element: TElement | null) => void;
     onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
     onSelectPropertyBlock: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: SelectedBlock | null) => void;
+    onInsertBible: (editor: EditorInstance) => void;
     onOpenBlockSettings: (block: SelectedBlock) => void;
     onOutlineChange: (headings: OutlineHeading[]) => void;
     onStatisticsChange: (statistics: { wordCount: number; readingMinutes: number }) => void;
@@ -125,6 +126,7 @@ export function PlateEditor({
     fontFamily,
     presentationRef,
     onBlockChange,
+    onInsertBible,
     onOpenBlockSettings,
     onOutlineChange,
     onStatisticsChange,
@@ -134,8 +136,7 @@ export function PlateEditor({
     onSelectTable,
     onSelectColumns,
     onSelectCallout,
-    onSelectEquation,
-    onSelectMermaid,
+    onSelectSource,
     onSelectChart,
     onSelectPropertyBlock,
 }: Props) {
@@ -240,8 +241,6 @@ export function PlateEditor({
     const [audioOpen, setAudioOpen] = useState(false);
     const [audioInitial, setAudioInitial] = useState<TElement | null>(null);
     const [fileInitial, setFileInitial] = useState<TElement | null>(null);
-    const [bibleOpen, setBibleOpen] = useState(false);
-    const [bibleInitial, setBibleInitial] = useState<Reference | null>(null);
     const {
         annotations,
         loadError: commentSummaryError,
@@ -273,8 +272,11 @@ export function PlateEditor({
     const selectedTableId = useRef<unknown>(null);
     const selectedColumnsId = useRef<unknown>(null);
     const selectedCalloutId = useRef<unknown>(null);
-    const selectedEquationId = useRef<unknown>(null);
-    const selectedMermaidId = useRef<unknown>(null);
+    const selectedSourceId = useRef<unknown>(null);
+    function selectSource(instance: EditorInstance, element: TElement) {
+        selectedSourceId.current = element.id ?? instance.api.findPath(element)?.join('.');
+        onSelectSource(instance, element);
+    }
     const selectedChartId = useRef<unknown>(null);
     const selectedPropertyBlockId = useRef<unknown>(null);
     const selectedMarkerBlock = useRef<SelectedBlock | null>(null);
@@ -421,18 +423,12 @@ export function PlateEditor({
                 >
                     <ImageContext.Provider value={{ workspace, article, onSelectImage }}>
                         <BibleContext.Provider
-                            value={{
-                                edit: (element) => {
-                                    setBibleInitial(element);
-                                    setBibleOpen(true);
-                                },
-                                select: (element) => {
-                                    const path = editor.api.findPath(element);
-                                    if (path) reportSelectedBlock({ editor, element, path, type: 'bible_reference' });
-                                },
+                            value={(element) => {
+                                const path = editor.api.findPath(element);
+                                if (path) reportSelectedBlock({ editor, element, path, type: 'bible_reference' });
                             }}
                         >
-                            <EquationContext.Provider value={onSelectEquation}>
+                            <SourceContext.Provider value={selectSource}>
                                 <BlockCommentContext.Provider
                                     value={{
                                         annotations,
@@ -514,11 +510,7 @@ export function PlateEditor({
                                                 setAudioInitial(null);
                                                 setAudioOpen(true);
                                             },
-                                            openBible: () => {
-                                                savedSelection.current = editor.selection;
-                                                setBibleInitial(null);
-                                                setBibleOpen(true);
-                                            },
+                                            openBible: () => onInsertBible(editor),
                                         }}
                                     >
                                         <DocumentSaveFeedback
@@ -540,12 +532,8 @@ export function PlateEditor({
                                             editor={editor}
                                             readOnly={!canEdit || draftsLoading}
                                             onSelectionChange={() => {
-                                                const mermaid = editor.api.above<TElement>({
-                                                    match: { type: 'mermaid' },
-                                                });
-                                                const mermaidId = mermaid?.[0].id ?? null;
                                                 const editingInInspector = document.activeElement?.closest(
-                                                    '[aria-label="Inspector"], [data-slot="dialog-content"], [data-annotation]',
+                                                    '[aria-label="Inspector"], [data-slot="dialog-content"], [data-annotation], [data-workspace-bottom-panel]',
                                                 );
                                                 const chart = editor.api.above<TElement>({
                                                     match: { type: 'chart' },
@@ -566,17 +554,14 @@ export function PlateEditor({
                                                     selectedChartId.current = chartId;
                                                     onSelectChart(editor, chart?.[0] ?? null);
                                                 }
-                                                if (!editingInInspector && mermaidId !== selectedMermaidId.current) {
-                                                    selectedMermaidId.current = mermaidId;
-                                                    onSelectMermaid(editor, mermaid?.[0] ?? null);
-                                                }
-                                                const equation = editor.api.above<TElement>({
-                                                    match: { type: 'equation' },
+                                                const sourceBlock = editor.api.above<TElement>({
+                                                    match: (node) => isSourceBlock(node.type),
                                                 });
-                                                const equationId = equation?.[0].id ?? null;
-                                                if (equationId !== selectedEquationId.current) {
-                                                    selectedEquationId.current = equationId;
-                                                    onSelectEquation(editor, equation?.[0] ?? null);
+                                                const sourceId =
+                                                    sourceBlock?.[0].id ?? sourceBlock?.[1].join('.') ?? null;
+                                                if (!editingInInspector && sourceId !== selectedSourceId.current) {
+                                                    selectedSourceId.current = sourceId;
+                                                    onSelectSource(editor, sourceBlock?.[0] ?? null);
                                                 }
                                                 const callout = editor.api.above<TElement>({
                                                     match: { type: 'callout' },
@@ -641,72 +626,68 @@ export function PlateEditor({
                                                 if (canEdit) scheduleSave(value);
                                             }}
                                         >
-                                            <MermaidContext.Provider value={onSelectMermaid}>
-                                                <ChartBlockContext.Provider value={onSelectChart}>
-                                                    <PropertyBlockContext.Provider value={onSelectPropertyBlock}>
-                                                        <FileBlockContext.Provider
+                                            <ChartBlockContext.Provider value={onSelectChart}>
+                                                <PropertyBlockContext.Provider value={onSelectPropertyBlock}>
+                                                    <FileBlockContext.Provider
+                                                        value={(element) => {
+                                                            setFileInitial(element);
+                                                            setFileOpen(true);
+                                                        }}
+                                                    >
+                                                        <AudioBlockContext.Provider
                                                             value={(element) => {
-                                                                setFileInitial(element);
-                                                                setFileOpen(true);
+                                                                setAudioInitial(element);
+                                                                setAudioOpen(true);
                                                             }}
                                                         >
-                                                            <AudioBlockContext.Provider
-                                                                value={(element) => {
-                                                                    setAudioInitial(element);
-                                                                    setAudioOpen(true);
-                                                                }}
-                                                            >
-                                                                <TagActions.Provider value={tagUI.actions}>
-                                                                    <ToggleFramesProvider>
-                                                                        {tagUI.selector}
-                                                                        {tagUI.orphan && (
-                                                                            <div className="rounded border p-2 text-sm">
-                                                                                {tEditor('moveTag', {
-                                                                                    excerpt: tagUI.orphan.excerpt,
-                                                                                })}
-                                                                            </div>
-                                                                        )}
-                                                                        {!canEdit && (
-                                                                            <div className="sticky top-12 z-30 w-fit bg-background">
-                                                                                <SelectionTagButton reader />
-                                                                            </div>
-                                                                        )}
-                                                                        <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
-                                                                            {canEdit && !draftsLoading && (
-                                                                                <EditorToolbar />
-                                                                            )}
-                                                                            <BlockSettingsContext.Provider
-                                                                                value={(element) => {
-                                                                                    const path =
-                                                                                        editor.api.findPath(element);
-                                                                                    if (path)
-                                                                                        onOpenBlockSettings({
-                                                                                            editor,
-                                                                                            element,
-                                                                                            path,
-                                                                                            type: element.type,
-                                                                                        });
-                                                                                }}
-                                                                            >
-                                                                                <Editor
-                                                                                    decorate={tagUI.decorate}
-                                                                                    onKeyDown={
-                                                                                        canEdit && !draftsLoading
-                                                                                            ? tagUI.onKeyDown
-                                                                                            : undefined
-                                                                                    }
-                                                                                    variant="none"
-                                                                                    className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
-                                                                                />
-                                                                            </BlockSettingsContext.Provider>
-                                                                        </EditorContainer>
-                                                                    </ToggleFramesProvider>
-                                                                </TagActions.Provider>
-                                                            </AudioBlockContext.Provider>
-                                                        </FileBlockContext.Provider>
-                                                    </PropertyBlockContext.Provider>
-                                                </ChartBlockContext.Provider>
-                                            </MermaidContext.Provider>
+                                                            <TagActions.Provider value={tagUI.actions}>
+                                                                <ToggleFramesProvider>
+                                                                    {tagUI.selector}
+                                                                    {tagUI.orphan && (
+                                                                        <div className="rounded border p-2 text-sm">
+                                                                            {tEditor('moveTag', {
+                                                                                excerpt: tagUI.orphan.excerpt,
+                                                                            })}
+                                                                        </div>
+                                                                    )}
+                                                                    {!canEdit && (
+                                                                        <div className="sticky top-12 z-30 w-fit bg-background">
+                                                                            <SelectionTagButton reader />
+                                                                        </div>
+                                                                    )}
+                                                                    <EditorContainer className="-ml-18 mt-4 !h-auto w-[calc(100%+4.5rem)] overflow-visible">
+                                                                        {canEdit && !draftsLoading && <EditorToolbar />}
+                                                                        <BlockSettingsContext.Provider
+                                                                            value={(element) => {
+                                                                                const path =
+                                                                                    editor.api.findPath(element);
+                                                                                if (path)
+                                                                                    onOpenBlockSettings({
+                                                                                        editor,
+                                                                                        element,
+                                                                                        path,
+                                                                                        type: element.type,
+                                                                                    });
+                                                                            }}
+                                                                        >
+                                                                            <Editor
+                                                                                decorate={tagUI.decorate}
+                                                                                onKeyDown={
+                                                                                    canEdit && !draftsLoading
+                                                                                        ? tagUI.onKeyDown
+                                                                                        : undefined
+                                                                                }
+                                                                                variant="none"
+                                                                                className={`min-h-48 overflow-visible pr-1 pl-18 text-base ${documentFontClasses[fontFamily]}`}
+                                                                            />
+                                                                        </BlockSettingsContext.Provider>
+                                                                    </EditorContainer>
+                                                                </ToggleFramesProvider>
+                                                            </TagActions.Provider>
+                                                        </AudioBlockContext.Provider>
+                                                    </FileBlockContext.Provider>
+                                                </PropertyBlockContext.Provider>
+                                            </ChartBlockContext.Provider>
                                             {canEdit && projectSource && (
                                                 <ListProjectDialog
                                                     editor={editor}
@@ -914,15 +895,7 @@ export function PlateEditor({
                                         />
                                     </SlashActions.Provider>
                                 </BlockCommentContext.Provider>
-                            </EquationContext.Provider>
-                            {bibleOpen && (
-                                <BibleDialog
-                                    editor={editor}
-                                    selection={savedSelection.current}
-                                    initial={bibleInitial}
-                                    onClose={() => setBibleOpen(false)}
-                                />
-                            )}
+                            </SourceContext.Provider>
                         </BibleContext.Provider>
                     </ImageContext.Provider>
                 </BlockReferenceContext.Provider>

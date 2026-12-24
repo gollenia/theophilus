@@ -1,56 +1,32 @@
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
-import type { Widget } from '../../dashboardTypes';
-
-type Collection = { id: number; name: string; properties: CollectionProperty[] };
-type Table = { properties: CollectionProperty[]; entries: CollectionEntry[] };
-
-import { ChartDialog } from './ChartDialog';
-import { chartData, defaultChartSettings } from './chartData';
+import type { DashboardTable } from '../../DashboardWidgetContent';
+import { type ChartSettings, chartData } from './chartData';
+import { prepareChart } from './chartDraft';
 import { DashboardChart } from './DashboardChart';
-export function ChartWidget({
-    widget,
-    editing,
-    dashboardCollections,
-    dashboardTables,
-    change,
-}: {
-    widget: Widget;
-    editing: boolean;
-    dashboardCollections: Collection[];
-    dashboardTables: Record<string, Table>;
-    change: (id: string, updates: Partial<Widget>) => void;
-}) {
-    const { t: tDash } = useTranslation('dashboard');
 
+export function ChartWidget({
+    table,
+    settings,
+    loading,
+}: {
+    table?: DashboardTable;
+    settings?: ChartSettings;
+    loading: boolean;
+}) {
+    const { t } = useTranslation('dashboard');
     const formats = usePropertyFormatters();
+    if (!table || !settings)
+        return <p className="text-sm text-muted-foreground">{t(loading ? 'loadingData' : 'collectionMissing')}</p>;
+    const { chart, error } = prepareChart(settings, table.properties);
+    if (error) return <p className="text-sm text-muted-foreground">{t('incomplete')}</p>;
     return (
-        <>
-            {editing ? (
-                <ChartDialog
-                    initialCollectionId={widget.collection_id ?? dashboardCollections[0]?.id}
-                    initialSettings={widget.chart ?? defaultChartSettings}
-                    collections={dashboardCollections}
-                    tables={dashboardTables}
-                    onSave={(collection_id, chart) => change(widget.id, { collection_id, chart })}
-                />
-            ) : dashboardTables[String(widget.collection_id)] && widget.chart ? (
-                <DashboardChart
-                    properties={dashboardTables[String(widget.collection_id)].properties}
-                    settings={widget.chart}
-                    data={chartData(
-                        dashboardTables[String(widget.collection_id)].entries,
-                        dashboardTables[String(widget.collection_id)].properties,
-                        widget.chart,
-                        formats,
-                    )}
-                />
-            ) : (
-                <p className="text-sm text-muted-foreground">{tDash('collectionMissing')}</p>
-            )}
-        </>
+        <DashboardChart
+            properties={table.properties}
+            settings={chart}
+            data={chartData(table.entries, table.properties, chart, formats)}
+        />
     );
 }
 

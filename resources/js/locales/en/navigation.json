@@ -1,4 +1,10 @@
 {
+    "bottomPanel": {
+        "resize": "Resize editor height",
+        "maximize": "Maximize editor",
+        "restore": "Restore editor size",
+        "close": "Close editor"
+    },
     "sidebar": {
         "tools": "Tools",
         "postbox": "Inbox",

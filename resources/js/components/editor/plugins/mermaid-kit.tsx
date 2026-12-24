@@ -1,20 +1,21 @@
 import { Pencil } from 'lucide-react';
-import type { TElement } from 'platejs';
-import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
-import { createContext, useContext } from 'react';
+
+import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { MermaidPreview } from '@/components/editor/mermaid-preview';
 import { Button } from '@/components/ui/button';
 
+import { SourceContext } from '../source-context';
+
 export const MERMAID_EXAMPLE = 'flowchart LR\n    A[Start] --> B[Schritt]\n    B --> C[Ziel]';
-export const MermaidContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
 
 function MermaidBlock(props: PlateElementProps) {
     const { t: tEditor } = useTranslation('editor');
 
     const readOnly = useReadOnly();
-    const selectMermaid = useContext(MermaidContext);
+    const selectMermaid = useContext(SourceContext);
     const source = typeof props.element.source === 'string' ? props.element.source : '';
     const preview = <MermaidPreview source={source} look={props.element.look} theme={props.element.theme} />;
 
@@ -31,14 +32,14 @@ function MermaidBlock(props: PlateElementProps) {
                     preview
                 ) : (
                     <BlockEditToolbar
-                        actionLabel="Mermaid-Diagramm-Aktionen"
+                        actionLabel={tEditor('mermaidDiagram')}
                         actions={
                             <Button
                                 type="button"
                                 size="icon-sm"
                                 variant="ghost"
-                                aria-label={tEditor('editMermaidDiagramInInspector')}
-                                title={tEditor('editInInspector')}
+                                aria-label={tEditor('editMermaidDiagram')}
+                                title={tEditor('editMermaidDiagram')}
                                 className="size-7"
                                 onMouseDown={(event) => event.preventDefault()}
                                 onClick={select}

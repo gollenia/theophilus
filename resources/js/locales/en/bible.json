@@ -4,6 +4,8 @@
     "translation": "Translation",
     "book": "Book",
     "chooseBook": "Select a book",
+    "searchBook": "Search books",
+    "searchChapter": "Search chapters",
     "chapter": "Chapter",
     "from": "First verse",
     "to": "Last verse",

@@ -3,6 +3,16 @@ import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
 import type { BibleDisplay, BibleVerse, Reference } from './plugins/bible-kit';
 
+export function sameBiblePassage(a: Reference, b: Reference) {
+    return (
+        a.translation === b.translation &&
+        a.book === b.book &&
+        a.chapter === b.chapter &&
+        a.start === b.start &&
+        a.end === b.end
+    );
+}
+
 export async function setBibleDisplay(
     editor: PlateEditor,
     path: number[],
@@ -18,13 +28,7 @@ export async function setBibleDisplay(
         const current = currentPath ? editor.api.node<TElement>(currentPath) : undefined;
         if (current?.[0].type !== 'bible_reference' || !isActive()) return;
         const latest = current[0] as Reference;
-        if (
-            latest.book !== reference.book ||
-            latest.chapter !== reference.chapter ||
-            latest.start !== reference.start ||
-            latest.end !== reference.end ||
-            latest.translation !== reference.translation
-        ) {
+        if (!sameBiblePassage(latest, reference)) {
             throw new Error(i18n.t('editor:passageChanged'));
         }
         editor.tf.setNodes({ display, ...(verses ? { verses } : {}) }, { at: current[1] });

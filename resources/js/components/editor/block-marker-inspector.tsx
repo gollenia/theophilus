@@ -1,19 +1,21 @@
-import { Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { TElement } from 'platejs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
-import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
+import { type BlockMarker, BlockMarkerIcon } from '@/components/editor/block-marker';
 import { IconSelectorDialog } from '@/components/iconSelector/IconSelectorDialog';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 
 export function BlockMarkerInspector({
     block,
+    marker,
     canEdit,
     onChange,
 }: {
     block: SelectedBlock;
+    marker: BlockMarker | null;
     canEdit: boolean;
     onChange: (block: SelectedBlock) => void;
 }) {
@@ -21,8 +23,8 @@ export function BlockMarkerInspector({
 
     const [open, setOpen] = useState(false);
     const { editor, element } = block;
-    const marker = readBlockMarker(element);
-    function update(value: { type: 'emoji' | 'lucide'; icon: string; color?: string } | null) {
+    const label = marker ? tEditor('changeIcon') : tEditor('chooseIcon');
+    function update(value: BlockMarker | null) {
         const path =
             editor.api.findPath(element) ??
             (typeof element.id === 'string'
@@ -36,11 +38,7 @@ export function BlockMarkerInspector({
     }
     return (
         <>
-            <div className="flex items-center gap-2 pt-2">
-                <Button type="button" variant="outline" disabled={!canEdit} onClick={() => setOpen(true)}>
-                    {marker && <BlockMarkerIcon marker={marker} />}
-                    {marker ? tEditor('changeIcon') : tEditor('chooseIcon')}
-                </Button>
+            <div className="flex items-center gap-1">
                 {marker && canEdit && (
                     <ColorPicker
                         label={tEditor('markerColor')}
@@ -60,6 +58,20 @@ export function BlockMarkerInspector({
                     >
                         <Trash2 />
                     </Button>
+                )}
+                {canEdit ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={label}
+                        title={label}
+                        onClick={() => setOpen(true)}
+                    >
+                        {marker ? <BlockMarkerIcon marker={marker} /> : <Plus />}
+                    </Button>
+                ) : (
+                    marker && <BlockMarkerIcon marker={marker} />
                 )}
             </div>
             {open && (

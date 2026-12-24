@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DocumentInspector } from '@/components/article/DocumentInspector';
-import { BibleInspector } from '@/components/editor/bible-inspector';
+import { type BibleInsertion, BibleInsertionInspector, BibleInspector } from '@/components/editor/bible-inspector';
 import { BlockInspector } from '@/components/editor/block-inspector';
 import { BlockReferenceInspector } from '@/components/editor/block-reference-inspector';
 import { ChildPagesInspector } from '@/components/editor/child-pages-inspector';
@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
 
 type Props = {
+    insertion: BibleInsertion | null;
+    onFinishInsertion: (block: ComponentProps<typeof BlockInspector>['block']) => void;
     annotations: AnnotationsState;
     tab: string;
     onTabChange: (tab: string) => void;
@@ -21,7 +23,17 @@ type Props = {
     properties: ComponentProps<typeof PropertyInspector>['data'] | null;
 };
 
-export function ArticleInspector({ annotations, tab, onTabChange, document, block, onBlockChange, properties }: Props) {
+export function ArticleInspector({
+    insertion,
+    onFinishInsertion,
+    annotations,
+    tab,
+    onTabChange,
+    document,
+    block,
+    onBlockChange,
+    properties,
+}: Props) {
     const { t: tEditor } = useTranslation('editor');
 
     return (
@@ -42,15 +54,9 @@ export function ArticleInspector({ annotations, tab, onTabChange, document, bloc
             </TabsContent>
             <TabsContent value="block">
                 <div className="grid min-w-0 gap-3">
-                    {block.block && block.block.type !== 'bible_reference' && (
-                        <MarginaliaInspector
-                            block={block.block}
-                            canEdit={block.canEdit}
-                            onChange={onBlockChange}
-                            annotations={annotations}
-                        />
-                    )}
-                    {block.block?.type === 'bible_reference' ? (
+                    {insertion ? (
+                        <BibleInsertionInspector insertion={insertion} onFinish={onFinishInsertion} />
+                    ) : block.block?.type === 'bible_reference' ? (
                         <BibleInspector
                             key={String(block.block.element.id ?? block.block.path)}
                             block={block.block}
@@ -81,6 +87,15 @@ export function ArticleInspector({ annotations, tab, onTabChange, document, bloc
                         />
                     ) : (
                         <BlockInspector {...block} />
+                    )}
+                    {!insertion && block.block && block.block.type !== 'bible_reference' && (
+                        <MarginaliaInspector
+                            key={String(block.block.element.id ?? block.block.path)}
+                            block={block.block}
+                            canEdit={block.canEdit}
+                            onChange={onBlockChange}
+                            annotations={annotations}
+                        />
                     )}
                 </div>
             </TabsContent>
