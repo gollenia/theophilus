@@ -26,6 +26,7 @@ export function DashboardCartesianChart({
     const points = data.map((point, index) => ({ ...point, chartPosition: new Date(index * 86400000) }));
     const labels = data.map((point) => String(point.name));
     const series = chartSeries(settings, tDash);
+    const measured = Boolean(unit || settings.category.entry_id);
     const Chart = kind === 'area' ? AreaChart : LineChart;
     return (
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
@@ -60,10 +61,10 @@ export function DashboardCartesianChart({
                         />
                     ) : (
                         <Line
-                            curve={unit ? curveLinear : undefined}
-                            showMarkers={Boolean(unit) && data.length <= 40}
+                            curve={measured ? curveLinear : undefined}
+                            showMarkers={measured && data.length <= 40}
                             markers={{ strokeWidth: 0 }}
-                            fadeEdges={unit ? false : undefined}
+                            fadeEdges={measured ? false : undefined}
                             key={item.key}
                             dataKey={item.key}
                             label={item.label}

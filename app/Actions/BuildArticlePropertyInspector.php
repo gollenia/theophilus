@@ -7,7 +7,6 @@ use App\Models\OAuthUser;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\FormulaService;
-use InvalidArgumentException;
 
 class BuildArticlePropertyInspector
 {
@@ -25,18 +24,12 @@ class BuildArticlePropertyInspector
                     $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
                 }
                 $article->load(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
-                $results = [];
-                foreach ($collection->properties->where('type', 'formula') as $property) {
-                    try {
-                        if (! $property->formula) {
-                            throw new InvalidArgumentException;
-                        }
-                        $results[$property->id] = ['value' => $this->formulaService->evaluate($property->formula->expression, $collection, $article), 'error' => null];
-                    } catch (InvalidArgumentException $exception) {
-                        $results[$property->id] = ['value' => null, 'error' => true];
+                $previews = $this->formulaService->populateResults($collection, [$article], includePreviews: true);
+                foreach ($collection->properties as $property) {
+                    if (isset($previews[$property->id])) {
+                        $property->formula->setAttribute('preview', $previews[$property->id]);
                     }
                 }
-                $article->setAttribute('formula_results', $results);
                 $inspector = [
                     'collection' => $collection->only(['id', 'name']),
                     'properties' => $collection->properties->sortBy('position')->values(),

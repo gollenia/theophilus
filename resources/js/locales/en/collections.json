@@ -408,5 +408,6 @@
     "groupOrderFailed": "Could not save group order.",
     "mapCreateFailed": "Could not create the entry. Try again.",
     "mapFailed": "Could not save map settings.",
+    "numberInvalid": "Enter a valid number.",
     "durationInvalid": "Enter hours and minutes as H:MM."
 }

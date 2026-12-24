@@ -1,5 +1,15 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { CalendarDays, ChartGantt, Columns3, LayoutGrid, ListTree, Map as MapIcon, Plus, Table2 } from 'lucide-react';
+import {
+    CalendarDays,
+    ChartGantt,
+    Columns3,
+    LayoutGrid,
+    List,
+    ListTree,
+    Map as MapIcon,
+    Plus,
+    Table2,
+} from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
@@ -230,6 +240,7 @@ function CollectionShowContent({
     const canEditViews = workspace.role === 'owner' || workspace.role === 'editor';
     const tabs = [
         { type: 'table', icon: Table2, fallback: tView('table') },
+        { type: 'list', icon: List, fallback: tView('list') },
         { type: 'cards', icon: LayoutGrid, fallback: tView('cards') },
         { type: 'board', icon: Columns3, fallback: tView('board') },
         { type: 'timeline', icon: ListTree, fallback: tView('timeline') },
@@ -339,6 +350,8 @@ function CollectionShowContent({
                                     ))}
                                 {(workspace.role === 'owner' || workspace.role === 'editor') && (
                                     <AddCollectionView
+                                        hasList={availableViews.includes('list')}
+                                        onAddList={() => void addView('list')}
                                         hasGantt={hasGantt}
                                         onAddGantt={() => void addView('gantt')}
                                         hasCalendar={hasCalendar}
@@ -475,9 +488,10 @@ function CollectionShowContent({
                             </Suspense>
                         ) : (
                             <CollectionCardView
+                                layout={activePresentation}
                                 toolbarTarget={toolbarTarget}
                                 searchQuery={searchQuery}
-                                key={`${workspace.slug}:${collection.id}`}
+                                key={`${workspace.slug}:${collection.id}:${activePresentation}`}
                                 collection={collection}
                                 entries={entries}
                                 properties={cardProperties}

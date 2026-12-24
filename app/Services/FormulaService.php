@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Article;
 use App\Models\Collection;
+use App\Models\Property;
 use InvalidArgumentException;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\ExpressionLanguage\Node\ArgumentsNode;
@@ -13,6 +14,7 @@ use Symfony\Component\ExpressionLanguage\Node\ConstantNode;
 use Symfony\Component\ExpressionLanguage\Node\FunctionNode;
 use Symfony\Component\ExpressionLanguage\Node\Node;
 use Symfony\Component\ExpressionLanguage\Node\UnaryNode;
+use Symfony\Component\ExpressionLanguage\ParsedExpression;
 use Symfony\Component\ExpressionLanguage\SyntaxError;
 use Throwable;
 
@@ -26,24 +28,24 @@ class FormulaService
      */
     public function validate(string $expression, Collection $collection): array
     {
-        return $this->prepare($expression, $collection)[0];
+        return array_keys($this->prepare($expression, $collection, $this->language())[0]);
     }
 
-    /** @return array{list<int>, array<int,array<string,RepeaterExpression>>} */
-    private function prepare(string $expression, Collection $collection): array
+    /** @return array{array<int,Property>, array<int,array<string,RepeaterExpression>>, ParsedExpression} */
+    private function prepare(string $expression, Collection $collection, ExpressionLanguage $language): array
     {
         if (strlen($expression) > 4096) {
             throw new InvalidFormula(FormulaError::TooLong);
         }
         try {
-            $node = $this->language()->parse($expression, [])->getNodes();
+            $parsed = $language->parse($expression, []);
         } catch (SyntaxError $exception) {
             throw new InvalidFormula(FormulaError::Syntax, $exception);
         }
 
         $ids = [];
         $references = [];
-        $this->inspect($node, $ids, $references);
+        $this->inspect($parsed->getNodes(), $ids, $references);
         $ids = array_values(array_unique($ids));
         $properties = ($collection->relationLoaded('properties')
             ? $collection->properties->whereIn('id', $ids)
@@ -67,7 +69,12 @@ class FormulaService
             }
         }
 
-        return [$ids, $plans];
+        $inputs = [];
+        foreach ($ids as $id) {
+            $inputs[$id] = $properties->get($id);
+        }
+
+        return [$inputs, $plans, $parsed];
     }
 
     /** @param array<int, int> $propertyIds */
@@ -105,9 +112,142 @@ class FormulaService
             throw new InvalidArgumentException('The article does not belong to this collection.');
         }
 
-        [$ids, $plans] = $this->prepare($expression, $collection);
-        $properties = ($collection->relationLoaded('properties') ? $collection->properties->whereIn('id', $ids) : $collection->properties()->whereIn('id', $ids)->get())->keyBy('id');
-        $values = ($article->relationLoaded('propertyValues') ? $article->propertyValues->whereIn('property_id', $ids) : $article->propertyValues()->whereIn('property_id', $ids)->with('options')->get())->keyBy('property_id');
+        $language = $this->language();
+        [$inputs, $plans, $parsed] = $this->prepare($expression, $collection, $language);
+
+        return $this->calculate($language, $parsed, $this->resolveInputs($article, $inputs), $plans);
+    }
+
+    /**
+     * @param  iterable<Article>  $articles
+     * @return array<int, array{inputs: list<int>, instructions: mixed}>
+     */
+    public function populateResults(Collection $collection, iterable $articles, bool $includePreviews = false): array
+    {
+        $previews = [];
+        $language = $this->language();
+        $formulas = [];
+        $inputs = [];
+        $error = ['value' => null, 'error' => __('collections.calculation')];
+        foreach ($collection->properties->where('type', 'formula') as $property) {
+            $formulas[$property->id] = null;
+            if (! $property->formula) {
+                continue;
+            }
+            try {
+                [$references, $plans, $parsed] = $this->prepare($property->formula->expression, $collection, $language);
+                $formulas[$property->id] = [$parsed, $plans];
+                $inputs += $references;
+                if ($includePreviews && $references !== []) {
+                    $instructions = $this->previewInstructions($parsed->getNodes(), $references, $plans);
+                    if ($instructions !== null) {
+                        $previews[$property->id] = ['inputs' => array_keys($references), 'instructions' => $instructions];
+                    }
+                }
+            } catch (InvalidArgumentException) {
+                // Invalid definitions affect this column only.
+            }
+        }
+
+        foreach ($articles as $article) {
+            $results = [];
+            $values = $inputs ? $this->resolveInputs($article, $inputs) : [];
+            foreach ($formulas as $id => $formula) {
+                $results[$id] = $error;
+                if ($formula === null || $article->collection_id !== $collection->getKey()) {
+                    continue;
+                }
+                try {
+                    [$parsed, $plans] = $formula;
+                    $results[$id] = ['value' => $this->calculate($language, $parsed, $values, $plans), 'error' => null];
+                } catch (InvalidArgumentException) {
+                    // A missing value or arithmetic error affects only this cell.
+                }
+            }
+            $article->setAttribute('formula_results', $results);
+        }
+
+        return $previews;
+    }
+
+    /**
+     * Only export checked operations with equivalent browser semantics. A null
+     * instruction leaves the entire formula to the server.
+     *
+     * @param  array<int, Property>  $references
+     * @param  array<int,array<string,RepeaterExpression>>  $plans
+     */
+    private function previewInstructions(Node $node, array $references, array $plans, int $depth = 0): mixed
+    {
+        if ($depth > 48) {
+            return null;
+        }
+        if ($node instanceof ConstantNode) {
+            return $node->attributes['value'];
+        }
+        if ($node instanceof FunctionNode) {
+            $op = $node->attributes['name'];
+            $children = array_values($node->nodes['arguments']->nodes);
+            if (in_array($op, RepeaterExpression::FUNCTIONS, true)) {
+                $id = $children[0]->attributes['value'];
+                $operation = ['aggregate' => $op, 'property_id' => $id];
+                if ($op === 'row_count') {
+                    return $operation;
+                }
+                $plan = $plans[$id][$children[1]->attributes['value']]->preview();
+
+                // Deep arithmetic remains server-only to keep the page serializable.
+                return json_encode($plan, 0, 64) === false ? null : $operation + $plan;
+            }
+            if (in_array($op, ['prop', 'has_value'], true)) {
+                $id = $children[0]->attributes['value'];
+                $type = $references[$id]->type;
+
+                return in_array($type, ['number', 'boolean', 'text', 'email', 'url', 'select', 'status', 'date', 'repeater'], true)
+                    ? [$op, $id, $type] : null;
+            }
+            if (! in_array($op, ['avg', 'min', 'max', 'median'], true) || ! $children) {
+                return null;
+            }
+        } elseif ($node instanceof ConditionalNode) {
+            // The shorthand ternary shares its first node. Avoid expanding it twice.
+            if ($node->nodes['expr1'] === $node->nodes['expr2']) {
+                return null;
+            }
+            $op = 'if';
+            $children = $node->nodes;
+        } elseif ($node instanceof BinaryNode || $node instanceof UnaryNode) {
+            $op = $node->attributes['operator'];
+            if (! in_array($op, ['+', '-', '*', '/', '==', '!=', '<', '>', '<=', '>=', 'and', 'or', '!', 'not'], true)) {
+                return null;
+            }
+            $children = $node->nodes;
+        } else {
+            return null;
+        }
+
+        $result = [$op];
+        foreach ($children as $child) {
+            $instruction = $this->previewInstructions($child, $references, $plans, $depth + 1);
+            if ($instruction === null) {
+                return null;
+            }
+            $result[] = $instruction;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<int, Property> $properties
+     * @return array<int, mixed>
+     */
+    private function resolveInputs(Article $article, array $properties): array
+    {
+        $values = ($article->relationLoaded('propertyValues')
+            ? $article->propertyValues
+            : $article->propertyValues()->whereIn('property_id', array_keys($properties))->with('options')->get()
+        )->keyBy('property_id');
         $resolved = [];
         foreach ($properties as $property) {
             $value = $values->get($property->id);
@@ -123,8 +263,17 @@ class FormulaService
             };
         }
 
+        return $resolved;
+    }
+
+    /**
+     * @param array<int, mixed> $values
+     * @param array<int,array<string,RepeaterExpression>> $plans
+     */
+    private function calculate(ExpressionLanguage $language, ParsedExpression $parsed, array $values, array $plans): int|float|string|bool|null
+    {
         try {
-            $result = $this->language($resolved, $plans)->evaluate($expression);
+            $result = $language->evaluate($parsed, ['values' => $values, 'plans' => $plans]);
             if ($result === null && $plans !== []) {
                 return null;
             }
@@ -141,16 +290,12 @@ class FormulaService
         }
     }
 
-    /**
-     * @param  array<int, mixed>  $values
-     * @param  array<int,array<string,RepeaterExpression>>  $plans
-     */
-    private function language(array $values = [], array $plans = []): ExpressionLanguage
+    private function language(): ExpressionLanguage
     {
         $language = new ExpressionLanguage;
         $compiler = static fn (...$args): string => throw new InvalidArgumentException('Compilation is not supported.');
-        $language->register('prop', $compiler, static function (array $_, int $id) use ($values): mixed {
-            $value = $values[$id] ?? null;
+        $language->register('prop', $compiler, static function (array $context, int $id): mixed {
+            $value = $context['values'][$id] ?? null;
             if ($value === null || $value === '') {
                 throw new InvalidArgumentException('Property '.$id.' has no value.');
             }
@@ -160,10 +305,16 @@ class FormulaService
 
             return $value;
         });
-        $language->register('has_value', $compiler, static fn (array $_, int $id): bool => isset($values[$id]) && $values[$id] !== '' && $values[$id] !== []);
+        $language->register('has_value', $compiler, static function (array $context, int $id): bool {
+            $value = $context['values'][$id] ?? null;
+
+            return $value !== null && $value !== '' && $value !== [];
+        });
         foreach (RepeaterExpression::FUNCTIONS as $name) {
-            $language->register($name, $compiler, static function (array $_, int $id, ?string $expression = null) use ($name, $values, $plans): int|float|null {
-                return $name === 'row_count' ? count($values[$id]) : $plans[$id][$expression]->aggregate($name, $values[$id]);
+            $language->register($name, $compiler, static function (array $context, int $id, ?string $expression = null) use ($name): int|float|null {
+                $rows = $context['values'][$id];
+
+                return $name === 'row_count' ? count($rows) : $context['plans'][$id][$expression]->aggregate($name, $rows);
             });
         }
         foreach (['avg', 'median', 'min', 'max'] as $name) {

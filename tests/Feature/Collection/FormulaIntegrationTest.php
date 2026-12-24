@@ -97,3 +97,57 @@ test('formula validation localizes a stable error reason without changing the fi
     ['de', 'Die Formel ist ungültig. Eigenschaften müssen mit einer festen ID angegeben werden, zum Beispiel prop(12).'],
     ['en', 'Invalid formula. Use a literal property ID, for example prop(12).'],
 ]);
+
+test('cell refresh merges just the affected rows unless ordering or membership requires a full refresh', function () {
+    [$user, $workspace, $collection, $view, $property] = formulaIntegrationFixture();
+    $this->actingAs($user)->post(route('collections.properties.store', [$workspace, $collection]), [
+        'name' => 'Double', 'type' => 'formula', 'expression' => "prop($property->id) * 2",
+    ])->assertRedirect();
+    $formula = $collection->properties()->where('type', 'formula')->sole();
+    $rows = [];
+    foreach ([4, 0, 7] as $number) {
+        $row = $collection->articles()->forceCreate(['workspace_id' => $workspace->id, 'title' => (string) $number]);
+        $row->propertyValues()->forceCreate(['property_id' => $property->id, 'value_number' => $number]);
+        $rows[] = $row->id;
+    }
+    $url = route('collections.show', [$workspace, $collection]);
+    $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()) ?? '',
+        'X-Inertia-Partial-Component' => 'collections/show',
+        'X-Inertia-Partial-Data' => 'entries',
+    ]);
+    $cells = ["$rows[1]:$property->id", "$rows[2]:$property->id"];
+    $response = $this->get($url, ['X-Collection-Cells' => implode(',', [...$cells, $cells[0]])])->assertOk()
+        ->assertJsonPath('matchPropsOn', ['entries.id'])
+        ->assertJsonPath('mergeProps', ['entries'])
+        ->assertJsonCount(2, 'props.entries');
+    $values = collect($response->json('props.entries'))->keyBy('id');
+    expect($values[$rows[1]]['formula_results'][$formula->id]['value'])->toBe(0)
+        ->and($values[$rows[2]]['formula_results'][$formula->id]['value'])->toBe(14);
+
+    $this->get($url, ['X-Collection-Cells' => "999999:$property->id"])->assertOk()
+        ->assertJsonCount(3, 'props.entries')->assertJsonMissingPath('mergeProps');
+    $view->update(['query_definition' => ['sorts' => [['property_id' => $property->id, 'direction' => 'desc']]]]);
+    $this->get($url, ['X-Collection-Cells' => $cells[0]])->assertOk()
+        ->assertJsonCount(3, 'props.entries')->assertJsonMissingPath('mergeProps')
+        ->assertJsonPath('props.entries.0.id', $rows[2]);
+});
+
+test('exports checked preview instructions only for supported table formulas', function () {
+    [$user, $workspace, $collection, , $property] = formulaIntegrationFixture();
+    $id = $property->id;
+    $this->actingAs($user);
+    foreach (["has_value($id) ? avg(prop($id) * 2, 4) : 0", "prop($id) % 3"] as $index => $expression) {
+        $this->post(route('collections.properties.store', [$workspace, $collection]), [
+            'name' => "Formula $index", 'type' => 'formula', 'expression' => $expression,
+        ])->assertRedirect();
+    }
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('properties.1.formula.preview.inputs', [$id])
+            ->where('properties.1.formula.preview.instructions', [
+                'if', ['has_value', $id, 'number'], ['avg', ['*', ['prop', $id, 'number'], 2], 4], 0,
+            ])
+            ->missing('properties.2.formula.preview'));
+});

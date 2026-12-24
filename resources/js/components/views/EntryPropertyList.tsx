@@ -52,15 +52,24 @@ export function EntryPropertyList({
     properties,
     className,
     showLabels = true,
+    layout,
 }: {
     entry: CollectionEntry;
     properties: CollectionProperty[];
     className?: string;
     showLabels?: boolean;
+    layout?: 'preview' | 'details';
 }) {
     const formats = usePropertyFormatters();
+    const listClasses = layout
+        ? `grid gap-x-6 gap-y-3 px-3 pb-3 text-sm empty:hidden @xl:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] @xl:px-9 [&>div]:min-w-0 [&>div]:block [&_dt]:text-xs [&_dd]:text-left [&_dd>span]:justify-start [&_[data-slot=badge]]:max-w-full ${
+              layout === 'preview'
+                  ? '@max-xl:[&>div:not(:first-child)]:hidden [&_dd]:max-h-5 [&_dd]:overflow-hidden [&_[data-slot=badge]]:truncate'
+                  : 'peer pt-3 [overflow-wrap:anywhere] [&_.truncate]:whitespace-normal [&_[data-slot=badge]]:h-auto [&_[data-slot=badge]]:whitespace-normal'
+          }`
+        : className;
     return (
-        <dl className={className ?? 'w-full space-y-1.5'}>
+        <dl className={listClasses ?? 'w-full space-y-1.5'}>
             {properties.map((property) => {
                 if (property.type === 'tags')
                     return (

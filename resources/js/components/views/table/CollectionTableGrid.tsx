@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Column, DataGrid, type DataGridHandle, type RenderCheckboxProps, SelectColumn } from 'react-data-grid';
 import { useTranslation } from 'react-i18next';
 import { AssignedTags } from '@/components/tags/TagSelector';
@@ -30,6 +30,7 @@ import { TextEditor } from './cells/TextCell';
 import { TitleCell } from './cells/TitleCell';
 import { TitleEditor } from './cells/TitleEditor';
 import { computedPropertyTypes } from './computedProperty';
+import { createFormulaDraft } from './formulaPreview';
 import { PropertyIconSelector } from './PropertyIconSelector';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
 import { formatDuration, safeWebUrl } from './propertyFormatting';
@@ -94,6 +95,26 @@ function renderSelectionCheckbox({ onChange, ...props }: RenderCheckboxProps) {
     );
 }
 
+function FormulaCell({
+    entry,
+    property,
+    draft,
+    format,
+}: {
+    entry: CollectionEntry;
+    property: CollectionProperty;
+    draft: ReturnType<typeof createFormulaDraft>;
+    format: ReturnType<typeof usePropertyFormatters>['formatFormulaValue'];
+}) {
+    const preview = useSyncExternalStore(
+        draft.subscribe,
+        () => draft.read(entry.id, property.id),
+        () => undefined,
+    );
+    const result = preview ?? entry.formula_results?.[property.id];
+    return result?.error ? '' : format(result?.value, property.configuration?.unit);
+}
+
 const gridRenderers = { renderCheckbox: renderSelectionCheckbox };
 
 export function CollectionTableGrid({
@@ -138,6 +159,29 @@ export function CollectionTableGrid({
     }
 
     const grid = useRef<DataGridHandle>(null);
+    const [formulaDraft] = useState(createFormulaDraft);
+    useLayoutEffect(() => {
+        const element = grid.current?.element;
+        if (!element) return;
+        const topbar = element.closest('main')?.parentElement?.querySelector(':scope > header');
+        // The grid already pins column headers during internal scrolling. Account
+        // for the part of its viewport hidden by the workspace bar during page scroll.
+        function updateOffset() {
+            if (!element) return;
+            const top = element.getBoundingClientRect().top + element.clientTop;
+            const offset = Math.max(0, (topbar?.getBoundingClientRect().bottom ?? 0) - top);
+            element.style.setProperty('--collection-header-offset', `${offset}px`);
+        }
+        updateOffset();
+        const observer = new ResizeObserver(updateOffset);
+        observer.observe(element);
+        if (topbar) observer.observe(topbar);
+        window.addEventListener('scroll', updateOffset, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', updateOffset);
+            observer.disconnect();
+        };
+    }, []);
     const [selectedRows, setSelectedRows] = useState<ReadonlySet<number>>(new Set());
     useEffect(() => {
         const ids = new Set(entries.map((entry) => entry.id));
@@ -302,12 +346,15 @@ export function CollectionTableGrid({
                     }
                     if (computedPropertyTypes.includes(property.type))
                         return formats.formatComputedProperty(row, property.type);
-                    if (property.type === 'formula') {
-                        const result = row.formula_results?.[property.id];
-                        return result?.error
-                            ? ''
-                            : formats.formatFormulaValue(result?.value, property.configuration?.unit);
-                    }
+                    if (property.type === 'formula')
+                        return (
+                            <FormulaCell
+                                draft={formulaDraft}
+                                entry={row}
+                                property={property}
+                                format={formats.formatFormulaValue}
+                            />
+                        );
                     if (property.type === 'rating')
                         return (
                             <RatingCell
@@ -391,9 +438,21 @@ export function CollectionTableGrid({
                         ? undefined
                         : ({ row, onClose }) => {
                               const value = propertyValue(row, property.id);
+                              function preview(next: string | number | null) {
+                                  formulaDraft.update(row, properties, {
+                                      property_id: property.id,
+                                      options: [],
+                                      value_boolean: null,
+                                      value_date: null,
+                                      value_number: typeof next === 'number' && Number.isFinite(next) ? next : null,
+                                      value_text: typeof next === 'string' ? next : null,
+                                  });
+                              }
                               if (property.type === 'repeater')
                                   return (
                                       <RepeaterEditor
+                                          properties={properties}
+                                          formulaDraft={formulaDraft}
                                           entry={row}
                                           property={property}
                                           onClose={() => onClose(false)}
@@ -452,6 +511,8 @@ export function CollectionTableGrid({
                               if (property.type === 'number')
                                   return (
                                       <NumberEditor
+                                          onDraft={preview}
+                                          clearDraft={formulaDraft.clear}
                                           value={value?.value_number ?? null}
                                           onClose={onClose}
                                           onSave={(next) => onValueSave(row, property, next)}
@@ -495,6 +556,8 @@ export function CollectionTableGrid({
                                   );
                               return (
                                   <TextEditor
+                                      onDraft={preview}
+                                      clearDraft={formulaDraft.clear}
                                       value={value?.value_text ?? ''}
                                       onClose={onClose}
                                       onSave={(next) => onValueSave(row, property, next)}
@@ -515,14 +578,21 @@ export function CollectionTableGrid({
             selectedRows={selectedRows}
             onSelectedRowsChange={setSelectedRows}
             isRowSelectionDisabled={(row) => row.id === 0}
-            className="w-full rounded-lg border scheme-light !overflow-x-auto !overflow-y-hidden dark:scheme-dark"
+            className="w-full rounded-lg border scheme-light !overflow-auto dark:scheme-dark [scroll-padding-block-start:calc(var(--rdg-header-row-height)+var(--collection-header-offset,0px))]!"
+            headerRowClass="[&>.rdg-cell]:sticky! [&>.rdg-cell]:[inset-block-start:var(--collection-header-offset,0px)]! [&>.rdg-cell]:bg-(--rdg-header-background-color)"
             columns={columns}
             rows={rows}
             rowHeight={36}
             headerRowHeight={36}
-            style={{ height }}
+            style={{ height, maxHeight: 'max(16rem, 70dvh)' }}
             onColumnsReorder={onColumnsReorder}
             onColumnResize={(column, width) => onColumnResize(column.key, width)}
+            onCellMouseDown={() => {
+                // The grid switches cells on mouse down, before the browser would fire blur.
+                grid.current?.element
+                    ?.querySelector<HTMLInputElement>('input[data-cell-navigation="arrows"]:focus')
+                    ?.blur();
+            }}
             onCellClick={(args, event) => {
                 if (args.row.id === 0) {
                     event.preventGridDefault();
@@ -539,6 +609,31 @@ export function CollectionTableGrid({
                 if (args.row.id === 0) event.preventGridDefault();
             }}
             onCellKeyDown={(args, event) => {
+                if (args.mode === 'EDIT') {
+                    const input = event.target;
+                    if (
+                        !(input instanceof HTMLInputElement) ||
+                        input.dataset.cellNavigation !== 'arrows' ||
+                        event.nativeEvent.isComposing ||
+                        event.altKey ||
+                        event.ctrlKey ||
+                        event.metaKey ||
+                        event.shiftKey
+                    )
+                        return;
+                    const { key } = event;
+                    if (
+                        key === 'ArrowUp' ||
+                        key === 'ArrowDown' ||
+                        (key === 'ArrowLeft' && input.selectionEnd === 0) ||
+                        (key === 'ArrowRight' && input.selectionStart === input.value.length)
+                    ) {
+                        // Commit through the same blur handler as a mouse click before the grid unmounts the editor.
+                        input.blur();
+                        args.navigate();
+                    }
+                    return;
+                }
                 if (args.row.id !== 0) return;
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventGridDefault();

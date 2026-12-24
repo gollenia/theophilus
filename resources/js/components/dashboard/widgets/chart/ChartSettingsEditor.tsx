@@ -4,19 +4,24 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import type { CollectionProperty } from '@/components/views/table/types';
+import { numericField } from '@/components/views/table/repeater';
+import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { ChartChoice } from './ChartChoice';
 import { ChartFilterEditor } from './ChartFilterEditor';
 import { chartColors } from './ChartLegend';
-import type { ChartSettings } from './chartData';
+import { type ChartSettings, defaultChartSettings } from './chartData';
 import { chartMeasurements, measurementId } from './chartMeasurements';
 import { PieChartEditor } from './PieChartEditor';
+import { RepeaterAxis } from './RepeaterAxis';
+import { repeaterSettings } from './repeaterChart';
 
 export function ChartSettingsEditor({
+    entries,
     settings,
     properties,
     onChange,
 }: {
+    entries: CollectionEntry[];
     settings: ChartSettings;
     properties: CollectionProperty[];
     onChange: (settings: ChartSettings) => void;
@@ -25,7 +30,23 @@ export function ChartSettingsEditor({
 
     const fieldId = useId();
     const category = properties.find((property) => property.id === settings.category.property_id);
-    const numeric = chartMeasurements(properties);
+    const rows = settings.category.entry_id != null;
+    const repeaters = properties.filter(
+        (property) => property.type === 'repeater' && property.configuration?.fields?.some(numericField),
+    );
+    const numeric = chartMeasurements(rows ? repeaters.filter((item) => item.id === category?.id) : properties);
+    function collectionSettings() {
+        return { ...settings, category: defaultChartSettings.category, series: defaultChartSettings.series };
+    }
+    function selectSource(value: string) {
+        const property = repeaters.find((item) => String(item.id) === value);
+        if (!property) return onChange(collectionSettings());
+        const entry =
+            entries.find((item) => item.id === settings.category.entry_id) ??
+            entries.find((item) => item.property_values.some((v) => v.property_id === property.id && v.value_text)) ??
+            entries[0];
+        if (entry) onChange(repeaterSettings(settings, property, entry.id));
+    }
     const updateSeries = (index: number, patch: Partial<ChartSettings['series'][number]>) =>
         onChange({
             ...settings,
@@ -51,7 +72,14 @@ export function ChartSettingsEditor({
                             variant="outline"
                             aria-pressed={settings.chart_type === value}
                             className={`h-auto min-h-20 flex-col gap-2 py-3 ${settings.chart_type === value ? 'border-primary bg-accent ring-1 ring-primary' : 'bg-muted/40'}`}
-                            onClick={() => onChange({ ...settings, chart_type: value })}
+                            onClick={() =>
+                                onChange({
+                                    ...(rows && (value === 'pie' || value === 'gauge')
+                                        ? collectionSettings()
+                                        : settings),
+                                    chart_type: value,
+                                })
+                            }
                         >
                             <Icon aria-hidden="true" className="size-5" />
                             <span>{label}</span>
@@ -59,10 +87,49 @@ export function ChartSettingsEditor({
                     ))}
                 </div>
             </fieldset>
+            {settings.chart_type !== 'pie' &&
+                settings.chart_type !== 'gauge' &&
+                (rows || (repeaters.length > 0 && entries.length > 0)) && (
+                    <section className="grid min-w-0 gap-3">
+                        <ChartChoice
+                            label={tDash('pointSource')}
+                            value={rows ? String(settings.category.property_id) : 'entries'}
+                            options={[
+                                { value: 'entries', label: tDash('collectionEntries') },
+                                ...repeaters.map((item) => ({
+                                    value: String(item.id),
+                                    label: tDash('repeaterRows', { name: item.name }),
+                                })),
+                            ]}
+                            onChange={selectSource}
+                        />
+                        {rows && category && (
+                            <>
+                                <ChartChoice
+                                    label={tDash('sourceEntry')}
+                                    value={String(settings.category.entry_id)}
+                                    options={entries.map((entry) => ({
+                                        value: String(entry.id),
+                                        label: entry.title || tDash('unnamed'),
+                                    }))}
+                                    onChange={(value) =>
+                                        onChange({
+                                            ...settings,
+                                            category: { ...settings.category, entry_id: Number(value) },
+                                        })
+                                    }
+                                />
+                                <RepeaterAxis property={category} settings={settings} onChange={onChange} />
+                                <p className="text-xs text-muted-foreground">{tDash('rowChartHint')}</p>
+                            </>
+                        )}
+                    </section>
+                )}
             {settings.chart_type === 'pie' && (
                 <PieChartEditor settings={settings} properties={properties} onChange={onChange} />
             )}
-            {settings.chart_type !== 'gauge' &&
+            {!rows &&
+                settings.chart_type !== 'gauge' &&
                 (settings.chart_type !== 'pie' || !settings.pie || settings.pie.mode === 'property') && (
                     <section className="flex flex-col gap-3">
                         <h3 className="text-sm font-medium text-muted-foreground">
@@ -149,34 +216,36 @@ export function ChartSettingsEditor({
                                     onChange={(event) => updateSeries(index, { label: event.target.value })}
                                 />
                             </div>
-                            <ChartChoice
-                                label={tDash('calculationN', { n: index + 1 })}
-                                value={series.aggregation}
-                                options={[
-                                    { value: 'count', label: tDash('count') },
-                                    ...(numeric.length
-                                        ? [
-                                              { value: 'sum', label: tDash('sum') },
-                                              { value: 'avg', label: tDash('average') },
-                                              { value: 'min', label: tDash('minimum') },
-                                              { value: 'max', label: tDash('maximum') },
-                                          ]
-                                        : []),
-                                ]}
-                                onChange={(value) => {
-                                    const source =
-                                        value === 'count'
-                                            ? undefined
-                                            : (numeric.find((item) => item.value === measurementId(series)) ??
-                                              numeric[0]);
-                                    updateSeries(index, {
-                                        aggregation: value as typeof series.aggregation,
-                                        property_id: source?.property.id ?? null,
-                                        repeater_field: source?.field?.key,
-                                        filters: value === 'count' ? (series.filters ?? []) : [],
-                                    });
-                                }}
-                            />
+                            {!rows && (
+                                <ChartChoice
+                                    label={tDash('calculationN', { n: index + 1 })}
+                                    value={series.aggregation}
+                                    options={[
+                                        { value: 'count', label: tDash('count') },
+                                        ...(numeric.length
+                                            ? [
+                                                  { value: 'sum', label: tDash('sum') },
+                                                  { value: 'avg', label: tDash('average') },
+                                                  { value: 'min', label: tDash('minimum') },
+                                                  { value: 'max', label: tDash('maximum') },
+                                              ]
+                                            : []),
+                                    ]}
+                                    onChange={(value) => {
+                                        const source =
+                                            value === 'count'
+                                                ? undefined
+                                                : (numeric.find((item) => item.value === measurementId(series)) ??
+                                                  numeric[0]);
+                                        updateSeries(index, {
+                                            aggregation: value as typeof series.aggregation,
+                                            property_id: source?.property.id ?? null,
+                                            repeater_field: source?.field?.key,
+                                            filters: value === 'count' ? (series.filters ?? []) : [],
+                                        });
+                                    }}
+                                />
+                            )}
                             {series.aggregation !== 'count' && (
                                 <ChartChoice
                                     label={tDash('valueN', { n: index + 1 })}
@@ -232,7 +301,21 @@ export function ChartSettingsEditor({
                                     ...settings,
                                     series: [
                                         ...settings.series,
-                                        { property_id: null, aggregation: 'count', label: null },
+                                        rows
+                                            ? {
+                                                  property_id: category?.id ?? null,
+                                                  repeater_field: (
+                                                      numeric.find(
+                                                          (item) =>
+                                                              !settings.series.some(
+                                                                  (series) => measurementId(series) === item.value,
+                                                              ),
+                                                      ) ?? numeric[0]
+                                                  )?.field?.key,
+                                                  aggregation: 'sum',
+                                                  label: null,
+                                              }
+                                            : { property_id: null, aggregation: 'count', label: null },
                                     ],
                                 })
                             }

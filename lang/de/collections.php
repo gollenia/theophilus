@@ -43,6 +43,7 @@ return [
     'progress' => 'In Bearbeitung',
     'calendar' => 'Kalender',
     'map' => 'Karte',
+    'list' => 'Liste',
     'cards' => 'Karten',
     'todo' => 'Nicht begonnen',
     'default_status' => 'Nur ein Status kann Standard sein.',

@@ -33,6 +33,7 @@ import { computedPropertyTypes } from './computedProperty';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
 import { DeletePropertyDialog } from './DeletePropertyDialog';
 import { EditPropertyForm, type PropertyUpdate } from './EditPropertyForm';
+import { previewResults } from './formulaPreview';
 import { propertyTypes } from './propertyTypes';
 import {
     createPropertyOption,
@@ -126,26 +127,33 @@ export function CollectionTableView({
     useEffect(() => setProperties(initialProperties), [initialProperties]);
     useEffect(() => setSorts(view.query_definition?.sorts ?? []), [view.query_definition]);
 
-    const refreshState = useRef({ pending: 0, dirty: false, reloading: false });
+    const refreshState = useRef({ pending: 0, cells: new Set<string>(), reloading: false });
     function refreshEntries(): void {
         const state = refreshState.current;
-        if (state.pending > 0 || state.reloading || !state.dirty || isCollectionDirty(collection.id)) return;
-        state.dirty = false;
+        if (state.pending > 0 || state.reloading || !state.cells.size || isCollectionDirty(collection.id)) return;
+        const headers: Record<string, string> =
+            state.cells.size <= 100 ? { 'X-Collection-Cells': [...state.cells].join(',') } : {};
+        state.cells.clear();
         state.reloading = true;
         router.reload({
             only: ['entries'],
+            headers,
             onFinish: () => {
                 state.reloading = false;
                 refreshEntries();
             },
         });
     }
-    async function saveAndRefresh<T>(action: () => Promise<T>): Promise<T> {
+    async function saveAndRefresh<T>(
+        entry: CollectionEntry,
+        property: CollectionProperty,
+        action: () => Promise<T>,
+    ): Promise<T> {
         const state = refreshState.current;
         state.pending++;
         try {
             const result = await action();
-            state.dirty = true;
+            state.cells.add(`${entry.id}:${property.id}`);
             return result;
         } catch (error) {
             if (error instanceof RequestError && error.status === 409) markCollectionDirty(collection.id);
@@ -323,6 +331,24 @@ export function CollectionTableView({
             setError(tView('titleFailed'));
         }
     }
+    function applyValue(entry: CollectionEntry, nextValue: PropertyValue) {
+        setEntries((items) =>
+            items.map((item) =>
+                item.id === entry.id
+                    ? {
+                          ...item,
+                          formula_results: { ...item.formula_results, ...previewResults(item, properties, nextValue) },
+                          property_values: [
+                              ...item.property_values.filter(
+                                  (itemValue) => itemValue.property_id !== nextValue.property_id,
+                              ),
+                              nextValue,
+                          ],
+                      }
+                    : item,
+            ),
+        );
+    }
     async function saveValue(
         entry: CollectionEntry,
         property: CollectionProperty,
@@ -358,25 +384,18 @@ export function CollectionTableView({
                       ? property.options.filter((option) => optionIds?.includes(option.id))
                       : [],
         };
-        setEntries((items) =>
-            items.map((item) =>
-                item.id === entry.id
-                    ? {
-                          ...item,
-                          property_values: [
-                              ...item.property_values.filter((itemValue) => itemValue.property_id !== property.id),
-                              nextValue,
-                          ],
-                      }
-                    : item,
-            ),
-        );
+        applyValue(entry, nextValue);
         try {
-            await saveAndRefresh(() =>
+            await saveAndRefresh(entry, property, () =>
                 savePropertyValue({ workspace, collection }, entry, property, value, optionId, optionIds),
             );
         } catch (error) {
             if (error instanceof RequestError && error.status === 409) {
+                setEntries((items) =>
+                    items.map((item) =>
+                        item.id === entry.id ? { ...item, formula_results: entry.formula_results } : item,
+                    ),
+                );
                 markCollectionDirty(collection.id);
                 setError(tView('cellConflict'));
             } else {
@@ -424,7 +443,9 @@ export function CollectionTableView({
             ),
         );
         try {
-            await saveAndRefresh(() => savePropertyRelations({ workspace, collection }, entry, property, articleIds));
+            await saveAndRefresh(entry, property, () =>
+                savePropertyRelations({ workspace, collection }, entry, property, articleIds),
+            );
         } catch (error) {
             if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
             setError(error instanceof RequestError && error.status === 409 ? error.message : tView('linksFailed'));
@@ -462,7 +483,9 @@ export function CollectionTableView({
             ),
         );
         try {
-            await saveAndRefresh(() => savePropertyLocation({ workspace, collection }, entry, property, location));
+            await saveAndRefresh(entry, property, () =>
+                savePropertyLocation({ workspace, collection }, entry, property, location),
+            );
         } catch (error) {
             if (!(error instanceof RequestError && error.status === 409)) setEntries(previous);
             setError(error instanceof RequestError && error.status === 409 ? error.message : tView('placeFailed'));
@@ -632,7 +655,11 @@ export function CollectionTableView({
                 onTitleSave={saveTitle}
                 onValueSave={saveValue}
                 onRowsSave={(entry, property, rows) =>
-                    saveAndRefresh(() => savePropertyValue({ workspace, collection }, entry, property, rows))
+                    saveAndRefresh(entry, property, async () => {
+                        const saved = await savePropertyValue({ workspace, collection }, entry, property, rows);
+                        applyValue(entry, saved);
+                        return saved;
+                    })
                 }
                 onCreateOption={createOption}
                 onRelationsSave={saveRelations}

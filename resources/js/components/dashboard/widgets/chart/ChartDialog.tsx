@@ -123,7 +123,12 @@ export function ChartDialog({
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <ChartSettingsEditor settings={settings} properties={properties} onChange={setSettings} />
+                            <ChartSettingsEditor
+                                entries={table?.entries ?? []}
+                                settings={settings}
+                                properties={properties}
+                                onChange={setSettings}
+                            />
                             <ChartFilterEditor
                                 properties={properties}
                                 filters={settings.filters ?? []}

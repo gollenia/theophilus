@@ -43,6 +43,7 @@ return [
     'progress' => 'In progress',
     'calendar' => 'Calendar',
     'map' => 'Map',
+    'list' => 'List',
     'cards' => 'Cards',
     'todo' => 'Not started',
     'default_status' => 'Only one status can be the default.',

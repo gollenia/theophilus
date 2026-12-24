@@ -249,6 +249,7 @@ export function ChartBlockInspector({
                                     }}
                                 />
                                 <ChartSettingsEditor
+                                    entries={collection.data.entries}
                                     properties={collection.data.properties}
                                     settings={settings}
                                     onChange={(next) => {

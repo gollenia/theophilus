@@ -27,39 +27,50 @@ class CollectionController extends Controller
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
-        $view = $collection->views()->where('presentation_type', 'table')->with(['columns.property.options', 'columns.property.formula'])->firstOrFail();
-        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
-        $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
-        $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
+        $entriesOnly = request()->header('X-Inertia-Partial-Component') === 'collections/show'
+            && request()->header('X-Inertia-Partial-Data') === 'entries'
+            && request()->header('X-Inertia');
+        $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
+        $collection->load($entriesOnly ? ['properties.formula'] : ['properties.options', 'properties.formula']);
         $sorts = $view->query_definition['sorts'] ?? [];
         $entries = $collection->articles()->with(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
+        if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
+            $entries->with('document:id,article_id,content,updated_at');
+        }
 
-        $collection->load(['properties.options', 'properties.formula']);
+        if ($entriesOnly) {
+            $ids = $this->changedRows($sorts);
+            if ($ids) {
+                $rows = (clone $entries)->whereKey($ids)->get();
+                if ($rows->count() === count($ids)) {
+                    $formulaService->populateResults($collection, $rows);
+
+                    return Inertia::render('collections/show', ['entries' => Inertia::merge($rows)->matchOn('id')]);
+                }
+            }
+        }
+
         app(SortCollectionEntries::class)->apply($entries, $collection, $sorts);
+        $rows = $entries->get();
+        $previews = $formulaService->populateResults($collection, $rows, includePreviews: ! $entriesOnly);
 
+        if ($entriesOnly) {
+            return Inertia::render('collections/show', ['entries' => $rows]);
+        }
+
+        $view->load(['columns.property.options', 'columns.property.formula']);
+        foreach ($view->columns as $column) {
+            if (isset($previews[$column->property_id])) {
+                $column->property->formula?->setAttribute('preview', $previews[$column->property_id]);
+            }
+        }
+        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
+        $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
+        $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         if ($collection->properties->contains('type', 'person')) {
             $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
             $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
             $view->columns->pluck('property')->filter()->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
-        }
-        if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
-            $entries->with('document:id,article_id,content,updated_at');
-        }
-        $formulas = $collection->properties->where('type', 'formula');
-        $rows = $entries->get();
-        foreach ($rows as $entry) {
-            $results = [];
-            foreach ($formulas as $property) {
-                try {
-                    if (! $property->formula) {
-                        throw new InvalidArgumentException;
-                    }
-                    $results[$property->id] = ['value' => $formulaService->evaluate($property->formula->expression, $collection, $entry), 'error' => null];
-                } catch (InvalidArgumentException $exception) {
-                    $results[$property->id] = ['value' => null, 'error' => __('collections.calculation')];
-                }
-            }
-            $entry->setAttribute('formula_results', $results);
         }
 
         return Inertia::render('collections/show', [
@@ -83,6 +94,32 @@ class CollectionController extends Controller
                 ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
                 ->map(fn (Workspace $item): array => $this->workspaceSummary($item)),
         ]);
+    }
+
+    /**
+     * A changed sort key or a missing row requires the complete ordered result.
+     *
+     * @param  list<array{property_id: int}>  $sorts
+     * @return list<int>
+     */
+    private function changedRows(array $sorts): array
+    {
+        $cells = explode(',', request()->header('X-Collection-Cells', ''));
+        if (count($cells) > 100) {
+            return [];
+        }
+
+        $sortKeys = array_column($sorts, 'property_id');
+        $ids = [];
+        foreach ($cells as $cell) {
+            if (! preg_match('/^([1-9][0-9]{0,18}):([1-9][0-9]{0,18})$/D', $cell, $match)
+                || in_array((int) $match[2], $sortKeys)) {
+                return [];
+            }
+            $ids[(int) $match[1]] = true;
+        }
+
+        return array_keys($ids);
     }
 
     public function store(StoreCollectionRequest $request, Workspace $workspace): RedirectResponse

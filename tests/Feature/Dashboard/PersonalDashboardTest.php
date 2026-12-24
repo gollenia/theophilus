@@ -339,6 +339,19 @@ test('chart series select numeric and calculated repeater fields only within the
     ]]);
     $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.chart.series.1.repeater_field', 'double'));
+    $entry = $collection->articles()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Session']);
+    $rows = $widget;
+    $rows['chart']['category'] = ['property_id' => $sets->id, 'entry_id' => $entry->id, 'repeater_field' => 'note'];
+    $this->putJson(route('dashboard.update'), ['widgets' => [$rows]])->assertOk();
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.chart.category.entry_id', $entry->id));
+    $other = $workspace->collections()->create(['name' => 'Other'])->articles()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Other']);
+    foreach ([['entry_id' => $other->id], ['repeater_field' => 'missing'], ['property_id' => $number->id]] as $invalid) {
+        $copy = $rows;
+        $copy['chart']['category'] = $invalid + $rows['chart']['category'];
+        $this->putJson(route('dashboard.update'), ['widgets' => [$copy]])->assertUnprocessable();
+    }
+    $rows['chart']['series'][0] = ['property_id' => $number->id, 'aggregation' => 'sum'];
+    $this->putJson(route('dashboard.update'), ['widgets' => [$rows]])->assertUnprocessable();
     foreach ([[$sets->id, 'missing'], [$sets->id, 'note'], [$sets->id, null], [$number->id, 'weight']] as [$id, $key]) {
         $widget['chart']['series'][0] = ['property_id' => $id, 'repeater_field' => $key, 'aggregation' => 'max', 'label' => null];
         $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();

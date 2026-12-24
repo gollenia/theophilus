@@ -142,6 +142,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                         if (property.type === 'repeater')
                             editor = (
                                 <RepeaterEditor
+                                    properties={properties}
                                     entry={data.entry}
                                     property={property}
                                     onClose={close}

@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Ellipsis, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowDown, ArrowUp, ChartLine, Ellipsis, ListPlus, Pencil, Plus, Table2, Trash2 } from 'lucide-react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,9 +14,22 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { fieldValue, move, normalizeRow, type RepeaterField, type RepeaterRow, readRows } from '../repeater';
+import { type createFormulaDraft, previewResults } from '../formulaPreview';
+import {
+    fieldValue,
+    move,
+    normalizeRow,
+    numericField,
+    type RepeaterField,
+    type RepeaterRow,
+    readRows,
+} from '../repeater';
 import type { CollectionEntry, CollectionProperty, PropertyValue } from '../types';
 import { usePropertyFormatters } from '../usePropertyFormatters';
+
+import { DateEditor } from './DateCell';
+
+const RepeaterChart = lazy(() => import('./RepeaterChart'));
 
 function InputField({
     field,
@@ -28,6 +41,8 @@ function InputField({
     onChange: (value: RepeaterRow[string]) => void;
 }) {
     const { t } = useTranslation('collections');
+    if (field.type === 'date')
+        return <DateEditor label={field.label} value={typeof value === 'string' ? value : null} onSave={onChange} />;
     if (field.type === 'boolean')
         return (
             <Checkbox aria-label={field.label} checked={value === true} onCheckedChange={onChange} className="size-5" />
@@ -72,13 +87,20 @@ export type SaveRows = (
     rows: RepeaterRow[],
 ) => Promise<PropertyValue>;
 
+type PreviewContext = {
+    properties: CollectionProperty[];
+    formulaDraft?: ReturnType<typeof createFormulaDraft>;
+    entry: CollectionEntry;
+};
+
 export function RepeaterEditor({
+    properties,
+    formulaDraft,
     entry,
     property,
     onSave,
     onClose,
-}: {
-    entry: CollectionEntry;
+}: PreviewContext & {
     property: CollectionProperty;
     onSave: SaveRows;
     onClose: () => void;
@@ -87,6 +109,8 @@ export function RepeaterEditor({
     const { formatField } = usePropertyFormatters();
     // Only advance the revision on our own successful writes, never on a background reload.
     const [original, setOriginal] = useState(entry);
+    const [chart, setChart] = useState(false);
+    const { t: tDash } = useTranslation('dashboard');
     const [schema] = useState(property);
     const fields = schema.configuration?.fields ?? [];
     const [rows, setRows] = useState(() =>
@@ -163,114 +187,142 @@ export function RepeaterEditor({
                     </DialogTitle>
                     {entry.title && <p className="truncate text-sm text-muted-foreground">{entry.title}</p>}
                 </DialogHeader>
-                <div className="min-h-0 overflow-auto overscroll-contain rounded-md border border-neutral-300 dark:border-neutral-700">
-                    <table
-                        className="w-full border-separate border-spacing-0 text-left text-sm tabular-nums"
-                        aria-label={schema.name}
-                    >
-                        <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
-                            <tr>
-                                <th scope="col" className="w-8 px-2 py-2 font-medium">
-                                    #
-                                </th>
-                                {fields.map((field) => (
-                                    <th key={field.key} scope="col" className="max-w-56 truncate px-2 py-2 font-medium">
-                                        {field.label}
+                {rows.length > 0 && fields.some(numericField) && (
+                    <div className="flex gap-1">
+                        <Button
+                            variant={chart ? 'ghost' : 'secondary'}
+                            aria-pressed={!chart}
+                            onClick={() => setChart(false)}
+                        >
+                            <Table2 /> {t('table')}
+                        </Button>
+                        <Button
+                            variant={chart ? 'secondary' : 'ghost'}
+                            aria-pressed={chart}
+                            onClick={() => setChart(true)}
+                        >
+                            <ChartLine /> {tDash('chart')}
+                        </Button>
+                    </div>
+                )}
+                {chart ? (
+                    <Suspense fallback={<p role="status">{tDash('loadingChart')}</p>}>
+                        <RepeaterChart property={schema} entry={original} />
+                    </Suspense>
+                ) : (
+                    <div className="min-h-0 overflow-auto overscroll-contain rounded-md border border-neutral-300 dark:border-neutral-700">
+                        <table
+                            className="w-full border-separate border-spacing-0 text-left text-sm tabular-nums"
+                            aria-label={schema.name}
+                        >
+                            <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
+                                <tr>
+                                    <th scope="col" className="w-8 px-2 py-2 font-medium">
+                                        #
                                     </th>
-                                ))}
-                                <th
-                                    scope="col"
-                                    className="sticky right-0 w-11 border-l border-neutral-300 bg-muted dark:border-neutral-700"
-                                >
-                                    <span className="sr-only">{t('repeater.actions')}</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((row, index) => {
-                                const label = t('repeater.entry', { count: index + 1 });
-                                return (
-                                    <tr
-                                        key={row.id}
-                                        className="bg-popover hover:bg-muted/60 [&>td]:border-t [&>td]:border-neutral-300 dark:[&>td]:border-neutral-700"
+                                    {fields.map((field) => (
+                                        <th
+                                            key={field.key}
+                                            scope="col"
+                                            className="max-w-56 truncate px-2 py-2 font-medium"
+                                        >
+                                            {field.label}
+                                        </th>
+                                    ))}
+                                    <th
+                                        scope="col"
+                                        className="sticky right-0 w-11 border-l border-neutral-300 bg-muted dark:border-neutral-700"
                                     >
-                                        <td className="text-center text-xs text-muted-foreground">{index + 1}</td>
-                                        {fields.map((field, i) => {
-                                            const text = formatField(field, fieldValue(field, row.values)) || '—';
-                                            return (
-                                                <td key={field.key} className="p-0">
-                                                    <Button
-                                                        variant="ghost"
-                                                        className="h-11 w-full justify-start rounded-none px-2 font-normal hover:bg-transparent focus-visible:ring-inset"
-                                                        disabled={pending}
-                                                        tabIndex={i === 0 ? 0 : -1}
-                                                        aria-label={`${label} · ${field.label} · ${text}`}
-                                                        onClick={() => edit(row)}
-                                                    >
-                                                        <span className="max-w-56 truncate">{text}</span>
-                                                    </Button>
-                                                </td>
-                                            );
-                                        })}
-                                        <td className="sticky right-0 border-l bg-popover p-0">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger
-                                                    render={
+                                        <span className="sr-only">{t('repeater.actions')}</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.map((row, index) => {
+                                    const label = t('repeater.entry', { count: index + 1 });
+                                    return (
+                                        <tr
+                                            key={row.id}
+                                            className="bg-popover hover:bg-muted/60 [&>td]:border-t [&>td]:border-neutral-300 dark:[&>td]:border-neutral-700"
+                                        >
+                                            <td className="text-center text-xs text-muted-foreground">{index + 1}</td>
+                                            {fields.map((field, i) => {
+                                                const text = formatField(field, fieldValue(field, row.values)) || '—';
+                                                return (
+                                                    <td key={field.key} className="p-0">
                                                         <Button
-                                                            disabled={pending}
                                                             variant="ghost"
-                                                            size="icon"
-                                                            className="size-11"
-                                                            aria-label={`${t('repeater.actions')} · ${label}`}
-                                                        />
-                                                    }
-                                                >
-                                                    <Ellipsis />
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent
-                                                    align="end"
-                                                    className="w-48 [&_[role=menuitem]]:min-h-10"
-                                                >
-                                                    <DropdownMenuItem onClick={() => edit(row)}>
-                                                        <Pencil />
-                                                        {t('edit')}
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        disabled={index === 0}
-                                                        onClick={() => void persist(move(rows, index, -1))}
+                                                            className="h-11 w-full justify-start rounded-none px-2 font-normal hover:bg-transparent focus-visible:ring-inset"
+                                                            disabled={pending}
+                                                            tabIndex={i === 0 ? 0 : -1}
+                                                            aria-label={`${label} · ${field.label} · ${text}`}
+                                                            onClick={() => edit(row)}
+                                                        >
+                                                            <span className="max-w-56 truncate">{text}</span>
+                                                        </Button>
+                                                    </td>
+                                                );
+                                            })}
+                                            <td className="sticky right-0 border-l bg-popover p-0">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        render={
+                                                            <Button
+                                                                disabled={pending}
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="size-11"
+                                                                aria-label={`${t('repeater.actions')} · ${label}`}
+                                                            />
+                                                        }
                                                     >
-                                                        <ArrowUp />
-                                                        {t('repeater.up')}
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        disabled={index === rows.length - 1}
-                                                        onClick={() => void persist(move(rows, index, 1))}
+                                                        <Ellipsis />
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent
+                                                        align="end"
+                                                        className="w-48 [&_[role=menuitem]]:min-h-10"
                                                     >
-                                                        <ArrowDown />
-                                                        {t('repeater.down')}
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() => setRemoving(row)}
-                                                    >
-                                                        <Trash2 />
-                                                        {t('delete')}
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                    {!rows.length && (
-                        <p className="sticky left-0 p-4 text-center text-sm text-muted-foreground">
-                            {t('repeater.noRows')}
-                        </p>
-                    )}
-                </div>
+                                                        <DropdownMenuItem onClick={() => edit(row)}>
+                                                            <Pencil />
+                                                            {t('edit')}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            disabled={index === 0}
+                                                            onClick={() => void persist(move(rows, index, -1))}
+                                                        >
+                                                            <ArrowUp />
+                                                            {t('repeater.up')}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            disabled={index === rows.length - 1}
+                                                            onClick={() => void persist(move(rows, index, 1))}
+                                                        >
+                                                            <ArrowDown />
+                                                            {t('repeater.down')}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() => setRemoving(row)}
+                                                        >
+                                                            <Trash2 />
+                                                            {t('delete')}
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                        {!rows.length && (
+                            <p className="sticky left-0 p-4 text-center text-sm text-muted-foreground">
+                                {t('repeater.noRows')}
+                            </p>
+                        )}
+                    </div>
+                )}
                 {!editing && alert}
                 <DialogFooter className="flex-row items-center justify-between sm:justify-between">
                     <span className="text-xs text-muted-foreground">{t('repeater.rows', { count: rows.length })}</span>
@@ -295,6 +347,10 @@ export function RepeaterEditor({
                     <RowForm
                         key={editing.id}
                         initial={editing.values}
+                        rows={rows}
+                        entry={original}
+                        properties={properties}
+                        formulaDraft={formulaDraft}
                         schema={schema}
                         index={editIndex}
                         canAddAnother={editIndex < 0 && rows.length + 1 < maxRows}
@@ -310,6 +366,10 @@ export function RepeaterEditor({
 }
 
 function RowForm({
+    rows,
+    entry,
+    properties,
+    formulaDraft,
     initial,
     schema,
     index,
@@ -318,7 +378,8 @@ function RowForm({
     error,
     onCancel,
     onSubmit,
-}: {
+}: PreviewContext & {
+    rows: Row[];
     initial: RepeaterRow;
     schema: CollectionProperty;
     index: number;
@@ -329,9 +390,20 @@ function RowForm({
     onSubmit: (draft: RepeaterRow, another: boolean) => Promise<void>;
 }) {
     const { t } = useTranslation('collections');
-    const { formatField } = usePropertyFormatters();
+    const { formatField, formatFormulaValue } = usePropertyFormatters();
     const [values, setValues] = useState(initial);
     const fields = schema.configuration?.fields ?? [];
+    const previews = useMemo(() => {
+        const draft = normalizeRow(schema.configuration?.fields ?? [], values);
+        const next = rows.map((row) => row.values);
+        if (index >= 0) next[index] = draft;
+        else if (Object.keys(draft).length) next.push(draft);
+        return previewResults(entry, properties, { property_id: schema.id, rows: next });
+    }, [entry, properties, rows, index, values, schema]);
+    useLayoutEffect(() => {
+        formulaDraft?.publish(entry.id, previews);
+        return formulaDraft?.clear;
+    }, [entry.id, formulaDraft, previews]);
     return (
         <Dialog
             open
@@ -375,6 +447,26 @@ function RowForm({
                                 )}
                             </div>
                         ))}
+                        {Object.keys(previews).length > 0 && (
+                            <div className="grid gap-2 border-t pt-3 text-sm">
+                                <span className="text-xs text-muted-foreground">{t('repeater.preview')}</span>
+                                {properties.map(
+                                    (p) =>
+                                        previews[p.id] && (
+                                            <div key={p.id} className="flex justify-between gap-3 wrap-anywhere">
+                                                <span>{p.name}</span>
+                                                <output
+                                                    aria-label={p.name}
+                                                    className="text-right font-medium tabular-nums"
+                                                >
+                                                    {formatFormulaValue(previews[p.id].value, p.configuration?.unit) ||
+                                                        '—'}
+                                                </output>
+                                            </div>
+                                        ),
+                                )}
+                            </div>
+                        )}
                     </fieldset>
                     {error && (
                         <p role="alert" className="text-sm text-destructive">

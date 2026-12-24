@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export function AddCollectionView({
+    hasList,
+    onAddList,
     hasCards,
     hasBoard,
     hasTimeline,
@@ -29,6 +31,8 @@ export function AddCollectionView({
     onAddCalendar,
     onAddGantt,
 }: {
+    hasList: boolean;
+    onAddList: () => void;
     hasCards: boolean;
     hasBoard: boolean;
     hasTimeline: boolean;
@@ -91,7 +95,13 @@ export function AddCollectionView({
             reason: hasMap ? tView('exists') : undefined,
             action: onAddMap,
         },
-        { label: 'list' as const, icon: List, disabled: true, reason: tView('notAvailable') },
+        {
+            label: 'list' as const,
+            icon: List,
+            disabled: hasList || pending,
+            reason: hasList ? tView('exists') : undefined,
+            action: onAddList,
+        },
     ];
     return (
         <Popover open={open} onOpenChange={setOpen}>

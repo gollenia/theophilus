@@ -6,11 +6,18 @@ import { type ChartFilter, matchesChartFilters } from './chartFilters';
 import { chartMeasurements, type Measurement, measurementId, measurementValues } from './chartMeasurements';
 import { chartPieData } from './chartPieData';
 
+import { repeaterPoints } from './repeaterChart';
+
 export type ChartSettings = {
     chart_type: 'bar' | 'line' | 'area' | 'pie' | 'gauge';
     gauge_max?: number;
     orientation: 'horizontal' | 'vertical';
-    category: { property_id: number | null; date_interval: 'day' | 'month' | 'year' | null };
+    category: {
+        property_id: number | null;
+        entry_id?: number;
+        repeater_field?: string | null;
+        date_interval: 'day' | 'month' | 'year' | null;
+    };
     series: (Measurement & {
         aggregation: Aggregation;
         label: string | null;
@@ -56,6 +63,20 @@ export function chartData(
         return chartPieData(entries, properties, settings.pie, settings.filters ?? []);
     }
     const category = properties.find((property) => property.id === settings.category.property_id);
+    if (settings.category.entry_id != null) {
+        if (category?.type !== 'repeater') return [];
+        return repeaterPoints(
+            entries.filter(
+                (entry) =>
+                    entry.id === settings.category.entry_id &&
+                    matchesChartFilters(entry, properties, settings.filters ?? []),
+            ),
+            category,
+            settings,
+            formats.formatField,
+            i18n.language,
+        );
+    }
     const measurements = chartMeasurements(properties);
     const sources = settings.series.map((series) => measurements.find((m) => m.value === measurementId(series)));
     const groups = new Map<string, number[][]>();

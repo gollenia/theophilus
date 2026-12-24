@@ -86,6 +86,15 @@ final class RepeaterExpression
         return [$node->attributes['operator'], $this->instructions($node->nodes['left']), $this->instructions($node->nodes['right'])];
     }
 
+    /** @return array{expression: mixed, computed: array<string, mixed>} */
+    public function preview(): array
+    {
+        return [
+            'expression' => $this->instructions(),
+            'computed' => array_map(static fn (self $field) => $field->instructions(), $this->computed),
+        ];
+    }
+
     /** @param array<string,mixed> $row */
     private function calculate(array $row): int|float|null
     {

@@ -18,6 +18,7 @@ export function TitleEditor({
     return (
         <Input
             ref={input}
+            data-cell-navigation="arrows"
             className="h-full w-full rounded-none border-0 shadow-none focus-visible:ring-0"
             value={value}
             onChange={(event) => {

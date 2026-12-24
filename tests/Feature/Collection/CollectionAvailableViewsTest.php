@@ -26,6 +26,18 @@ test('only the table is available until cards are added to the collection', func
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table', 'cards']));
 });
 
+test('adds the list once and exposes its localized name and icon', function () {
+    [$user, $workspace, $collection] = availableViewsFixture();
+    $url = route('collections.view.store', [$workspace, $collection]);
+    $this->actingAs($user)->postJson($url, ['presentation_type' => 'list'])->assertOk()->assertJsonPath('name', __('collections.list'));
+    $this->postJson($url, ['presentation_type' => 'list'])->assertOk();
+    expect($collection->views()->where('presentation_type', 'list')->count())->toBe(1);
+    $this->patchJson(route('collections.view.icon', [$workspace, $collection]), ['presentation_type' => 'list', 'icon_type' => 'emoji', 'icon' => '📌'])->assertOk();
+    $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('availableViews', ['table', 'list'])
+        ->where('viewIcons.list.icon', '📌'));
+});
+
 test('viewers and outsiders cannot add a collection view', function (bool $outsider) {
     [$user, $workspace, $collection] = availableViewsFixture('viewer');
     if ($outsider) {
@@ -77,7 +89,7 @@ test('removes an additional view without deleting entries and can restore its se
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('availableViews', ['table']));
     $this->postJson(route('collections.view.store', [$workspace, $collection]), ['presentation_type' => $type])->assertOk()->assertJsonPath('id', $view->id);
     expect($view->fresh()->settings)->toBe(['example' => 'preserved']);
-})->with(['cards', 'board', 'timeline', 'map', 'calendar', 'gantt']);
+})->with(['cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list']);
 
 test('rejects deleting the table and unsupported or missing view types', function (?string $type) {
     [$user, $workspace, $collection] = availableViewsFixture();
@@ -114,7 +126,7 @@ test('renames a view and exposes the saved name on the collection', function (st
     $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), ['presentation_type' => $type, 'name' => 'Meine Ansicht'])->assertOk()->assertJsonPath('name', 'Meine Ansicht');
     expect($collection->views()->where('presentation_type', $type)->firstOrFail()->name)->toBe('Meine Ansicht');
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewNames.$type", 'Meine Ansicht'));
-})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt']);
+})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list']);
 
 test('rejects invalid view names and types', function (array $data, string $field) {
     [$user, $workspace, $collection] = availableViewsFixture();

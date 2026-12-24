@@ -1,4 +1,4 @@
-export type ViewPresentation = 'table' | 'cards' | 'board' | 'timeline' | 'map' | 'calendar' | 'gantt';
+export type ViewPresentation = 'table' | 'cards' | 'board' | 'timeline' | 'map' | 'calendar' | 'gantt' | 'list';
 
 type ViewStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -11,6 +11,7 @@ export function readViewPresentation(storage: ViewStorage, key: string): ViewPre
             value === 'timeline' ||
             value === 'map' ||
             value === 'calendar' ||
+            value === 'list' ||
             value === 'gantt'
         )
             return value;

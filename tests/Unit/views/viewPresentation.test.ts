@@ -6,6 +6,10 @@ test('restores the last selected view independently for each collection', () => 
     const values = new Map<string, string>();
     const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
     saveViewPresentation(storage, 'workspace:1', 'board');
+    saveViewPresentation(storage, 'workspace:list', 'list');
+    assert.equal(readViewPresentation(storage, 'workspace:list'), 'list');
+    assert.equal(availableViewPresentation('list', ['table', 'list']), 'list');
+    assert.equal(availableViewPresentation('list', ['table']), 'table');
     saveViewPresentation(storage, 'workspace:2', 'cards');
 
     assert.equal(readViewPresentation(storage, 'workspace:1'), 'board');

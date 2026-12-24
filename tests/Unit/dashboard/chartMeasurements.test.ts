@@ -1,3 +1,5 @@
+import type { ChartSettings } from '../../../resources/js/components/dashboard/widgets/chart/chartData.ts';
+import { repeaterPoints } from '../../../resources/js/components/dashboard/widgets/chart/repeaterChart.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { aggregate } from '../../../resources/js/components/dashboard/widgets/aggregation.ts';
@@ -97,4 +99,41 @@ test('identical field keys in different repeaters keep their own values and unit
             ['36:amount', 'Ascent › Amount', 'm', [850]],
         ],
     );
+});
+
+test('row charts keep duplicate dates, zeros and formulas separate and sort before limiting', () => {
+    const settings: ChartSettings = {
+        chart_type: 'line', orientation: 'vertical', category: { property_id: 12, entry_id: 1, repeater_field: 'day', date_interval: null },
+        series: [
+            { property_id: 12, repeater_field: 'weight', label: null, aggregation: 'sum' },
+            { property_id: 12, repeater_field: 'volume', label: null, aggregation: 'sum' },
+        ],
+        sort: { by: 'category', direction: 'asc' }, limit: null, show_grid: true, show_legend: true,
+    };
+    const source: CollectionProperty = { ...property, configuration: {
+        fields: [...(property.configuration?.fields ?? []), { key: 'day', type: 'date', label: 'Date' }],
+    }};
+    const data = [
+        { ...entry([{ day: '2020-01-01', weight: 99 }]), id: 2 },
+        entry([
+            { day: '2027-01-01', weight: 3, reps: 2 },
+            { day: '2026-12-31', weight: 0 },
+            { day: '2026-12-31', weight: 4, reps: 3 },
+            { day: '2026-12-30' },
+            { weight: 10 },
+        ]),
+    ];
+    const points = () => repeaterPoints(data, source, settings, (_, value) => String(value).split('-').reverse().join('.'), 'de');
+    assert.deepEqual(points(), [
+        { name: '31.12.2026', series0: 0 },
+        { name: '31.12.2026', series0: 4, series1: 12 },
+        { name: '01.01.2027', series0: 3, series1: 6 },
+    ]);
+    settings.limit = 1;
+    assert.equal(points()[0].series0, 0);
+    settings.limit = null;
+    settings.category.repeater_field = null;
+    assert.deepEqual(points().map(point => point.name), ['1', '2', '3', '5']);
+    settings.category.entry_id = 55;
+    assert.deepEqual(points(), []);
 });

@@ -2,6 +2,23 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.6](https://github.com/gollenia/theophilus/releases/tag/v1.8.6) – 2026-12-24
+
+### Neu
+
+- Die Listenansicht für Collections ist wieder verfügbar. Auf dem Smartphone kannst du die Details eines Eintrags aufklappen. Auf breiten Bildschirmen siehst du mehr Felder auf einen Blick.
+- Du kannst die einzelnen Zeilen eines Repeaters direkt als Diagramm darstellen, zum Beispiel den Gewichtsverlauf über mehrere Trainingseinheiten. Das funktioniert auch im Dashboard und im Diagrammblock.
+- Formeln zeigen schon beim Eingeben eine Vorschau. Bei Repeatern siehst du auch Anzahl, Summe, Durchschnitt, Minimum und Maximum direkt im Eingabedialog.
+
+### Geändert
+
+- In der Tabelle bleiben die Spaltenüberschriften beim Scrollen sichtbar. Mit den Pfeiltasten kannst du Eingaben übernehmen und zur nächsten Zelle springen.
+- Beim Bearbeiten großer Collections berechnet der Server Formeln effizienter und die Tabelle lädt gezielt die betroffenen Werte nach.
+
+### Behoben
+
+- Datumsfelder in Repeatern lassen sich wieder über die Datumsauswahl bearbeiten.
+
 ## [v1.8.5](https://github.com/gollenia/theophilus/releases/tag/v1.8.5) – 2026-12-23
 
 ### Neu

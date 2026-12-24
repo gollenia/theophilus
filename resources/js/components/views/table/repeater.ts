@@ -28,7 +28,7 @@ export function move<T>(items: T[], index: number, offset: number) {
     return next;
 }
 
-type Arithmetic = number | string | ['+' | '-' | '*' | '/', Arithmetic, Arithmetic];
+export type Arithmetic = number | string | ['+' | '-' | '*' | '/', Arithmetic, Arithmetic];
 export const previewModes = ['compact', 'first', 'last', 'avg', 'sum', 'min', 'max', 'count'] as const;
 export type RepeaterPreview = {
     mode: (typeof previewModes)[number];
@@ -81,6 +81,10 @@ export function summarize(rows: RepeaterRow[], field: RepeaterField, mode: Repea
     if (mode === 'first') return values[0];
     if (mode === 'last') return values.at(-1);
     const numbers = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    return summarizeNumbers(numbers, mode);
+}
+
+export function summarizeNumbers(numbers: number[], mode: RepeaterPreview['mode']) {
     if (!numbers.length) return null;
     if (mode === 'max') return Math.max(...numbers);
     if (mode === 'min') return Math.min(...numbers);

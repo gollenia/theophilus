@@ -408,5 +408,6 @@
     "groupOrderFailed": "Die Gruppenreihenfolge konnte nicht gespeichert werden.",
     "mapCreateFailed": "Der Eintrag konnte nicht erstellt werden. Bitte versuche es erneut.",
     "mapFailed": "Die Karteneinstellung konnte nicht gespeichert werden.",
+    "numberInvalid": "Bitte gib eine gültige Zahl ein.",
     "durationInvalid": "Bitte Stunden und Minuten als H:MM eingeben."
 }

@@ -40,7 +40,7 @@ class ValidateDashboardWidgets
         if (! $ids) {
             return collect();
         }
-        $entries = collect($widgets)->pluck('countdown.entry_id')->filter()->unique()->all();
+        $entries = collect($widgets)->pluck('countdown.entry_id')->concat(collect($widgets)->pluck('chart.category.entry_id'))->filter()->unique()->all();
         $query->with('properties');
         if (collect($widgets)->whereIn('type', ['map', 'metric', 'chart'])->isNotEmpty()) {
             $query->with('properties.options:id,property_id');
@@ -109,10 +109,23 @@ class ValidateDashboardWidgets
         }
         $categoryId = $chart['category']['property_id'] ?? null;
         $category = $collection->properties->firstWhere('id', $categoryId);
-        if (($categoryId !== null && (! $category || ! in_array($category->type, ['text', 'select', 'boolean', 'date', 'number'], true))) || (($chart['category']['date_interval'] ?? null) !== null && $category?->type !== 'date')) {
+        $entryId = $chart['category']['entry_id'] ?? null;
+        $axis = $chart['category']['repeater_field'] ?? null;
+        if ($entryId !== null) {
+            if ($category?->type !== 'repeater'
+                || ! in_array($chart['chart_type'], ['line', 'area', 'bar'], true)
+                || isset($chart['category']['date_interval'])
+                || ($axis !== null && ! in_array($axis, array_column($category->configuration['fields'] ?? [], 'key'), true))
+                || ! $collection->articles->where('workspace_id', $collection->workspace_id)->contains('id', $entryId)) {
+                throw ValidationException::withMessages(['widgets' => __('dashboard.category')]);
+            }
+        } elseif ($axis !== null || ($categoryId !== null && (! $category || ! in_array($category->type, ['text', 'select', 'boolean', 'date', 'number'], true))) || (($chart['category']['date_interval'] ?? null) !== null && $category?->type !== 'date')) {
             throw ValidationException::withMessages(['widgets' => __('dashboard.category')]);
         }
         foreach ($chart['series'] as $series) {
+            if ($entryId !== null && ((int) ($series['property_id'] ?? 0) !== $category->id || ! isset($series['repeater_field']))) {
+                throw ValidationException::withMessages(['widgets' => __('dashboard.numeric')]);
+            }
             $this->validateAggregation($collection, $series);
             if ($series['aggregation'] !== 'count' && ! empty($series['filters'])) {
                 throw ValidationException::withMessages(['widgets' => __('dashboard.conditions')]);

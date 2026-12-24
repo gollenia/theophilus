@@ -9,6 +9,7 @@ import { show as showArticle } from '@/routes/articles';
 import { show as showCoverImage } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
+import { CollectionListView } from '../CollectionListView';
 import { filterCollectionEntries } from '../collectionFilters';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { filterEntriesByTitle } from '../filterCollectionTitles';
@@ -20,6 +21,7 @@ import { CardPropertySelector } from './CardPropertySelector';
 import { cardSortableTypes, sortCardEntries } from './sortCardEntries';
 
 interface Props {
+    layout: 'cards' | 'list';
     toolbarTarget: HTMLElement | null;
     searchQuery: string;
     workspace: { slug: string; role?: string | null };
@@ -28,11 +30,22 @@ interface Props {
     properties: CollectionProperty[];
 }
 
-export function CollectionCardView({ toolbarTarget, searchQuery, workspace, collection, entries, properties }: Props) {
+export function CollectionCardView({
+    layout,
+    toolbarTarget,
+    searchQuery,
+    workspace,
+    collection,
+    entries,
+    properties,
+}: Props) {
     const { t: tView } = useTranslation('collections');
 
-    const [filters, setFilters] = useCollectionFilters(`collection-filters:${workspace.slug}:${collection.id}:cards`);
-    const storageKey = `collection-card-hidden-properties:${workspace.slug}:${collection.id}`;
+    const prefix = layout === 'list' ? 'collection-list' : 'collection-card';
+    const [filters, setFilters] = useCollectionFilters(
+        `collection-filters:${workspace.slug}:${collection.id}:${layout}`,
+    );
+    const storageKey = `${prefix}-hidden-properties:${workspace.slug}:${collection.id}`;
     const [hiddenIds, setHiddenIds] = useState<number[]>(() => {
         try {
             const stored: unknown = JSON.parse(window.localStorage.getItem(storageKey) ?? '[]');
@@ -49,7 +62,7 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
             /* The current selection remains available for this visit. */
         }
     }
-    const coverStorageKey = `collection-card-show-cover:${workspace.slug}:${collection.id}`;
+    const coverStorageKey = `${prefix}-show-cover:${workspace.slug}:${collection.id}`;
     const [showCover, setShowCover] = useState(() => {
         try {
             return window.localStorage.getItem(coverStorageKey) !== 'false';
@@ -65,7 +78,7 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
             /* The current selection remains available for this visit. */
         }
     }
-    const sortStorageKey = `collection-card-sorts:${workspace.slug}:${collection.id}`;
+    const sortStorageKey = `${prefix}-sorts:${workspace.slug}:${collection.id}`;
     const [sorts, setSorts] = useState<SortRule[]>(() => {
         try {
             const stored: unknown = JSON.parse(window.localStorage.getItem(sortStorageKey) ?? '[]');
@@ -106,7 +119,8 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
                     hiddenIds={hiddenIds}
                     showCover={showCover}
                     onChange={updateHiddenIds}
-                    onCoverChange={updateShowCover}
+                    heading={layout === 'list' ? tView('list') : undefined}
+                    onCoverChange={layout === 'cards' ? updateShowCover : undefined}
                 />
                 <CollectionFilterPopover properties={properties} filters={filters} onChange={setFilters} />
             </ViewToolbarSlot>
@@ -114,6 +128,8 @@ export function CollectionCardView({ toolbarTarget, searchQuery, workspace, coll
                 <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                     {entries.length === 0 ? tView('noEntries') : tView('noMatches')}
                 </p>
+            ) : layout === 'list' ? (
+                <CollectionListView entries={sortedEntries} workspace={workspace} properties={visibleProperties} />
             ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {sortedEntries.map((entry) => (

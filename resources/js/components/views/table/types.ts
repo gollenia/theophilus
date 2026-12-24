@@ -1,3 +1,4 @@
+import type { FormulaPreview } from './formulaPreview';
 import type { RepeaterField, RepeaterPreview } from './repeater';
 export type PropertyType =
     | 'repeater'
@@ -37,7 +38,7 @@ export interface CollectionProperty {
     name: string;
     type: PropertyType;
     options: PropertyOption[];
-    formula?: { expression: string } | null;
+    formula?: { expression: string; preview?: FormulaPreview } | null;
     people?: { id: number; name: string }[];
     configuration?: {
         fields?: RepeaterField[];
