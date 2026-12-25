@@ -1,5 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import {
+    Archive,
+    ArchiveRestore,
     Check,
     ChevronRight,
     Ellipsis,
@@ -49,6 +51,8 @@ export function TaskRow({
     setSubtaskTarget,
     open,
     edit,
+    archived,
+    onArchive,
     remove,
 }: {
     task: Task;
@@ -62,6 +66,8 @@ export function TaskRow({
     setSubtaskTarget: (id: number | null) => void;
     open: () => void;
     edit: (change: Change) => Promise<boolean>;
+    archived: boolean;
+    onArchive: () => void;
     remove: () => void;
 }) {
     const { t: tPlan } = useTranslation('planning');
@@ -143,6 +149,12 @@ export function TaskRow({
                     </Item>
                 ))}
                 <Separator />
+                {done && (
+                    <Item onClick={onArchive}>
+                        {archived ? <ArchiveRestore /> : <Archive />}
+                        {tPlan(archived ? 'restoreTask' : 'archiveNow')}
+                    </Item>
+                )}
                 <Item variant="destructive" onClick={remove}>
                     {tPlan('delete')}
                 </Item>

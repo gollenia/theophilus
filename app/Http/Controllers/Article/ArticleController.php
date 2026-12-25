@@ -136,6 +136,7 @@ class ArticleController extends Controller
         $data = $request->validate([
             'full_width' => ['sometimes', 'required_without:header_layout', 'boolean'],
             'header_layout' => ['sometimes', 'required_without:full_width', 'string', 'in:standard,cover'],
+            'cover_original_size' => ['sometimes', 'required', 'boolean'],
             'font_family' => ['sometimes', 'required', 'string', 'in:normal,serif,mono'],
         ]);
         if ($data === []) {
@@ -150,7 +151,7 @@ class ArticleController extends Controller
             return $document;
         });
 
-        return response()->json(['full_width' => $document->full_width, 'header_layout' => $document->header_layout, 'font_family' => $document->font_family ?? 'normal']);
+        return response()->json(['full_width' => $document->full_width, 'header_layout' => $document->header_layout, 'cover_original_size' => $document->cover_original_size ?? false, 'font_family' => $document->font_family ?? 'normal']);
     }
 
     public function update(UpdateArticleRequest $request, Workspace $workspace, Article $article, SaveArticleDocument $saveDocument): JsonResponse|RedirectResponse

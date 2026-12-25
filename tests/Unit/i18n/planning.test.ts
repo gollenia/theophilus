@@ -34,6 +34,17 @@ test('task tab IDs survive locale changes and existing bookmarks still select th
     assert.ok(matches(tasks[4], { ...defaults, view: 'kanban' }, '2026-12-22'));
 });
 
+test('archive and completed history remain separate from the seven-day board', () => {
+    const task = { status: 'completed', completed_at: new Date(Date.now() - 8 * 86400000).toISOString() } as Task;
+    assert.equal(parseTaskTab('archive'), 'archive');
+    assert.equal(matches(task, { ...defaults, view: 'kanban' }, '2026-01-01'), false);
+    assert.ok(matches(task, { ...defaults, tab: 'completed' }, '2026-01-01'));
+    assert.ok(matches(task, { ...defaults, tab: 'archive' }, '2026-01-01'));
+    assert.ok(
+        matches({ ...task, completed_at: new Date().toISOString() }, { ...defaults, view: 'kanban' }, '2026-01-01'),
+    );
+});
+
 test('calendar summaries, reminder times and counts respect language and regional format independently', async () => {
     const i18n = createInstance();
     await i18n.init({ resources: { de: { planning: de }, en: { planning: en } }, lng: 'en', defaultNS: 'planning' });

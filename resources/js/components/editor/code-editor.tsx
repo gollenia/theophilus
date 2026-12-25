@@ -1,7 +1,7 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { StateField } from '@codemirror/state';
+import { Compartment, StateField } from '@codemirror/state';
 import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view';
-import { highlightSource, type SourceField } from './source-highlight';
+import { highlightSource, type SourceLanguage } from './source-highlight';
 
 const theme = EditorView.theme({
     '&': { height: '100%', color: 'var(--foreground)', backgroundColor: 'var(--background)' },
@@ -19,28 +19,51 @@ const theme = EditorView.theme({
     '.cm-placeholder': { color: 'var(--muted-foreground)' },
 });
 
-export function createCodeEditor(
-    parent: HTMLElement,
-    field: SourceField,
-    label: string,
-    hint: string,
-    doc: string,
-    onChange: (value: string) => void,
-) {
+export type CodeSyntax = { language: SourceLanguage; placeholder: string };
+const syntax = new Compartment();
+
+function syntaxExtensions(language: SourceLanguage, hint: string) {
     function marks(text: string) {
         return Decoration.set(
-            highlightSource(field, text).flatMap((token) => {
+            highlightSource(language, text).flatMap((token) => {
                 if (token.kind === 'text') return [];
                 const cls =
                     token.kind === 'comment'
                         ? 'text-muted-foreground italic'
                         : token.kind === 'directive'
                           ? 'text-violet-700 dark:text-violet-400'
-                          : 'text-blue-700 dark:text-blue-400';
+                          : token.kind === 'number'
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : token.kind === 'unit' || token.kind === 'element'
+                              ? 'text-teal-700 dark:text-teal-400'
+                              : 'text-blue-700 dark:text-blue-400';
                 return [Decoration.mark({ class: cls }).range(token.start, token.start + token.text.length)];
             }),
         );
     }
+    return [
+        placeholder(hint),
+        StateField.define({
+            create: (state) => marks(state.doc.toString()),
+            update: (value, tr) => (tr.docChanged ? marks(tr.newDoc.toString()) : value),
+            provide: (field) => EditorView.decorations.from(field),
+        }),
+    ];
+}
+
+// Reconfigure decorations and the placeholder without replacing the document or undo history.
+export function setCodeSyntax(view: EditorView, { language, placeholder }: CodeSyntax) {
+    view.dispatch({ effects: syntax.reconfigure(syntaxExtensions(language, placeholder)) });
+}
+
+export function createCodeEditor(
+    parent: HTMLElement,
+    language: SourceLanguage,
+    label: string,
+    hint: string,
+    doc: string,
+    onChange: (value: string) => void,
+) {
     return new EditorView({
         parent,
         doc,
@@ -56,12 +79,7 @@ export function createCodeEditor(
                 autocorrect: 'off',
                 autocapitalize: 'off',
             }),
-            placeholder(hint),
-            StateField.define({
-                create: (state) => marks(state.doc.toString()),
-                update: (value, tr) => (tr.docChanged ? marks(tr.newDoc.toString()) : value),
-                provide: (field) => EditorView.decorations.from(field),
-            }),
+            syntax.of(syntaxExtensions(language, hint)),
             EditorView.updateListener.of((update) => {
                 if (update.docChanged) onChange(update.state.doc.toString());
             }),

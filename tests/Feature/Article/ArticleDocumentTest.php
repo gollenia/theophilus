@@ -129,13 +129,16 @@ test('stores the header layout independently of document width and content', fun
     $article->document()->create(['content' => $content, 'content_version' => 3, 'full_width' => true]);
 
     $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'cover'])
-        ->assertOk()->assertJsonPath('header_layout', 'cover')->assertJsonPath('full_width', true);
+        ->assertOk()->assertJsonPath('header_layout', 'cover')->assertJsonPath('full_width', true)->assertJsonPath('cover_original_size', false);
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['cover_original_size' => true])
+        ->assertOk()->assertJsonPath('cover_original_size', true);
     expect($article->document->fresh()->content)->toBe($content)->and($article->document->fresh()->content_version)->toBe(3);
     $this->actingAs($viewer)->get(route('articles.show', [$workspace, $article]))->assertOk()
-        ->assertInertia(fn ($page) => $page->where('document.header_layout', 'cover')->where('document.full_width', true));
+        ->assertInertia(fn ($page) => $page->where('document.header_layout', 'cover')->where('document.cover_original_size', true)->where('document.full_width', true));
     $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'standard'])->assertForbidden();
     $this->actingAs($editor)->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'invalid'])->assertUnprocessable();
-    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'standard'])->assertOk()->assertJsonPath('header_layout', 'standard');
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['header_layout' => 'standard'])->assertOk()->assertJsonPath('header_layout', 'standard')->assertJsonPath('cover_original_size', true);
+    $this->patchJson(route('articles.layout.update', [$workspace, $article]), ['cover_original_size' => false])->assertOk()->assertJsonPath('cover_original_size', false);
 })->with([false, true]);
 
 test('stores the document width independently of content and shows it to viewers', function () {

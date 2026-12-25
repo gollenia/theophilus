@@ -4,14 +4,14 @@ import { highlightSource } from '../../../resources/js/components/editor/source-
 
 test('LaTeX distinguishes escaped percent signs and comments', () => {
     const source = String.raw`\alpha^2 \% % comment`;
-    assert.deepEqual(highlightSource('texExpression', source).map(token => token.text), [
+    assert.deepEqual(highlightSource('latex', source).map(token => token.text), [
         '\\alpha', '^', '\\%', '% comment',
     ]);
 });
 
 test('Mermaid preserves offsets after unicode labels and skips keywords in comments', () => {
     const source = 'flowchart LR\n A["🌱"] --> B\n %% end';
-    const tokens = highlightSource('source', source);
+    const tokens = highlightSource('mermaid', source);
     assert.deepEqual(tokens.map(token => token.text), ['flowchart', 'LR', '"🌱"', '-->', '%% end']);
     for (const token of tokens) assert.equal(source.slice(token.start, token.start + token.text.length), token.text);
 });

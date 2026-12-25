@@ -8,10 +8,17 @@ export type HeaderLayout = 'standard' | 'cover';
 export function useArticleLayout(
     workspace: { slug: string },
     article: { id: number; title: string },
-    document: { full_width: boolean; header_layout: HeaderLayout; font_family: DocumentFont } | null,
+    document: {
+        cover_original_size: boolean;
+        full_width: boolean;
+        header_layout: HeaderLayout;
+        font_family: DocumentFont;
+    } | null,
 ) {
     const activeArticleId = useRef(article.id);
     activeArticleId.current = article.id;
+    const [coverOriginalSize, setCoverOriginalSize] = useState(document?.cover_original_size ?? false);
+    const [coverSizeFailed, setCoverSizeFailed] = useState(false);
     const [fullWidth, setFullWidth] = useState(document?.full_width ?? false);
     const [headerLayout, setHeaderLayout] = useState<HeaderLayout>(document?.header_layout ?? 'standard');
     const [fontFamily, setFontFamily] = useState<DocumentFont>(document?.font_family ?? 'normal');
@@ -26,6 +33,35 @@ export function useArticleLayout(
         setSavingLayout(false);
         setLayoutError('');
     }, [article.id, article.title, document?.full_width, document?.header_layout, document?.font_family]);
+
+    useEffect(() => {
+        if (activeArticleId.current !== article.id) return;
+        setCoverOriginalSize(document?.cover_original_size ?? false);
+        setCoverSizeFailed(false);
+    }, [article.id, document?.cover_original_size]);
+
+    async function changeCoverOriginalSize(next: boolean) {
+        const requestArticleId = article.id;
+        const previous = coverOriginalSize;
+        setCoverOriginalSize(next);
+        setSavingLayout(true);
+        setCoverSizeFailed(false);
+        try {
+            const response = await fetch(updateLayout.url({ workspace, article }), {
+                method: 'PATCH',
+                headers: csrfHeaders(),
+                body: JSON.stringify({ cover_original_size: next }),
+            });
+            if (!response.ok) throw new Error();
+        } catch {
+            if (activeArticleId.current === requestArticleId) {
+                setCoverOriginalSize(previous);
+                setCoverSizeFailed(true);
+            }
+        } finally {
+            if (activeArticleId.current === requestArticleId) setSavingLayout(false);
+        }
+    }
 
     async function changeFullWidth(next: boolean) {
         const requestArticleId = article.id;
@@ -99,6 +135,9 @@ export function useArticleLayout(
     }
 
     return {
+        coverOriginalSize,
+        changeCoverOriginalSize,
+        coverSizeFailed,
         fullWidth,
         headerLayout,
         fontFamily,

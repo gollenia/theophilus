@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'archive_completed_only' => 'Only completed tasks can be archived.',
     'page_missing' => 'A page is unavailable.',
     'subtask_limit' => 'A task can have up to 100 subtasks.',
     'connect' => 'Connect your Google account first.',

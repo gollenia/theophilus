@@ -239,7 +239,7 @@ class FormulaService
     }
 
     /**
-     * @param array<int, Property> $properties
+     * @param  array<int, Property>  $properties
      * @return array<int, mixed>
      */
     private function resolveInputs(Article $article, array $properties): array
@@ -267,8 +267,8 @@ class FormulaService
     }
 
     /**
-     * @param array<int, mixed> $values
-     * @param array<int,array<string,RepeaterExpression>> $plans
+     * @param  array<int, mixed>  $values
+     * @param  array<int,array<string,RepeaterExpression>>  $plans
      */
     private function calculate(ExpressionLanguage $language, ParsedExpression $parsed, array $values, array $plans): int|float|string|bool|null
     {

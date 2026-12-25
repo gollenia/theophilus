@@ -4,20 +4,12 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMermaidLook, type MermaidLook } from '@/components/editor/mermaid-look';
 import { getMermaidTheme, type MermaidTheme, mermaidThemes } from '@/components/editor/mermaid-theme';
-import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { SourceInspectorProps } from './source-registry';
 
-export function MermaidInspector({
-    mermaid,
-    canEdit,
-    onChange,
-}: {
-    mermaid: SelectedTable;
-    canEdit: boolean;
-    onChange: (mermaid: SelectedTable | null) => void;
-}) {
+export default function MermaidInspector({ source: mermaid, canEdit, onChange }: SourceInspectorProps) {
     const { t: tEditor } = useTranslation('editor');
 
     const lookId = useId();

@@ -83,6 +83,7 @@ export function formatMusic(
     source: string,
     key: string | null,
     semitones: number,
+    showGuitarChords = true,
 ): { text: string; key: string | null; title: string | null; subtitle: string | null; paragraphs: MusicParagraph[] } {
     let song = new ChordProParser().parse(source);
     if (key) song = song.setKey(key);
@@ -102,7 +103,8 @@ export function formatMusic(
                                 {
                                     id: `i${id++}`,
                                     chords: item.chords || item.annotation || '',
-                                    diagram: item.chords ? guitarChord(item.chords, customChords) : null,
+                                    diagram:
+                                        showGuitarChords && item.chords ? guitarChord(item.chords, customChords) : null,
                                     lyrics: item.lyrics ?? '',
                                     comment: false,
                                 },

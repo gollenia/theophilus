@@ -119,9 +119,9 @@ test('calculated fields are read-only and available to formulas and charts after
     $this->postJson($this->store, ['type' => 'formula', 'name' => 'Total', 'expression' => "row_sum($id, 'volume')"])->assertRedirect();
     $this->get(route('collections.show', [$this->collection->workspace, $this->collection]))
         ->assertOk()->assertInertia(fn ($page) => $page
-            ->where('properties.1.formula.preview.instructions.aggregate', 'row_sum')
-            ->where('properties.1.formula.preview.instructions.expression', 'volume')
-            ->where('properties.1.formula.preview.instructions.computed.volume', ['*', 'weight', 'reps']));
+        ->where('properties.1.formula.preview.instructions.aggregate', 'row_sum')
+        ->where('properties.1.formula.preview.instructions.expression', 'volume')
+        ->where('properties.1.formula.preview.instructions.computed.volume', ['*', 'weight', 'reps']));
     $fields[0]['label'] = 'kg';
     $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_reverse($fields)])->assertOk();
     $chart = app(CollectionChartData::class)->forCollection($this->collection);

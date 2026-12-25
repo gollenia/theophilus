@@ -20,6 +20,7 @@ use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
+ * @property int $task_archive_days
  * @property int $id
  * @property string $name
  * @property string|null $first_name
@@ -45,6 +46,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     use HasApiTokens, HasFactory, Notifiable, PasskeyAuthenticatable;
 
     protected $attributes = [
+        'task_archive_days' => 30,
         'is_admin' => false,
         'is_active' => true,
         'dashboard_full_width' => false,

@@ -1,15 +1,16 @@
 import { Head, router } from '@inertiajs/react';
 import i18n from 'i18next';
-import { Lightbulb } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IdeaDetail } from '@/components/ideas/IdeaDetail';
 import { IdeaList } from '@/components/ideas/IdeaList';
 import type { Idea } from '@/components/ideas/useIdeaDraft';
+import { IllustratedEmptyState } from '@/components/ui/illustrated-empty-state';
 import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { request } from '@/lib/json-request';
 import { page, show, store } from '@/routes/ideas';
+import ideasFlow from '../../../images/undraw_ideas-flow_lwpa.svg';
 
 export default function Ideas({ userId, workspaces }: { userId: number; workspaces: WorkspaceSummary[] }) {
     const { t: tLib } = useTranslation('library');
@@ -86,9 +87,13 @@ export default function Ideas({ userId, workspaces }: { userId: number; workspac
                             back={() => void open(null)}
                         />
                     ) : (
-                        <div className="hidden flex-col items-center justify-center gap-3 text-muted-foreground md:flex">
-                            <Lightbulb className="size-8" strokeWidth={1.4} />
-                            <p className="text-sm">{tLib('pickIdea')}</p>
+                        <div className="hidden min-w-0 items-center justify-center px-6 md:flex">
+                            <IllustratedEmptyState
+                                image={ideasFlow}
+                                width={800}
+                                height={546}
+                                label={tLib('pickIdea')}
+                            />
                         </div>
                     )}
                 </div>

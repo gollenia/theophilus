@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'archive_completed_only' => 'Nur erledigte Aufgaben können archiviert werden.',
     'page_missing' => 'Eine Seite ist nicht verfügbar.',
     'subtask_limit' => 'Maximal 100 Unteraufgaben möglich.',
     'connect' => 'Bitte verbinde zuerst dein Google-Konto.',

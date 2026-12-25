@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { EmptyTaskList } from '@/components/tasks/EmptyTaskList';
 import { projectLocked } from '@/components/tasks/projectTasks';
 import { QuickTask } from '@/components/tasks/QuickTask';
 import { TaskBoard } from '@/components/tasks/TaskBoard';
@@ -98,7 +99,7 @@ export function TasksWidget({ board }: { board: boolean }) {
     return (
         <div className="flex min-h-0 flex-1 flex-col text-sm">
             <div className="min-h-0 flex-1 overflow-y-auto px-3">
-                {tasks.length === 0 && <p className="px-1 py-3 text-muted-foreground">{tPlan('noOpenTasks')}</p>}
+                {tasks.length === 0 && <EmptyTaskList compact />}
                 {sort === 'manual' ? (
                     <TaskBoard
                         store={store}

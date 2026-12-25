@@ -6,6 +6,7 @@ import { BaseMediaEmbedPlugin } from '@platejs/media';
 import { BaseTocPlugin } from '@platejs/toc';
 import katex from 'katex';
 import { useTranslation } from 'react-i18next';
+import { equationExpression } from '../equation-mode';
 import 'katex/contrib/mhchem';
 import { icons } from 'lucide-react';
 import { NodeApi } from 'platejs';
@@ -78,7 +79,7 @@ function CodeSyntax(props: SlateLeafProps) {
 }
 function Equation(props: SlateElementProps) {
     const ref = useRef<HTMLDivElement>(null);
-    const expression = String(props.element.texExpression ?? '');
+    const expression = equationExpression(props.element);
     useEffect(() => {
         if (ref.current)
             katex.render(expression, ref.current, { displayMode: true, throwOnError: false, trust: false });
@@ -92,7 +93,7 @@ function Equation(props: SlateElementProps) {
 }
 function InlineEquation(props: SlateElementProps) {
     const ref = useRef<HTMLSpanElement>(null);
-    const expression = String(props.element.texExpression ?? '');
+    const expression = equationExpression(props.element);
     useEffect(() => {
         if (ref.current) katex.render(expression, ref.current, { throwOnError: false, trust: false });
     }, [expression]);

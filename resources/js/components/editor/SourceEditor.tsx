@@ -1,38 +1,45 @@
-import { Import, Music, Sigma, Workflow } from 'lucide-react';
-import type { TElement } from 'platejs';
-import type { PlateEditor } from 'platejs/react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { WorkspaceBottomPanel } from '@/components/workspace/WorkspaceBottomPanel';
 import { createCodeEditor } from './code-editor';
-import { MusicImportView } from './music-import-view';
+import type { SourceBlock, SourceDefinition } from './source-registry';
 
 export function SourceEditor({
     source,
     onClose,
 }: {
-    source: { editor: PlateEditor; element: TElement };
+    source: SourceBlock & { definition: SourceDefinition };
     onClose: () => void;
 }) {
     const { t } = useTranslation('editor');
     const input = useRef<HTMLDivElement>(null);
     const { editor, element } = source;
-    const music = element.type === 'music';
-    const mermaid = element.type === 'mermaid';
-    const property = music ? 'chordpro' : mermaid ? 'source' : 'texExpression';
-    const label = t(music ? 'chordproText' : mermaid ? 'mermaidCode' : 'equationLatex');
-    const hint = music ? t('cLyricsWithGChords') : mermaid ? 'flowchart LR' : 'E = mc^2';
+    const { field: property, icon: Icon, actions: Actions } = source.definition;
+    const label = source.definition.label(t);
+    const { language, placeholder: hint } = source.definition.syntax(element, t);
+    const actionKey = useMemo(
+        () => String(element.id ?? editor.api.findPath(element)?.join('.') ?? element.type),
+        [editor, element],
+    );
     const view = useRef<ReturnType<typeof createCodeEditor> | null>(null);
-    const [importing, setImporting] = useState(false);
+
     const target = useRef<ReturnType<typeof editor.api.pathRef> | null>(null);
 
     const current = useCallback(() => {
         const path = target.current?.current;
-        const node = path && editor.api.node<TElement>(path)?.[0];
+        const node = path && editor.api.node<SourceBlock['element']>(path)?.[0];
         return node && node.type === element.type && node.id === element.id ? node : null;
     }, [editor, element]);
+
+    const update = useCallback(
+        (fields: Partial<SourceBlock['element']>) => {
+            const at = target.current?.current;
+            if (!at || !current() || editor.api.isReadOnly()) return false;
+            editor.tf.setNodes(fields, { at });
+            return true;
+        },
+        [editor, current],
+    );
 
     useLayoutEffect(() => {
         const field = input.current;
@@ -40,17 +47,15 @@ export function SourceEditor({
         if (!field || !path) return;
         const ref = editor.api.pathRef(path);
         target.current = ref;
-        const cm = createCodeEditor(field, property, label, hint, String(element[property] ?? ''), (value) => {
-            const at = ref.current;
-            if (!at || !current() || editor.api.isReadOnly()) return;
-            editor.tf.setNodes({ [property]: value }, { at });
-        });
+        const cm = createCodeEditor(field, language, label, hint, String(element[property] ?? ''), (value) =>
+            update({ [property]: value }),
+        );
         view.current = cm;
         cm.focus();
 
         // Leave the document's scroll position alone when the preview is already visible.
         const reveal = () => {
-            const node = ref.current && editor.api.node<TElement>(ref.current)?.[0];
+            const node = ref.current && editor.api.node<SourceBlock['element']>(ref.current)?.[0];
             const preview = node && editor.api.toDOMNode(node);
             if (!preview) return;
             const rect = preview.getBoundingClientRect();
@@ -70,23 +75,17 @@ export function SourceEditor({
             ref.unref();
             target.current = null;
         };
-    }, [editor, element, property, label, hint, current]);
+    }, [editor, element, property, language, label, hint, update]);
 
     return (
         <WorkspaceBottomPanel
             title={label}
-            icon={music ? <Music /> : mermaid ? <Workflow /> : <Sigma />}
+            icon={<Icon />}
             actions={
-                music && (
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('importLyrics')}
-                        title={t('importLyrics')}
-                        onClick={() => setImporting(true)}
-                    >
-                        <Import />
-                    </Button>
+                Actions && (
+                    <Suspense fallback={null}>
+                        <Actions key={actionKey} element={element} view={view} update={update} />
+                    </Suspense>
                 )
             }
             onClose={() => {
@@ -100,35 +99,6 @@ export function SourceEditor({
             }}
         >
             <div ref={input} className="min-h-0 flex-1 overflow-hidden" />
-            {music && importing && (
-                <Dialog open onOpenChange={setImporting}>
-                    <DialogContent className="flex h-[80vh] max-h-[90vh] flex-col gap-4 sm:max-w-5xl">
-                        <DialogHeader>
-                            <DialogTitle>{t('importLyrics')}</DialogTitle>
-                            <DialogDescription>{t('chordConversionHint')}</DialogDescription>
-                        </DialogHeader>
-                        <MusicImportView
-                            hasExistingSource={!!view.current?.state.doc.toString().trim()}
-                            onCancel={() => setImporting(false)}
-                            onImport={(value, append) => {
-                                const cm = view.current;
-                                if (!cm) return;
-                                const text = cm.state.doc.toString();
-                                const separator = text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
-                                cm.dispatch({
-                                    changes: {
-                                        from: append ? text.length : 0,
-                                        to: text.length,
-                                        insert: append ? separator + value : value,
-                                    },
-                                });
-                                setImporting(false);
-                                cm.focus();
-                            }}
-                        />
-                    </DialogContent>
-                </Dialog>
-            )}
         </WorkspaceBottomPanel>
     );
 }

@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** @property array<array-key, mixed>|null $content */
-#[Fillable(['format', 'schema_version', 'content', 'content_version', 'full_width', 'header_layout', 'font_family'])]
+#[Fillable(['format', 'schema_version', 'content', 'content_version', 'full_width', 'header_layout', 'cover_original_size', 'font_family'])]
 class ArticleDocument extends Model
 {
     protected function casts(): array
     {
-        return ['content' => 'array', 'full_width' => 'boolean'];
+        return ['content' => 'array', 'full_width' => 'boolean', 'cover_original_size' => 'boolean'];
     }
 
     /** @return BelongsTo<Article, $this> */

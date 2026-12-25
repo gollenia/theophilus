@@ -18,6 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { ArticleReminder } from './ArticleReminder';
+import { CoverLayoutPicker } from './CoverLayoutPicker';
 
 export function DocumentInspector({
     article,
@@ -25,6 +26,9 @@ export function DocumentInspector({
     canEditDocument,
     canEditCoverImage,
     fullWidth,
+    coverOriginalSize,
+    changeCoverOriginalSize,
+    coverSizeFailed,
     headerLayout,
     fontFamily,
     savingLayout,
@@ -60,6 +64,9 @@ export function DocumentInspector({
     canEditDocument: boolean;
     canEditCoverImage: boolean;
     fullWidth: boolean;
+    coverOriginalSize: boolean;
+    coverSizeFailed: boolean;
+    changeCoverOriginalSize: (value: boolean) => Promise<void>;
     headerLayout: HeaderLayout;
     fontFamily: DocumentFont;
     savingLayout: boolean;
@@ -78,6 +85,7 @@ export function DocumentInspector({
 }) {
     const { t: tEditor } = useTranslation('editor');
 
+    const coverSizeId = useId();
     const fullWidthId = useId();
     return (
         <>
@@ -127,54 +135,31 @@ export function DocumentInspector({
                         workspace={workspace}
                         canEdit={canEditCoverImage}
                     />
+                    {article.cover_image_path && (
+                        <div className="mt-4 flex items-center justify-between gap-3">
+                            <FieldLabel htmlFor={coverSizeId}>{tEditor('coverOriginalSize')}</FieldLabel>
+                            <Switch
+                                id={coverSizeId}
+                                checked={coverOriginalSize}
+                                disabled={!canEditDocument || savingLayout}
+                                onCheckedChange={(checked) => void changeCoverOriginalSize(checked)}
+                            />
+                        </div>
+                    )}
+                    {coverSizeFailed && (
+                        <p role="alert" className="mt-2 text-sm text-destructive">
+                            {tEditor('coverSizeFailed')}
+                        </p>
+                    )}
                 </InspectorSection>
                 <InspectorSection defaultOpen={false} title={tEditor('layout')} icon={<Settings2 />}>
-                    <fieldset disabled={!canEditDocument || savingLayout}>
-                        <legend className="text-sm font-medium">{tEditor('headerLayout')}</legend>
-                        <div className="mt-2 grid grid-cols-2 gap-2">
-                            {(
-                                [
-                                    ['standard', tEditor('default')],
-                                    ['cover', tEditor('coverImage')],
-                                ] as const
-                            ).map(([value, label]) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    aria-pressed={headerLayout === value}
-                                    onClick={() => void changeHeaderLayout(value)}
-                                    className={`grid gap-2 rounded-lg border p-2 text-left text-xs transition-colors disabled:opacity-50 ${headerLayout === value ? 'border-primary bg-accent ring-1 ring-primary' : 'border-border hover:bg-accent'}`}
-                                >
-                                    <span
-                                        aria-hidden="true"
-                                        className="overflow-hidden rounded border bg-background p-1.5"
-                                    >
-                                        <span
-                                            className={
-                                                value === 'cover'
-                                                    ? 'flex h-12 items-end rounded-sm bg-muted-foreground/30 p-1'
-                                                    : 'flex h-12 flex-col gap-1'
-                                            }
-                                        >
-                                            {value === 'standard' && (
-                                                <span className="h-5 rounded-sm bg-muted-foreground/30" />
-                                            )}
-                                            <span
-                                                className={
-                                                    value === 'cover'
-                                                        ? 'h-1.5 w-2/3 rounded bg-foreground/70'
-                                                        : 'h-1.5 w-2/3 rounded bg-foreground/50'
-                                                }
-                                            />
-                                        </span>
-                                        <span className="mt-1 block h-1 w-full rounded bg-muted-foreground/25" />
-                                        <span className="mt-1 block h-1 w-4/5 rounded bg-muted-foreground/25" />
-                                    </span>
-                                    <span>{label}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </fieldset>
+                    <CoverLayoutPicker
+                        title={tEditor('headerLayout')}
+                        labels={{ standard: tEditor('default'), cover: tEditor('coverImage') }}
+                        selected={headerLayout}
+                        disabled={!canEditDocument || savingLayout}
+                        onChange={(value) => void changeHeaderLayout(value)}
+                    />
                     <fieldset className="mt-5" disabled={!canEditDocument || savingLayout}>
                         <legend className="text-sm font-medium">{tEditor('font')}</legend>
                         <div className="mt-2 grid grid-cols-3 gap-2">

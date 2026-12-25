@@ -17,7 +17,7 @@ function MusicBlockStatic(props: SlateElementProps) {
     let invalid = false;
     if (source.trim()) {
         try {
-            song = formatMusic(source, key, semitones);
+            song = formatMusic(source, key, semitones, props.element.showGuitarChords !== false);
         } catch {
             invalid = true;
         }

@@ -32,6 +32,8 @@ class CopyTemplateDocument
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'header_layout' => $document?->header_layout ?? 'standard',
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
+            'cover_original_size' => $document?->cover_original_size ?? false,
+            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             'font_family' => $document?->font_family ?? 'normal',
         ]);
     }

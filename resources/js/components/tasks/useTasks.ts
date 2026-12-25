@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as tagsApi from '@/routes/task-tags';
 import * as api from '@/routes/tasks';
+import * as archiveApi from '@/routes/tasks/archive';
 import * as files from '@/routes/tasks/attachments';
 import * as checklist from '@/routes/tasks/subtasks';
 import { blocksCompletion, previewSubtask } from './projectTasks';
@@ -26,10 +27,12 @@ type TaskResponse = { data: Task; next?: Task | null; positions?: Record<number,
 
 export function useTasks({
     filter,
+    archive,
     enabled = true,
     workspaceId,
     projectId,
 }: {
+    archive?: { page: number; q: string; tag: string; workspace: string };
     filter?: 'open' | 'all' | 'projects';
     enabled?: boolean;
     workspaceId?: number;
@@ -41,7 +44,26 @@ export function useTasks({
     const [savingSort, setSavingSort] = useState(false);
     const [tasks, setTasks] = useState<Task[]>([]);
     const [tags, setTags] = useState<Tag[]>([]);
-    const [loading, setLoading] = useState(true);
+    const tagsLoaded = useRef(false);
+    const [hasMore, setHasMore] = useState(false);
+    const [revision, refresh] = useState(0);
+    const routeUrl = projectId
+        ? api.show.url(projectId)
+        : api.index.url({
+              query: archive
+                  ? {
+                        filter: 'archive',
+                        page: archive.page,
+                        q: archive.q || undefined,
+                        tag: archive.tag || undefined,
+                        general: archive.workspace === 'general' ? 1 : undefined,
+                        workspace_id: Number(archive.workspace) || undefined,
+                    }
+                  : { workspace_id: workspaceId, filter },
+          });
+    const loadKey = JSON.stringify([routeUrl, revision]);
+    const [loaded, setLoaded] = useState('');
+    const loading = loaded !== loadKey;
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(0);
     const confirmed = useRef(new Map<number, Task>());
@@ -65,35 +87,54 @@ export function useTasks({
     useEffect(() => {
         if (!loading || !enabled) return;
         const abort = new AbortController();
-        const route = api.index({ query: { workspace_id: workspaceId, filter } });
+        setFailed(false);
+        type ListResponse = { data: Task[]; sorting?: Sorting; has_more?: boolean };
+        const route = { method: 'get', url: routeUrl };
+        const load = async (): Promise<ListResponse> => {
+            await queue.current;
+            if (projectId) {
+                const result = await request<{ data: Task }>(route, undefined, abort.signal);
+                return { data: [result.data] };
+            }
+            return request<ListResponse>(route, undefined, abort.signal);
+        };
         Promise.all([
-            projectId
-                ? request<{ data: Task }>(api.show(projectId), undefined, abort.signal).then(({ data }) => ({
-                      data: [data],
-                      sorting: undefined,
-                  }))
-                : request<{ data: Task[]; sorting: Sorting }>(route, undefined, abort.signal),
-            filter === undefined ? request<{ data: Tag[] }>(tagsApi.index(), undefined, abort.signal) : { data: [] },
+            load(),
+            filter === undefined && !tagsLoaded.current
+                ? request<{ data: Tag[] }>(tagsApi.index(), undefined, abort.signal)
+                : null,
         ])
             .then(([list, colors]) => {
                 if (abort.signal.aborted) return;
+                if (colors) {
+                    setTags(colors.data);
+                    tagsLoaded.current = true;
+                }
                 confirmed.current = new Map(list.data.map((t) => [t.id, t]));
                 setTasks(list.data);
                 if (list.sorting) setSorting(list.sorting);
-                setTags(colors.data);
-                setLoading(false);
+                setHasMore(!!list.has_more);
+                setLoaded(loadKey);
             })
             .catch(() => {
                 if (!abort.signal.aborted) {
                     setFailed(true);
-                    setLoading(false);
+                    setLoaded(loadKey);
                 }
             });
         return () => abort.abort();
-    }, [workspaceId, filter, loading, projectId, enabled]);
+    }, [routeUrl, loadKey, loading, projectId, enabled, filter]);
     function retry() {
-        setLoading(true);
+        refresh((n) => n + 1);
         setFailed(false);
+    }
+    function moveArchive(id: number, archived: boolean) {
+        return enqueue(async () => {
+            await request(archiveApi.update(id), { archived });
+            confirmed.current.delete(id);
+            if (archive) retry();
+            toast.success(tPlan(archived ? 'taskArchived' : 'archiveRestored'));
+        });
     }
     function enqueue(work: () => Promise<void>) {
         setBusy((n) => n + 1);
@@ -157,8 +198,11 @@ export function useTasks({
                     ? await editSubtask(id, change.subtask)
                     : await request<TaskResponse>(api.update.patch(id), { ...serialize(change), order });
                 if (order) applyOrder(confirmed.current, order, positions);
-                confirmed.current.set(id, data);
-                if (next && !projectId) confirmed.current.set(next.id, next);
+                if (archive && data.status !== 'completed') {
+                    confirmed.current.delete(id);
+                    retry();
+                } else confirmed.current.set(id, data);
+                if (next && !projectId && !archive) confirmed.current.set(next.id, next);
             } finally {
                 pending.current = pending.current.filter((item) => item !== patch);
             }
@@ -176,6 +220,7 @@ export function useTasks({
         return enqueue(async () => {
             await request(api.destroy(id));
             confirmed.current.delete(id);
+            if (archive) retry();
             done();
         });
     }
@@ -221,6 +266,8 @@ export function useTasks({
         sorting,
         changeSort,
         savingSort,
+        hasMore,
+        moveArchive,
         loading,
         failed,
         retry,

@@ -30,7 +30,7 @@ function MusicBlock(props: PlateElementProps) {
     let invalid = false;
     if (source.trim()) {
         try {
-            const formatted = formatMusic(source, key, semitones);
+            const formatted = formatMusic(source, key, semitones, props.element.showGuitarChords !== false);
             song = formatted;
             preview = formatted.text;
             displayedKey = formatted.key;

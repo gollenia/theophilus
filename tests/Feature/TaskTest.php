@@ -263,3 +263,60 @@ test('completion date survives edits and resets on reopening and recurrence', fu
     $this->patchJson(route('tasks.update', $task), ['title' => 'Neu'])->assertOk()->assertJsonPath('data.completed_at', $completed);
     $this->patchJson(route('tasks.update', $task), ['status' => 'pending'])->assertOk()->assertJsonPath('data.completed_at', null);
 });
+
+test('the archive uses personal completion cutoffs without changing completion dates', function () {
+    $this->freezeTime();
+    $old = Task::factory()->create(['user_id' => $this->user->id, 'status' => 'completed', 'completed_at' => now()->subDays(30)]);
+    $recent = Task::factory()->create(['user_id' => $this->user->id, 'status' => 'completed', 'completed_at' => now()->subDays(8)]);
+    $open = Task::factory()->create(['user_id' => $this->user->id]);
+    $archive = route('tasks.index', ['filter' => 'archive']);
+    $this->getJson(route('tasks.index'))->assertJsonCount(2, 'data');
+    $this->getJson($archive)->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $old->id);
+    $this->patchJson(route('tasks.archive.update', $open), ['archived' => true])->assertConflict();
+    $this->putJson(route('tasks.archive.preferences'), ['task_archive_days' => 6])->assertUnprocessable();
+    $this->putJson(route('tasks.archive.preferences'), ['task_archive_days' => 7])->assertNoContent();
+    $this->getJson($archive)->assertJsonCount(2, 'data');
+    $completed = $old->refresh()->getRawOriginal('completed_at');
+    $this->patchJson(route('tasks.archive.update', $old), ['archived' => false])->assertNoContent();
+    expect($old->refresh()->getRawOriginal('completed_at'))->toBe($completed);
+    $this->getJson($archive)->assertJsonCount(1, 'data');
+    $this->travel(7)->days();
+    $this->getJson($archive)->assertJsonCount(2, 'data');
+    $this->putJson(route('tasks.archive.preferences'), ['task_archive_days' => 0])->assertNoContent();
+    $this->getJson($archive)->assertJsonCount(0, 'data');
+    $this->patchJson(route('tasks.archive.update', $recent), ['archived' => true])->assertNoContent();
+    $this->getJson($archive)->assertJsonCount(1, 'data');
+    $this->patchJson(route('tasks.update', $recent), ['status' => 'pending'])->assertOk();
+    $this->getJson($archive)->assertJsonCount(0, 'data');
+});
+
+test('archive search and filters apply before pagination', function () {
+    $fields = ['user_id' => $this->user->id, 'status' => 'completed', 'completed_at' => now()->subDays(42)];
+    $first = Task::factory()->create($fields);
+    $first->subtasks()->create(['title' => 'Needle']);
+    $tag = TaskTag::factory()->create(['user_id' => $this->user->id]);
+    $first->tags()->attach($tag);
+    Task::factory()->count(30)->create($fields);
+    $url = route('tasks.index', ['filter' => 'archive']);
+    $this->getJson($url)->assertJsonCount(30, 'data')->assertJsonPath('has_more', true);
+    $this->getJson($url.'&page=2')->assertJsonCount(1, 'data')->assertJsonPath('has_more', false);
+    $this->getJson($url.'&q=needle&general=1&tag='.$tag->id)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $first->id);
+    $this->getJson($url.'&workspace_id=123')->assertJsonCount(0, 'data');
+});
+
+test('clearing the archive protects other owners, future occurrences and shared files', function () {
+    Storage::fake('local');
+    $task = Task::factory()->create(['user_id' => $this->user->id, 'due_date' => today(), 'recurrence_interval' => 'daily', 'recurrence_basis' => 'completion']);
+    $task->attachments()->create(['path' => 'keep.txt', 'original_name' => 'keep.txt', 'mime_type' => 'text/plain', 'size' => 1]);
+    Storage::disk('local')->put('keep.txt', 'x');
+    $this->patchJson(route('tasks.update', $task), ['status' => 'completed'])->assertOk();
+    $this->patchJson(route('tasks.archive.update', $task), ['archived' => true])->assertNoContent();
+    $other = Task::factory()->create(['user_id' => $this->other->id, 'status' => 'completed', 'archived_at' => now()]);
+    $this->patchJson(route('tasks.archive.update', $other), ['archived' => false])->assertNotFound();
+    $this->deleteJson(route('tasks.archive.clear'))->assertUnprocessable();
+    $this->deleteJson(route('tasks.archive.clear'), ['confirmed' => true])->assertNoContent();
+    $this->assertModelMissing($task);
+    $this->assertModelExists($other);
+    expect(Task::where('user_id', $this->user->id)->sole()->status)->toBe('pending');
+    Storage::disk('local')->assertExists('keep.txt');
+});

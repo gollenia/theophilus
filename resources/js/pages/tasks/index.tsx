@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { ListChecks } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EmptyTaskList } from '@/components/tasks/EmptyTaskList';
 import { QuickTask } from '@/components/tasks/QuickTask';
 import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { TaskDetails } from '@/components/tasks/TaskDetails';
@@ -14,12 +15,13 @@ import { useTasks } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
 import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { useFormatters } from '@/i18n';
 import { page, project } from '@/routes/tasks';
 
 export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }) {
     const { t: tPlan, i18n } = useTranslation('planning');
 
-    const store = useTasks();
+    const format = useFormatters();
     const mobile = useMobileSidebar();
 
     const [subtaskTarget, setSubtaskTarget] = useState<number | null>(null);
@@ -30,16 +32,38 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
 
     const query = new URLSearchParams(url.split('?')[1]);
     const selection = query.get('task');
-    const board = query.get('view') === 'kanban';
-    const view = board ? 'kanban' : 'list';
-    const sort = store.sorting[view];
+    const tab = parseTaskTab(query.get('tab'));
+    const archived = tab === 'archive';
+    const history = archived || tab === 'completed';
+    const view = query.get('view') === 'kanban' ? 'kanban' : 'list';
+    const board = !history && view === 'kanban';
     const filters = {
         view,
-        tab: parseTaskTab(query.get('tab')),
+        tab,
         workspace: query.get('workspace') || '',
         tag: query.get('tag') || '',
         status: query.get('status') || '',
     };
+    const [archiveTerm, setArchiveTerm] = useState(term);
+    const [archivePage, setArchivePage] = useState(1);
+    useEffect(() => {
+        if (archiveTerm === term) return;
+        const timer = setTimeout(() => {
+            setArchivePage(1);
+            setArchiveTerm(term);
+        }, 200);
+        return () => clearTimeout(timer);
+    }, [term, archiveTerm]);
+    const store = useTasks({
+        archive: archived
+            ? { page: archivePage, q: archiveTerm, tag: filters.tag, workspace: filters.workspace }
+            : undefined,
+    });
+    const sort = store.sorting[view];
+    useEffect(() => {
+        if (archived && !store.loading && !store.failed && archivePage > 1 && !store.tasks.length)
+            setArchivePage(archivePage - 1);
+    }, [archived, archivePage, store.loading, store.failed, store.tasks.length]);
     function address(id: number | string | null, values = filters) {
         const params = Object.fromEntries(
             Object.entries(values).filter(
@@ -49,7 +73,13 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
         return page.url({ query: { ...params, task: id } });
     }
     function set(values: typeof defaults) {
-        router.replace({ url: address(selection, values), preserveScroll: true, preserveState: true });
+        if (values.tab !== tab || values.workspace !== filters.workspace || values.tag !== filters.tag)
+            setArchivePage(1);
+        router.replace({
+            url: address(values.tab !== tab ? null : selection, values),
+            preserveScroll: true,
+            preserveState: true,
+        });
     }
     const listUrl = address(null);
     const task = store.tasks.find((t) => t.id === Number(selection));
@@ -74,17 +104,19 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
         window.addEventListener('keydown', handleEscape);
         return () => window.removeEventListener('keydown', handleEscape);
     }, [selection, listUrl]);
+    const filtered = Boolean(term || filters.tag || filters.workspace || filters.status);
     const workspace = Number(filters.workspace) || null;
     const visible = store.tasks
         .filter((t) => matches(t, filters, day))
         .filter(
             (t) =>
+                archived ||
                 !term ||
                 [t.title, t.description, ...t.subtasks.map((s) => s.title), ...t.tags.map((tag) => tag.name)].some(
                     (value) => value?.toLowerCase().includes(term),
                 ),
         )
-        .sort(compareTasks(view, sort, i18n.language));
+        .sort(compareTasks(view, history ? 'completed' : sort, i18n.language));
     function renderTask(t: Task) {
         return (
             <TaskRow
@@ -92,6 +124,10 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                 projectUrl={project.url(t.id, {
                     query: { ...Object.fromEntries(query), task: null, q: search || null },
                 })}
+                archived={archived}
+                onArchive={async () => {
+                    if ((await store.moveArchive(t.id, !archived)) && task?.id === t.id) close();
+                }}
                 mobile={mobile}
                 board={board}
                 task={t}
@@ -112,6 +148,18 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                 }
             />
         );
+    }
+    const groups = new Map<string, Task[]>();
+    if (history)
+        for (const item of visible) {
+            const date = item.completed_at ? format.date(new Date(item.completed_at)) : tPlan('completionUnknown');
+            if (!groups.has(date)) groups.set(date, []);
+            groups.get(date)?.push(item);
+        }
+    function turnPage(page: number) {
+        if (selection) close();
+        setArchivePage(page);
+        document.getElementById('task-list-heading')?.scrollIntoView({ block: 'start' });
     }
     return (
         <WorkspaceShell
@@ -141,6 +189,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
         >
             <Head title={tPlan('myTasks')} />
             <div
+                id="task-list-heading"
                 className={`mx-auto flex ${board ? 'max-w-screen-2xl' : 'max-w-4xl'} flex-col px-4 py-3 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:py-10`}
             >
                 <TaskToolbar
@@ -175,18 +224,52 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                     />
                 ) : (
                     <>
-                        {sort === 'manual' ? (
+                        {history ? (
+                            Array.from(groups, ([date, items]) => (
+                                <section key={date}>
+                                    <h2 className="mt-6 mb-2 text-sm font-medium text-muted-foreground">{date}</h2>
+                                    {items.map(renderTask)}
+                                </section>
+                            ))
+                        ) : sort === 'manual' ? (
                             <TaskBoard tasks={visible} renderTask={renderTask} store={store} />
                         ) : (
                             visible.map((t) => renderTask(t))
                         )}
-                        {!visible.length && (
-                            <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                                <ListChecks size={28} />
-                                {term ? tPlan('noResults') : tPlan('empty')}
-                            </div>
+                        {!visible.length &&
+                            (filtered || history ? (
+                                <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
+                                    <ListChecks size={28} />
+                                    {filtered ? tPlan('noResults') : tPlan(archived ? 'archiveEmpty' : 'empty')}
+                                </div>
+                            ) : (
+                                <EmptyTaskList />
+                            ))}
+                        {archived && (archivePage > 1 || store.hasMore) && (
+                            <nav
+                                className="flex items-center justify-center gap-3 py-5 text-sm"
+                                aria-label={tPlan('archive')}
+                            >
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={archivePage === 1}
+                                    onClick={() => turnPage(archivePage - 1)}
+                                >
+                                    {tPlan('archivePrevious')}
+                                </Button>
+                                <span>{tPlan('archivePage', { page: format.number(archivePage) })}</span>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={!store.hasMore}
+                                    onClick={() => turnPage(archivePage + 1)}
+                                >
+                                    {tPlan('archiveNext')}
+                                </Button>
+                            </nav>
                         )}
-                        {!mobile && <QuickTask workspace={workspace} store={store} open={open} />}
+                        {!mobile && !history && <QuickTask workspace={workspace} store={store} open={open} />}
                     </>
                 )}
                 {store.busy > 0 && (

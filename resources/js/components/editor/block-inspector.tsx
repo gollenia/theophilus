@@ -3,13 +3,13 @@ import i18n from 'i18next';
 import { AlignCenter, AlignLeft, AlignRight, Image as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
-import { useId, useRef, useState } from 'react';
+import { Suspense, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalloutInspector } from '@/components/editor/callout-inspector';
 import { ChartBlockInspector } from '@/components/editor/chart-block-inspector';
 import { ColumnInspector } from '@/components/editor/column-inspector';
 import { imageLinkUrl } from '@/components/editor/image-link';
-import { MermaidInspector } from '@/components/editor/mermaid-inspector';
+
 import { PropertyBlockInspector } from '@/components/editor/property-block-inspector';
 import { type SelectedTable, TableInspector } from '@/components/editor/table-inspector';
 import { MediaPicker } from '@/components/media/MediaPicker';
@@ -20,7 +20,7 @@ import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { show as showMedia, store as storeMedia } from '@/routes/articles/media';
-import { MusicInspector } from './music-inspector';
+import { getSourceEditor, type SourceBlock } from './source-registry';
 
 export type SelectedBlock = { type: string; path: number[]; editor: PlateEditor; element: TElement };
 type SelectedImage = { editor: PlateEditor; element: TElement };
@@ -31,7 +31,7 @@ type Props = {
     table: SelectedTable | null;
     columns: SelectedTable | null;
     callout: SelectedTable | null;
-    sourceSettings: SelectedTable | null;
+    sourceSettings: SourceBlock | null;
     chart: SelectedTable | null;
     propertyBlock: SelectedTable | null;
     workspace: { slug: string };
@@ -41,7 +41,7 @@ type Props = {
     onTableChange: (table: SelectedTable | null) => void;
     onColumnsChange: (columns: SelectedTable | null) => void;
     onCalloutChange: (callout: SelectedTable | null) => void;
-    onSourceSettingsChange: (sourceSettings: SelectedTable | null) => void;
+    onSourceSettingsChange: (sourceSettings: SourceBlock | null) => void;
     onChartChange: (chart: SelectedTable | null) => void;
     onPropertyBlockChange: (block: SelectedTable | null) => void;
 };
@@ -84,10 +84,13 @@ export function BlockInspector({
         return <PropertyBlockInspector block={propertyBlock} canEdit={canEdit} onChange={onPropertyBlockChange} />;
     if (chart)
         return <ChartBlockInspector chart={chart} workspace={workspace} canEdit={canEdit} onChange={onChartChange} />;
-    if (sourceSettings?.element.type === 'music')
-        return <MusicInspector music={sourceSettings} canEdit={canEdit} onChange={onSourceSettingsChange} />;
-    if (sourceSettings)
-        return <MermaidInspector mermaid={sourceSettings} canEdit={canEdit} onChange={onSourceSettingsChange} />;
+    const SourceInspector = getSourceEditor(sourceSettings?.element.type)?.inspector;
+    if (sourceSettings && SourceInspector)
+        return (
+            <Suspense fallback={null}>
+                <SourceInspector source={sourceSettings} canEdit={canEdit} onChange={onSourceSettingsChange} />
+            </Suspense>
+        );
     if (table) return <TableInspector table={table} canEdit={canEdit} onChange={onTableChange} />;
     if (!image && callout) return <CalloutInspector callout={callout} canEdit={canEdit} onChange={onCalloutChange} />;
     if (!image && columns) return <ColumnInspector columns={columns} canEdit={canEdit} onChange={onColumnsChange} />;

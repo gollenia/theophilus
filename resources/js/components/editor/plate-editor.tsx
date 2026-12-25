@@ -80,7 +80,7 @@ import { show as showPublicArticle } from '@/routes/public-articles';
 import { BlockSettingsContext } from './block-settings-context';
 import { ListProjectDialog } from './list-project-dialog';
 import { ProjectBlockKit } from './project-block';
-import { isSourceBlock, SourceContext } from './source-context';
+import { insertedSourceBlock, isSourceBlock, SourceContext } from './source-context';
 
 type Document = { content: Value; content_version: number };
 export type PresentationHandle = {
@@ -104,7 +104,7 @@ type Props = {
     onSelectTable: (editor: EditorInstance, element: TElement | null) => void;
     onSelectColumns: (editor: EditorInstance, element: TElement | null) => void;
     onSelectCallout: (editor: EditorInstance, element: TElement | null) => void;
-    onSelectSource: (editor: EditorInstance, element: TElement | null) => void;
+    onSelectSource: (editor: EditorInstance, element: TElement | null, action: 'select' | 'edit') => void;
     onSelectChart: (editor: EditorInstance, element: TElement | null) => void;
     onSelectPropertyBlock: (editor: EditorInstance, element: TElement | null) => void;
     onBlockChange: (block: SelectedBlock | null) => void;
@@ -273,9 +273,9 @@ export function PlateEditor({
     const selectedColumnsId = useRef<unknown>(null);
     const selectedCalloutId = useRef<unknown>(null);
     const selectedSourceId = useRef<unknown>(null);
-    function selectSource(instance: EditorInstance, element: TElement) {
+    function editSource(instance: EditorInstance, element: TElement) {
         selectedSourceId.current = element.id ?? instance.api.findPath(element)?.join('.');
-        onSelectSource(instance, element);
+        onSelectSource(instance, element, 'edit');
     }
     const selectedChartId = useRef<unknown>(null);
     const selectedPropertyBlockId = useRef<unknown>(null);
@@ -428,7 +428,7 @@ export function PlateEditor({
                                 if (path) reportSelectedBlock({ editor, element, path, type: 'bible_reference' });
                             }}
                         >
-                            <SourceContext.Provider value={selectSource}>
+                            <SourceContext.Provider value={editSource}>
                                 <BlockCommentContext.Provider
                                     value={{
                                         annotations,
@@ -561,7 +561,7 @@ export function PlateEditor({
                                                     sourceBlock?.[0].id ?? sourceBlock?.[1].join('.') ?? null;
                                                 if (!editingInInspector && sourceId !== selectedSourceId.current) {
                                                     selectedSourceId.current = sourceId;
-                                                    onSelectSource(editor, sourceBlock?.[0] ?? null);
+                                                    onSelectSource(editor, sourceBlock?.[0] ?? null, 'select');
                                                 }
                                                 const callout = editor.api.above<TElement>({
                                                     match: { type: 'callout' },
@@ -604,6 +604,9 @@ export function PlateEditor({
                                                 }
                                             }}
                                             onValueChange={({ value }) => {
+                                                const inserted =
+                                                    canEdit && !draftsLoading && insertedSourceBlock(editor);
+                                                if (inserted) editSource(editor, inserted);
                                                 const selected = selectedMarkerBlock.current;
                                                 if (selected && typeof selected.element.id === 'string') {
                                                     const current = editor.api.node<TElement>({

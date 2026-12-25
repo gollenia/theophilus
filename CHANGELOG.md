@@ -2,6 +2,20 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.10](https://github.com/gollenia/theophilus/tree/v1.8.10) – 2026-12-25
+
+### Neu
+
+- Erledigte Aufgaben wandern standardmäßig nach 30 Tagen ins durchsuchbare Archiv. Im Profil kannst du die Frist ändern, die automatische Archivierung ausschalten oder das Archiv nach Bestätigung leeren. Einzelne Aufgaben lassen sich über das Kontextmenü archivieren und wiederherstellen.
+- Für Unterseiten als Karten kannst du die Spaltenzahl automatisch bestimmen lassen oder eine bis vier Spalten wählen. Auf Wunsch steht der Titel direkt im Bild. Beitragsbilder lassen sich im ursprünglichen Seitenverhältnis ohne Zuschnitt anzeigen.
+- Der Formeleditor bietet eigene Modi für Mathematik, Einheiten und Chemie mit passenden Eingabehilfen und Syntaxhervorhebung. Im Musikeditor kannst du die Tonart direkt in der Werkzeugleiste wählen.
+
+### Geändert
+
+- Bei neuen Codeblöcken öffnet sich der untere Editor direkt. Bestehende Blöcke bearbeitest du über das Stiftsymbol.
+- Die Aufgabenansicht gruppiert erledigte Aufgaben nach Abschlussdatum. Im Kanban-Board bleiben sie sieben Tage sichtbar.
+- Neue Illustrationen begleiten leere Aufgabenlisten, den Posteingang und die Ideenauswahl.
+
 ## [v1.8.9](https://github.com/gollenia/theophilus/tree/v1.8.9) – 2026-12-24
 
 ### Neu

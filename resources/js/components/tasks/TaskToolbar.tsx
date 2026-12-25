@@ -1,4 +1,15 @@
-import { ArrowDownWideNarrow, Columns3, Ellipsis, List, ListChecks, Plus, Search, Tags, X } from 'lucide-react';
+import {
+    Archive,
+    ArrowDownWideNarrow,
+    Columns3,
+    Ellipsis,
+    List,
+    ListChecks,
+    Plus,
+    Search,
+    Tags,
+    X,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +19,7 @@ import { ButtonGroup } from '@/components/ui/button-group';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
@@ -56,6 +68,14 @@ export function TaskToolbar({
 }) {
     const { t: tPlan } = useTranslation('planning');
 
+    const archived = filters.tab === 'archive';
+    const history = archived || filters.tab === 'completed';
+    const archiveItem = (
+        <DropdownMenuItem onClick={() => set({ ...filters, tab: archived ? 'all' : 'archive', status: '' })}>
+            {archived ? <ListChecks /> : <Archive />}
+            {tPlan(archived ? 'myTasks' : 'archive')}
+        </DropdownMenuItem>
+    );
     const [searchOpen, setSearchOpen] = useState(Boolean(search));
     const input = useRef<HTMLInputElement>(null);
     const pickerProps = { className: 'max-md:h-11', searchPlaceholder: tPlan('search') };
@@ -97,7 +117,7 @@ export function TaskToolbar({
                     onChange={(tag) => set({ ...filters, tag: tag === 'all' ? '' : tag })}
                 />
             </div>
-            {filters.tab !== 'completed' && (
+            {!history && (
                 <div className="grid gap-1">
                     {tPlan('status')}
                     <OptionCombobox
@@ -125,6 +145,7 @@ export function TaskToolbar({
             />
             <Input
                 type="search"
+                maxLength={255}
                 ref={input}
                 aria-label={tPlan('searchTasks')}
                 placeholder={tPlan('searchPlaceholder')}
@@ -143,7 +164,9 @@ export function TaskToolbar({
     return (
         <header className="flex flex-col gap-1 md:gap-5 md:border-b md:border-neutral-300 md:pb-3 dark:md:border-neutral-700">
             <div className="flex items-center md:flex-wrap md:gap-3">
-                <h1 className="mr-auto min-w-0 text-xl font-semibold tracking-tight">{tPlan('myTasks')}</h1>
+                <h1 className="mr-auto min-w-0 text-xl font-semibold tracking-tight">
+                    {tPlan(archived ? 'archive' : 'myTasks')}
+                </h1>
                 {mobile ? (
                     <>
                         <Button
@@ -175,76 +198,96 @@ export function TaskToolbar({
                                 <Ellipsis className="size-5" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56 [&_[role=menuitemradio]]:min-h-11">
-                                <DropdownMenuRadioGroup
-                                    value={filters.view}
-                                    onValueChange={(view) => set({ ...filters, view })}
-                                >
-                                    <DropdownMenuLabel>{tPlan('view')}</DropdownMenuLabel>
-                                    {views.map(([view, Icon]) => (
-                                        <DropdownMenuRadioItem key={view} value={view}>
-                                            <Icon /> {tPlan(view)}
-                                        </DropdownMenuRadioItem>
-                                    ))}
-                                </DropdownMenuRadioGroup>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuRadioGroup
-                                    value={sort}
-                                    onValueChange={(value) => onSort(value as TaskSort)}
-                                >
-                                    <DropdownMenuLabel>{tPlan('sort')}</DropdownMenuLabel>
-                                    {Object.entries(sortLabels).map(([key, label]) => (
-                                        <DropdownMenuRadioItem key={key} value={key} disabled={sortDisabled}>
-                                            {tPlan(label)}
-                                        </DropdownMenuRadioItem>
-                                    ))}
-                                </DropdownMenuRadioGroup>
+                                {!history && (
+                                    <>
+                                        <DropdownMenuRadioGroup
+                                            value={filters.view}
+                                            onValueChange={(view) => set({ ...filters, view })}
+                                        >
+                                            <DropdownMenuLabel>{tPlan('view')}</DropdownMenuLabel>
+                                            {views.map(([view, Icon]) => (
+                                                <DropdownMenuRadioItem key={view} value={view}>
+                                                    <Icon /> {tPlan(view)}
+                                                </DropdownMenuRadioItem>
+                                            ))}
+                                        </DropdownMenuRadioGroup>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuRadioGroup
+                                            value={sort}
+                                            onValueChange={(value) => onSort(value as TaskSort)}
+                                        >
+                                            <DropdownMenuLabel>{tPlan('sort')}</DropdownMenuLabel>
+                                            {Object.entries(sortLabels).map(([key, label]) => (
+                                                <DropdownMenuRadioItem key={key} value={key} disabled={sortDisabled}>
+                                                    {tPlan(label)}
+                                                </DropdownMenuRadioItem>
+                                            ))}
+                                        </DropdownMenuRadioGroup>
+                                        <DropdownMenuSeparator />
+                                    </>
+                                )}
+                                {archiveItem}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </>
                 ) : (
                     <>
-                        <ButtonGroup aria-label={tPlan('view')} className="shrink-0">
-                            {views.map(([view, Icon]) => (
-                                <Button
-                                    key={view}
-                                    size="sm"
-                                    variant={filters.view === view ? 'default' : 'outline'}
-                                    aria-pressed={filters.view === view}
-                                    onClick={() => set({ ...filters, view })}
-                                >
-                                    <Icon /> {tPlan(view)}
-                                </Button>
-                            ))}
-                        </ButtonGroup>
-                        <label className="flex items-center gap-1 text-sm">
-                            <ArrowDownWideNarrow size={16} />
-                            <select
-                                className="bg-background py-1"
-                                aria-label={tPlan('sort')}
-                                value={sort}
-                                disabled={sortDisabled}
-                                onChange={(event) => onSort(event.target.value as TaskSort)}
+                        {!history && (
+                            <>
+                                <ButtonGroup aria-label={tPlan('view')} className="shrink-0">
+                                    {views.map(([view, Icon]) => (
+                                        <Button
+                                            key={view}
+                                            size="sm"
+                                            variant={filters.view === view ? 'default' : 'outline'}
+                                            aria-pressed={filters.view === view}
+                                            onClick={() => set({ ...filters, view })}
+                                        >
+                                            <Icon /> {tPlan(view)}
+                                        </Button>
+                                    ))}
+                                </ButtonGroup>
+                                <label className="flex items-center gap-1 text-sm">
+                                    <ArrowDownWideNarrow size={16} />
+                                    <select
+                                        className="bg-background py-1"
+                                        aria-label={tPlan('sort')}
+                                        value={sort}
+                                        disabled={sortDisabled}
+                                        onChange={(event) => onSort(event.target.value as TaskSort)}
+                                    >
+                                        {Object.entries(sortLabels).map(([key, label]) => (
+                                            <option key={key} value={key}>
+                                                {tPlan(label)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </>
+                        )}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                render={<Button size="icon" variant="ghost" aria-label={tPlan('menu')} />}
                             >
-                                {Object.entries(sortLabels).map(([key, label]) => (
-                                    <option key={key} value={key}>
-                                        {tPlan(label)}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                <Ellipsis />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">{archiveItem}</DropdownMenuContent>
+                        </DropdownMenu>
                     </>
                 )}
-                <Button
-                    onClick={create}
-                    className="max-md:fixed max-md:right-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:h-12 max-md:rounded-full max-md:px-5 max-md:shadow-md"
-                >
-                    <Plus />
-                    {tPlan('newTask')}
-                </Button>
+                {!archived && (
+                    <Button
+                        onClick={create}
+                        className="max-md:fixed max-md:right-4 max-md:bottom-[calc(1rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:h-12 max-md:rounded-full max-md:px-5 max-md:shadow-md"
+                    >
+                        <Plus />
+                        {tPlan('newTask')}
+                    </Button>
+                )}
             </div>
             {mobile && searchOpen && searchField}
             <div className="flex flex-wrap items-center gap-4 text-base md:gap-5 md:text-sm">
-                {taskTabs.map((tab) => (
+                {(archived ? [...taskTabs, 'archive' as const] : taskTabs).map((tab) => (
                     <button
                         type="button"
                         key={tab}

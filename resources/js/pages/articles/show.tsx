@@ -19,6 +19,7 @@ import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-
 import { ProjectBlocksProvider } from '@/components/editor/project-block-data';
 import { PropertyBlockDataContext } from '@/components/editor/property-block';
 import { SourceEditor } from '@/components/editor/SourceEditor';
+import { getSourceEditor, type SourceBlock, type SourceDefinition } from '@/components/editor/source-registry';
 import { useAnnotations } from '@/components/editor/use-annotations';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -63,6 +64,7 @@ interface ArticleShowProps {
         content_version: number;
         updated_at?: string | null;
         full_width: boolean;
+        cover_original_size: boolean;
         header_layout: 'standard' | 'cover';
         font_family: DocumentFont;
     } | null;
@@ -109,8 +111,8 @@ function ArticleContent({
     const [selectedTable, setSelectedTable] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedColumns, setSelectedColumns] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedCallout, setSelectedCallout] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
-    const [selectedSource, setSelectedSource] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
-    const [sourceSettings, setSourceSettings] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
+    const [selectedSource, setSelectedSource] = useState<(SourceBlock & { definition: SourceDefinition }) | null>(null);
+    const [sourceSettings, setSourceSettings] = useState<SourceBlock | null>(null);
     const [selectedChart, setSelectedChart] = useState<{ editor: EditorInstance; element: TElement } | null>(null);
     const [selectedPropertyBlock, setSelectedPropertyBlock] = useState<{
         editor: EditorInstance;
@@ -410,7 +412,12 @@ function ArticleContent({
                 workspaces={workspaces}
             >
                 {headerLayout === 'cover' && (
-                    <ArticleCoverImage article={article} workspace={workspace} variant="cover">
+                    <ArticleCoverImage
+                        originalSize={layout.coverOriginalSize}
+                        article={article}
+                        workspace={workspace}
+                        variant="cover"
+                    >
                         <div className="flex items-center gap-3 px-6 pt-20 pb-5 sm:px-10">
                             {canEditDocument ? (
                                 <IconSelector article={article} workspace={workspace} cover />
@@ -438,7 +445,11 @@ function ArticleContent({
                 >
                     {headerLayout === 'standard' && (
                         <>
-                            <ArticleCoverImage article={article} workspace={workspace} />
+                            <ArticleCoverImage
+                                originalSize={layout.coverOriginalSize}
+                                article={article}
+                                workspace={workspace}
+                            />
                             <div className="flex items-center gap-3">
                                 {canEditDocument ? (
                                     <IconSelector article={article} workspace={workspace} />
@@ -540,11 +551,15 @@ function ArticleContent({
                                 setInspectorOpenRequest((value) => value + 1);
                             }
                         }}
-                        onSelectSource={(editor, element) => {
-                            setSelectedSource(element && canEditDocument ? { editor, element } : null);
-                            const settings = element?.type === 'mermaid' || element?.type === 'music';
-                            setSourceSettings(settings ? { editor, element } : null);
-                            if (settings) setInspectorTab('block');
+                        onSelectSource={(editor, element, action) => {
+                            const definition = getSourceEditor(element?.type);
+                            setSelectedSource(
+                                action === 'edit' && element && definition && canEditDocument
+                                    ? { editor, element, definition }
+                                    : null,
+                            );
+                            setSourceSettings(element && definition?.inspector ? { editor, element } : null);
+                            if (definition?.inspector) setInspectorTab('block');
                         }}
                         onSelectChart={(editor, element) => {
                             setSelectedChart(element ? { editor, element } : null);

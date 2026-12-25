@@ -16,22 +16,27 @@ export type CoverArticle = {
 export function ArticleCoverImage({
     article,
     workspace,
+    originalSize = false,
     variant = 'standard',
     children,
 }: {
     article: CoverArticle;
     workspace: { slug: string };
+    originalSize?: boolean;
     variant?: 'standard' | 'cover';
     children?: ReactNode;
 }) {
     const { t: tEditor } = useTranslation('editor');
 
     if (variant === 'standard' && !article.cover_image_path) return null;
+    const uncropped = originalSize && article.cover_image_path;
     return (
         <div
             className={
                 variant === 'cover'
-                    ? 'relative flex min-h-80 flex-col justify-end overflow-hidden bg-slate-800 text-white'
+                    ? uncropped
+                        ? 'relative grid grid-cols-1 items-end overflow-hidden bg-slate-800 text-white'
+                        : 'relative flex min-h-80 flex-col justify-end overflow-hidden bg-slate-800 text-white'
                     : 'relative mb-6'
             }
         >
@@ -42,8 +47,12 @@ export function ArticleCoverImage({
                     focusY={article.cover_focus_y}
                     className={
                         variant === 'cover'
-                            ? 'absolute inset-0 h-full w-full object-cover'
-                            : 'max-h-80 w-full rounded-lg object-cover'
+                            ? uncropped
+                                ? 'col-start-1 row-start-1 h-auto w-full self-center'
+                                : 'absolute inset-0 h-full w-full object-cover'
+                            : uncropped
+                              ? 'h-auto w-full rounded-lg'
+                              : 'max-h-80 w-full rounded-lg object-cover'
                     }
                     src={show.url(
                         { workspace, article },
@@ -51,13 +60,14 @@ export function ArticleCoverImage({
                     )}
                 />
             )}
-            {variant === 'cover' && (
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/20"
-                />
-            )}
-            {children && <div className="relative z-10">{children}</div>}
+            {variant === 'cover' && <CoverGradient />}
+            {children && <div className="relative z-10 col-start-1 row-start-1">{children}</div>}
         </div>
+    );
+}
+
+export function CoverGradient() {
+    return (
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/20" />
     );
 }

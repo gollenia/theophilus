@@ -22,6 +22,8 @@ class TaskService
                 if ($task->status === 'completed') {
                     $this->subtasks->completeAll($task);
                 }
+                $task->archived_at = null;
+                $task->archive_restored_at = null;
                 $task->completed_at = $task->status === 'completed' ? now() : null;
             }
             if ($task->recurrence_basis === 'schedule' && $task->due_date) {
@@ -65,7 +67,7 @@ class TaskService
             $index++;
         } while ($task->recurrence_basis === 'schedule' && $nextDate->lessThanOrEqualTo($threshold));
 
-        $next = $task->replicate(['reminded_at', 'remind_at', 'completed_at', 'list_position', 'kanban_position']);
+        $next = $task->replicate(['reminded_at', 'remind_at', 'completed_at', 'archived_at', 'archive_restored_at', 'list_position', 'kanban_position']);
         $next->status = 'pending';
         $next->previous_task_id = $task->id;
         $next->due_date = Carbon::instance($nextDate)->startOfDay();

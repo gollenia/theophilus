@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
@@ -113,7 +114,7 @@ test('cell refresh merges just the affected rows unless ordering or membership r
     $url = route('collections.show', [$workspace, $collection]);
     $this->withHeaders([
         'X-Inertia' => 'true',
-        'X-Inertia-Version' => app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()) ?? '',
+        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()) ?? '',
         'X-Inertia-Partial-Component' => 'collections/show',
         'X-Inertia-Partial-Data' => 'entries',
     ]);

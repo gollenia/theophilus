@@ -64,10 +64,10 @@ export function WorkspaceBottomPanel({
                 }}
                 className="absolute inset-x-0 -top-2 z-10 h-4 cursor-row-resize touch-none border-0 outline-none after:absolute after:top-1.5 after:left-1/2 after:h-1 after:w-12 after:-translate-x-1/2 after:rounded-full after:bg-neutral-300 hover:after:bg-primary focus-visible:after:bg-primary dark:after:bg-neutral-600"
             />
-            <div className="flex h-11 shrink-0 items-center gap-1 border-b bg-muted/40 px-3">
+            <div className="flex h-11 shrink-0 items-center gap-1 border-b border-neutral-300 bg-muted/40 px-3 dark:border-neutral-700">
                 <h2 className="mr-auto flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:size-4">
                     {icon}
-                    {title}
+                    <span className="truncate">{title}</span>
                 </h2>
                 {actions}
                 <ControlTooltip label={toggleLabel} side="top">

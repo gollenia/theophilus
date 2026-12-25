@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Task;
 use App\Models\TaskTag;
 use App\Models\User;
+use App\Services\TaskArchive;
 use App\Services\TaskFiles;
 use App\Services\TaskOrdering;
 use App\Services\TaskPresentation;
@@ -60,10 +61,22 @@ class TaskController extends Controller
             ->orderBy('title')->limit(30)->with('workspace:id,name,slug')->get(['id', 'title', 'workspace_id', 'collection_id'])]);
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, TaskArchive $archive): JsonResponse
     {
-        $data = $request->validate(['filter' => ['nullable', Rule::in(['all', 'open', 'today', 'planned', 'completed', 'projects'])], 'general' => ['boolean'], 'workspace_id' => ['nullable', 'integer'], 'timezone' => ['sometimes', 'timezone']]);
-        $query = Task::query()->where('user_id', $request->user()->id);
+        $data = $request->validate([
+            'filter' => ['nullable', Rule::in(['all', 'open', 'today', 'planned', 'completed', 'projects', 'archive'])],
+            'general' => ['boolean'],
+            'workspace_id' => ['nullable', 'integer'],
+            'timezone' => ['sometimes', 'timezone'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'tag' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:255'],
+        ]);
+        $archived = ($data['filter'] ?? 'all') === 'archive';
+        // Embedded project blocks still reference finished projects after archival.
+        $query = ($data['filter'] ?? null) === 'projects'
+            ? Task::query()->where('user_id', $this->owner($request)->id)
+            : $archive->tasks($this->owner($request), $archived);
         if (isset($data['workspace_id'])) {
             $query->where('workspace_id', $data['workspace_id']);
         }
@@ -79,12 +92,32 @@ class TaskController extends Controller
             default => null,
         };
 
+        $query->with($this->view->relations($this->owner($request), false));
+        if ($archived) {
+            if (isset($data['tag'])) {
+                $query->whereHas('tags', fn ($tags) => $tags->whereKey($data['tag']));
+            }
+            if (isset($data['q'])) {
+                $pattern = '%'.addcslashes($data['q'], '%_\\').'%';
+                $query->where(fn ($tasks) => $tasks->whereLike('title', $pattern)
+                    ->orWhereLike('description', $pattern)
+                    ->orWhereHas('subtasks', fn ($items) => $items->whereLike('title', $pattern))
+                    ->orWhereHas('tags', fn ($tags) => $tags->whereLike('name', $pattern)));
+            }
+            $page = $query->orderByDesc('completed_at')->orderByDesc('id')->simplePaginate(30);
+
+            return response()->json([
+                'has_more' => $page->hasMorePages(),
+                'data' => $page->getCollection()->map(fn (Task $task) => $this->view->present($this->owner($request), $task, false)),
+            ]);
+        }
+
         return response()->json([
             'sorting' => [
                 'list' => $request->user()->task_list_sort ?? 'due',
                 'kanban' => $request->user()->task_kanban_sort ?? 'due',
             ],
-            'data' => $query->with($this->view->relations($this->owner($request), false))->orderBy('id')->get()
+            'data' => $query->orderBy('id')->get()
                 ->map(fn (Task $task) => $this->view->present($this->owner($request), $task, false)),
         ]);
     }

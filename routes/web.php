@@ -16,6 +16,7 @@ use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\Settings\AboutController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagLinkController;
+use App\Http\Controllers\TaskArchiveController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskSubtaskController;
@@ -79,6 +80,9 @@ Route::middleware('auth')->group(function () {
     Route::get('my-tasks', [TaskController::class, 'page'])->name('tasks.page');
     Route::get('tasks/articles/search', [TaskController::class, 'search'])->name('tasks.search');
     Route::put('tasks/sorting', [TaskController::class, 'sorting'])->name('tasks.sorting');
+    Route::put('tasks/archive/preferences', [TaskArchiveController::class, 'preferences'])->name('tasks.archive.preferences');
+    Route::delete('tasks/archive', [TaskArchiveController::class, 'clear'])->name('tasks.archive.clear');
+    Route::patch('tasks/{task}/archive', [TaskArchiveController::class, 'update'])->name('tasks.archive.update');
     Route::apiResource('tasks', TaskController::class);
     Route::apiResource('tasks.subtasks', TaskSubtaskController::class)->only(['store', 'update', 'destroy'])->scoped();
     Route::apiResource('task-tags', TaskTagController::class)->except(['show']);

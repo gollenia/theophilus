@@ -6,6 +6,7 @@ import { PasskeySettings } from '@/components/workspace/PasskeySettings';
 import { ProfileAvatar } from '@/components/workspace/ProfileAvatar';
 import { ProfileInformation } from '@/components/workspace/ProfileInformation';
 import { ProfileLocalization } from '@/components/workspace/ProfileLocalization';
+import { ProfileTaskArchive } from '@/components/workspace/ProfileTaskArchive';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 
@@ -17,6 +18,7 @@ interface ProfileEditProps {
             last_name: string | null;
             email: string;
             is_admin: boolean;
+            task_archive_days: number;
             avatar_path?: string | null;
             updated_at?: string | null;
         };
@@ -46,6 +48,7 @@ export default function ProfileEdit({ auth, workspaces, passkeys }: ProfileEditP
                         </CardContent>
                     </Card>
                     <ProfileLocalization />
+                    <ProfileTaskArchive days={auth.user.task_archive_days} />
                     <PasskeySettings passkeys={passkeys} />
                 </section>
             </SettingsPageLayout>

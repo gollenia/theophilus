@@ -70,3 +70,14 @@ test('standard major and minor diagrams contain only their chord tones', () => {
         }
     }
 });
+
+test('hiding guitar diagrams keeps the chord names and lyrics', () => {
+    const source = '[C]Test';
+    const visible = formatMusic(source, null, 0);
+    const hidden = formatMusic(source, null, 0, false);
+    assert.ok(visible.paragraphs[0].lines[0].parts[0].diagram);
+    const part = hidden.paragraphs[0].lines[0].parts[0];
+    assert.equal(part.diagram, null);
+    assert.equal(part.chords, 'C');
+    assert.equal(hidden.text, visible.text);
+});

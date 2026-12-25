@@ -6,6 +6,7 @@ import { createPlatePlugin, PlateElement, type PlateElementProps, useReadOnly } 
 import { SlateElement, type SlateElementProps } from 'platejs/static';
 import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CoverGradient } from '@/components/article/ArticleCoverImage';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import ArticleIcon from '@/components/tree/ArticleIcon';
@@ -17,6 +18,7 @@ import { index as listChildPages } from '@/routes/articles/child-pages';
 import { show as showCover } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
 import { BlockSettingsContext } from './block-settings-context';
+import { childPageColumns } from './child-page-columns';
 
 interface ChildArticle {
     id: number;
@@ -30,7 +32,14 @@ interface ChildArticle {
     updated_at: string | null;
 }
 
-function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
+const gridColumns = {
+    1: 'grid-cols-1',
+    2: 'grid-cols-1 @min-[24rem]:grid-cols-2',
+    3: 'grid-cols-1 @min-[24rem]:grid-cols-2 @min-[32rem]:grid-cols-3',
+    4: 'grid-cols-1 @min-[24rem]:grid-cols-2 @min-[40rem]:grid-cols-4',
+};
+function ChildPageCards({ element }: { element: Record<string, unknown> }) {
+    const { sourceArticleId, columns, titleInImage } = element;
     const { t: tEditor } = useTranslation('editor');
 
     const { component, props } = usePage<{
@@ -89,44 +98,76 @@ function ChildPageCards({ sourceArticleId }: { sourceArticleId: unknown }) {
     }
 
     return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {children.map((child) => (
-                <Link
-                    key={child.id}
-                    href={showArticle({ workspace, article: child.id })}
-                    only={articleNavigationProps(component, workspace.id, workspace.id)}
-                    className="overflow-hidden rounded-lg border border-neutral-300 bg-card dark:border-border text-card-foreground transition-colors hover:bg-accent/50"
-                >
-                    {child.has_cover && (
-                        <CoverFocalImage
-                            alt=""
-                            className="aspect-video w-full object-cover"
-                            focusX={child.cover_focus_x}
-                            focusY={child.cover_focus_y}
-                            src={showCover.url(
+        <div className={`grid gap-4 ${gridColumns[childPageColumns(columns, children.length)]}`}>
+            {children.map((child) => {
+                const overlay = titleInImage === true && child.has_cover;
+                const title = (
+                    <div className="flex min-w-0 items-center gap-2">
+                        <ArticleIcon
+                            article={child}
+                            uploadUrl={showIcon.url(
                                 { workspace, article: child.id },
-                                { query: { size: 'card', v: child.updated_at ?? '' } },
+                                { query: { v: child.updated_at ?? '' } },
                             )}
+                            className={
+                                overlay
+                                    ? 'size-5 shrink-0 object-contain'
+                                    : 'size-5 shrink-0 object-contain text-muted-foreground'
+                            }
                         />
-                    )}
-                    <div className="space-y-1 p-4">
-                        <div className="flex min-w-0 items-center gap-2">
-                            <ArticleIcon
-                                article={child}
-                                uploadUrl={showIcon.url(
-                                    { workspace, article: child.id },
-                                    { query: { v: child.updated_at ?? '' } },
-                                )}
-                                className="size-5 shrink-0 object-contain text-muted-foreground"
-                            />
-                            <p className="min-w-0 truncate font-medium">{child.title || tEditor('unnamed')}</p>
-                        </div>
-                        {child.summary && (
-                            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{child.summary}</p>
-                        )}
+                        <p
+                            className={
+                                overlay
+                                    ? 'min-w-0 line-clamp-2 wrap-anywhere font-semibold'
+                                    : 'min-w-0 truncate font-medium'
+                            }
+                        >
+                            {child.title || tEditor('unnamed')}
+                        </p>
                     </div>
-                </Link>
-            ))}
+                );
+                return (
+                    <Link
+                        key={child.id}
+                        href={showArticle({ workspace, article: child.id })}
+                        only={articleNavigationProps(component, workspace.id, workspace.id)}
+                        className="overflow-hidden rounded-lg border border-neutral-300 bg-card dark:border-border text-card-foreground transition-colors hover:bg-accent/50"
+                    >
+                        {child.has_cover && (
+                            <div className="relative">
+                                <CoverFocalImage
+                                    alt=""
+                                    className="aspect-video w-full object-cover"
+                                    focusX={child.cover_focus_x}
+                                    focusY={child.cover_focus_y}
+                                    src={showCover.url(
+                                        { workspace, article: child.id },
+                                        { query: { size: 'card', v: child.updated_at ?? '' } },
+                                    )}
+                                />{' '}
+                                {overlay && (
+                                    <>
+                                        <CoverGradient />
+                                        <div className="absolute inset-x-0 bottom-0 p-3 text-white drop-shadow-sm">
+                                            {title}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                        {(!overlay || child.summary) && (
+                            <div className="space-y-1 p-4">
+                                {!overlay && title}
+                                {child.summary && (
+                                    <p className="whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
+                                        {child.summary}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </Link>
+                );
+            })}
         </div>
     );
 }
@@ -136,23 +177,23 @@ function ChildPagesElement(props: PlateElementProps) {
 
     const readOnly = useReadOnly();
     const selectBlock = useContext(BlockSettingsContext);
-    const cards = <ChildPageCards sourceArticleId={props.element.sourceArticleId} />;
+    const cards = <ChildPageCards element={props.element} />;
     return (
-        <PlateElement {...props} className="my-3">
+        <PlateElement {...props} className="@container my-3">
             <div contentEditable={false}>
                 {readOnly ? (
                     cards
                 ) : (
                     <BlockEditToolbar
-                        actionLabel="Unterseiten-Aktionen"
+                        actionLabel={tEditor('childPageSettings')}
                         actions={
                             <Button
                                 type="button"
                                 size="icon-sm"
                                 variant="ghost"
                                 className="size-7"
-                                aria-label={tEditor('selectParentPageInInspector')}
-                                title={tEditor('selectParentPage')}
+                                aria-label={tEditor('childPageSettings')}
+                                title={tEditor('childPageSettings')}
                                 onMouseDown={(event) => event.preventDefault()}
                                 onClick={() => {
                                     const path = props.editor.api.findPath(props.element);
@@ -175,8 +216,8 @@ function ChildPagesElement(props: PlateElementProps) {
 
 function StaticChildPagesElement(props: SlateElementProps) {
     return (
-        <SlateElement {...props} className="my-3">
-            <ChildPageCards sourceArticleId={props.element.sourceArticleId} />
+        <SlateElement {...props} className="@container my-3">
+            <ChildPageCards element={props.element} />
             {props.children}
         </SlateElement>
     );

@@ -1,0 +1,67 @@
+import type { EditorView } from '@codemirror/view';
+import type { TFunction } from 'i18next';
+import { type LucideIcon, Music, Sigma, Workflow } from 'lucide-react';
+import type { TElement } from 'platejs';
+import type { PlateEditor } from 'platejs/react';
+import { type ComponentType, lazy, type RefObject } from 'react';
+import type { CodeSyntax } from './code-editor';
+import { equationMode, equationModes } from './equation-mode.ts';
+
+export type SourceBlock = { editor: PlateEditor; element: TElement };
+export type SourceActionsProps = {
+    view: RefObject<EditorView | null>;
+    element: TElement;
+    update: (fields: Partial<TElement>) => boolean;
+};
+export type SourceInspectorProps = {
+    source: SourceBlock;
+    canEdit: boolean;
+    onChange: (source: SourceBlock | null) => void;
+};
+
+export type SourceDefinition = {
+    icon: LucideIcon;
+    field: string;
+    syntax: (element: TElement, t: TFunction<'editor'>) => CodeSyntax;
+    label: (t: TFunction<'editor'>) => string;
+    actions?: ComponentType<SourceActionsProps>;
+    inspector?: ComponentType<SourceInspectorProps>;
+};
+
+const equation: SourceDefinition = {
+    icon: Sigma,
+    field: 'texExpression',
+    syntax: (element) => equationModes[equationMode(element.mode)],
+    label: (t) => t('equationLatex'),
+    actions: lazy(() => import('./EquationEditorActions')),
+};
+
+const sourceEditors = new Map<string, SourceDefinition>([
+    ['equation', equation],
+    ['inline_equation', equation],
+    [
+        'mermaid',
+        {
+            icon: Workflow,
+            field: 'source',
+            syntax: () => ({ language: 'mermaid', placeholder: 'flowchart LR' }),
+            label: (t) => t('mermaidCode'),
+            inspector: lazy(() => import('./mermaid-inspector')),
+        },
+    ],
+    [
+        'music',
+        {
+            icon: Music,
+            field: 'chordpro',
+            syntax: (_, t) => ({ language: 'chordpro', placeholder: t('cLyricsWithGChords') }),
+            label: (t) => t('chordproText'),
+            actions: lazy(() => import('./MusicEditorActions')),
+            inspector: lazy(() => import('./music-inspector')),
+        },
+    ],
+]);
+
+export function getSourceEditor(type: unknown) {
+    return typeof type === 'string' ? sourceEditors.get(type) : undefined;
+}

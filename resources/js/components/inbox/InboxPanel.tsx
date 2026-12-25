@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Bell, Bot, Check, Ellipsis, Flag, Inbox, ListChecks, UserRound } from 'lucide-react';
+import { ArrowLeft, Bell, Bot, Check, Ellipsis, Flag, ListChecks, UserRound } from 'lucide-react';
 import type { Value } from 'platejs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,12 +9,15 @@ import { InboxNotificationPermission } from '@/components/inbox/InboxNotificatio
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { IllustratedEmptyState } from '@/components/ui/illustrated-empty-state';
 import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { useFormatters } from '@/i18n';
 import { show as showArticle } from '@/routes/articles';
 import { approve, destroy, index, open } from '@/routes/inbox';
 import { page as tasksPage } from '@/routes/tasks';
 import { show as showWorkspace } from '@/routes/workspaces';
+import letter from '../../../images/undraw_confidential-letter_k1ni.svg';
+import relaxing from '../../../images/undraw_relaxing-at-home_a1k2.svg';
 import { InboxActions } from './InboxActions';
 
 type InboxType =
@@ -71,6 +74,24 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
         if ((item.type === 'mcp_create' || item.type === 'mcp_edit') && !window.confirm(tLib('rejectConfirm'))) return;
         router.delete(destroy.url({ inboxItem: item.id }), { replace: mobile, preserveScroll: mobile });
     }
+    const header = (
+        <>
+            <h1 className="border-b border-neutral-300 px-4 py-4 text-xl font-semibold md:hidden dark:border-neutral-700">
+                {tLib('inbox')}
+            </h1>
+            <InboxNotificationPermission />
+        </>
+    );
+    if (!items.length && !selected) {
+        return (
+            <section className="flex min-h-[calc(100svh-3.5rem)] flex-col bg-background">
+                {header}
+                <div className="my-auto">
+                    <IllustratedEmptyState image={relaxing} width={960} height={509} label={tLib('emptyInbox')} />
+                </div>
+            </section>
+        );
+    }
     return (
         <section className="grid min-h-[calc(100svh-3.5rem)] bg-background grid-cols-1 md:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]">
             {/* Keep the list laid out beneath the mobile reader so Inertia can retain its scroll position. */}
@@ -79,10 +100,7 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                 scroll-region={mobile ? '' : undefined}
                 className={`min-w-0 border-neutral-300 max-md:col-start-1 max-md:row-start-1 max-md:h-[calc(100dvh-3.5rem)] max-md:overflow-y-auto max-md:pb-[env(safe-area-inset-bottom)] md:border-r dark:border-neutral-700 ${selected ? 'max-md:invisible' : ''}`}
             >
-                <h1 className="border-b border-neutral-300 px-4 py-4 text-xl font-semibold md:hidden dark:border-neutral-700">
-                    {tLib('inbox')}
-                </h1>
-                <InboxNotificationPermission />
+                {header}
                 {items.length ? (
                     items.map((item) => {
                         const label = tLib(item.type);
@@ -172,9 +190,8 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
                 className={`min-w-0 p-4 md:p-7 max-md:col-start-1 max-md:row-start-1 max-md:h-[calc(100dvh-3.5rem)] max-md:overflow-y-auto max-md:wrap-anywhere max-md:[&_button]:min-h-11 max-md:[&_a]:min-h-11 ${!selected ? 'max-md:hidden' : ''}`}
             >
                 {!selected ? (
-                    <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-                        <Inbox className="size-8" />
-                        <p className="text-sm">{tLib('pickItem')}</p>
+                    <div className="flex h-full min-h-48 items-center justify-center">
+                        <IllustratedEmptyState image={letter} width={668} height={568} label={tLib('pickItem')} />
                     </div>
                 ) : (
                     <>
