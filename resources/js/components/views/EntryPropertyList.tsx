@@ -26,6 +26,8 @@ export function displayValue(
             .join(', ');
     if (property.type === 'repeater') return formats.repeater(property, value?.value_text).value;
     if (!value) return '';
+    if (property.type === 'catalog')
+        return property.catalog?.items?.[value.value_text ?? '']?.name ?? value.value_text ?? '';
     if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
     if (property.type === 'person') return value.person?.name ?? '';
     if (property.type === 'duration') return formatDuration(value.value_number);

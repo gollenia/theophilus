@@ -22,7 +22,7 @@ test('pie charts save ranges and custom slices and validate their conditions', f
         ], 'slices' => []],
     ]];
     $url = route('workspaces.dashboard.update', $workspace);
-    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk()->json('version');
     expect($workspace->fresh()->dashboard)->toBe([$widget]);
     $widget['chart']['pie']['range_property_id'] = $foreign->id;
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
@@ -32,7 +32,7 @@ test('pie charts save ranges and custom slices and validate their conditions', f
     $widget['chart']['pie'] = ['mode' => 'custom', 'range_property_id' => null, 'ranges' => [], 'slices' => [
         ['id' => (string) Str::uuid(), 'label' => 'Hohe Berge', 'filters' => [['field' => (string) $height->id, 'operator' => '>=', 'value' => '3000']]],
     ]];
-    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->putJson($url, ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['chart']['pie']['slices'][0]['filters'][0]['field'] = (string) $foreign->id;
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
 });
@@ -44,10 +44,10 @@ test('workspace dashboards persist widget title visibility and reject invalid va
     $widget = ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'show_title' => false];
     $url = route('workspaces.dashboard.update', $workspace);
 
-    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk()->json('version');
     $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('dashboard.0.show_title', false));
     $widget['show_title'] = true;
-    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->putJson($url, ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['show_title'] = 'invalid';
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.show_title');
     expect($workspace->fresh()->dashboard[0]['show_title'])->toBeTrue();
@@ -60,10 +60,10 @@ test('workspace dashboards persist widget border settings and reject invalid val
     $widget = ['id' => (string) Str::uuid(), 'type' => 'text', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 3, 'show_border' => false];
     $url = route('workspaces.dashboard.update', $workspace);
 
-    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk()->json('version');
     $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page->where('dashboard.0.show_border', false));
     $widget['show_border'] = true;
-    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->putJson($url, ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['show_border'] = 'invalid';
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.show_border');
     expect($workspace->fresh()->dashboard[0]['show_border'])->toBeTrue();
@@ -180,7 +180,7 @@ test('chart filters only accept complete values and properties from their collec
         'filters' => [['field' => (string) $number->id, 'operator' => '>=', 'value' => '100']],
     ]];
     $url = route('workspaces.dashboard.update', $workspace);
-    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk()->json('version');
     expect($workspace->fresh()->dashboard)->toBe([$widget]);
     $this->get(route('workspaces.show', $workspace).'?dashboard_preview='.$other->id)->assertOk()->assertInertia(fn ($page) => $page->has('dashboardTables.'.$other->id.'.properties', 1));
     $widget['chart']['filters'][0]['field'] = (string) $foreign->id;
@@ -195,7 +195,7 @@ test('chart filters only accept complete values and properties from their collec
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable();
     $text = $collection->properties()->create(['name' => 'Name', 'key' => 'name', 'type' => 'text']);
     $widget['chart']['filters'][0]['field'] = (string) $text->id;
-    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->putJson($url, ['version' => $version, 'widgets' => [$widget]])->assertOk();
 });
 
 test('preserves the selected collection property order when saving the dashboard', function () {
@@ -378,9 +378,9 @@ test('workspace dashboards save weather widgets with or without a selected city'
     $workspace->members()->attach($editor, ['role' => 'editor']);
     $widget = ['id' => (string) Str::uuid(), 'type' => 'weather', 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16, 'weather' => ['mode' => 'today']];
     $url = route('workspaces.dashboard.update', $workspace);
-    $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($editor)->putJson($url, ['widgets' => [$widget]])->assertOk()->json('version');
     $widget['weather']['location'] = ['name' => 'Linz', 'latitude' => 48.3, 'longitude' => 14.3];
-    $this->putJson($url, ['widgets' => [$widget]])->assertOk();
+    $this->putJson($url, ['version' => $version, 'widgets' => [$widget]])->assertOk();
     expect($workspace->fresh()->dashboard)->toEqual([$widget]);
     unset($widget['weather']['location']['longitude']);
     $this->putJson($url, ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.weather.location.longitude');

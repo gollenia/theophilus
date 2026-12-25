@@ -136,6 +136,10 @@ function values(entry: CollectionEntry, property: CollectionProperty): (string |
             )
             .filter(Boolean);
     }
+    if (property.type === 'catalog' && stored.value_text) {
+        const item = property.catalog?.items?.[stored.value_text];
+        return [item?.name ?? stored.value_text];
+    }
     const text = textValue(stored.value_text, property.type);
     return text ? [text] : [];
 }

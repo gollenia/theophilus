@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateCollectionPropertyRequest;
 use App\Models\Collection;
 use App\Models\Property;
 use App\Models\Workspace;
+use App\Services\Catalogs\CatalogRegistry;
 use App\Services\FormulaService;
 use App\Services\InvalidFormula;
 use App\Services\Repeater;
@@ -32,13 +33,20 @@ class CollectionPropertyController extends Controller
         $dependencies = $property->type === 'formula' ? $this->validateFormula($formulaService, $data['expression'], $collection) : [];
         $options = $request->array('options');
         DB::transaction(function () use (&$property, $data, $dependencies, $options, $collection, $formulaService): void {
+            $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
             if ($property->type === 'formula') {
                 $this->saveFormula($property, $data['expression'], $dependencies);
             }
             $attributes = ['name' => $data['name']];
+            if ($property->type === 'catalog' && isset($data['catalog_id'])) {
+                app(CatalogRegistry::class)->definition($collection->workspace_id, $data['catalog_id']);
+                if ($property->configuration['catalog_id'] !== $data['catalog_id'] && ($property->values()->whereNotNull('value_text')->exists() || $this->dependentFormulas($collection, $property)->isNotEmpty())) {
+                    throw ValidationException::withMessages(['catalog_id' => __('catalog.inUse')]);
+                }
+                $attributes['configuration'] = [...$property->configuration, 'catalog_id' => $data['catalog_id']];
+            }
             if (isset($data['fields']) || isset($data['preview'])) {
-                $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
-                $attributes['configuration'] = Repeater::configuration($data, $property);
+                $attributes['configuration'] = Repeater::configuration($data, $property, $collection->workspace_id);
             }
             if (array_key_exists('show_in_calendar', $data)) {
                 $attributes['configuration'] = [...($property->configuration ?? []), 'show_in_calendar' => (bool) $data['show_in_calendar']];
@@ -72,6 +80,13 @@ class CollectionPropertyController extends Controller
             $ids = collect($options)->pluck('id')->filter()->values();
             abort_unless($property->options()->whereIn('id', $ids)->count() === $ids->count(), 422);
             $property->options()->whereNotIn('id', $ids)->delete();
+            // Free renamed labels before assigning them to allow swaps under the unique index.
+            $labels = $property->options()->pluck('label', 'id');
+            foreach ($data['options'] as $option) {
+                if (isset($option['id']) && $labels[$option['id']] !== $option['label']) {
+                    $property->options()->whereKey($option['id'])->update(['label' => (string) Str::uuid(), 'label_slot' => 0]);
+                }
+            }
             foreach ($data['options'] as $position => $option) {
                 $attributes = ['label' => $option['label'], 'color' => $option['color'] ?? null, 'position' => $position];
                 if ($property->type === 'status') {
@@ -141,10 +156,14 @@ class CollectionPropertyController extends Controller
         abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         abort_unless($property->type === 'multi_select', 422);
-        $data = $request->validate(['label' => ['required', 'string', 'max:255', Rule::unique('property_options', 'label')->where('property_id', $property->id)]]);
-        $option = $property->options()->create(['label' => $data['label'], 'value' => Str::uuid()->toString(), 'position' => $property->options()->count()]);
 
-        return response()->json($option, 201);
+        return DB::transaction(function () use ($request, $property) {
+            $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+            $data = $request->validate(['label' => ['required', 'string', 'max:255', Rule::unique('property_options', 'label')->where('property_id', $property->id)]]);
+            $option = $property->options()->create(['label' => $data['label'], 'value' => Str::uuid()->toString(), 'position' => ($property->options()->max('position') ?? -1) + 1]);
+
+            return response()->json($option, 201);
+        });
     }
 
     public function updateIcon(UpdateCollectionPropertyIconRequest $request, Workspace $workspace, Collection $collection, Property $property): JsonResponse
@@ -152,15 +171,18 @@ class CollectionPropertyController extends Controller
         abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
 
-        $property->update([
-            'configuration' => [
-                ...($property->configuration ?? []),
-                'icon_type' => $request->string('icon_type')->toString(),
-                'icon' => $request->string('icon')->toString(),
-            ],
-        ]);
+        return DB::transaction(function () use ($property, $request) {
+            $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+            $property->update([
+                'configuration' => [
+                    ...($property->configuration ?? []),
+                    'icon_type' => $request->string('icon_type')->toString(),
+                    'icon' => $request->string('icon')->toString(),
+                ],
+            ]);
 
-        return response()->json($property);
+            return response()->json($property);
+        });
     }
 
     public function store(StoreCollectionPropertyRequest $request, Workspace $workspace, Collection $collection, FormulaService $formulaService): RedirectResponse
@@ -186,7 +208,8 @@ class CollectionPropertyController extends Controller
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
                 'type' => $request->string('type')->toString(),
                 'configuration' => match ($request->input('type')) {
-                    'repeater' => Repeater::configuration($request->validated()),
+                    'catalog' => ['catalog_id' => app(CatalogRegistry::class)->definition($collection->workspace_id, $request->validated('catalog_id'))['code']],
+                    'repeater' => Repeater::configuration($request->validated(), null, $collection->workspace_id),
                     'date' => $request->boolean('show_in_calendar') ? ['show_in_calendar' => true] : null,
                     'number' => ['decimal_places' => $request->integer('decimal_places', 0), 'unit' => $request->input('unit')],
                     'formula' => $request->filled('unit') ? ['unit' => $request->input('unit')] : null,
@@ -221,7 +244,7 @@ class CollectionPropertyController extends Controller
             }
 
             $views = $collection->views()->where('presentation_type', 'table')
-                ->with(['columns' => fn ($columns) => $columns->orderBy('position')->orderBy('id')])->get();
+                ->lockForUpdate()->with(['columns' => fn ($columns) => $columns->orderBy('position')->orderBy('id')])->get();
             $positions = [];
             $newColumns = [];
             foreach ($views as $view) {

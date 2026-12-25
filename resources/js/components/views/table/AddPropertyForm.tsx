@@ -1,6 +1,7 @@
 import { ChevronsUpDown, Plus, X } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CatalogSelect } from '@/components/catalogs/CatalogPicker';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -28,6 +29,7 @@ export function AddPropertyForm({
         type: PropertyType;
         options: string[];
         option_colors: (string | null)[];
+        catalog_id?: string;
         fields?: RepeaterField[];
         preview?: RepeaterPreview;
         expression?: string;
@@ -38,6 +40,7 @@ export function AddPropertyForm({
 }) {
     const { t: tView } = useTranslation('collections');
 
+    const [catalog, setCatalog] = useState('');
     const repeater = useRepeaterSettings();
     const [showInCalendar, setShowInCalendar] = useState(false);
     const [decimalPlaces, setDecimalPlaces] = useState(0);
@@ -50,7 +53,7 @@ export function AddPropertyForm({
     const nextOptionId = useRef(1);
     const [options, setOptions] = useState([{ id: 0, label: '', color: null as string | null }]);
     if (repeater.editor) return repeater.editor;
-    const invalid = !name.trim() || (type === 'repeater' && !repeater.valid);
+    const invalid = !name.trim() || (type === 'catalog' && !catalog) || (type === 'repeater' && !repeater.valid);
     function submit(event: FormEvent): void {
         event.preventDefault();
         if (invalid) return;
@@ -59,6 +62,7 @@ export function AddPropertyForm({
         onSubmit({
             name,
             type,
+            ...(type === 'catalog' ? { catalog_id: catalog } : {}),
             ...(type === 'repeater' ? repeater.data : {}),
             options: filled.map((option) => option.label.trim()),
             option_colors: filled.map((option) => option.color),
@@ -137,6 +141,7 @@ export function AddPropertyForm({
                         </PopoverContent>
                     </Popover>
                 </PropertyDetails>
+                {type === 'catalog' && <CatalogSelect value={catalog} change={setCatalog} />}
                 {type === 'repeater' && repeater.overview}
                 {type === 'date' && <PropertyCalendar checked={showInCalendar} onChange={setShowInCalendar} />}
                 {type === 'number' && (

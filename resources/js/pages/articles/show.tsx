@@ -71,6 +71,7 @@ interface ArticleShowProps {
     propertyInspector: {
         collection: { id: number; name: string };
         entry: CollectionEntry;
+        catalogs?: import('@/components/catalogs/catalog').Catalogs;
         properties: CollectionProperty[];
         canEdit: boolean;
     } | null;
@@ -267,6 +268,8 @@ function ArticleContent({
                 propertyInspector
                     ? {
                           properties: propertyInspector.properties,
+                          catalogs: propertyInspector.catalogs,
+                          workspace: workspace.slug,
                           entry: {
                               ...propertyInspector.entry,
                               document_statistics:

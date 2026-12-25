@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateCollectionViewRequest;
 use App\Models\Collection;
 use App\Models\PropertyValue;
 use App\Models\Workspace;
+use App\Services\UpdatePositions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -183,7 +184,7 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['property_id' => ['required', 'integer'], 'column_order' => ['sometimes', 'array'], 'column_order.*' => ['required', 'string', 'distinct']]);
+        $data = $request->validate(['property_id' => ['required', 'integer'], 'expected_column_order' => ['sometimes', 'array'], 'column_order' => ['sometimes', 'array'], 'column_order.*' => ['required', 'string', 'distinct']]);
         $property = $collection->properties()->whereKey($data['property_id'])->whereIn('type', ['select', 'status'])->first();
         abort_unless($property !== null, 422);
         if (array_key_exists('column_order', $data)) {
@@ -196,6 +197,7 @@ class CollectionViewController extends Controller
             $settings = $view->settings ?? [];
             if (array_key_exists('column_order', $data)) {
                 abort_unless(($settings['property_id'] ?? null) === (int) $data['property_id'], 409);
+                abort_unless(($settings['column_order'] ?? []) === ($data['expected_column_order'] ?? []), 409, __('collections.order_conflict'));
                 $settings['column_order'] = $data['column_order'];
             } else {
                 $settings['property_id'] = (int) $data['property_id'];
@@ -214,11 +216,12 @@ class CollectionViewController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $data = $request->validate(['property_id' => ['required', 'integer'], 'article_id' => ['required', 'integer'], 'revision' => ['required', 'integer', 'min:0'], 'option_id' => ['nullable', 'integer'], 'order' => ['present', 'array'], 'order.*' => ['required', 'integer', 'distinct']]);
+        $data = $request->validate(['property_id' => ['required', 'integer'], 'article_id' => ['required', 'integer'], 'revision' => ['required', 'integer', 'min:0'], 'option_id' => ['nullable', 'integer'], 'expected_order' => ['sometimes', 'array'], 'expected_order.*' => ['integer'], 'order' => ['present', 'array'], 'order.*' => ['required', 'integer', 'distinct']]);
         $order = $request->array('order');
         DB::transaction(function () use ($collection, $data, $order): void {
             $view = $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
             abort_unless(($view->settings['property_id'] ?? null) === (int) $data['property_id'], 409);
+            abort_unless(($view->settings['order'] ?? []) === ($data['expected_order'] ?? []), 409, __('collections.order_conflict'));
             $property = $collection->properties()->whereKey($data['property_id'])->whereIn('type', ['select', 'status'])->firstOrFail();
             if (($data['option_id'] ?? null) !== null) {
                 abort_unless($property->options()->whereKey($data['option_id'])->exists(), 422);
@@ -246,40 +249,44 @@ class CollectionViewController extends Controller
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validated();
-        $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
-        if (isset($data['column_label'])) {
-            $label = $data['column_label'];
-            $column = $view->columns()->where('property_id', $label['property_id'])->firstOrFail();
-            $column->update(['settings' => [...($column->settings ?? []), 'hide_name' => (bool) $label['hidden']]]);
-        }
-        $settings = $request->safe()->only(['title_column_name']);
-        if (isset($data['column_width'])) {
-            $width = $data['column_width'];
-            if ((int) $width['property_id'] === 0) {
-                $settings['title_column_width'] = (int) $width['width'];
-            } else {
-                $column = $view->columns()->where('property_id', $width['property_id'])->firstOrFail();
-                $column->update(['width' => $width['width']]);
-            }
-        }
-        if ($settings !== []) {
-            DB::transaction(function () use ($view, $settings): void {
-                $lockedView = $view->newQuery()->whereKey($view->id)->lockForUpdate()->firstOrFail();
-                $lockedView->update(['settings' => [...($lockedView->settings ?? []), ...$settings]]);
-            });
-        }
-        if (array_key_exists('sorts', $data)) {
-            $propertyIds = collect($request->array('sorts'))->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);
-            abort_unless($collection->properties()->whereIn('id', $propertyIds)->whereNotIn('type', ['formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count() === $propertyIds->count(), 422);
-            $view->update(['query_definition' => [...($view->query_definition ?? []), 'sorts' => $data['sorts']]]);
-        }
-        if (array_key_exists('columns', $data)) {
-            abort_unless($view->columns()->whereIn('property_id', $data['columns'])->count() === count($data['columns']), 422);
-        }
-        foreach ($data['columns'] ?? [] as $position => $propertyId) {
-            $view->columns()->where('property_id', $propertyId)->update(['position' => $position]);
-        }
 
-        return response()->json($view->fresh(['columns.property.options']));
+        return DB::transaction(function () use ($collection, $data, $request) {
+            $view = $collection->views()->where('presentation_type', 'table')->lockForUpdate()->firstOrFail();
+            if (isset($data['column_label'])) {
+                $label = $data['column_label'];
+                $column = $view->columns()->where('property_id', $label['property_id'])->firstOrFail();
+                $column->update(['settings' => [...($column->settings ?? []), 'hide_name' => (bool) $label['hidden']]]);
+            }
+            $settings = $request->safe()->only(['title_column_name']);
+            if (isset($data['column_width'])) {
+                $width = $data['column_width'];
+                if ((int) $width['property_id'] === 0) {
+                    $settings['title_column_width'] = (int) $width['width'];
+                } else {
+                    $column = $view->columns()->where('property_id', $width['property_id'])->firstOrFail();
+                    $column->update(['width' => $width['width']]);
+                }
+            }
+            if ($settings !== []) {
+                $view->update(['settings' => [...($view->settings ?? []), ...$settings]]);
+            }
+            if (array_key_exists('sorts', $data)) {
+                $propertyIds = collect($request->array('sorts'))->pluck('property_id')->filter(fn ($id) => (int) $id !== 0);
+                abort_unless($collection->properties()->whereIn('id', $propertyIds)->whereNotIn('type', ['formula', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->count() === $propertyIds->count(), 422);
+                $view->update(['query_definition' => [...($view->query_definition ?? []), 'sorts' => $data['sorts']]]);
+            }
+            if (array_key_exists('columns', $data)) {
+                $current = $view->columns()->whereNotNull('property_id')->orderBy('position')->orderBy('id')->pluck('id', 'property_id')->all();
+                abort_unless(array_keys($current) === array_map('intval', $data['expected_columns']), 409, __('collections.order_conflict'));
+                abort_unless(count($current) === count($data['columns']) && ! array_diff($data['columns'], array_keys($current)), 422);
+                $positions = [];
+                foreach ($data['columns'] as $position => $propertyId) {
+                    $positions[$current[$propertyId]] = $position;
+                }
+                UpdatePositions::apply(DB::table('view_columns')->where('view_id', $view->id), $positions);
+            }
+
+            return response()->json($view->fresh(['columns.property.options']));
+        });
     }
 }

@@ -7,6 +7,7 @@ import {
     Clock3,
     Hash,
     Landmark,
+    Library,
     Link,
     Link2,
     List,
@@ -25,6 +26,7 @@ import {
 import type { PropertyType } from './types';
 
 export const propertyTypes: Record<PropertyType, { icon: LucideIcon }> = {
+    catalog: { icon: Library },
     repeater: { icon: ListPlus },
     text: { icon: Type },
     created_time: { icon: CalendarDays },

@@ -32,6 +32,7 @@ return [
     'unsupported' => 'This property is not supported yet.',
     'tags_column' => 'This collection already has a tags column.',
     'filled' => 'This cell is already filled.',
+    'order_conflict' => 'The order has changed. Check the latest order and try again.',
     'reload' => 'This cell changed elsewhere. Reload the latest values.',
     'changed' => 'This cell changed elsewhere.',
     'operator' => 'This operator is not supported.',

@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['value', 'label', 'color', 'position', 'is_archived', 'status_group', 'is_default'])]
 class PropertyOption extends Model
 {
+    protected $hidden = ['label_slot'];
+
     protected function casts(): array
     {
         return ['is_archived' => 'boolean', 'is_default' => 'boolean'];

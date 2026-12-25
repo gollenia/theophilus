@@ -1,13 +1,24 @@
 import type { TElement } from 'platejs';
 import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CatalogLabel } from '@/components/catalogs/CatalogPicker';
+import { bindCatalogs, type Catalogs } from '@/components/catalogs/catalog';
+import { AssignedTags } from '@/components/tags/TagSelector';
 import { displayValue } from '@/components/views/EntryPropertyList';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
 import { safeWebUrl } from '@/components/views/table/propertyFormatting';
+import { fieldValue, readRows } from '@/components/views/table/repeater';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
+import { show as showArticle } from '@/routes/articles';
+import { blockFields, propertyMode } from './property-display';
 
-export type PropertyBlockData = { entry: CollectionEntry; properties: CollectionProperty[] } | null;
+export type PropertyBlockData = {
+    entry: CollectionEntry;
+    properties: CollectionProperty[];
+    catalogs?: Catalogs;
+    workspace?: string;
+} | null;
 export const PropertyBlockDataContext = createContext<PropertyBlockData>(null);
 
 export function PropertyBlockContent({ element, editing = false }: { element: TElement; editing?: boolean }) {
@@ -15,8 +26,8 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
 
     const formats = usePropertyFormatters();
     const data = useContext(PropertyBlockDataContext);
-    const property = data?.properties.find((item) => item.id === element.propertyId);
-    if (!data || !property) {
+    const selected = data?.properties.find((item) => item.id === element.propertyId);
+    if (!data || !selected) {
         return editing ? (
             <p className="text-sm text-muted-foreground">
                 {!data
@@ -27,11 +38,187 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
             </p>
         ) : null;
     }
+    const property = data.catalogs ? bindCatalogs([selected], data.catalogs)[0] : selected;
+    const mode = propertyMode(property.type, element.display);
+    const stored = data.entry.property_values.find((item) => item.property_id === property.id);
+    const empty = editing ? <p className="text-sm text-muted-foreground">{tEditor('noValue')}</p> : null;
+    const heading = element.showHeading === true && <p className="mb-2 text-sm font-medium">{property.name}</p>;
+    if (property.type === 'tags')
+        return (
+            <div className={mode === 'card' ? 'rounded-lg border border-neutral-300 p-4 dark:border-border' : ''}>
+                {mode === 'label' || mode === 'card' ? (
+                    <p className="mb-1 text-sm text-muted-foreground">{property.name}</p>
+                ) : mode === 'list' ? (
+                    heading
+                ) : null}
+                <AssignedTags articleId={data.entry.id} readOnly vertical={mode === 'list'} />
+            </div>
+        );
+    if (mode === 'icon' || mode === 'details') {
+        const item = property.catalog?.items?.[stored?.value_text ?? ''];
+        if (!item) return stored?.value_text ? <p>{stored.value_text}</p> : empty;
+        return (
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+                {heading}
+                <CatalogLabel item={item} />
+                {mode === 'details' && (
+                    <dl className="mt-2 divide-y text-sm">
+                        {property.catalog?.fields.map((field) => {
+                            const value = formats.formatField(field, item.values[field.key]);
+                            return (
+                                value && (
+                                    <div key={field.key} className="grid grid-cols-2 gap-3 py-1.5">
+                                        <dt className="text-muted-foreground">{field.label}</dt>
+                                        <dd>{value}</dd>
+                                    </div>
+                                )
+                            );
+                        })}
+                    </dl>
+                )}
+            </div>
+        );
+    }
+    if (mode === 'list' || mode === 'table') {
+        const listStyle = 'space-y-1.5 [overflow-wrap:anywhere]';
+        if (property.type === 'relation') {
+            const links = data.entry.outgoing_relations.filter(
+                (r) => r.property_id === property.id && r.target_article,
+            );
+            return links.length ? (
+                <div>
+                    {heading}
+                    <ul className={listStyle}>
+                        {links.map((r) => {
+                            const title = r.target_article?.title || formats.unnamed;
+                            return (
+                                <li key={r.target_article_id}>
+                                    {data.workspace ? (
+                                        <a
+                                            className="underline underline-offset-4"
+                                            href={showArticle.url({
+                                                workspace: data.workspace,
+                                                article: r.target_article_id,
+                                            })}
+                                        >
+                                            {title}
+                                        </a>
+                                    ) : (
+                                        title
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            ) : (
+                empty
+            );
+        }
+        if (property.type === 'multi_select')
+            return stored?.options?.length ? (
+                <div>
+                    {heading}
+                    <ul className={listStyle}>
+                        {stored.options.map((option) => (
+                            <li key={option.id}>
+                                <PropertyOptionBadge option={option} />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ) : (
+                empty
+            );
+        const rows = readRows(stored?.value_text);
+        const { visible } = blockFields(property.configuration?.fields, element.fieldOrder, element.hiddenFields);
+        if (!rows.length || !visible.length) return empty;
+        const content = rows.map((row) =>
+            visible.map((field) => {
+                const raw = fieldValue(field, row);
+                const item =
+                    field.type === 'catalog' &&
+                    element.showIcons !== false &&
+                    field.catalog?.items?.[String(raw ?? '')];
+                return {
+                    field,
+                    item,
+                    value: item ? <CatalogLabel item={item} /> : formats.formatField(field, raw, field.unit),
+                };
+            }),
+        );
+        if (mode === 'list')
+            return (
+                <div>
+                    {heading}
+                    <ul className="space-y-3 [overflow-wrap:anywhere]">
+                        {content.map((cells, index) => {
+                            const [title, ...details] = cells.filter((cell) => cell.value);
+                            const subtitle = details.length > 0 && (
+                                <span className="block text-sm leading-snug text-muted-foreground">
+                                    {details.map(({ field, value }, i) => (
+                                        <span key={field.key}>
+                                            {i > 0 && <span aria-hidden="true"> · </span>}
+                                            {value}
+                                        </span>
+                                    ))}
+                                </span>
+                            );
+                            return (
+                                // biome-ignore lint/suspicious/noArrayIndexKey: Read-only repeater rows have no persistent ID.
+                                <li key={index}>
+                                    {title?.item ? (
+                                        <CatalogLabel item={title.item} listRow>
+                                            {subtitle}
+                                        </CatalogLabel>
+                                    ) : (
+                                        <>
+                                            <span className="block font-medium leading-snug">
+                                                {title?.value ?? '—'}
+                                            </span>
+                                            {subtitle}
+                                        </>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            );
+        return (
+            <div className="min-w-0 max-w-full">
+                {heading}
+                <div className="overflow-x-auto">
+                    <table aria-label={property.name} className="w-full text-left text-sm">
+                        <thead className={element.showHeader === false ? 'sr-only' : 'text-muted-foreground'}>
+                            <tr>
+                                {visible.map((field) => (
+                                    <th key={field.key} scope="col" className="border-b px-2 py-2 font-medium">
+                                        {field.label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {content.map((cells, index) => (
+                                // biome-ignore lint/suspicious/noArrayIndexKey: Read-only repeater rows have no persistent ID.
+                                <tr key={index}>
+                                    {cells.map(({ field, value }) => (
+                                        <td key={field.key} className="max-w-80 px-2 py-2 break-words tabular-nums">
+                                            {value || '—'}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+    }
     const value = displayValue(data.entry, property, formats);
-    const options = ['select', 'multi_select', 'status'].includes(property.type)
-        ? data.entry.property_values.find((item) => item.property_id === property.id)?.options
-        : undefined;
-    const mode = element.display === 'label' || element.display === 'card' ? element.display : 'value';
+    const options = ['select', 'multi_select', 'status'].includes(property.type) ? stored?.options : undefined;
+
     return (
         <div className={mode === 'card' ? 'rounded-lg border border-neutral-300 p-4 dark:border-border' : ''}>
             {mode !== 'value' && <p className="mb-1 text-sm text-muted-foreground">{property.name}</p>}

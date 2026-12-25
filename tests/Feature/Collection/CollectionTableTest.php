@@ -167,7 +167,7 @@ test('updates only valid table view sorts and column positions', function () {
     $view->columns()->create(['property_id' => $first->id, 'position' => 0]);
     $view->columns()->create(['property_id' => $second->id, 'position' => 1]);
 
-    $this->actingAs($editor)->putJson(route('collections.view.update', [$workspace, $collection]), ['sorts' => [['property_id' => $second->id, 'direction' => 'desc']], 'columns' => [$second->id, $first->id]])->assertOk();
+    $this->actingAs($editor)->putJson(route('collections.view.update', [$workspace, $collection]), ['sorts' => [['property_id' => $second->id, 'direction' => 'desc']], 'expected_columns' => [$first->id, $second->id], 'columns' => [$second->id, $first->id]])->assertOk();
 
     expect($view->fresh()->query_definition)->toBe(['sorts' => [['property_id' => $second->id, 'direction' => 'desc']]]);
     $this->assertDatabaseHas('view_columns', ['view_id' => $view->id, 'property_id' => $second->id, 'position' => 0]);

@@ -32,6 +32,7 @@ return [
     'unsupported' => 'Diese Property wird noch nicht unterstützt.',
     'tags_column' => 'Diese Sammlung hat bereits eine Tags-Spalte.',
     'filled' => 'Diese Zelle ist bereits ausgefüllt.',
+    'order_conflict' => 'Die Reihenfolge wurde inzwischen geändert. Prüfe den aktuellen Stand und versuche es erneut.',
     'reload' => 'Diese Zelle wurde anderswo geändert. Bitte lade die aktuellen Werte neu.',
     'changed' => 'Diese Zelle wurde anderswo geändert.',
     'operator' => 'Dieser Operator wird nicht unterstützt.',

@@ -31,6 +31,8 @@ import { DateEditor } from './DateCell';
 
 const RepeaterChart = lazy(() => import('./RepeaterChart'));
 
+import { CatalogPicker } from '@/components/catalogs/CatalogPicker';
+
 function InputField({
     field,
     value,
@@ -41,6 +43,10 @@ function InputField({
     onChange: (value: RepeaterRow[string]) => void;
 }) {
     const { t } = useTranslation('collections');
+    if (field.type === 'catalog')
+        return (
+            <CatalogPicker catalog={field.catalog} value={typeof value === 'string' ? value : null} onSave={onChange} />
+        );
     if (field.type === 'date')
         return <DateEditor label={field.label} value={typeof value === 'string' ? value : null} onSave={onChange} />;
     if (field.type === 'boolean')

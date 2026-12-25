@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateDashboardLayoutRequest;
 use App\Http\Requests\UpdateWorkspaceDashboardRequest;
 use App\Models\Collection;
 use App\Models\Workspace;
+use App\Services\EditVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class CollectionDashboardController extends Controller
         return response()->json([
             ...$data->props($workspace),
             'dashboard' => $widgets,
+            'dashboardVersion' => EditVersion::of($widgets),
             'dashboardFullWidth' => $view->settings['full_width'] ?? true,
             'dashboardTables' => $data->tables($workspace, $widgets),
         ]);
@@ -41,7 +43,7 @@ class CollectionDashboardController extends Controller
         $widgets = $request->validated('widgets');
         $validate->handle($workspace, $widgets);
 
-        return $this->save($collection, ['widgets' => $widgets]);
+        return $this->save($collection, ['widgets' => $widgets], $request);
     }
 
     public function layout(UpdateDashboardLayoutRequest $request, Workspace $workspace, Collection $collection): JsonResponse
@@ -52,13 +54,14 @@ class CollectionDashboardController extends Controller
     }
 
     /** @param array<string, mixed> $changes */
-    private function save(Collection $collection, array $changes): JsonResponse
+    private function save(Collection $collection, array $changes, ?UpdateWorkspaceDashboardRequest $request = null): JsonResponse
     {
-        DB::transaction(function () use ($collection, $changes): void {
+        DB::transaction(function () use ($collection, $changes, $request): void {
             $view = $collection->views()->where('presentation_type', 'dashboard')->whereNull('archived_at')->lockForUpdate()->firstOrFail();
+            $request?->checkDashboardVersion($view->settings['widgets'] ?? []);
             $view->update(['settings' => [...($view->settings ?? []), ...$changes]]);
         });
 
-        return response()->json($changes);
+        return response()->json(isset($changes['widgets']) ? $changes + ['version' => EditVersion::of($changes['widgets'])] : $changes);
     }
 }

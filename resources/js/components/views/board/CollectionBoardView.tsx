@@ -24,7 +24,7 @@ import { CardPropertySelector } from '../cards/CardPropertySelector';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { PropertyChoicePopover } from '../PropertyChoicePopover';
 import { PropertyOptionBadge } from '../table/PropertyOptionBadge';
-import { jsonRequest } from '../table/propertyValueApi';
+import { jsonRequest, RequestError } from '../table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '../table/types';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 
@@ -140,13 +140,14 @@ export function CollectionBoardView({
                         .find((entry) => entry.id === Number(articleId))
                         ?.property_values.find((value) => value.property_id === property.id)?.revision ?? 0,
                 option_id: target === 'unassigned' ? null : Number(target.replace('option-', '')),
+                expected_order: board?.settings?.order ?? [],
                 order: Object.values(next)
                     .flat()
                     .map((entry) => entry.id),
             });
             router.reload({ only: ['boardView', 'entries'], onFinish: () => setPending(false) });
-        } catch {
-            setError(tView('boardFailed'));
+        } catch (e) {
+            setError(e instanceof RequestError && e.status === 409 ? e.message : tView('boardFailed'));
             router.reload({ only: ['boardView', 'entries'], onFinish: () => setPending(false) });
         }
     }
@@ -202,6 +203,7 @@ export function CollectionBoardView({
                             setError('');
                             void jsonRequest(configure.url({ workspace, collection }), {
                                 property_id: property.id,
+                                expected_column_order: board?.settings?.column_order ?? [],
                                 column_order: Object.keys(next),
                             })
                                 .then(() =>
@@ -210,7 +212,15 @@ export function CollectionBoardView({
                                         onFinish: () => setPending(false),
                                     }),
                                 )
-                                .catch(() => {
+                                .catch((e) => {
+                                    if (e instanceof RequestError && e.status === 409) {
+                                        setError(e.message);
+                                        router.reload({
+                                            only: ['boardView', 'entries'],
+                                            onFinish: () => setPending(false),
+                                        });
+                                        return;
+                                    }
                                     setColumns(meta.previousValue);
                                     setPending(false);
                                     setError(tView('groupOrderFailed'));

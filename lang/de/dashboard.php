@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'conflict' => 'Das Dashboard wurde inzwischen geändert. Dein Entwurf ist noch offen. Prüfe vor dem Speichern die aktuelle Version.',
     'count_property' => 'Anzahl benötigt keine Zahlen-Property.',
     'conditions' => 'Bedingungen sind nur für Anzahl verfügbar.',
     'countdown' => 'Der Countdown enthält eine ungültige Sammlung, Datumseigenschaft oder Seite.',

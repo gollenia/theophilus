@@ -12,7 +12,10 @@ type RowOperation = { property_id: number } & (
 );
 type Instruction = Scalar | RowOperation | [string, ...Instruction[]];
 
+import { enrichRow } from '../../catalogs/catalog.ts';
+
 type Inputs = {
+    properties: CollectionProperty[];
     values: Map<number, PropertyValue>;
     rows: Map<number, RepeaterRow[]>;
 };
@@ -23,7 +26,8 @@ function rowsFor(inputs: Inputs, id: number) {
         rows = readRows(inputs.values.get(id)?.value_text);
         inputs.rows.set(id, rows);
     }
-    return rows;
+    const fields = inputs.properties.find((p) => p.id === id)?.configuration?.fields;
+    return fields?.some((f) => f.catalog_id) ? rows.map((r) => enrichRow(r, fields)) : rows;
 }
 
 function aggregateRows(operation: RowOperation, rows: RepeaterRow[]) {
@@ -66,6 +70,13 @@ function evaluate(node: Instruction, inputs: Inputs): Scalar | null | undefined 
     if (!Array.isArray(node))
         return typeof node === 'object' ? aggregateRows(node, rowsFor(inputs, node.property_id)) : node;
     const [op, ...args] = node;
+    if (op === 'catalog' || (op === 'prop' && args[1] === 'catalog')) {
+        const id = Number(args[0]);
+        const entry = inputs.properties.find((p) => p.id === id)?.catalog?.items?.[
+            inputs.values.get(id)?.value_text ?? ''
+        ];
+        return op === 'prop' ? (entry?.name ?? null) : (entry?.values[String(args[1])] ?? null);
+    }
     if (op === 'prop' || op === 'has_value') {
         if (op === 'has_value' && args[1] === 'repeater') return rowsFor(inputs, Number(args[0])).length > 0;
         const value = inputValue(inputs.values.get(Number(args[0])), String(args[1]));
@@ -150,6 +161,7 @@ export function previewResults(
         if (!plan?.inputs.includes(changed.property_id)) continue;
         if (!inputs) {
             inputs = {
+                properties,
                 values: new Map(entry.property_values.map((item) => [item.property_id, item])),
                 rows: new Map(),
             };

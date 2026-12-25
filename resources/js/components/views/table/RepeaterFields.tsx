@@ -9,6 +9,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { ArrowLeft, ChevronRight, GripVertical, List, Monitor, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CatalogSelect } from '@/components/catalogs/CatalogPicker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -211,6 +212,7 @@ function FieldEditor({
     const patch = (changes: Partial<RepeaterField>) => setField({ ...field, ...changes });
     const valid =
         field.label.trim() &&
+        (field.type !== 'catalog' || !!field.catalog_id) &&
         (field.type !== 'select' || field.options?.some((o) => o.trim())) &&
         (field.type !== 'formula' || field.expression?.trim());
     const id = useId();
@@ -273,6 +275,12 @@ function FieldEditor({
                     </SelectContent>
                 </Select>
             </PropertyDetails>
+            {field.type === 'catalog' && (
+                <CatalogSelect
+                    value={field.catalog_id}
+                    change={(catalog_id) => patch({ catalog_id, catalog: undefined })}
+                />
+            )}
             {field.type === 'select' && (
                 <PropertyOptions>
                     <Textarea
@@ -349,6 +357,7 @@ function fieldData(fields: RepeaterField[]) {
                 unit: field.unit?.trim() || null,
                 decimal_places: field.decimal_places ?? 2,
             };
+        if (field.type === 'catalog') return { ...base, catalog_id: field.catalog_id };
         if (field.type === 'select') return { ...base, options: field.options?.map((o) => o.trim()).filter(Boolean) };
         return base;
     });

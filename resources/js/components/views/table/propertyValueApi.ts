@@ -56,6 +56,16 @@ export function savePropertyValue(
     return jsonRequest<PropertyValue>(updateCell.url({ ...context, article, property }), {
         revision:
             context.revision ?? article.property_values.find((item) => item.property_id === property.id)?.revision ?? 0,
+        catalog_ids:
+            property.type === 'catalog'
+                ? { value: property.configuration?.catalog_id }
+                : property.type === 'repeater'
+                  ? Object.fromEntries(
+                        (property.configuration?.fields ?? [])
+                            .filter((f) => f.type === 'catalog')
+                            .map((f) => [f.key, f.catalog_id]),
+                    )
+                  : undefined,
         value,
         option_id: optionId,
         option_ids: optionIds,

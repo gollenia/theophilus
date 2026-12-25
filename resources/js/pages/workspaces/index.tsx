@@ -16,6 +16,7 @@ import { update as updateLayout } from '@/routes/dashboard/layout';
 export default function WorkspacesIndex({
     workspaces,
     dashboard,
+    dashboardVersion,
     dashboardArticles,
     dashboardRecentArticles,
     newestArticles,
@@ -25,6 +26,7 @@ export default function WorkspacesIndex({
 }: {
     workspaces: WorkspaceSummary[];
     dashboard: Widget[];
+    dashboardVersion: string;
     dashboardArticles: Article[];
     dashboardRecentArticles: Article[];
     newestArticles: Article[];
@@ -48,6 +50,7 @@ export default function WorkspacesIndex({
                 onWidthChange={(value) => void layout.changeWidth(value)}
                 articles={[]}
                 dashboard={dashboard}
+                dashboardVersion={dashboardVersion}
                 dashboardArticles={dashboardArticles}
                 recentArticles={dashboardRecentArticles}
                 newestArticles={newestArticles}

@@ -1,10 +1,12 @@
 import { autocompletion, type Completion, startCompletion } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view';
+import { usePage } from '@inertiajs/react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { CircleHelp, CodeXml, Plus } from 'lucide-react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type Catalogs, inputs } from '@/components/catalogs/catalog';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -67,9 +69,13 @@ export default function FormulaInput({
         change.current = onChange;
     }, [onChange]);
     const update = useCallback((text: string) => change.current(text), []);
+    const { catalogs } = usePage<{ catalogs: Catalogs }>().props;
     const sources = useMemo<FormulaSources>(
-        () => (fields ? { fields: fields.filter((f) => f.type === 'number') } : { properties: properties ?? [] }),
-        [properties, fields],
+        () =>
+            fields
+                ? { fields: inputs(fields, catalogs).filter((f) => f.type === 'number') }
+                : { properties: properties ?? [] },
+        [properties, fields, catalogs],
     );
     const extensions = useMemo(() => {
         const options: Completion[] = [];
@@ -78,6 +84,13 @@ export default function FormulaInput({
                 options.push({ label: field.label, apply: field.key, type: 'variable' });
         } else {
             for (const p of sources.properties) {
+                if (p.type === 'catalog')
+                    for (const f of p.catalog?.fields ?? [])
+                        options.push({
+                            label: p.name + ' › ' + f.label,
+                            apply: `catalog(${p.id}, "${f.key}")`,
+                            type: 'variable',
+                        });
                 if (p.type !== 'repeater') {
                     options.push({ label: p.name, apply: `prop(${p.id})`, type: 'variable' });
                     options.push({ label: `has_value · ${p.name}`, apply: `has_value(${p.id})`, type: 'function' });
@@ -88,7 +101,7 @@ export default function FormulaInput({
                     apply: `row_count(${p.id})`,
                     type: 'function',
                 });
-                const numbers = p.configuration?.fields?.filter(numericField) ?? [];
+                const numbers = inputs(p.configuration?.fields ?? [], catalogs).filter(numericField);
                 for (const f of numbers) {
                     for (const mode of ['sum', 'avg', 'max', 'min'] as const)
                         options.push({
@@ -119,9 +132,11 @@ export default function FormulaInput({
                         const rowId = row?.text.match(/\d+/)?.[0];
                         const nested =
                             'properties' in sources && rowId
-                                ? sources.properties
-                                      .find((p) => p.id === Number(rowId))
-                                      ?.configuration?.fields?.filter(numericField)
+                                ? inputs(
+                                      sources.properties.find((p) => p.id === Number(rowId))?.configuration?.fields ??
+                                          [],
+                                      catalogs,
+                                  ).filter(numericField)
                                 : undefined;
                         const word = context.matchBefore(/[\p{L}\p{N}_]+/u);
                         if (!context.explicit && !word) return null;
@@ -166,7 +181,7 @@ export default function FormulaInput({
                 '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: 'bold' },
             }),
         ];
-    }, [sources, raw, t]);
+    }, [sources, raw, t, catalogs]);
     function insert(text: string) {
         const view = editor.current?.view;
         if (!view) return;

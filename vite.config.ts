@@ -1,8 +1,9 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { createHash } from 'node:crypto';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -22,7 +23,8 @@ function serviceWorkerVersion(): Plugin {
                 .filter((output) => output.type !== 'chunk' || !output.facadeModuleId?.endsWith('.css'))
                 .map((output) => output.fileName)
                 .sort();
-            if (!files.includes(entry.fileName)) this.error('The application entry is missing from the offline assets.');
+            if (!files.includes(entry.fileName))
+                this.error('The application entry is missing from the offline assets.');
             this.emitFile({
                 type: 'asset',
                 fileName: 'service-worker-version.js',
@@ -44,6 +46,15 @@ export default defineConfig({
         react(),
         inertia(),
         wayfinder(),
+        {
+            name: 'ingredient-icons',
+            configureServer() {
+                execFileSync(process.execPath, ['scripts/update-ingredients.mjs']);
+            },
+            writeBundle() {
+                execFileSync(process.execPath, ['scripts/update-ingredients.mjs']);
+            },
+        },
         tailwindcss(),
         serviceWorkerVersion(),
     ],

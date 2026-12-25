@@ -1,10 +1,13 @@
 <?php
 
 use App\Actions\SortCollectionEntries;
+use App\Mcp\Servers\TheophilusServer;
+use App\Mcp\Tools\ReadDocument;
 use App\Models\Article;
 use App\Models\FileFolder;
 use App\Models\MediaAsset;
 use App\Models\MediaFolder;
+use App\Models\OAuthUser;
 use App\Models\Task;
 use App\Models\TaskSubtask;
 use App\Models\TaskTag;
@@ -12,7 +15,10 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceFile;
 use App\Services\AdoptSharedArticle;
+use App\Services\Catalogs\CatalogRegistry;
+use App\Services\CollectionChartData;
 use App\Services\DuplicateTreeItem;
+use App\Services\EditVersion;
 use App\Services\PdfBlockRenderer;
 use App\Services\TaskOrdering;
 use Illuminate\Database\Eloquent\Model;
@@ -52,7 +58,11 @@ test('dashboard validation batches access checks and properties across collectio
         $widgets[] = [...$base, 'id' => (string) Str::uuid(), 'type' => 'collection_table', 'collection_id' => $collection->id, 'property_ids' => [$property->id]];
         $widgets[] = [...$base, 'id' => (string) Str::uuid(), 'type' => 'article', 'article_id' => $article->id];
     }
-    $save = fn (array $items) => measuredQueries(fn () => $this->putJson($route, ['widgets' => $items])->assertOk());
+    $save = function (array $items) use ($route, $personal) {
+        $version = EditVersion::of(($personal ? $this->user : $this->workspace)->fresh()->dashboard ?? []);
+
+        return measuredQueries(fn () => $this->putJson($route, ['version' => $version, 'widgets' => $items])->assertOk());
+    };
     expect($save($widgets))->toBe($save(array_slice($widgets, 0, 2)));
 
     $widgets[0]['property_ids'] = $widgets[2]['property_ids'];
@@ -266,3 +276,60 @@ test('task details and compact lists load subtask data with a constant number of
         expect($measurements[1])->toBe($measurements[0]);
     }
 });
+
+test('collection and chart reads batch distinct catalogs including repeater fields', function (bool $chart) {
+    $workspace = $this->workspace;
+    $collection = $workspace->collections()->create(['name' => 'Recipes']);
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'All', 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Recipe']);
+    $counts = [];
+    foreach (range(1, 10) as $i) {
+        $code = "catalog$i";
+        $id = DB::table('catalogs')->insertGetId(['workspace_id' => $workspace->id, 'code' => $code, 'name' => $code, 'fields' => '[]']);
+        DB::table('catalog_entries')->insert(['catalog_id' => $id, 'code' => 'same', 'names' => json_encode(['en' => "Item $i"]), 'attributes' => '{}']);
+        $nested = $i % 2 === 0;
+        $config = $nested ? ['fields' => [['key' => 'food', 'type' => 'catalog', 'label' => 'Food', 'catalog_id' => $code]]] : ['catalog_id' => $code];
+        $field = $collection->properties()->create(['name' => $code, 'type' => $nested ? 'repeater' : 'catalog', 'key' => $code, 'configuration' => $config]);
+        $article->propertyValues()->forceCreate(['property_id' => $field->id, 'value_text' => $nested ? '[{"food":"same"}]' : 'same']);
+        if ($i !== 1 && $i !== 10) {
+            continue;
+        }
+        app(CatalogRegistry::class)->reset();
+        $counts[] = measuredQueries(function () use ($chart, $collection, $workspace, $code, $field, $i, $nested) {
+            if ($chart) {
+                $data = app(CollectionChartData::class)->forCollection($collection->fresh());
+                $text = $data['entries']->sole()->propertyValues->firstWhere('property_id', $field->id)->value_text;
+                expect($nested ? json_decode($text, true)[0]['food'] : $text)->toBe("Item $i");
+            } else {
+                $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn ($page) => $page->where("catalogs.$code.items.same.name", "Item $i"));
+            }
+        }, readsOnly: true);
+    }
+    expect($counts[1])->toBe($counts[0]);
+})->with(['table' => false, 'chart' => true]);
+
+test('MCP document reads batch target permissions and relation formulas', function (bool $growFormulas) {
+    $workspace = $this->user->workspaces()->where('mcp_read_enabled', true)->firstOrFail();
+    $oauth = OAuthUser::findOrFail($this->user->id);
+    $collection = $workspace->collections()->create(['name' => 'Links']);
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Links']);
+    $relation = $collection->properties()->create(['key' => 'links', 'type' => 'relation', 'name' => 'Links']);
+    $foreign = Article::factory()->create(['workspace_id' => Workspace::factory()->create(['name' => 'Foreign', 'slug' => 'foreign'])->id, 'title' => 'Hidden target']);
+    $article->outgoingRelations()->forceCreate(['property_id' => $relation->id, 'target_article_id' => $foreign->id]);
+    $counts = [];
+    foreach (range(1, 10) as $i) {
+        if ($i === 1 || ! $growFormulas) {
+            $target = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => "Visible target $i"]);
+            $article->outgoingRelations()->forceCreate(['property_id' => $relation->id, 'target_article_id' => $target->id]);
+        }
+        if ($i === 1 || $growFormulas) {
+            $property = $collection->properties()->create(['key' => "f$i", 'type' => 'formula', 'name' => "Has link $i"]);
+            $property->formula()->forceCreate(['expression' => "has_value($relation->id)", 'result_type' => 'boolean']);
+        }
+        if ($i === 1 || $i === 10) {
+            $counts[] = measuredQueries(fn () => TheophilusServer::actingAs($oauth)->tool(ReadDocument::class, ['document_id' => $article->id])
+                ->assertOk()->assertSee($target->title)->assertDontSee('Hidden target')->assertSee('"type":"formula","value":true'), readsOnly: true);
+        }
+    }
+    expect($counts[1])->toBe($counts[0]);
+})->with(['targets' => false, 'formulas' => true]);

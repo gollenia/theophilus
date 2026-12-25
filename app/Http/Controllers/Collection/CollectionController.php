@@ -10,6 +10,7 @@ use App\Models\Article;
 use App\Models\Collection;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Catalogs\CatalogRegistry;
 use App\Services\DuplicateTreeItem;
 use App\Services\FormulaService;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +33,7 @@ class CollectionController extends Controller
             && request()->header('X-Inertia');
         $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
         $collection->load($entriesOnly ? ['properties.formula'] : ['properties.options', 'properties.formula']);
+        $catalogs = $entriesOnly ? [] : app(CatalogRegistry::class)->page($workspace->id, $collection->properties);
         $sorts = $view->query_definition['sorts'] ?? [];
         $entries = $collection->articles()->with(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
         if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
@@ -85,6 +87,7 @@ class CollectionController extends Controller
             'availableViews' => $availableViews,
             'viewNames' => $viewNames,
             'viewIcons' => $viewIcons,
+            'catalogs' => $catalogs,
             'properties' => $view->columns->sortBy('position')->pluck('property')->filter()->values(),
             'cardProperties' => $collection->properties->sortBy('position')->values(),
             'formulaProperties' => $collection->properties->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->values(),

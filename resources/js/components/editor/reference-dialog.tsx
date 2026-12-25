@@ -93,7 +93,9 @@ export function ReferenceDialog({
                         value={{ workspace: { slug: result.workspace }, article: { id: result.article } }}
                     >
                         <Suspense fallback={<p role="status">{tEditor('loadingContent')}</p>}>
-                            <PropertyBlockDataContext.Provider value={result.properties}>
+                            <PropertyBlockDataContext.Provider
+                                value={result.properties && { ...result.properties, workspace: result.workspace }}
+                            >
                                 <StaticContent value={result.content} />
                             </PropertyBlockDataContext.Provider>
                         </Suspense>

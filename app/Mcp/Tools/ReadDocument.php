@@ -4,12 +4,11 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Support\Access;
 use App\Models\Article;
-use App\Models\Collection;
 use App\Models\Property;
+use App\Policies\ArticlePolicy;
 use App\Services\FormulaService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
-use InvalidArgumentException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -56,16 +55,22 @@ class ReadDocument extends Tool
                 $collection->load(['properties.formula']);
                 $article->load(['propertyValues.options', 'propertyValues.person:id,name']);
                 $collections[] = $collection->only(['id', 'name']);
-                $targets = $article->outgoingRelations()->with(['targetArticle.workspace', 'property'])->orderBy('position')->get();
-                $relations = $targets->filter(fn ($relation) => $relation->targetArticle
-                    && $relation->targetArticle->workspace?->mcp_read_enabled
-                    && Gate::forUser($user)->allows('view', $relation->targetArticle))
+                $targets = $article->outgoingRelations()->with([
+                    'property',
+                    'targetArticle' => fn ($query) => $query
+                        ->whereIn('articles.id', ArticlePolicy::viewableBy($user)->select('articles.id'))
+                        ->whereHas('workspace', fn ($workspace) => $workspace->where('mcp_read_enabled', true)),
+                ])->orderBy('position')->get();
+                // Formulas check link existence. Only visible targets may be included in the response.
+                $article->setRelation('outgoingRelations', $targets);
+                $formulas->populateResults($collection, [$article]);
+                $relations = $targets->filter(fn ($relation) => $relation->targetArticle !== null)
                     ->map(fn ($relation) => [
                         'property_id' => $relation->property_id,
                         'property_name' => $relation->property?->name,
                         'document' => $relation->targetArticle->only(['id', 'title', 'workspace_id', 'public_id']),
                     ])->values()->all();
-                $properties = $collection->properties->sortBy('position')->map(function (Property $property) use ($article, $collection, $document, $content, $relations, $formulas): array {
+                $properties = $collection->properties->sortBy('position')->map(function (Property $property) use ($article, $document, $content, $relations): array {
                     $stored = $article->propertyValues->firstWhere('property_id', $property->id);
                     $value = match ($property->type) {
                         'number', 'rating', 'duration' => $stored?->value_number === null ? null : (float) $stored->value_number,
@@ -80,7 +85,7 @@ class ReadDocument extends Tool
                         'created_time' => $article->created_at,
                         'last_edited_time' => collect([$article->updated_at, $document?->updated_at, ...$article->propertyValues->pluck('updated_at')])->filter()->max(),
                         'word_count', 'reading_time' => $this->documentStatistics($content)[$property->type],
-                        'formula' => $this->formulaValue($formulas, $property, $collection, $article),
+                        'formula' => $article->formula_results[$property->id]['value'] ?? null,
                         'rollup' => null,
                         default => $stored?->value_text,
                     };
@@ -98,15 +103,6 @@ class ReadDocument extends Tool
             'collections' => $collections, 'properties' => $properties, 'relations' => $relations,
             'next_offset' => $offset + count($blocks) < count($content) ? $offset + count($blocks) : null,
         ]);
-    }
-
-    private function formulaValue(FormulaService $formulas, Property $property, Collection $collection, Article $article): int|float|string|bool|null
-    {
-        try {
-            return $property->formula ? $formulas->evaluate($property->formula->expression, $collection, $article) : null;
-        } catch (InvalidArgumentException) {
-            return null;
-        }
     }
 
     /** @param array<array-key, mixed> $content

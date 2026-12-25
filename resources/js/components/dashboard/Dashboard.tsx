@@ -26,6 +26,7 @@ export function Dashboard({
     workspace,
     articles,
     dashboard,
+    dashboardVersion,
     dashboardArticles,
     recentArticles,
     newestArticles,
@@ -45,6 +46,7 @@ export function Dashboard({
     workspace?: WorkspaceSummary;
     articles: ArticleTreeItem[];
     dashboard: Widget[];
+    dashboardVersion: string;
     dashboardArticles: Article[];
     recentArticles: Article[];
     newestArticles: Article[];
@@ -77,6 +79,7 @@ export function Dashboard({
     const [widgets, setWidgets] = useState<Widget[]>(() => normalizeDashboardLayout(dashboard));
     const hasTasksWidget = widgets.some((widget) => widget.type === 'tasks');
     const hasTaskBoard = !!workspace && widgets.some((widget) => widget.type === 'task_kanban');
+    const version = useRef(dashboardVersion);
     const [savedWidgets, setSavedWidgets] = useState<Widget[]>(() => normalizeDashboardLayout(dashboard));
     const [editing, setEditing] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -153,6 +156,7 @@ export function Dashboard({
     const tables = { ...previewTables, ...dashboardTables };
     // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the draft only when switching workspaces.
     useEffect(() => {
+        version.current = dashboardVersion;
         setWidgets(normalizeDashboardLayout(dashboard));
         setSavedWidgets(normalizeDashboardLayout(dashboard));
         setEditing(false);
@@ -262,9 +266,14 @@ export function Dashboard({
             const response = await fetch(saveUrl, {
                 method: 'PUT',
                 headers: csrfHeaders(),
-                body: JSON.stringify({ widgets: prepared }),
+                body: JSON.stringify({ widgets: prepared, version: version.current }),
             });
+            if (response.status === 409) {
+                setError(tDash('conflict'));
+                return;
+            }
             if (!response.ok) throw new Error();
+            version.current = (await response.json()).version;
             setWidgets(prepared);
             setSavedWidgets(prepared);
             setEditing(false);

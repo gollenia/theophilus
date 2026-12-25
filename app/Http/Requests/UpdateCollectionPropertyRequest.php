@@ -19,6 +19,7 @@ class UpdateCollectionPropertyRequest extends FormRequest
     {
         return [
             ...Repeater::rules($this->property()?->type === 'repeater', false),
+            'catalog_id' => [$this->property()?->type === 'catalog' ? 'sometimes' : 'prohibited', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:255'],
             'show_in_calendar' => ['sometimes', $this->property()?->type === 'date' ? 'required' : 'prohibited', 'boolean'],
             'decimal_places' => ['sometimes', $this->property()?->type === 'number' ? 'required' : 'prohibited', 'integer', 'between:0,6'],

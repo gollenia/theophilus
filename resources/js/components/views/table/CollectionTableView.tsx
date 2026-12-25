@@ -299,7 +299,9 @@ export function CollectionTableView({
             }
             if (!response.ok) throw new Error();
             setPropertyToDelete(null);
-            router.reload({ only: ['entries', 'properties', 'cardProperties', 'formulaProperties', 'view'] });
+            router.reload({
+                only: ['entries', 'properties', 'cardProperties', 'formulaProperties', 'catalogs', 'view'],
+            });
         } catch {
             setDeletePropertyError(tView('propertyDeleteFailed'));
         } finally {
@@ -398,6 +400,7 @@ export function CollectionTableView({
                 property.type === 'text' ||
                 property.type === 'email' ||
                 property.type === 'url' ||
+                property.type === 'catalog' ||
                 property.type === 'bible_reference' ||
                 property.type === 'historical_date'
                     ? (value as string | null)
@@ -568,9 +571,15 @@ export function CollectionTableView({
         setProperties(next);
         try {
             await jsonRequest(updateView.url({ workspace, collection }), {
+                expected_columns: previous.map((p) => p.id),
                 columns: next.map((property) => property.id),
             });
-        } catch {
+        } catch (e) {
+            if (e instanceof RequestError && e.status === 409) {
+                setError(e.message);
+                router.reload({ only: ['properties', 'view', 'cardProperties', 'formulaProperties', 'catalogs'] });
+                return;
+            }
             setProperties(previous);
             setError(tView('orderFailed'));
         }
@@ -609,7 +618,12 @@ export function CollectionTableView({
                 icon_type: iconType,
                 icon,
             });
-        } catch {
+        } catch (e) {
+            if (e instanceof RequestError && e.status === 409) {
+                setError(e.message);
+                router.reload({ only: ['properties', 'view', 'cardProperties', 'formulaProperties', 'catalogs'] });
+                return;
+            }
             setProperties(previous);
             setError(tView('propertyIconFailed'));
         }
@@ -637,7 +651,7 @@ export function CollectionTableView({
         try {
             await jsonRequest(updateProperty.url({ workspace, collection, property }), changes, 'PATCH');
             closeProperty();
-            router.reload({ only: ['entries', 'properties', 'cardProperties', 'formulaProperties'] });
+            router.reload({ only: ['entries', 'properties', 'cardProperties', 'formulaProperties', 'catalogs'] });
         } catch (exception) {
             setProperties(previous);
             setFormulaError(exception instanceof Error ? exception.message : tView('propertyFailed'));

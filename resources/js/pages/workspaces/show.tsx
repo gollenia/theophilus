@@ -12,6 +12,7 @@ export default function WorkspaceShow(props: {
     workspaces: WorkspaceSummary[];
     articles: ArticleTreeItem[];
     dashboard: Widget[];
+    dashboardVersion: string;
     dashboardArticles: Article[];
     recentArticles: Article[];
     newestArticles: Article[];

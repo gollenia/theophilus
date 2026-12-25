@@ -26,8 +26,9 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [
             ...Repeater::rules($this->input('type') === 'repeater', true),
+            'catalog_id' => [$this->input('type') === 'catalog' ? 'required' : 'prohibited', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:text,repeater,number,date,historical_date,boolean,select,status,multi_select,tags,relation,email,url,rating,duration,person,location,formula,bible_reference,created_time,last_edited_time,word_count,reading_time'],
+            'type' => ['required', 'in:text,catalog,repeater,number,date,historical_date,boolean,select,status,multi_select,tags,relation,email,url,rating,duration,person,location,formula,bible_reference,created_time,last_edited_time,word_count,reading_time'],
             'insert_relative_to' => ['required_with:insert_side', 'integer', 'min:0'],
             'insert_side' => ['required_with:insert_relative_to', 'in:left,right'],
             'show_in_calendar' => ['sometimes', $this->input('type') === 'date' ? 'required' : 'prohibited', 'boolean'],

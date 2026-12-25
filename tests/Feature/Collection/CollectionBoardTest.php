@@ -29,7 +29,7 @@ test('configures board and persists moves and order', function () {
     expect($board->fresh()->settings['order'])->toBe([$second->id, $first->id]);
     expect($first->propertyValues()->sole()->options()->sole()->id)->toBe($option->id);
     $this->actingAs($user)->get(route('collections.show', [$workspace, $collection]))->assertInertia(fn (Assert $page) => $page->where('boardView.settings.property_id', $property->id)->where('boardView.settings.order', [$second->id, $first->id]));
-    $this->actingAs($user)->putJson($url, ['property_id' => $property->id, 'revision' => 1, 'article_id' => $first->id, 'option_id' => null, 'order' => [$first->id, $second->id]])->assertOk();
+    $this->actingAs($user)->putJson($url, ['property_id' => $property->id, 'expected_order' => [$second->id, $first->id], 'revision' => 1, 'article_id' => $first->id, 'option_id' => null, 'order' => [$first->id, $second->id]])->assertOk();
     expect($first->propertyValues()->sole()->options()->count())->toBe(0);
 });
 

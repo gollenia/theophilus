@@ -1,6 +1,7 @@
 import type { FormulaPreview } from './formulaPreview';
 import type { RepeaterField, RepeaterPreview } from './repeater';
 export type PropertyType =
+    | 'catalog'
     | 'repeater'
     | 'created_time'
     | 'last_edited_time'
@@ -40,7 +41,9 @@ export interface CollectionProperty {
     options: PropertyOption[];
     formula?: { expression: string; preview?: FormulaPreview } | null;
     people?: { id: number; name: string }[];
+    catalog?: import('../../catalogs/catalog').Catalog;
     configuration?: {
+        catalog_id?: string;
         fields?: RepeaterField[];
         preview?: RepeaterPreview;
         show_in_calendar?: boolean;

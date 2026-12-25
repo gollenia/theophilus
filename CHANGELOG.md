@@ -2,6 +2,24 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.0](https://github.com/gollenia/theophilus/tree/v1.9.0) – 2026-12-25
+
+### Neu
+
+- Unter **Extras → Kataloge** kannst du pro Workspace eigene Kataloge mit mehrsprachigen Namen, Icons und Zusatzfeldern anlegen und per JSON oder CSV importieren und exportieren.
+- Der mitgelieferte Zutatenkatalog nutzt Ingredient Icons. Eigene Übersetzungen und Zusatzfelder bleiben bei Paketupdates erhalten.
+- Die Property **Katalog** steht auch in Repeatern zur Verfügung. Die durchsuchbare Auswahl zeigt Icons und Namen. Formeln können auf aktuelle Zusatzwerte zugreifen, etwa auf Kalorien pro 100 g.
+- Property-Blöcke zeigen Repeater als Liste oder Tabelle. Im Inspektor bestimmst du Felder, Reihenfolge, Überschrift, Icons und Tabellenkopf. Für Katalogeinträge gibt es eine Detailansicht, für Tags, Mehrfachauswahl und Beziehungen eine Liste.
+
+### Behoben
+
+- Sammlungen und Diagramme laden Kataloge gebündelt. Beim Lesen über MCP werden Berechtigungen und Beziehungen für Formeln gemeinsam abgefragt.
+- Gleichzeitige Änderungen an Katalogen, Dashboards, Board-Reihenfolgen, Tabellenspalten und Property-Einstellungen sind besser vor gegenseitigem Überschreiben geschützt. Doppelte Optionsnamen werden beim Anlegen verhindert.
+
+### Update
+
+- Beim Aktualisieren beide Datenbankmigrationen ausführen und offene Browser-Tabs neu laden. Bestehende Options-IDs und Verknüpfungen bleiben erhalten.
+
 ## [v1.8.11](https://github.com/gollenia/theophilus/tree/v1.8.11) – 2026-12-25
 
 ### Neu

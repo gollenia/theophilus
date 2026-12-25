@@ -10,6 +10,7 @@ import {
     SelectColumn,
 } from 'react-data-grid';
 import { useTranslation } from 'react-i18next';
+import { CatalogLabel, CatalogPicker } from '@/components/catalogs/CatalogPicker';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { RepeaterPreviewValue } from './RepeaterPreviewValue';
@@ -389,6 +390,8 @@ export function CollectionTableGrid({
                             ''
                         );
                     }
+                    if (property.type === 'catalog')
+                        return <CatalogLabel item={property.catalog?.items?.[value?.value_text ?? '']} />;
                     if (property.type === 'bible_reference') {
                         const reference = parseBibleReference(value?.value_text);
                         return reference ? (
@@ -515,6 +518,15 @@ export function CollectionTableGrid({
                                           property={property}
                                           onClose={() => onClose(false)}
                                           onSave={onRowsSave}
+                                      />
+                                  );
+                              if (property.type === 'catalog')
+                                  return (
+                                      <CatalogPicker
+                                          catalog={property.catalog}
+                                          value={value?.value_text}
+                                          onSave={(next) => onValueSave(row, property, next)}
+                                          onClose={() => onClose(false)}
                                       />
                                   );
                               if (property.type === 'bible_reference')

@@ -7,6 +7,7 @@ import { getPrintReadiness } from '@/components/editor/print-readiness';
 import { type PropertyBlockData, PropertyBlockDataContext } from '@/components/editor/property-block';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
+import { TagProvider } from '@/components/tags/tags';
 import { Button } from '@/components/ui/button';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticle } from '@/routes/articles';
@@ -124,6 +125,7 @@ export default function PrintArticle({
                             propertyInspector
                                 ? {
                                       ...propertyInspector,
+                                      workspace: workspace.slug,
                                       entry: {
                                           ...propertyInspector.entry,
                                           document: {
@@ -135,7 +137,12 @@ export default function PrintArticle({
                                 : null
                         }
                     >
-                        <StaticContent value={content} />
+                        <TagProvider
+                            active={!!propertyInspector?.properties.some((p) => p.type === 'tags')}
+                            workspaceId={workspace.id}
+                        >
+                            <StaticContent value={content} />
+                        </TagProvider>
                     </PropertyBlockDataContext.Provider>
                 </StaticImageContext.Provider>
             </main>

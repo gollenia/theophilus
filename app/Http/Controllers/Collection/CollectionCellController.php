@@ -9,6 +9,7 @@ use App\Models\Collection;
 use App\Models\Property;
 use App\Models\PropertyValue;
 use App\Models\Workspace;
+use App\Services\Catalogs\CatalogRegistry;
 use App\Services\Repeater;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,15 @@ class CollectionCellController extends Controller
 
         return DB::transaction(function () use ($request, $workspace, $article, $property): JsonResponse {
             Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
-            if ($property->type === 'repeater') {
+            if (in_array($property->type, ['repeater', 'catalog'], true)) {
                 $property = Property::query()->whereKey($property->id)->sharedLock()->firstOrFail();
+                $bindings = $property->type === 'catalog'
+                    ? ['value' => $property->configuration['catalog_id']]
+                    : array_column(array_filter($property->configuration['fields'], fn ($field) => $field['type'] === 'catalog'), 'catalog_id', 'key');
+                $expected = $request->array('catalog_ids');
+                ksort($bindings);
+                ksort($expected);
+                abort_unless($bindings === $expected, 409, __('collections.reload'));
             }
             $value = PropertyValue::query()->firstOrNew(['article_id' => $article->id, 'property_id' => $property->id]);
             if ((int) ($value->revision ?? 0) !== $request->integer('revision')) {
@@ -65,6 +73,31 @@ class CollectionCellController extends Controller
         }
         $value->article_id = $article->id;
         $value->property_id = $property->id;
+        if ($property->type === 'catalog') {
+            app(CatalogRegistry::class)->check($workspace->id, $property->configuration['catalog_id'], $request->input('value'), $value->value_text);
+        }
+        if ($property->type === 'repeater') {
+            $encoded = Repeater::encode($request->input('value'), $property->configuration['fields']);
+            app(CatalogRegistry::class)->preload($workspace->id, [$property]);
+            $old = json_decode($value->value_text ?? '[]', true);
+            foreach ($property->configuration['fields'] as $field) {
+                if ($field['type'] !== 'catalog') {
+                    continue;
+                }
+                $available = array_count_values(array_filter(array_column($old, $field['key']), 'is_string'));
+                foreach (array_column($request->array('value'), $field['key']) as $id) {
+                    if ($id === null) {
+                        continue;
+                    }
+                    if (($available[$id] ?? 0) > 0) {
+                        $available[$id]--;
+
+                        continue;
+                    }
+                    app(CatalogRegistry::class)->check($workspace->id, $field['catalog_id'], $id);
+                }
+            }
+        }
         $value->latitude = null;
         $value->longitude = null;
         $value->value_text = null;
@@ -78,7 +111,7 @@ class CollectionCellController extends Controller
             $value->value_user_id = $personId;
         }
         match ($property->type) {
-            'repeater' => $value->value_text = Repeater::encode($request->input('value'), $property->configuration['fields']),
+            'repeater' => $value->value_text = $encoded,
             'number', 'rating', 'duration' => $value->value_number = $request->input('value'),
             'date' => $value->value_date = $request->input('value'),
             'boolean' => $value->value_boolean = $request->boolean('value'),

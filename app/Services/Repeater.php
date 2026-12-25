@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Property;
+use App\Services\Catalogs\CatalogRegistry;
 use Illuminate\Validation\ValidationException;
 
 final class Repeater
@@ -21,10 +22,11 @@ final class Repeater
             'preview.field' => ['nullable', 'string', 'max:48'],
             'preview.unit' => ['nullable', 'string', 'max:50'],
             'preview.show_count' => ['sometimes', 'boolean'],
-            'fields.*' => ['array:key,label,type,options,expression,unit,decimal_places'],
+            'fields.*' => ['array:key,label,type,options,expression,unit,decimal_places,catalog_id'],
             'fields.*.key' => ['required', 'string', 'distinct', 'regex:/^[a-z][a-z0-9_]{0,47}$/D', 'not_in:true,false,null,and,or,not,in,matches,contains,constructor,prototype'],
             'fields.*.label' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
-            'fields.*.type' => ['required', 'in:text,number,boolean,date,select,formula'],
+            'fields.*.type' => ['required', 'in:text,number,boolean,date,select,formula,catalog'],
+            'fields.*.catalog_id' => ['required_if:fields.*.type,catalog', 'exclude_unless:fields.*.type,catalog', 'string', 'max:100'],
             'fields.*.expression' => ['required_if:fields.*.type,formula', 'exclude_unless:fields.*.type,formula', 'string', 'max:1024'],
             'fields.*.unit' => ['exclude_unless:fields.*.type,formula', 'nullable', 'string', 'max:50'],
             'fields.*.decimal_places' => ['exclude_unless:fields.*.type,formula', 'integer', 'between:0,6'],
@@ -37,7 +39,7 @@ final class Repeater
      * @param  array<string,mixed>  $data
      * @return array<string,mixed>
      */
-    public static function configuration(array $data, ?Property $property = null): array
+    public static function configuration(array $data, ?Property $property = null, ?int $workspace = null): array
     {
         $config = $property->configuration ?? [];
         $fields = $data['fields'] ?? $config['fields'];
@@ -51,6 +53,9 @@ final class Repeater
             }
         }
         $numbers = array_values(array_filter($fields, fn ($field) => $field['type'] === 'number'));
+        if ($workspace) {
+            $numbers = array_merge($numbers, app(CatalogRegistry::class)->numbers($workspace, $fields));
+        }
         foreach ($fields as $i => $field) {
             $options = $field['options'] ?? [];
             if (count($options) !== count(array_unique($options))) {
@@ -95,6 +100,7 @@ final class Repeater
                     continue;
                 }
                 $valid = match ($columns[$key]['type']) {
+                    'catalog' => is_string($value) && strlen($value) <= 120,
                     'text' => is_string($value) && mb_strlen($value) <= 2000,
                     'number' => (is_int($value) || is_float($value)) && is_finite($value),
                     'boolean' => is_bool($value),
@@ -125,7 +131,7 @@ final class Repeater
                 continue;
             }
             $field = $next[$old['key']] ?? null;
-            if (! $field || $old['type'] !== $field['type'] || array_diff($old['options'] ?? [], $field['options'] ?? [])) {
+            if (! $field || ($old['catalog_id'] ?? null) !== ($field['catalog_id'] ?? null) || $old['type'] !== $field['type'] || array_diff($old['options'] ?? [], $field['options'] ?? [])) {
                 if ($property->values()->whereNotNull('value_text')->exists()) {
                     throw ValidationException::withMessages(['fields' => __('collections.repeater_in_use')]);
                 }

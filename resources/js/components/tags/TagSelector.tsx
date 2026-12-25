@@ -229,17 +229,23 @@ export function AssignedTags({
     target = { kind: 'article' },
     readOnly = false,
     showEmptyLabel = false,
+    vertical = false,
 }: {
     articleId: number;
     target?: Target;
     readOnly?: boolean;
     showEmptyLabel?: boolean;
+    vertical?: boolean;
 }) {
     const { store, links } = useAssignedTags(articleId, target);
     const [open, show] = useState(false);
     if (!store) return null;
     return (
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <div
+            className={
+                vertical ? 'flex min-w-0 flex-col items-start gap-1.5' : 'flex min-w-0 flex-wrap items-center gap-1'
+            }
+        >
             {links.map((link) => {
                 const tag = store.tags.find((t) => t.id === link.tag_id);
                 return (

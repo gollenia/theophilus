@@ -3,12 +3,19 @@
 namespace App\Http\Requests;
 
 use App\Models\Workspace;
+use App\Services\EditVersion;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateWorkspaceDashboardRequest extends FormRequest
 {
+    public function checkDashboardVersion(array $current): void
+    {
+        abort_unless(($this->validated('version') ?? EditVersion::of([])) === EditVersion::of($current)
+            || $current === $this->validated('widgets'), 409, __('dashboard.conflict'));
+    }
+
     public function authorize(): bool
     {
         $workspace = $this->route('workspace');
@@ -32,6 +39,7 @@ class UpdateWorkspaceDashboardRequest extends FormRequest
         $translations = ['sch_esword', 'bsb_esword', 'fra_esword', 'sbl_esword', 'wlc_esword'];
 
         return [
+            'version' => ['sometimes', 'string', 'size:64'],
             'widgets' => ['present', 'array', 'max:50'],
             'widgets.*' => ['required', 'array:id,type,x,y,w,h,text,article_id,title,collection_id,property_ids,icon,icon_type,color,grid_version,chart,map,metric,show_border,show_title,countdown,bookmarks,bible,weather,greeting'],
             'widgets.*.id' => ['required', 'uuid', 'distinct'],

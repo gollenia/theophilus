@@ -1,4 +1,5 @@
-export const fieldTypes = ['text', 'number', 'boolean', 'date', 'select', 'formula'] as const;
+import { type Catalog, enrichRow } from '../../catalogs/catalog.ts';
+export const fieldTypes = ['catalog', 'text', 'number', 'boolean', 'date', 'select', 'formula'] as const;
 export type RepeaterField = {
     key: string;
     label: string;
@@ -8,6 +9,9 @@ export type RepeaterField = {
     unit?: string | null;
     decimal_places?: number;
     instructions?: Arithmetic;
+    catalog_id?: string;
+    catalog?: Catalog;
+    sources?: RepeaterField[];
 };
 export type RepeaterRow = Record<string, string | number | boolean | null>;
 
@@ -72,7 +76,7 @@ export function calculate(instructions: Arithmetic | undefined, row: RepeaterRow
 }
 
 export function fieldValue(field: RepeaterField, row: RepeaterRow) {
-    return field.type === 'formula' ? calculate(field.instructions, row) : row[field.key];
+    return field.type === 'formula' ? calculate(field.instructions, enrichRow(row, field.sources)) : row[field.key];
 }
 
 export function summarize(rows: RepeaterRow[], field: RepeaterField, mode: RepeaterPreview['mode']) {

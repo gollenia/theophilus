@@ -19,6 +19,7 @@ type Data = Pick<
     'dashboard' | 'dashboardArticles' | 'recentArticles' | 'newestArticles' | 'dashboardTables' | 'dashboardCollections'
 > & {
     dashboardFullWidth: boolean;
+    dashboardVersion: string;
 };
 
 export default function CollectionDashboardView({ workspace, collection, workspaces, articles, ...targets }: Props) {

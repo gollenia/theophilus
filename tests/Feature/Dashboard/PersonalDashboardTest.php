@@ -36,10 +36,10 @@ test('personal dashboards persist widget title visibility and reject invalid val
     $user = User::factory()->create();
     $widget = personalWidget('text', ['show_title' => false]);
 
-    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.show_title', false));
     $widget['show_title'] = true;
-    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['show_title'] = 'invalid';
     $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.show_title');
     expect($user->fresh()->dashboard[0]['show_title'])->toBeTrue();
@@ -49,10 +49,10 @@ test('personal dashboards persist widget border settings and reject invalid valu
     $user = User::factory()->create();
     $widget = personalWidget('text', ['text' => 'Notiz', 'show_border' => false]);
 
-    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.show_border', false));
     $widget['show_border'] = true;
-    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$widget]])->assertOk();
     expect($user->fresh()->dashboard[0]['show_border'])->toBeTrue();
     $widget['show_border'] = 'invalid';
     $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable()->assertJsonValidationErrors('widgets.0.show_border');
@@ -109,12 +109,12 @@ test('recent and new pages respect sharing and removed access across workspaces'
     }
     $widget = personalWidget('article', ['article_id' => $shared->id]);
 
-    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardRecentArticles', 2)->has('newestArticles', 2));
     $shared->shares()->delete();
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardRecentArticles', 1)->has('newestArticles', 1)->has('dashboardArticles', 1));
     $widget['x'] = 1;
-    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['article_id'] = $shared->id + 1000;
     $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
 });
@@ -126,11 +126,11 @@ test('revoked collection access does not expose data or prevent moving an existi
     $collection = $workspace->collections()->create(['name' => 'Sammlung']);
     $widget = personalWidget('collection_table', ['collection_id' => $collection->id, 'property_ids' => []]);
 
-    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
     $workspace->members()->detach($user);
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardCollections', 0)->missing('dashboardTables.'.$collection->id));
     $widget['x'] = 1;
-    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['property_ids'] = [999];
     $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
 });
@@ -175,10 +175,10 @@ test('a removed property does not prevent rearranging an existing collection wid
     $property = $collection->properties()->create(['name' => 'Wert', 'key' => 'value', 'type' => 'text']);
     $widget = personalWidget('collection_table', ['collection_id' => $collection->id, 'property_ids' => [$property->id]]);
 
-    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
     $property->delete();
     $widget['x'] = 1;
-    $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$widget]])->assertOk();
 });
 
 test('personal dashboards save the hexadecimal converter widget', function () {
@@ -337,12 +337,12 @@ test('chart series select numeric and calculated repeater fields only within the
         ],
         'sort' => ['by' => 'category', 'direction' => 'asc'], 'limit' => null, 'show_legend' => true, 'show_grid' => true,
     ]]);
-    $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk();
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.chart.series.1.repeater_field', 'double'));
     $entry = $collection->articles()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Session']);
     $rows = $widget;
     $rows['chart']['category'] = ['property_id' => $sets->id, 'entry_id' => $entry->id, 'repeater_field' => 'note'];
-    $this->putJson(route('dashboard.update'), ['widgets' => [$rows]])->assertOk();
+    $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$rows]])->assertOk();
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->where('dashboard.0.chart.category.entry_id', $entry->id));
     $other = $workspace->collections()->create(['name' => 'Other'])->articles()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Other']);
     foreach ([['entry_id' => $other->id], ['repeater_field' => 'missing'], ['property_id' => $number->id]] as $invalid) {

@@ -6,6 +6,7 @@ import {
     FileStack,
     FolderPlus,
     Image,
+    Library,
     PanelLeftClose,
     PanelLeftOpen,
     X,
@@ -19,6 +20,7 @@ import { TemplateTree, type TemplateTreeItem } from '@/components/tree/TemplateT
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { ControlTooltip } from '@/components/ui/tooltip';
+import { index as catalogIndex } from '@/routes/catalogs';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
@@ -84,6 +86,7 @@ export function WorkspaceSidebar({
     workspace,
     workspaces,
 }: WorkspaceSidebarProps) {
+    const { t: tc } = useTranslation('catalog');
     const { t } = useTranslation('navigation');
     const page = usePage();
     const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -404,6 +407,14 @@ export function WorkspaceSidebar({
                                 </div>
                             )}
                             <FileSidebar workspace={workspace} />
+                            <Link
+                                href={catalogIndex.url({ workspace })}
+                                className="mt-2 flex items-center gap-1.5 rounded-md py-1 pl-7 text-sm hover:bg-accent/50 aria-[current=page]:bg-accent"
+                                aria-current={page.component === 'catalogs/index' ? 'page' : undefined}
+                            >
+                                <Library className="size-4" />
+                                {tc('title')}
+                            </Link>
                         </SidebarSection>
                     )}
                 </div>

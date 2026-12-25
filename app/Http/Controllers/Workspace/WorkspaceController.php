@@ -14,6 +14,7 @@ use App\Jobs\GenerateArticleEmbeddings;
 use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\EditVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,7 @@ class WorkspaceController extends Controller
             'workspaces' => $this->workspaces(),
             'recentArticles' => $recentArticles,
             'dashboard' => $dashboard,
+            'dashboardVersion' => EditVersion::of($user->dashboard ?? []),
             'dashboardFullWidth' => $user->dashboard_full_width,
             'dashboardArticles' => fn () => $dashboardData->accessibleArticles($user)->with('workspace:id,name,slug')->orderBy('title')->get($fields),
             'newestArticles' => fn () => $dashboardData->accessibleArticles($user)->with('workspace:id,name,slug')->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get($fields),
@@ -107,6 +109,7 @@ class WorkspaceController extends Controller
             'articles' => $articles,
             'workspaces' => $this->workspaces(),
             'dashboard' => $workspace->dashboard ?? [],
+            'dashboardVersion' => EditVersion::of($workspace->dashboard ?? []),
             'dashboardFullWidth' => $workspace->dashboard_full_width,
             ...$dashboardData->props($workspace),
             'dashboardTables' => fn () => $dashboardData->tables($workspace, $workspace->dashboard ?? [], request()->integer('dashboard_preview')),
@@ -117,9 +120,13 @@ class WorkspaceController extends Controller
     {
         $data = $request->validated();
         $validateWidgets->handle($workspace, $data['widgets']);
-        $workspace->forceFill(['dashboard' => $data['widgets']])->save();
+        DB::transaction(function () use ($workspace, $request, $data) {
+            $locked = Workspace::whereKey($workspace->id)->lockForUpdate()->firstOrFail();
+            $request->checkDashboardVersion($locked->dashboard ?? []);
+            $locked->forceFill(['dashboard' => $data['widgets']])->save();
+        });
 
-        return response()->json(['widgets' => $workspace->dashboard]);
+        return response()->json(['widgets' => $data['widgets'], 'version' => EditVersion::of($data['widgets'])]);
     }
 
     public function update(UpdateWorkspaceRequest $request, Workspace $workspace): RedirectResponse

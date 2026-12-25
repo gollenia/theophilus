@@ -15,6 +15,7 @@ export function usePropertyFormatters() {
         const labels = { yes: t('yes'), no: t('no'), ce: t('ce'), bce: t('bce') };
         function formatField(field: RepeaterField, value: RepeaterRow[string] | undefined, unit?: string | null) {
             if (value == null) return '';
+            if (field.type === 'catalog') return field.catalog?.items?.[String(value)]?.name ?? String(value);
             if (field.type === 'date') return formatDate(String(value), region);
             if (field.type === 'formula' && typeof value === 'number')
                 return formatNumber(value, field.decimal_places ?? 2, unit || field.unit, region);

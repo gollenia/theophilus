@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CatalogSelect } from '@/components/catalogs/CatalogPicker';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Input } from '@/components/ui/input';
@@ -21,6 +22,7 @@ type Option = {
 export type PropertyUpdate = {
     name: string;
     options?: Option[];
+    catalog_id?: string;
     fields?: RepeaterField[];
     preview?: RepeaterPreview;
     expression?: string;
@@ -48,6 +50,7 @@ export function EditPropertyForm({
 }) {
     const { t: tView } = useTranslation('collections');
 
+    const [catalog, setCatalog] = useState(property.configuration?.catalog_id ?? '');
     const repeater = useRepeaterSettings(property, entries);
     const [showInCalendar, setShowInCalendar] = useState(property.configuration?.show_in_calendar ?? false);
     const [decimalPlaces, setDecimalPlaces] = useState(property.configuration?.decimal_places ?? 0);
@@ -75,12 +78,14 @@ export function EditPropertyForm({
                     event.preventDefault();
                     if (
                         !name.trim() ||
+                        (property.type === 'catalog' && !catalog) ||
                         (property.type === 'repeater' && !repeater.valid) ||
                         (hasOptions && options.some((option) => !option.label.trim()))
                     )
                         return;
                     onSave(property, {
                         name,
+                        ...(property.type === 'catalog' ? { catalog_id: catalog } : {}),
                         ...(property.type === 'repeater' ? repeater.data : {}),
                         options: hasOptions ? options : undefined,
                         expression: property.type === 'formula' ? expression : undefined,
@@ -103,6 +108,7 @@ export function EditPropertyForm({
                         {tView('type')} {tView(`types.${property.type}`)}
                     </p>
                 </PropertyDetails>
+                {property.type === 'catalog' && <CatalogSelect value={catalog} change={setCatalog} />}
                 {property.type === 'repeater' && repeater.overview}
                 {property.type === 'date' && <PropertyCalendar checked={showInCalendar} onChange={setShowInCalendar} />}
                 {property.type === 'number' && (
@@ -261,6 +267,7 @@ export function EditPropertyForm({
                     form="edit-property-form"
                     disabled={
                         !name.trim() ||
+                        (property.type === 'catalog' && !catalog) ||
                         (property.type === 'repeater' && !repeater.valid) ||
                         (hasOptions && options.some((option) => !option.label.trim()))
                     }

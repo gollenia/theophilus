@@ -400,6 +400,7 @@
         "duration": "Dauer",
         "person": "Person",
         "location": "Ort",
+        "catalog": "Katalog",
         "bible_reference": "Bibelstelle",
         "number": "Zahl",
         "date": "Datum",

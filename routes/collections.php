@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\Collection\CollectionCellController;
 use App\Http\Controllers\Collection\CollectionController;
 use App\Http\Controllers\Collection\CollectionDashboardController;
@@ -10,6 +11,10 @@ use App\Http\Controllers\Collection\CollectionPropertyController;
 use App\Http\Controllers\Collection\CollectionSmartFillController;
 use App\Http\Controllers\Collection\CollectionViewController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('catalogs', [CatalogController::class, 'index'])->name('catalogs.index');
+Route::post('catalogs', [CatalogController::class, 'save'])->name('catalogs.save');
+Route::get('catalogs/{code}/export/{format}', [CatalogController::class, 'export'])->whereIn('format', ['csv', 'json'])->name('catalogs.export');
 
 Route::post('collections/{collection}/duplicate', [CollectionController::class, 'duplicate'])->name('collections.duplicate');
 Route::resource('collections', CollectionController::class)->only(['store', 'show', 'update', 'destroy']);

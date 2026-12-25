@@ -27,8 +27,11 @@ class UpdateCollectionCellRequest extends FormRequest
     {
         return [
             'revision' => ['required', 'integer', 'min:0'],
+            'catalog_ids' => ['sometimes', 'array'],
+            'catalog_ids.*' => ['string', 'max:100'],
             'only_if_empty' => ['sometimes', 'boolean'],
             'value' => match ($this->property()?->type) {
+                'catalog' => ['present', 'nullable', 'string', 'max:120'],
                 'repeater' => ['present', 'nullable', 'array', 'list', 'max:500'],
                 'email' => ['nullable', 'string', 'email', 'max:255'],
                 'url' => ['nullable', 'string', 'url:http,https', 'max:2048'],

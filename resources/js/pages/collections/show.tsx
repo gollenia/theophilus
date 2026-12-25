@@ -68,7 +68,10 @@ interface Collection {
     default_template_id: number | null;
 }
 
+import { bindCatalogs, type Catalogs } from '@/components/catalogs/catalog';
+
 interface CollectionShowProps {
+    catalogs: Catalogs;
     workspace: WorkspaceSummary;
     workspaces: WorkspaceSummary[];
     articles: ArticleTreeItem[];
@@ -89,7 +92,16 @@ interface CollectionShowProps {
 }
 
 export default function CollectionShow(props: CollectionShowProps) {
-    return <CollectionShowContent key={`${props.workspace.slug}:${props.collection.id}`} {...props} />;
+    const { catalogs, properties, cardProperties, formulaProperties } = props;
+    const bound = useMemo(
+        () => ({
+            properties: bindCatalogs(properties, catalogs),
+            cardProperties: bindCatalogs(cardProperties, catalogs),
+            formulaProperties: bindCatalogs(formulaProperties, catalogs),
+        }),
+        [catalogs, properties, cardProperties, formulaProperties],
+    );
+    return <CollectionShowContent key={`${props.workspace.slug}:${props.collection.id}`} {...props} {...bound} />;
 }
 
 function CollectionShowContent({

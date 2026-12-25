@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\Collection;
 use App\Models\Property;
+use App\Services\Catalogs\CatalogRegistry;
 use InvalidArgumentException;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\ExpressionLanguage\Node\ArgumentsNode;
@@ -60,12 +61,19 @@ class FormulaService
             if ($name === 'has_value') {
                 continue;
             }
+            if ($name === 'catalog') {
+                if ($property->type !== 'catalog' || ! in_array($expression, array_column(app(CatalogRegistry::class)->definition($collection->workspace_id, $property->configuration['catalog_id'])['fields'], 'key'), true)) {
+                    throw new InvalidFormula(FormulaError::Reference);
+                }
+
+                continue;
+            }
             $requiresRepeater = in_array($name, RepeaterExpression::FUNCTIONS, true);
             if ($requiresRepeater !== ($property->type === 'repeater')) {
                 throw new InvalidFormula(FormulaError::Repeater);
             }
             if ($expression !== null) {
-                $plans[$id][$expression] ??= new RepeaterExpression($expression, $property->configuration['fields']);
+                $plans[$id][$expression] ??= new RepeaterExpression($expression, [...$property->configuration['fields'], ...app(CatalogRegistry::class)->numbers($collection->workspace_id, $property->configuration['fields'])]);
             }
         }
 
@@ -86,7 +94,7 @@ class FormulaService
             $references = [];
             $this->inspect($node, $ids, $references);
             $remap = function (Node $current) use (&$remap, $propertyIds): void {
-                if ($current instanceof FunctionNode && in_array($current->attributes['name'], ['prop', 'has_value', ...RepeaterExpression::FUNCTIONS], true)) {
+                if ($current instanceof FunctionNode && in_array($current->attributes['name'], ['prop', 'catalog', 'has_value', ...RepeaterExpression::FUNCTIONS], true)) {
                     $argument = array_values($current->nodes['arguments']->nodes)[0];
                     $id = $argument->attributes['value'];
                     if (! isset($propertyIds[$id])) {
@@ -149,6 +157,7 @@ class FormulaService
             }
         }
 
+        app(CatalogRegistry::class)->preload($collection->workspace_id, $inputs);
         foreach ($articles as $article) {
             $results = [];
             $values = $inputs ? $this->resolveInputs($article, $inputs) : [];
@@ -188,6 +197,9 @@ class FormulaService
         if ($node instanceof FunctionNode) {
             $op = $node->attributes['name'];
             $children = array_values($node->nodes['arguments']->nodes);
+            if ($op === 'catalog') {
+                return [$op, $children[0]->attributes['value'], $children[1]->attributes['value']];
+            }
             if (in_array($op, RepeaterExpression::FUNCTIONS, true)) {
                 $id = $children[0]->attributes['value'];
                 $operation = ['aggregate' => $op, 'property_id' => $id];
@@ -203,7 +215,7 @@ class FormulaService
                 $id = $children[0]->attributes['value'];
                 $type = $references[$id]->type;
 
-                return in_array($type, ['number', 'boolean', 'text', 'email', 'url', 'select', 'status', 'date', 'repeater'], true)
+                return in_array($type, ['number', 'boolean', 'text', 'email', 'url', 'select', 'status', 'date', 'repeater', 'catalog'], true)
                     ? [$op, $id, $type] : null;
             }
             if (! in_array($op, ['avg', 'min', 'max', 'median'], true) || ! $children) {
@@ -252,7 +264,8 @@ class FormulaService
         foreach ($properties as $property) {
             $value = $values->get($property->id);
             $resolved[$property->id] = match ($property->type) {
-                'repeater' => json_decode($value->value_text ?? '[]', true),
+                'catalog' => isset($value->value_text) ? app(CatalogRegistry::class)->items($article->workspace_id, $property->configuration['catalog_id'])[$value->value_text] ?? null : null,
+                'repeater' => app(CatalogRegistry::class)->rows($article->workspace_id, $property->configuration['fields'], json_decode($value->value_text ?? '[]', true)),
                 'number' => $value?->value_number === null ? null : (float) $value->value_number,
                 'boolean' => $value?->value_boolean,
                 'date' => $value?->value_date?->format('Y-m-d'),
@@ -294,10 +307,16 @@ class FormulaService
     {
         $language = new ExpressionLanguage;
         $compiler = static fn (...$args): string => throw new InvalidArgumentException('Compilation is not supported.');
+        $language->register('catalog', $compiler, static function (array $context, int $id, string $key): mixed {
+            return $context['values'][$id]['values'][$key] ?? throw new InvalidArgumentException('Missing catalog field');
+        });
         $language->register('prop', $compiler, static function (array $context, int $id): mixed {
             $value = $context['values'][$id] ?? null;
             if ($value === null || $value === '') {
                 throw new InvalidArgumentException('Property '.$id.' has no value.');
+            }
+            if (is_array($value) && isset($value['code'])) {
+                return $value['name'];
             }
             if (is_array($value)) {
                 throw new InvalidArgumentException('This property cannot be used as a scalar value.');
@@ -351,12 +370,12 @@ class FormulaService
         }
         if ($node instanceof FunctionNode) {
             $name = $node->attributes['name'];
-            if (! in_array($name, ['prop', 'has_value', ...RepeaterExpression::FUNCTIONS, 'avg', 'median', 'min', 'max'], true)) {
+            if (! in_array($name, ['prop', 'catalog', 'has_value', ...RepeaterExpression::FUNCTIONS, 'avg', 'median', 'min', 'max'], true)) {
                 throw new InvalidArgumentException('Unsupported function.');
             }
-            if (in_array($name, ['prop', 'has_value', ...RepeaterExpression::FUNCTIONS], true)) {
+            if (in_array($name, ['prop', 'catalog', 'has_value', ...RepeaterExpression::FUNCTIONS], true)) {
                 $args = array_values($node->nodes['arguments']->nodes);
-                $hasExpression = in_array($name, RepeaterExpression::FUNCTIONS, true) && $name !== 'row_count';
+                $hasExpression = $name === 'catalog' || in_array($name, RepeaterExpression::FUNCTIONS, true) && $name !== 'row_count';
                 if (count($args) !== ($hasExpression ? 2 : 1) || ! $args[0] instanceof ConstantNode || ! is_int($args[0]->attributes['value']) || $args[0]->attributes['value'] < 1) {
                     throw new InvalidFormula(FormulaError::Literal);
                 }

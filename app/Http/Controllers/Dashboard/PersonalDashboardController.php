@@ -7,7 +7,9 @@ use App\Actions\ValidateDashboardWidgets;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdatePersonalDashboardRequest;
 use App\Models\User;
+use App\Services\EditVersion;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PersonalDashboardController extends Controller
@@ -61,8 +63,13 @@ class PersonalDashboardController extends Controller
                 }
             }
         }
-        $user->forceFill(['dashboard' => $widgets])->save();
+        DB::transaction(function () use ($user, $request, $widgets) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $request->checkDashboardVersion($locked->dashboard ?? []);
+            $locked->forceFill(['dashboard' => $widgets])->save();
+            $user->forceFill(['dashboard' => $widgets])->syncOriginalAttribute('dashboard');
+        });
 
-        return response()->json(['widgets' => $widgets]);
+        return response()->json(['widgets' => $widgets, 'version' => EditVersion::of($widgets)]);
     }
 }

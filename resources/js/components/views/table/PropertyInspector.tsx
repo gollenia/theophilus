@@ -2,6 +2,8 @@ import { router } from '@inertiajs/react';
 import { ListTree } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CatalogLabel, CatalogPicker } from '@/components/catalogs/CatalogPicker';
+import { bindCatalogs, type Catalogs } from '@/components/catalogs/catalog';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { Button } from '@/components/ui/button';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -37,6 +39,7 @@ interface Props {
         collection: { id: number; name: string };
         entry: CollectionEntry;
         properties: CollectionProperty[];
+        catalogs?: Catalogs;
         canEdit: boolean;
     };
 }
@@ -48,8 +51,8 @@ export function PropertyInspector({ workspace, data }: Props) {
     const [editing, setEditing] = useState<number | null>(null);
     const [error, setError] = useState('');
     const [pending, setPending] = useState(false);
-    const [properties, setProperties] = useState(data.properties);
-    useEffect(() => setProperties(data.properties), [data.properties]);
+    const [properties, setProperties] = useState(() => bindCatalogs(data.properties, data.catalogs));
+    useEffect(() => setProperties(bindCatalogs(data.properties, data.catalogs)), [data.properties, data.catalogs]);
     const context = { workspace, collection: data.collection };
     async function save(action: () => Promise<unknown>) {
         if (pending) return;
@@ -122,20 +125,23 @@ export function PropertyInspector({ workspace, data }: Props) {
                     else if (property.type === 'bible_reference')
                         display = parseBibleReference(value?.value_text)?.label ?? '';
                     else display = value?.value_text ?? '';
-                    const displayContent = preview?.value ? (
-                        <RepeaterPreviewValue preview={preview} />
-                    ) : (property.type === 'select' ||
-                          property.type === 'multi_select' ||
-                          property.type === 'status') &&
-                      value?.options.length ? (
-                        <span className="flex flex-wrap gap-1">
-                            {value.options.map((option) => (
-                                <PropertyOptionBadge key={option.id} option={option} />
-                            ))}
-                        </span>
-                    ) : (
-                        display
-                    );
+                    const displayContent =
+                        property.type === 'catalog' && value?.value_text ? (
+                            <CatalogLabel item={property.catalog?.items?.[value?.value_text ?? '']} />
+                        ) : preview?.value ? (
+                            <RepeaterPreviewValue preview={preview} />
+                        ) : (property.type === 'select' ||
+                              property.type === 'multi_select' ||
+                              property.type === 'status') &&
+                          value?.options.length ? (
+                            <span className="flex flex-wrap gap-1">
+                                {value.options.map((option) => (
+                                    <PropertyOptionBadge key={option.id} option={option} />
+                                ))}
+                            </span>
+                        ) : (
+                            display
+                        );
                     const close = () => setEditing(null);
                     let editor = null;
                     if (editing === property.id) {
@@ -151,6 +157,15 @@ export function PropertyInspector({ workspace, data }: Props) {
                                         router.reload({ only: ['propertyInspector'] });
                                         return saved;
                                     }}
+                                />
+                            );
+                        else if (property.type === 'catalog')
+                            editor = (
+                                <CatalogPicker
+                                    catalog={property.catalog}
+                                    value={value?.value_text}
+                                    onClose={close}
+                                    onSave={(next) => valueSave(property, next)}
                                 />
                             );
                         else if (property.type === 'bible_reference')

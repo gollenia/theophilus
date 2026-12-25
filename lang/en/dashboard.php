@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'conflict' => 'The dashboard has changed. Your draft is still open. Check the latest version before saving.',
     'count_property' => 'Count does not require a number property.',
     'conditions' => 'Conditions are only available for Count.',
     'countdown' => 'The countdown contains an invalid collection, date property or page.',
