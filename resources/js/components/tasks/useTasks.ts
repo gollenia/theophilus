@@ -7,6 +7,7 @@ import * as archiveApi from '@/routes/tasks/archive';
 import * as files from '@/routes/tasks/attachments';
 import * as checklist from '@/routes/tasks/subtasks';
 import { blocksCompletion, previewSubtask } from './projectTasks';
+import type { TaskCounts } from './taskFilters';
 import { applyOrder, type Order, type Sorting, type TaskSort, type TaskView } from './taskSorting';
 import { type Attachment, type Change, request, type SubtaskChange, type Tag, type Task, zone } from './tasks';
 
@@ -32,7 +33,7 @@ export function useTasks({
     workspaceId,
     projectId,
 }: {
-    archive?: { page: number; q: string; tag: string; workspace: string };
+    archive?: { page: number; q: string; tag: string; workspace: string; view: TaskView };
     filter?: 'open' | 'all' | 'projects';
     enabled?: boolean;
     workspaceId?: number;
@@ -45,6 +46,7 @@ export function useTasks({
     const [tasks, setTasks] = useState<Task[]>([]);
     const [tags, setTags] = useState<Tag[]>([]);
     const tagsLoaded = useRef(false);
+    const [archiveCounts, setArchiveCounts] = useState<TaskCounts>();
     const [hasMore, setHasMore] = useState(false);
     const [revision, refresh] = useState(0);
     const routeUrl = projectId
@@ -53,6 +55,8 @@ export function useTasks({
               query: archive
                   ? {
                         filter: 'archive',
+                        view: archive.view,
+                        timezone: zone(),
                         page: archive.page,
                         q: archive.q || undefined,
                         tag: archive.tag || undefined,
@@ -88,7 +92,7 @@ export function useTasks({
         if (!loading || !enabled) return;
         const abort = new AbortController();
         setFailed(false);
-        type ListResponse = { data: Task[]; sorting?: Sorting; has_more?: boolean };
+        type ListResponse = { data: Task[]; sorting?: Sorting; has_more?: boolean; counts?: TaskCounts };
         const route = { method: 'get', url: routeUrl };
         const load = async (): Promise<ListResponse> => {
             await queue.current;
@@ -113,6 +117,7 @@ export function useTasks({
                 confirmed.current = new Map(list.data.map((t) => [t.id, t]));
                 setTasks(list.data);
                 if (list.sorting) setSorting(list.sorting);
+                setArchiveCounts(list.counts);
                 setHasMore(!!list.has_more);
                 setLoaded(loadKey);
             })
@@ -267,6 +272,7 @@ export function useTasks({
         changeSort,
         savingSort,
         hasMore,
+        archiveCounts,
         moveArchive,
         loading,
         failed,

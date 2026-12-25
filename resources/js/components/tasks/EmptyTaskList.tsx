@@ -6,6 +6,12 @@ export function EmptyTaskList({ compact = false }: { compact?: boolean }) {
     const { t } = useTranslation('planning');
 
     return (
-        <IllustratedEmptyState image={reading} width={925} height={641} label={t('noOpenTasks')} compact={compact} />
+        <IllustratedEmptyState
+            image={reading}
+            width={925}
+            height={641}
+            label={t('noOpenTasks')}
+            size={compact ? 'compact' : 'large'}
+        />
     );
 }

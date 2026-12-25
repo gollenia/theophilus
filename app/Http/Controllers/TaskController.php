@@ -13,6 +13,7 @@ use App\Services\TaskPresentation;
 use App\Services\TaskService;
 use App\Services\TaskSubtaskService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,7 @@ class TaskController extends Controller
             'general' => ['boolean'],
             'workspace_id' => ['nullable', 'integer'],
             'timezone' => ['sometimes', 'timezone'],
+            'view' => ['sometimes', Rule::in(['list', 'kanban'])],
             'page' => ['sometimes', 'integer', 'min:1'],
             'tag' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:255'],
@@ -77,12 +79,28 @@ class TaskController extends Controller
         $query = ($data['filter'] ?? null) === 'projects'
             ? Task::query()->where('user_id', $this->owner($request)->id)
             : $archive->tasks($this->owner($request), $archived);
-        if (isset($data['workspace_id'])) {
-            $query->where('workspace_id', $data['workspace_id']);
-        }
-        if ($request->boolean('general')) {
-            $query->whereNull('workspace_id');
-        }
+        $applyFilters = function (Builder $query) use ($data, $request, $archived): void {
+            if (isset($data['workspace_id'])) {
+                $query->where('workspace_id', $data['workspace_id']);
+            }
+            if ($request->boolean('general')) {
+                $query->whereNull('workspace_id');
+            }
+            if (! $archived) {
+                return;
+            }
+            if (isset($data['tag'])) {
+                $query->whereHas('tags', fn ($tags) => $tags->whereKey($data['tag']));
+            }
+            if (isset($data['q'])) {
+                $pattern = '%'.addcslashes($data['q'], '%_\\').'%';
+                $query->where(fn ($tasks) => $tasks->whereLike('title', $pattern)
+                    ->orWhereLike('description', $pattern)
+                    ->orWhereHas('subtasks', fn ($items) => $items->whereLike('title', $pattern))
+                    ->orWhereHas('tags', fn ($tags) => $tags->whereLike('name', $pattern)));
+            }
+        };
+        $applyFilters($query);
         match ($data['filter'] ?? 'all') {
             'projects' => $query->whereHas('subtasks'),
             'open' => $query->where('status', '!=', 'completed'),
@@ -94,19 +112,31 @@ class TaskController extends Controller
 
         $query->with($this->view->relations($this->owner($request), false));
         if ($archived) {
-            if (isset($data['tag'])) {
-                $query->whereHas('tags', fn ($tags) => $tags->whereKey($data['tag']));
+            $active = $archive->tasks($this->owner($request), false);
+            $applyFilters($active);
+            $today = CarbonImmutable::now($data['timezone'] ?? 'UTC')->toDateString();
+            $visible = "status != 'completed'";
+            $bindings = [];
+            if (($data['view'] ?? 'list') === 'kanban') {
+                $visible = "($visible or completed_at is null or completed_at > ?)";
+                $bindings[] = now()->subDays(7);
             }
-            if (isset($data['q'])) {
-                $pattern = '%'.addcslashes($data['q'], '%_\\').'%';
-                $query->where(fn ($tasks) => $tasks->whereLike('title', $pattern)
-                    ->orWhereLike('description', $pattern)
-                    ->orWhereHas('subtasks', fn ($items) => $items->whereLike('title', $pattern))
-                    ->orWhereHas('tags', fn ($tags) => $tags->whereLike('name', $pattern)));
-            }
-            $page = $query->orderByDesc('completed_at')->orderByDesc('id')->simplePaginate(30);
+            $totals = $active->toBase()
+                ->selectRaw("count(case when $visible then 1 end) as visible_count", $bindings)
+                ->selectRaw("count(case when $visible and due_date <= ? then 1 end) as today_count", [...$bindings, $today])
+                ->selectRaw("count(case when $visible and due_date is not null then 1 end) as planned_count", $bindings)
+                ->selectRaw("count(case when status = 'completed' then 1 end) as completed_count")
+                ->first();
+            $page = $query->orderByDesc('completed_at')->orderByDesc('id')->paginate(30);
 
             return response()->json([
+                'counts' => [
+                    'all' => (int) $totals->visible_count,
+                    'today' => (int) $totals->today_count,
+                    'planned' => (int) $totals->planned_count,
+                    'completed' => (int) $totals->completed_count,
+                    'archive' => $page->total(),
+                ],
                 'has_more' => $page->hasMorePages(),
                 'data' => $page->getCollection()->map(fn (Task $task) => $this->view->present($this->owner($request), $task, false)),
             ]);

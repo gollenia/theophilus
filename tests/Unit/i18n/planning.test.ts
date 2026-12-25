@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createInstance } from 'i18next';
 import { toReuiCalendarEvent } from '../../../resources/js/components/calendar/googleCalendarReuiEvents.ts';
-import { defaults, matches, parseTaskTab, taskTabs } from '../../../resources/js/components/tasks/taskFilters.ts';
+import {
+    defaults,
+    matches,
+    parseTaskTab,
+    taskResults,
+    taskTabs,
+} from '../../../resources/js/components/tasks/taskFilters.ts';
 import type { Task } from '../../../resources/js/components/tasks/tasks.ts';
 import { createFormatters } from '../../../resources/js/i18n/formatters.ts';
 import de from '../../../resources/js/locales/de/planning.json' with { type: 'json' };
@@ -43,6 +49,19 @@ test('archive and completed history remain separate from the seven-day board', (
     assert.ok(
         matches({ ...task, completed_at: new Date().toISOString() }, { ...defaults, view: 'kanban' }, '2026-01-01'),
     );
+});
+
+test('task counts follow the list filters, search and due dates', () => {
+    const tasks = [
+        { title: 'Report', status: 'pending', due_date: '2026-12-01', workspace_id: 1 },
+        { title: 'Report', status: 'pending', due_date: '2026-12-31', workspace_id: 1 },
+        { title: 'Report', status: 'pending', due_date: null, workspace_id: 2 },
+        { title: 'Other', status: 'pending', due_date: null, workspace_id: 1 },
+        { title: 'Report', status: 'completed', due_date: null, workspace_id: 1 },
+    ].map((t) => ({ ...t, tags: [], subtasks: [] })) as Task[];
+    const result = taskResults(tasks, { ...defaults, tab: 'today', workspace: '1' }, '2026-12-20', 'report');
+    assert.deepEqual(result.counts, { all: 2, today: 1, planned: 2, completed: 1 });
+    assert.deepEqual(result.visible, [tasks[0]]);
 });
 
 test('calendar summaries, reminder times and counts respect language and regional format independently', async () => {

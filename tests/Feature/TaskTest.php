@@ -298,9 +298,14 @@ test('archive search and filters apply before pagination', function () {
     $first->tags()->attach($tag);
     Task::factory()->count(30)->create($fields);
     $url = route('tasks.index', ['filter' => 'archive']);
-    $this->getJson($url)->assertJsonCount(30, 'data')->assertJsonPath('has_more', true);
+    Task::factory()->create(['user_id' => $this->user->id, 'due_date' => today()->subDay()]);
+    Task::factory()->create(['user_id' => $this->user->id, 'due_date' => today()->addDay(), 'completed_at' => now(), 'status' => 'completed']);
+    Task::factory()->create(['user_id' => $this->other->id]);
+    $this->getJson($url)->assertJsonCount(30, 'data')->assertJsonPath('has_more', true)
+        ->assertJsonPath('counts', ['all' => 1, 'today' => 1, 'planned' => 1, 'completed' => 1, 'archive' => 31]);
+    $this->getJson($url.'&view=kanban')->assertJsonPath('counts', ['all' => 2, 'today' => 1, 'planned' => 2, 'completed' => 1, 'archive' => 31]);
     $this->getJson($url.'&page=2')->assertJsonCount(1, 'data')->assertJsonPath('has_more', false);
-    $this->getJson($url.'&q=needle&general=1&tag='.$tag->id)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $first->id);
+    $this->getJson($url.'&q=needle&general=1&tag='.$tag->id)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $first->id)->assertJsonPath('counts.archive', 1)->assertJsonPath('counts.all', 0);
     $this->getJson($url.'&workspace_id=123')->assertJsonCount(0, 'data');
 });
 

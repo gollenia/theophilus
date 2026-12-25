@@ -2,6 +2,8 @@ import type { Task } from './tasks';
 export const taskTabs = ['all', 'today', 'planned', 'completed'] as const;
 type TaskTab = 'archive' | (typeof taskTabs)[number];
 
+export type TaskCounts = Record<(typeof taskTabs)[number], number> & { archive?: number };
+
 // Preserve bookmarks created before task tabs had language-independent IDs.
 const legacyTabs = new Map<string, TaskTab>([
     ['Alle', 'all'],
@@ -26,4 +28,28 @@ export function matches(t: Task, f: typeof defaults, day: string) {
         (!f.tag || t.tags.some((tag) => String(tag.id) === f.tag)) &&
         (!f.status || t.status === f.status)
     );
+}
+
+export function taskResults(tasks: Task[], filters: typeof defaults, day: string, term: string) {
+    const counts: TaskCounts = { all: 0, today: 0, planned: 0, completed: 0 };
+    const visible: Task[] = [];
+    const tabs = taskTabs.map((tab) => ({ ...filters, tab, status: tab === filters.tab ? filters.status : '' }));
+    for (const task of tasks) {
+        if (
+            term &&
+            ![
+                task.title,
+                task.description,
+                ...task.subtasks.map((s) => s.title),
+                ...task.tags.map((tag) => tag.name),
+            ].some((value) => value?.toLowerCase().includes(term))
+        )
+            continue;
+        for (const target of tabs) {
+            if (!matches(task, target, day)) continue;
+            counts[target.tab]++;
+            if (target.tab === filters.tab) visible.push(task);
+        }
+    }
+    return { visible, counts };
 }

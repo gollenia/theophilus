@@ -1,7 +1,8 @@
-import { Suspense, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WorkspaceBottomPanel } from '@/components/workspace/WorkspaceBottomPanel';
 import { createCodeEditor } from './code-editor';
+import { SourceToolbar } from './SourceToolbar';
 import type { SourceBlock, SourceDefinition } from './source-registry';
 
 export function SourceEditor({
@@ -14,7 +15,8 @@ export function SourceEditor({
     const { t } = useTranslation('editor');
     const input = useRef<HTMLDivElement>(null);
     const { editor, element } = source;
-    const { field: property, icon: Icon, actions: Actions } = source.definition;
+    const { field: property, icon: Icon, actions: Actions, toolbar } = source.definition;
+    const [tools, setTools] = useState(() => toolbar?.(element));
     const label = source.definition.label(t);
     const { language, placeholder: hint } = source.definition.syntax(element, t);
     const actionKey = useMemo(
@@ -34,14 +36,17 @@ export function SourceEditor({
     const update = useCallback(
         (fields: Partial<SourceBlock['element']>) => {
             const at = target.current?.current;
-            if (!at || !current() || editor.api.isReadOnly()) return false;
+            const node = current();
+            if (!at || !node || editor.api.isReadOnly()) return false;
             editor.tf.setNodes(fields, { at });
+            if (toolbar && !(property in fields)) setTools(toolbar({ ...node, ...fields }));
             return true;
         },
-        [editor, current],
+        [editor, current, toolbar, property],
     );
 
     useLayoutEffect(() => {
+        setTools(toolbar?.(element));
         const field = input.current;
         const path = editor.api.findPath(element);
         if (!field || !path) return;
@@ -75,12 +80,13 @@ export function SourceEditor({
             ref.unref();
             target.current = null;
         };
-    }, [editor, element, property, language, label, hint, update]);
+    }, [editor, element, property, language, label, hint, update, toolbar]);
 
     return (
         <WorkspaceBottomPanel
             title={label}
             icon={<Icon />}
+            toolbar={tools && <SourceToolbar key={actionKey} tools={tools} view={view} />}
             actions={
                 Actions && (
                     <Suspense fallback={null}>

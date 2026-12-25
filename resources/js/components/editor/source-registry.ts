@@ -6,6 +6,7 @@ import type { PlateEditor } from 'platejs/react';
 import { type ComponentType, lazy, type RefObject } from 'react';
 import type { CodeSyntax } from './code-editor';
 import { equationMode, equationModes } from './equation-mode.ts';
+import { chemistryTools, chordTools, mathTools, mermaidTools, type SourceTools, unitTools } from './source-snippets.ts';
 
 export type SourceBlock = { editor: PlateEditor; element: TElement };
 export type SourceActionsProps = {
@@ -24,6 +25,7 @@ export type SourceDefinition = {
     field: string;
     syntax: (element: TElement, t: TFunction<'editor'>) => CodeSyntax;
     label: (t: TFunction<'editor'>) => string;
+    toolbar?: (element: TElement) => SourceTools;
     actions?: ComponentType<SourceActionsProps>;
     inspector?: ComponentType<SourceInspectorProps>;
 };
@@ -33,7 +35,10 @@ const equation: SourceDefinition = {
     field: 'texExpression',
     syntax: (element) => equationModes[equationMode(element.mode)],
     label: (t) => t('equationLatex'),
+    toolbar: (element) =>
+        ({ math: mathTools, chemistry: chemistryTools, units: unitTools })[equationMode(element.mode)],
     actions: lazy(() => import('./EquationEditorActions')),
+    inspector: lazy(() => import('./equation-inspector')),
 };
 
 const sourceEditors = new Map<string, SourceDefinition>([
@@ -43,6 +48,7 @@ const sourceEditors = new Map<string, SourceDefinition>([
         'mermaid',
         {
             icon: Workflow,
+            toolbar: () => mermaidTools,
             field: 'source',
             syntax: () => ({ language: 'mermaid', placeholder: 'flowchart LR' }),
             label: (t) => t('mermaidCode'),
@@ -53,6 +59,7 @@ const sourceEditors = new Map<string, SourceDefinition>([
         'music',
         {
             icon: Music,
+            toolbar: () => chordTools,
             field: 'chordpro',
             syntax: (_, t) => ({ language: 'chordpro', placeholder: t('cLyricsWithGChords') }),
             label: (t) => t('chordproText'),

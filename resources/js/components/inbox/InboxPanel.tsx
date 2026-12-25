@@ -87,7 +87,13 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
             <section className="flex min-h-[calc(100svh-3.5rem)] flex-col bg-background">
                 {header}
                 <div className="my-auto">
-                    <IllustratedEmptyState image={relaxing} width={960} height={509} label={tLib('emptyInbox')} />
+                    <IllustratedEmptyState
+                        size="large"
+                        image={relaxing}
+                        width={960}
+                        height={509}
+                        label={tLib('emptyInbox')}
+                    />
                 </div>
             </section>
         );
@@ -191,7 +197,13 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
             >
                 {!selected ? (
                     <div className="flex h-full min-h-48 items-center justify-center">
-                        <IllustratedEmptyState image={letter} width={668} height={568} label={tLib('pickItem')} />
+                        <IllustratedEmptyState
+                            size="large"
+                            image={letter}
+                            width={668}
+                            height={568}
+                            label={tLib('pickItem')}
+                        />
                     </div>
                 ) : (
                     <>

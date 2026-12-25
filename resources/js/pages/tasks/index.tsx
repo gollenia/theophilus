@@ -8,11 +8,12 @@ import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { TaskDetails } from '@/components/tasks/TaskDetails';
 import { TaskRow } from '@/components/tasks/TaskRow';
 import { TaskToolbar } from '@/components/tasks/TaskToolbar';
-import { defaults, matches, parseTaskTab } from '@/components/tasks/taskFilters';
+import { defaults, parseTaskTab, taskResults } from '@/components/tasks/taskFilters';
 import { compareTasks } from '@/components/tasks/taskSorting';
 import { type Task, today } from '@/components/tasks/tasks';
 import { useTasks } from '@/components/tasks/useTasks';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { useFormatters } from '@/i18n';
@@ -56,7 +57,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
     }, [term, archiveTerm]);
     const store = useTasks({
         archive: archived
-            ? { page: archivePage, q: archiveTerm, tag: filters.tag, workspace: filters.workspace }
+            ? { page: archivePage, q: archiveTerm, tag: filters.tag, workspace: filters.workspace, view }
             : undefined,
     });
     const sort = store.sorting[view];
@@ -106,17 +107,10 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
     }, [selection, listUrl]);
     const filtered = Boolean(term || filters.tag || filters.workspace || filters.status);
     const workspace = Number(filters.workspace) || null;
-    const visible = store.tasks
-        .filter((t) => matches(t, filters, day))
-        .filter(
-            (t) =>
-                archived ||
-                !term ||
-                [t.title, t.description, ...t.subtasks.map((s) => s.title), ...t.tags.map((tag) => tag.name)].some(
-                    (value) => value?.toLowerCase().includes(term),
-                ),
-        )
-        .sort(compareTasks(view, history ? 'completed' : sort, i18n.language));
+    const { visible, counts } = archived
+        ? { visible: store.tasks, counts: store.archiveCounts }
+        : taskResults(store.tasks, filters, day, term);
+    if (!archived) visible.sort(compareTasks(view, history ? 'completed' : sort, i18n.language));
     function renderTask(t: Task) {
         return (
             <TaskRow
@@ -188,11 +182,16 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
             }
         >
             <Head title={tPlan('myTasks')} />
-            <div
+            <Tabs
+                value={tab}
+                onValueChange={(value) => {
+                    if (typeof value === 'string') set({ ...filters, tab: parseTaskTab(value), status: '' });
+                }}
                 id="task-list-heading"
-                className={`mx-auto flex ${board ? 'max-w-screen-2xl' : 'max-w-4xl'} flex-col px-4 py-3 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:py-10`}
+                className={`mx-auto w-full min-w-0 gap-0 ${board ? 'max-w-screen-2xl' : 'max-w-4xl'} flex-col px-4 py-3 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:py-10`}
             >
                 <TaskToolbar
+                    counts={store.loading || store.failed ? undefined : counts}
                     mobile={mobile}
                     sort={sort}
                     sortDisabled={store.loading || store.savingSort}
@@ -205,73 +204,75 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                     tags={store.tags}
                     create={() => open('new')}
                 />
-                {store.loading ? (
-                    <div
-                        className="mt-4 h-40 animate-pulse rounded-lg bg-muted"
-                        role="status"
-                        aria-label={tPlan('tasksLoading')}
-                    />
-                ) : store.failed ? (
-                    <Button onClick={store.retry}>{tPlan('reload')}</Button>
-                ) : board ? (
-                    <TaskBoard
-                        tasks={visible}
-                        renderTask={renderTask}
-                        store={store}
-                        renderCreate={(status) => (
-                            <QuickTask workspace={workspace} status={status} store={store} open={open} />
-                        )}
-                    />
-                ) : (
-                    <>
-                        {history ? (
-                            Array.from(groups, ([date, items]) => (
-                                <section key={date}>
-                                    <h2 className="mt-6 mb-2 text-sm font-medium text-muted-foreground">{date}</h2>
-                                    {items.map(renderTask)}
-                                </section>
-                            ))
-                        ) : sort === 'manual' ? (
-                            <TaskBoard tasks={visible} renderTask={renderTask} store={store} />
-                        ) : (
-                            visible.map((t) => renderTask(t))
-                        )}
-                        {!visible.length &&
-                            (filtered || history ? (
-                                <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                                    <ListChecks size={28} />
-                                    {filtered ? tPlan('noResults') : tPlan(archived ? 'archiveEmpty' : 'empty')}
-                                </div>
+                <TabsContent value={tab} className="min-w-0 text-[length:inherit]">
+                    {store.loading ? (
+                        <div
+                            className="mt-4 h-40 animate-pulse rounded-lg bg-muted"
+                            role="status"
+                            aria-label={tPlan('tasksLoading')}
+                        />
+                    ) : store.failed ? (
+                        <Button onClick={store.retry}>{tPlan('reload')}</Button>
+                    ) : board ? (
+                        <TaskBoard
+                            tasks={visible}
+                            renderTask={renderTask}
+                            store={store}
+                            renderCreate={(status) => (
+                                <QuickTask workspace={workspace} status={status} store={store} open={open} />
+                            )}
+                        />
+                    ) : (
+                        <>
+                            {history ? (
+                                Array.from(groups, ([date, items]) => (
+                                    <section key={date}>
+                                        <h2 className="mt-6 mb-2 text-sm font-medium text-muted-foreground">{date}</h2>
+                                        {items.map(renderTask)}
+                                    </section>
+                                ))
+                            ) : sort === 'manual' ? (
+                                <TaskBoard tasks={visible} renderTask={renderTask} store={store} />
                             ) : (
-                                <EmptyTaskList />
-                            ))}
-                        {archived && (archivePage > 1 || store.hasMore) && (
-                            <nav
-                                className="flex items-center justify-center gap-3 py-5 text-sm"
-                                aria-label={tPlan('archive')}
-                            >
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={archivePage === 1}
-                                    onClick={() => turnPage(archivePage - 1)}
+                                visible.map((t) => renderTask(t))
+                            )}
+                            {!visible.length &&
+                                (filtered || history ? (
+                                    <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
+                                        <ListChecks size={28} />
+                                        {filtered ? tPlan('noResults') : tPlan(archived ? 'archiveEmpty' : 'empty')}
+                                    </div>
+                                ) : (
+                                    <EmptyTaskList />
+                                ))}
+                            {archived && (archivePage > 1 || store.hasMore) && (
+                                <nav
+                                    className="flex items-center justify-center gap-3 py-5 text-sm"
+                                    aria-label={tPlan('archive')}
                                 >
-                                    {tPlan('archivePrevious')}
-                                </Button>
-                                <span>{tPlan('archivePage', { page: format.number(archivePage) })}</span>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={!store.hasMore}
-                                    onClick={() => turnPage(archivePage + 1)}
-                                >
-                                    {tPlan('archiveNext')}
-                                </Button>
-                            </nav>
-                        )}
-                        {!mobile && !history && <QuickTask workspace={workspace} store={store} open={open} />}
-                    </>
-                )}
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={archivePage === 1}
+                                        onClick={() => turnPage(archivePage - 1)}
+                                    >
+                                        {tPlan('archivePrevious')}
+                                    </Button>
+                                    <span>{tPlan('archivePage', { page: format.number(archivePage) })}</span>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={!store.hasMore}
+                                        onClick={() => turnPage(archivePage + 1)}
+                                    >
+                                        {tPlan('archiveNext')}
+                                    </Button>
+                                </nav>
+                            )}
+                            {!mobile && !history && <QuickTask workspace={workspace} store={store} open={open} />}
+                        </>
+                    )}
+                </TabsContent>
                 {store.busy > 0 && (
                     <span
                         role="status"
@@ -280,7 +281,7 @@ export default function Tasks({ workspaces }: { workspaces: WorkspaceSummary[] }
                         {tPlan('saving')}
                     </span>
                 )}
-            </div>
+            </Tabs>
         </WorkspaceShell>
     );
 }

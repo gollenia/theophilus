@@ -2,6 +2,18 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.8.11](https://github.com/gollenia/theophilus/tree/v1.8.11) – 2026-12-25
+
+### Neu
+
+- Die Editoren für ChordPro, Mermaid und LaTeX haben eine einklappbare Werkzeugleiste. Vorlagen übernehmen markierten Text. Mit Tab und Umschalt+Tab wechselst du zwischen Platzhaltern.
+- Für Formeln kannst du im Inspektor eine klassische, serifenlose oder nichtproportionale Schrift wählen. Die Werkzeugleiste passt sich dem Modus für Mathematik, Chemie oder Einheiten an.
+- Die Tabs der Aufgabenansicht zeigen die Anzahl der Aufgaben je Filter.
+
+### Geändert
+
+- In leeren Aufgabenlisten und im Posteingang sind Illustrationen und Hinweise größer und passen sich der Bildschirmbreite an.
+
 ## [v1.8.10](https://github.com/gollenia/theophilus/tree/v1.8.10) – 2026-12-25
 
 ### Neu

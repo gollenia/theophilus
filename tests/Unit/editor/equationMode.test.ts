@@ -53,3 +53,29 @@ test('chemistry distinguishes element symbols, stoichiometry and reaction arrows
         ],
     );
 });
+
+test('font preferences style math, element symbols and units without rewriting the source', () => {
+    for (const [mode, texExpression, symbol] of [
+        ['math', 'E = mc^2', 'E'],
+        ['chemistry', '2 H2 + O2 -> 2 H2O', 'H'],
+        ['units', '9.81 m/s^2', 'm'],
+    ]) {
+        const original = equationExpression({ mode, texExpression });
+        for (const equationFont of ['classic', 'unexpected']) {
+            assert.equal(equationExpression({ mode, texExpression, equationFont }), original);
+        }
+        for (const [equationFont, font] of [
+            ['sans', 'mathsf'],
+            ['mono', 'mathtt'],
+        ]) {
+            const node = Object.freeze({ mode, texExpression, equationFont });
+            const rendered = katex.renderToString(equationExpression(node), {
+                output: 'html',
+                throwOnError: true,
+                trust: false,
+            });
+            assert.ok(rendered.includes(`class="mord ${font}">${symbol}`));
+            assert.equal(equationExpression({ ...node, texExpression: '' }), '');
+        }
+    }
+});

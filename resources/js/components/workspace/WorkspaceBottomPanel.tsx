@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2, X } from 'lucide-react';
+import { Maximize2, Minimize2, PanelTopClose, PanelTopOpen, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useKeyboardEdge } from '@/components/editor/use-keyboard-edge';
@@ -11,12 +11,14 @@ export function WorkspaceBottomPanel({
     icon,
     children,
     actions,
+    toolbar,
     onClose,
 }: {
     title: string;
     icon: ReactNode;
     children: ReactNode;
     actions?: ReactNode;
+    toolbar?: ReactNode;
     onClose: () => void;
 }) {
     const { t } = useTranslation('navigation');
@@ -24,12 +26,16 @@ export function WorkspaceBottomPanel({
     const ref = useKeyboardEdge<HTMLElement>(setViewport);
     const [preferred, setPreferred] = useState<number | null>(null);
     const [maximized, setMaximized] = useState(false);
-    const min = Math.min(128, Math.max(92, viewport - 120));
+    const [expanded, setExpanded] = useState(true);
+    const { t: tTools } = useTranslation('snippets');
+    const toolbarLabel = tTools(expanded ? 'hide' : 'show');
+    const extra = toolbar && expanded ? 41 : 0;
+    const min = Math.min(128 + extra, Math.max(92 + extra, viewport - 120));
     const max = Math.max(min, viewport - 56);
     const normalMax = Math.max(min, max - 80);
     const height = maximized
         ? max
-        : Math.max(min, Math.min(preferred ?? Math.min(248, Math.round(viewport * 0.34)), normalMax));
+        : Math.max(min, Math.min(preferred ?? Math.min(248, Math.round(viewport * 0.34)) + extra, normalMax));
     const toggleLabel = t(maximized ? 'bottomPanel.restore' : 'bottomPanel.maximize');
 
     return (
@@ -70,6 +76,20 @@ export function WorkspaceBottomPanel({
                     <span className="truncate">{title}</span>
                 </h2>
                 {actions}
+                {toolbar && (
+                    <ControlTooltip label={toolbarLabel} side="top">
+                        <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-expanded={expanded}
+                            aria-label={toolbarLabel}
+                            onClick={() => setExpanded(!expanded)}
+                        >
+                            {expanded ? <PanelTopClose /> : <PanelTopOpen />}
+                        </Button>
+                    </ControlTooltip>
+                )}
                 <ControlTooltip label={toggleLabel} side="top">
                     <Button
                         type="button"
@@ -93,6 +113,7 @@ export function WorkspaceBottomPanel({
                     </Button>
                 </ControlTooltip>
             </div>
+            {expanded && toolbar}
             {children}
         </section>
     );

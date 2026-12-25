@@ -8,7 +8,7 @@ test('inline and block equations use the same editor definition', () => {
     assert.equal(getSourceEditor('inline_equation'), equation);
     assert.equal(equation?.field, 'texExpression');
     assert.equal(equation?.syntax({}, null).language, 'latex');
-    assert.ok(equation?.actions);
+    assert.ok(equation?.actions && equation.inspector);
 });
 
 test('each source type opts into actions and inspector settings independently', () => {

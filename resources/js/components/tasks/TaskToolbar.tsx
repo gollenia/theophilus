@@ -10,10 +10,11 @@ import {
     Tags,
     X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { TagBadge } from '@/components/tags/TagBadge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import {
@@ -28,11 +29,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { ListFilterPopover } from '@/components/ui/list-filter-popover';
+import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { OptionCombobox } from '@/components/workspace/PagePicker';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceSelect } from '@/components/workspace/WorkspaceSelect';
+import { useFormatters } from '@/i18n';
 import { taskStatusIcons } from './TaskBoard';
-import { defaults, taskTabs } from './taskFilters';
+import { defaults, type TaskCounts, taskTabs } from './taskFilters';
 import { sortLabels, type TaskSort } from './taskSorting';
 import { statuses, type Tag } from './tasks';
 
@@ -42,6 +45,7 @@ const views = [
 ] as const;
 
 export function TaskToolbar({
+    counts,
     mobile,
     sort,
     onSort,
@@ -54,6 +58,7 @@ export function TaskToolbar({
     tags,
     create,
 }: {
+    counts?: TaskCounts;
     mobile: boolean;
     sort: TaskSort;
     onSort: (sort: TaskSort) => void;
@@ -68,6 +73,7 @@ export function TaskToolbar({
 }) {
     const { t: tPlan } = useTranslation('planning');
 
+    const format = useFormatters();
     const archived = filters.tab === 'archive';
     const history = archived || filters.tab === 'completed';
     const archiveItem = (
@@ -78,6 +84,24 @@ export function TaskToolbar({
     );
     const [searchOpen, setSearchOpen] = useState(Boolean(search));
     const input = useRef<HTMLInputElement>(null);
+    const tabStrip = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const strip = tabStrip.current;
+        const active = strip?.querySelector<HTMLElement>(`[data-task-tab="${filters.tab}"]`);
+        if (!strip || !active) return;
+        function reveal() {
+            if (!strip || !active) return;
+            const left = active.offsetLeft;
+            const right = left + active.offsetWidth;
+            if (left < strip.scrollLeft) strip.scrollLeft = left;
+            else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
+        }
+        reveal();
+        const observer = new ResizeObserver(reveal);
+        observer.observe(strip);
+        observer.observe(active.parentElement ?? active);
+        return () => observer.disconnect();
+    }, [filters.tab]);
     const pickerProps = { className: 'max-md:h-11', searchPlaceholder: tPlan('search') };
     const filter = (
         <ListFilterPopover
@@ -286,23 +310,38 @@ export function TaskToolbar({
                 )}
             </div>
             {mobile && searchOpen && searchField}
-            <div className="flex flex-wrap items-center gap-4 text-base md:gap-5 md:text-sm">
-                {(archived ? [...taskTabs, 'archive' as const] : taskTabs).map((tab) => (
-                    <button
-                        type="button"
-                        key={tab}
-                        aria-pressed={tab === filters.tab}
-                        className={
-                            tab === filters.tab
-                                ? 'max-md:min-h-11 font-semibold underline underline-offset-8 max-md:decoration-2'
-                                : 'max-md:min-h-11 text-muted-foreground hover:text-foreground'
-                        }
-                        onClick={() => set({ ...filters, tab, status: '' })}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <div ref={tabStrip} className="relative min-w-0 max-w-full overflow-x-auto py-1 [scrollbar-width:none]">
+                    <TabsList
+                        variant="line"
+                        aria-label={tPlan('myTasks')}
+                        className="gap-0 max-md:group-data-horizontal/tabs:h-12"
                     >
-                        {tPlan(tab)}
-                    </button>
-                ))}
-
+                        {(archived ? [...taskTabs, 'archive' as const] : taskTabs).map((value) => {
+                            const count = counts?.[value];
+                            return (
+                                <TabsTrigger
+                                    key={value}
+                                    data-task-tab={value}
+                                    value={value}
+                                    className="flex-none gap-1 px-1 md:gap-1.5 md:px-2"
+                                >
+                                    {tPlan(value)}
+                                    {count !== undefined && (
+                                        <Badge
+                                            radius="full"
+                                            size="sm"
+                                            variant="secondary"
+                                            className="tabular-nums text-xs"
+                                        >
+                                            {format.number(count)}
+                                        </Badge>
+                                    )}
+                                </TabsTrigger>
+                            );
+                        })}
+                    </TabsList>
+                </div>
                 {!mobile && (
                     <>
                         {searchField}

@@ -8,6 +8,7 @@ import deLibrary from '../locales/de/library.json';
 import deNavigation from '../locales/de/navigation.json';
 import dePlanning from '../locales/de/planning.json';
 import deSettings from '../locales/de/settings.json';
+import deSnippets from '../locales/de/snippets.json';
 import deWorkspace from '../locales/de/workspace.json';
 import enAccess from '../locales/en/access.json';
 import enBible from '../locales/en/bible.json';
@@ -19,6 +20,7 @@ import enLibrary from '../locales/en/library.json';
 import enNavigation from '../locales/en/navigation.json';
 import enPlanning from '../locales/en/planning.json';
 import enSettings from '../locales/en/settings.json';
+import enSnippets from '../locales/en/snippets.json';
 import enWorkspace from '../locales/en/workspace.json';
 
 export const resources = {
@@ -33,6 +35,7 @@ export const resources = {
         editor: deEditor,
         navigation: deNavigation,
         settings: deSettings,
+        snippets: deSnippets,
         workspace: deWorkspace,
     },
     en: {
@@ -46,6 +49,7 @@ export const resources = {
         editor: enEditor,
         navigation: enNavigation,
         settings: enSettings,
+        snippets: enSnippets,
         workspace: enWorkspace,
     },
 } as const;
