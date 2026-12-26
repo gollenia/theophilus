@@ -26,6 +26,7 @@ class StoreCollectionPropertyRequest extends FormRequest
     {
         return [
             ...Repeater::rules($this->input('type') === 'repeater', true),
+            'multiple' => ['sometimes', in_array($this->input('type'), ['catalog', 'relation', 'select', 'multi_select'], true) ? 'required' : 'prohibited', 'boolean'],
             'catalog_id' => [$this->input('type') === 'catalog' ? 'required' : 'prohibited', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:text,catalog,repeater,number,date,historical_date,boolean,select,status,multi_select,tags,relation,email,url,rating,duration,person,location,formula,bible_reference,created_time,last_edited_time,word_count,reading_time'],
@@ -46,7 +47,7 @@ class StoreCollectionPropertyRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($this->input('type') === 'select' && count($this->input('options', [])) === 0) {
+            if ($this->input('type') === 'select' && ! $this->boolean('multiple') && count($this->input('options', [])) === 0) {
                 $validator->errors()->add('options', __('collections.options'));
             }
         }];

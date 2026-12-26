@@ -7,12 +7,14 @@ use App\Services\Catalogs\CatalogRegistry;
 use App\Services\Catalogs\CatalogTransfer;
 use App\Services\EditVersion;
 use App\Services\Repeater;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CatalogController extends Controller
 {
@@ -39,7 +41,7 @@ class CatalogController extends Controller
         $list = $this->registry->all($workspace->id);
         $code = $request->string('catalog')->toString();
         if (! isset($list[$code])) {
-            $code = array_key_first($list);
+            $code = array_key_first($list) ?? abort(404);
         }
 
         $items = $this->registry->items($workspace->id, $code);
@@ -57,16 +59,22 @@ class CatalogController extends Controller
         ]);
     }
 
+    /** @param array<string, mixed> $item */
     private function entryVersion(array $item): ?string
     {
-        return isset($item['local']) ? EditVersion::of([$item['local'], $item['values'], $item['icon'], $item['deleted']]) : null;
+        return isset($item['local']) ? EditVersion::of([$item['local'], $item['values'], $item['icon'], $item['deleted'], $item['disabled'] ?? false]) : null;
     }
 
+    /** @param array<string, mixed> $catalog */
     private function schemaVersion(array $catalog): string
     {
         return EditVersion::of([$catalog['provided'] ? null : $catalog['name'], array_values(array_filter($catalog['fields'], fn ($field) => empty($field['locked'])))]);
     }
 
+    /**
+     * @param  array<string, mixed>  $catalog
+     * @param  array<array-key, array<string, mixed>>  $items
+     */
     private function importVersion(array $catalog, array $items): string
     {
         return EditVersion::of([$this->schemaVersion($catalog), array_map($this->entryVersion(...), $items)]);
@@ -79,10 +87,10 @@ class CatalogController extends Controller
         }
     }
 
-    public function save(Request $request, Workspace $workspace)
+    public function save(Request $request, Workspace $workspace): RedirectResponse
     {
         $this->authorizeCatalog($request, $workspace, true);
-        $data = $request->validate(['version' => ['nullable', 'string', 'size:64'], 'code' => ['nullable', 'string', 'max:100'], 'name' => ['nullable', 'string', 'max:120'], 'fields' => ['sometimes', 'array'], 'entries' => ['sometimes', 'array'], 'file' => ['nullable', 'file', 'max:4096', 'extensions:csv,json'], 'remove' => ['nullable', 'string', 'max:120']]);
+        $data = $request->validate(['version' => ['nullable', 'string', 'size:64'], 'code' => ['nullable', 'string', 'max:100'], 'name' => ['nullable', 'string', 'max:120'], 'fields' => ['sometimes', 'array'], 'entries' => ['sometimes', 'array'], 'file' => ['nullable', 'file', 'max:4096', 'extensions:csv,json'], 'toggle' => ['sometimes', 'required', 'string', 'max:120', 'prohibits:fields,name,file,entries,remove'], 'remove' => ['nullable', 'string', 'max:120']]);
         $code = $data['code'] ?? 'custom-'.Str::uuid();
         DB::transaction(function () use ($data, $workspace, $code) {
             Workspace::whereKey($workspace->id)->lockForUpdate()->firstOrFail();
@@ -129,6 +137,21 @@ class CatalogController extends Controller
             $where = ['workspace_id' => $workspace->id, 'code' => $code];
             DB::table('catalogs')->updateOrInsert($where, ['name' => $name, 'fields' => json_encode($fields, JSON_THROW_ON_ERROR)]);
             $id = DB::table('catalogs')->where($where)->value('id');
+            if (isset($data['toggle'])) {
+                $key = $data['toggle'];
+                $item = $items[$key] ?? null;
+                if (! $item || $item['deleted']) {
+                    throw ValidationException::withMessages(['toggle' => __('catalog.invalid')]);
+                }
+                $this->checkVersion($data['version'] ?? null, $this->entryVersion($item));
+                // A package entry may not yet have a workspace override.
+                DB::table('catalog_entries')->upsert([[
+                    'catalog_id' => $id, 'code' => $key, 'names' => '[]', 'attributes' => '[]',
+                    'disabled' => empty($item['disabled']),
+                ]], ['catalog_id', 'code'], ['disabled']);
+
+                return;
+            }
             if (isset($data['remove'])) {
                 abort_if($provided, 403);
                 $this->checkVersion($data['version'] ?? null, $this->entryVersion($items[$data['remove']] ?? []));
@@ -138,6 +161,8 @@ class CatalogController extends Controller
             if (! is_array($entries) || ! array_is_list($entries) || count($entries) > 10000) {
                 CatalogTransfer::invalid(1);
             }
+            // Keep the original spelling, including retired IDs and legacy case variants.
+            $reserved = array_fill_keys(array_map('strtolower', array_keys($items)), true);
             $seen = [];
             $rows = [];
             foreach ($entries as $i => $entry) {
@@ -149,7 +174,7 @@ class CatalogController extends Controller
                 $names = array_filter((array) ($entry['names'] ?? []), fn ($v) => $v !== null && $v !== '');
                 $values = $entry['values'] ?? [];
                 $icon = $entry['icon'] ?? null;
-                if (! is_string($key) || ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}$/D', $key) || in_array($key, ['constructor', 'prototype', 'toString'], true) || isset($seen[strtolower($key)]) || ($provided && ! isset($items[$key])) || ($items[$key]['deleted'] ?? false) || ! is_array($values) || (! $provided && ! $names) || ($icon !== null && (! is_string($icon) || mb_strlen($icon) > (str_starts_with($icon, 'lucide:') ? 100 : 16) || $provided))) {
+                if (! is_string($key) || ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}$/D', $key) || in_array($key, ['constructor', 'prototype', 'toString'], true) || isset($seen[strtolower($key)]) || (! isset($items[$key]) && ($provided || isset($reserved[strtolower($key)]))) || ($items[$key]['deleted'] ?? false) || ! is_array($values) || (! $provided && ! $names) || ($icon !== null && (! is_string($icon) || mb_strlen($icon) > (str_starts_with($icon, 'lucide:') ? 100 : 16) || $provided))) {
                     CatalogTransfer::invalid($line);
                 }
                 if (! isset($data['file'])) {
@@ -180,7 +205,7 @@ class CatalogController extends Controller
         return to_route('catalogs.index', ['workspace' => $workspace->slug, 'catalog' => $code]);
     }
 
-    public function export(Request $request, Workspace $workspace, string $code, string $format)
+    public function export(Request $request, Workspace $workspace, string $code, string $format): StreamedResponse
     {
         $this->authorizeCatalog($request, $workspace);
         $catalog = $this->registry->definition($workspace->id, $code);

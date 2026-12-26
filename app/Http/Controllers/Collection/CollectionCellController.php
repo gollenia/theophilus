@@ -24,8 +24,12 @@ class CollectionCellController extends Controller
 
         return DB::transaction(function () use ($request, $workspace, $article, $property): JsonResponse {
             Article::query()->whereKey($article->id)->lockForUpdate()->firstOrFail();
+            if (in_array($property->type, ['repeater', 'catalog', 'select', 'multi_select', 'relation'], true)) {
+                $current = Property::query()->whereKey($property->id)->sharedLock()->firstOrFail();
+                abort_if($current->type !== $property->type || ($current->configuration['multiple'] ?? null) !== ($property->configuration['multiple'] ?? null), 409, __('collections.reload'));
+                $property = $current;
+            }
             if (in_array($property->type, ['repeater', 'catalog'], true)) {
-                $property = Property::query()->whereKey($property->id)->sharedLock()->firstOrFail();
                 $bindings = $property->type === 'catalog'
                     ? ['value' => $property->configuration['catalog_id']]
                     : array_column(array_filter($property->configuration['fields'], fn ($field) => $field['type'] === 'catalog'), 'catalog_id', 'key');
@@ -57,6 +61,7 @@ class CollectionCellController extends Controller
     {
         if ($property->type === 'relation') {
             $articleIds = $request->input('article_ids', []);
+            abort_if(! ($property->configuration['multiple'] ?? true) && count($articleIds) > 1, 422, __('collections.multiple_in_use'));
             abort_unless(Article::query()->where('workspace_id', $workspace->id)->whereIn('id', $articleIds)->count() === count($articleIds), 422);
             DB::transaction(function () use ($article, $property, $articleIds): void {
                 $article->outgoingRelations()->where('property_id', $property->id)->delete();
@@ -67,14 +72,22 @@ class CollectionCellController extends Controller
 
             return response()->json(['ok' => true]);
         }
+        abort_if(($property->type === 'select' && $request->array('option_ids') !== []) || ($property->type === 'multi_select' && $request->filled('option_id')), 409, __('collections.reload'));
         $optionIds = $request->input('option_ids', []);
         if ($property->type === 'multi_select') {
             abort_unless($property->options()->whereIn('id', $optionIds)->count() === count($optionIds), 422);
         }
         $value->article_id = $article->id;
         $value->property_id = $property->id;
+        $encoded = null;
         if ($property->type === 'catalog') {
-            app(CatalogRegistry::class)->check($workspace->id, $property->configuration['catalog_id'], $request->input('value'), $value->value_text);
+            $ids = (array) $request->input('value');
+            $old = CatalogRegistry::selection($value->value_text);
+            $registry = app(CatalogRegistry::class);
+            foreach ($ids as $id) {
+                $registry->check($workspace->id, $property->configuration['catalog_id'], $id, in_array($id, $old, true) ? $id : null);
+            }
+            $encoded = count($ids) > 1 ? json_encode($ids, JSON_THROW_ON_ERROR) : ($ids[0] ?? null);
         }
         if ($property->type === 'repeater') {
             $encoded = Repeater::encode($request->input('value'), $property->configuration['fields']);
@@ -111,7 +124,7 @@ class CollectionCellController extends Controller
             $value->value_user_id = $personId;
         }
         match ($property->type) {
-            'repeater' => $value->value_text = $encoded,
+            'repeater', 'catalog' => $value->value_text = $encoded,
             'number', 'rating', 'duration' => $value->value_number = $request->input('value'),
             'date' => $value->value_date = $request->input('value'),
             'boolean' => $value->value_boolean = $request->boolean('value'),

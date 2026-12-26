@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'multiple_in_use' => 'At least one entry contains multiple values. Reduce each selection to one value first.',
     'repeater_preview' => 'Select a compatible field for the preview.',
     'repeater_expression' => 'Check the formula for “:field”. Use only number fields from this repeater and basic arithmetic.',
     'repeater_fields' => 'Use unique choices.',

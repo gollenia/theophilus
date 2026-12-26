@@ -12,7 +12,7 @@ type RowOperation = { property_id: number } & (
 );
 type Instruction = Scalar | RowOperation | [string, ...Instruction[]];
 
-import { enrichRow } from '../../catalogs/catalog.ts';
+import { catalogNames, enrichRow } from '../../catalogs/catalog.ts';
 
 type Inputs = {
     properties: CollectionProperty[];
@@ -72,9 +72,13 @@ function evaluate(node: Instruction, inputs: Inputs): Scalar | null | undefined 
     const [op, ...args] = node;
     if (op === 'catalog' || (op === 'prop' && args[1] === 'catalog')) {
         const id = Number(args[0]);
-        const entry = inputs.properties.find((p) => p.id === id)?.catalog?.items?.[
-            inputs.values.get(id)?.value_text ?? ''
-        ];
+        const property = inputs.properties.find((p) => p.id === id);
+        if (property?.configuration?.multiple) {
+            return op === 'prop'
+                ? catalogNames(property.catalog, inputs.values.get(id)?.value_text).join(', ') || null
+                : null;
+        }
+        const entry = property?.catalog?.items?.[inputs.values.get(id)?.value_text ?? ''];
         return op === 'prop' ? (entry?.name ?? null) : (entry?.values[String(args[1])] ?? null);
     }
     if (op === 'prop' || op === 'has_value') {

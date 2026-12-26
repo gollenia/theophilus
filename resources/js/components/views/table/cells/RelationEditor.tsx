@@ -8,10 +8,12 @@ import { search as searchArticles } from '@/routes/articles';
 export function RelationEditor({
     workspace,
     relations,
+    multiple = true,
     onSave,
     onClose,
 }: {
     workspace: { slug: string };
+    multiple?: boolean;
     relations: import('../types').ArticleRelation[];
     onSave: (ids: number[]) => void;
     onClose: () => void;
@@ -102,7 +104,7 @@ export function RelationEditor({
                     message={query.trim().length < 2 ? tView('minQuery') : searching ? tView('searching') : undefined}
                     onSelect={(value) => {
                         const item = results.find((result) => result.article_id === Number(value));
-                        if (item) setSelected((current) => [...current, item]);
+                        if (item) setSelected((current) => (multiple ? [...current, item] : [item]));
                     }}
                 />
                 <Button

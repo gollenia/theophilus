@@ -9,7 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { FormulaEditor } from './FormulaEditor';
-import { PropertyCalendar, PropertyDetails, PropertyFormat, PropertyOptions } from './PropertySections';
+import {
+    MultipleSelection,
+    PropertyCalendar,
+    PropertyDetails,
+    PropertyFormat,
+    PropertyOptions,
+} from './PropertySections';
 import { propertyTypes } from './propertyTypes';
 import { useRepeaterSettings } from './RepeaterFields';
 import type { RepeaterField, RepeaterPreview } from './repeater';
@@ -30,6 +36,7 @@ export function AddPropertyForm({
         options: string[];
         option_colors: (string | null)[];
         catalog_id?: string;
+        multiple?: boolean;
         fields?: RepeaterField[];
         preview?: RepeaterPreview;
         expression?: string;
@@ -40,6 +47,7 @@ export function AddPropertyForm({
 }) {
     const { t: tView } = useTranslation('collections');
 
+    const [multiple, setMultiple] = useState(false);
     const [catalog, setCatalog] = useState('');
     const repeater = useRepeaterSettings();
     const [showInCalendar, setShowInCalendar] = useState(false);
@@ -62,6 +70,7 @@ export function AddPropertyForm({
         onSubmit({
             name,
             type,
+            ...(['catalog', 'select', 'multi_select', 'relation'].includes(type) ? { multiple } : {}),
             ...(type === 'catalog' ? { catalog_id: catalog } : {}),
             ...(type === 'repeater' ? repeater.data : {}),
             options: filled.map((option) => option.label.trim()),
@@ -118,28 +127,35 @@ export function AddPropertyForm({
                                                 PropertyType,
                                                 (typeof propertyTypes)[PropertyType],
                                             ][]
-                                        ).map(([propertyType, { icon: Icon }]) => (
-                                            <CommandItem
-                                                disabled={
-                                                    propertyType === 'tags' && properties.some((p) => p.type === 'tags')
-                                                }
-                                                key={propertyType}
-                                                value={`${tView(`types.${propertyType}`)} ${propertyType}`}
-                                                onSelect={() => {
-                                                    setType(propertyType);
-                                                    setTypeOpen(false);
-                                                }}
-                                                data-checked={type === propertyType}
-                                            >
-                                                <Icon aria-hidden="true" className="size-4" />
-                                                {tView(`types.${propertyType}`)}
-                                            </CommandItem>
-                                        ))}
+                                        )
+                                            .filter(([key]) => key !== 'multi_select')
+                                            .map(([propertyType, { icon: Icon }]) => (
+                                                <CommandItem
+                                                    disabled={
+                                                        propertyType === 'tags' &&
+                                                        properties.some((p) => p.type === 'tags')
+                                                    }
+                                                    key={propertyType}
+                                                    value={`${tView(`types.${propertyType}`)} ${propertyType}`}
+                                                    onSelect={() => {
+                                                        setType(propertyType);
+                                                        setMultiple(propertyType === 'relation');
+                                                        setTypeOpen(false);
+                                                    }}
+                                                    data-checked={type === propertyType}
+                                                >
+                                                    <Icon aria-hidden="true" className="size-4" />
+                                                    {tView(`types.${propertyType}`)}
+                                                </CommandItem>
+                                            ))}
                                     </CommandGroup>
                                 </CommandList>
                             </Command>
                         </PopoverContent>
                     </Popover>
+                    {['catalog', 'select', 'multi_select', 'relation'].includes(type) && (
+                        <MultipleSelection checked={multiple} onChange={setMultiple} />
+                    )}
                 </PropertyDetails>
                 {type === 'catalog' && <CatalogSelect value={catalog} change={setCatalog} />}
                 {type === 'repeater' && repeater.overview}

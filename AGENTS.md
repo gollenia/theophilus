@@ -4,7 +4,8 @@
 - Verwende grundsätzlich die bestehenden Komponenten. Erweitere sie bei Bedarf um wiederverwendbare Varianten oder kombiniere sie, bevor du neue Komponenten anlegst.
 - Fehlt ein passender Baustein, prüfe zuerst ReUI und ergänze die passende Komponente über die konfigurierte `@reui`-Registry. Passe sie an die Projektkonventionen an. Überschreibe dabei keine lokalen Anpassungen.
 - Entwickle eigene UI-Bausteine nur, wenn vorhandene Komponenten und ReUI die Anforderung nicht abdecken. Vermeide parallele Implementierungen, insbesondere bei Buttons, Filtern, Auswahlfeldern und Bestätigungsdialogen.
-- Verwende die gemeinsame Workspace-Auswahl mit Icons, vollständig abgerundete Tags und dezente Trennlinien. Prüfe helle und dunkle Darstellung, Tastaturbedienung und schmale Inhaltsbereiche bei geöffneten Seitenleisten.
+- Verwende die gemeinsame Workspace-Auswahl mit Icons und vollständig abgerundete Tags. Prüfe helle und dunkle Darstellung, Tastaturbedienung und schmale Inhaltsbereiche bei geöffneten Seitenleisten.
+- Trennlinien sind projektweit standardmäßig `neutral-300` im hellen und `neutral-700` im dunklen Modus. Verwende je nach Element `border-neutral-300 dark:border-neutral-700`, `divide-neutral-300 dark:divide-neutral-700` oder `bg-neutral-300 dark:bg-neutral-700`. Gib die Farbe auch bei einseitigen Linien wie `border-t` explizit an, damit sie keine Textfarbe übernehmen.
 
 ## Internationalisierung
 

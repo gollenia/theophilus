@@ -6,6 +6,7 @@ use App\Models\GoogleCalendarConnection;
 use App\Models\InboxItem;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Catalogs\CatalogRegistry;
 use App\Services\LocalizationContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -97,6 +98,7 @@ class HandleInertiaRequests extends Middleware
                     ->orderBy('title')->orderBy('id')
                     ->get(['id', 'title', 'icon', 'icon_type']);
             },
+            'catalogNavigation' => fn () => $request->user() ? app(CatalogRegistry::class)->navigation($request->user()) : [],
             'templates' => function () use ($request) {
                 $workspace = $request->route('workspace');
                 if (! $workspace instanceof Workspace || ! $request->user()?->workspaces()->whereKey($workspace->id)->exists()) {

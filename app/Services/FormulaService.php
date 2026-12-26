@@ -62,7 +62,7 @@ class FormulaService
                 continue;
             }
             if ($name === 'catalog') {
-                if ($property->type !== 'catalog' || ! in_array($expression, array_column(app(CatalogRegistry::class)->definition($collection->workspace_id, $property->configuration['catalog_id'])['fields'], 'key'), true)) {
+                if ($property->type !== 'catalog' || ! empty($property->configuration['multiple']) || ! in_array($expression, array_column(app(CatalogRegistry::class)->definition($collection->workspace_id, $property->configuration['catalog_id'])['fields'], 'key'), true)) {
                     throw new InvalidFormula(FormulaError::Reference);
                 }
 
@@ -73,7 +73,7 @@ class FormulaService
                 throw new InvalidFormula(FormulaError::Repeater);
             }
             if ($expression !== null) {
-                $plans[$id][$expression] ??= new RepeaterExpression($expression, [...$property->configuration['fields'], ...app(CatalogRegistry::class)->numbers($collection->workspace_id, $property->configuration['fields'])]);
+                $plans[$id][$expression] ??= new RepeaterExpression($expression, [...array_values($property->configuration['fields']), ...app(CatalogRegistry::class)->numbers($collection->workspace_id, $property->configuration['fields'])]);
             }
         }
 
@@ -264,7 +264,9 @@ class FormulaService
         foreach ($properties as $property) {
             $value = $values->get($property->id);
             $resolved[$property->id] = match ($property->type) {
-                'catalog' => isset($value->value_text) ? app(CatalogRegistry::class)->items($article->workspace_id, $property->configuration['catalog_id'])[$value->value_text] ?? null : null,
+                'catalog' => ! empty($property->configuration['multiple'])
+                    ? app(CatalogRegistry::class)->names($article->workspace_id, $property->configuration['catalog_id'], $value?->value_text)
+                    : (isset($value->value_text) ? app(CatalogRegistry::class)->items($article->workspace_id, $property->configuration['catalog_id'])[$value->value_text] ?? null : null),
                 'repeater' => app(CatalogRegistry::class)->rows($article->workspace_id, $property->configuration['fields'], json_decode($value->value_text ?? '[]', true)),
                 'number' => $value?->value_number === null ? null : (float) $value->value_number,
                 'boolean' => $value?->value_boolean,

@@ -1,16 +1,17 @@
 import type { RepeaterField } from '../views/table/repeater';
 import type { PropertyType } from '../views/table/types';
 
-export function propertyModes(type?: PropertyType) {
+export function propertyModes(type?: PropertyType, multiple = false) {
     const modes = ['value', 'label', 'card'];
     if (type === 'catalog') modes.push('icon', 'details');
+    if (type === 'catalog' && multiple) modes.push('list');
     if (type === 'repeater' || type === 'tags' || type === 'multi_select' || type === 'relation') modes.push('list');
     if (type === 'repeater') modes.push('table');
     return modes;
 }
 
-export function propertyMode(type: PropertyType | undefined, display: unknown) {
-    return typeof display === 'string' && propertyModes(type).includes(display) ? display : 'value';
+export function propertyMode(type: PropertyType | undefined, display: unknown, multiple = false) {
+    return typeof display === 'string' && propertyModes(type, multiple).includes(display) ? display : 'value';
 }
 
 // Store stable field keys only. Keep the block usable after schema changes.

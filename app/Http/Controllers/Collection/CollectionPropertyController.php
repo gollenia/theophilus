@@ -45,6 +45,29 @@ class CollectionPropertyController extends Controller
                 }
                 $attributes['configuration'] = [...$property->configuration, 'catalog_id' => $data['catalog_id']];
             }
+            if (isset($data['multiple'])) {
+                $multiple = (bool) $data['multiple'];
+                $wasMultiple = in_array($property->type, ['select', 'multi_select'], true)
+                    ? $property->type === 'multi_select'
+                    : ($property->configuration['multiple'] ?? $property->type === 'relation');
+                if ($wasMultiple && ! $multiple) {
+                    $hasMany = match ($property->type) {
+                        'catalog' => $property->values()->where('value_text', 'like', '[%')->exists(),
+                        'relation' => DB::table('article_relations')->where('property_id', $property->id)
+                            ->groupBy('source_article_id')->havingRaw('count(*) > 1')->exists(),
+                        'multi_select' => $property->values()->has('options', '>', 1)->exists(),
+                        default => false,
+                    };
+                    if ($hasMany) {
+                        throw ValidationException::withMessages(['multiple' => __('collections.multiple_in_use')]);
+                    }
+                }
+                if (in_array($property->type, ['select', 'multi_select'], true)) {
+                    $attributes['type'] = $multiple ? 'multi_select' : 'select';
+                } else {
+                    $attributes['configuration'] = [...($attributes['configuration'] ?? $property->configuration ?? []), 'multiple' => $multiple];
+                }
+            }
             if (isset($data['fields']) || isset($data['preview'])) {
                 $attributes['configuration'] = Repeater::configuration($data, $property, $collection->workspace_id);
             }
@@ -62,7 +85,7 @@ class CollectionPropertyController extends Controller
                 $attributes['configuration'] = $configuration;
             }
             $property->update($attributes);
-            if (isset($data['fields'])) {
+            if (isset($data['fields']) || (isset($multiple, $wasMultiple) && $multiple !== $wasMultiple)) {
                 $collection->load('properties');
                 foreach ($this->dependentFormulas($collection, $property)->load('formula') as $dependent) {
                     if ($dependent->formula) {
@@ -206,9 +229,10 @@ class CollectionPropertyController extends Controller
             $property = $collection->properties()->create([
                 'name' => $request->string('name')->toString(),
                 'key' => Str::slug($request->string('name')->toString()).'-'.Str::lower(Str::random(6)),
-                'type' => $request->string('type')->toString(),
+                'type' => $request->input('type') === 'select' && $request->boolean('multiple') ? 'multi_select' : $request->string('type')->toString(),
                 'configuration' => match ($request->input('type')) {
-                    'catalog' => ['catalog_id' => app(CatalogRegistry::class)->definition($collection->workspace_id, $request->validated('catalog_id'))['code']],
+                    'relation' => ['multiple' => $request->boolean('multiple', true)],
+                    'catalog' => ['multiple' => $request->boolean('multiple'), 'catalog_id' => app(CatalogRegistry::class)->definition($collection->workspace_id, $request->validated('catalog_id'))['code']],
                     'repeater' => Repeater::configuration($request->validated(), null, $collection->workspace_id),
                     'date' => $request->boolean('show_in_calendar') ? ['show_in_calendar' => true] : null,
                     'number' => ['decimal_places' => $request->integer('decimal_places', 0), 'unit' => $request->input('unit')],

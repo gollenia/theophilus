@@ -6,7 +6,6 @@ import {
     FileStack,
     FolderPlus,
     Image,
-    Library,
     PanelLeftClose,
     PanelLeftOpen,
     X,
@@ -20,10 +19,10 @@ import { TemplateTree, type TemplateTreeItem } from '@/components/tree/TemplateT
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { ControlTooltip } from '@/components/ui/tooltip';
-import { index as catalogIndex } from '@/routes/catalogs';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
 import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
+import { CatalogSidebar } from './CatalogSidebar';
 import { FavoriteList } from './FavoriteList';
 import { FileSidebar } from './FileSidebar';
 import { SharedArticleList } from './SharedArticleList';
@@ -33,6 +32,7 @@ import { SidebarSection } from './SidebarSection';
 import { SidebarTools } from './SidebarTools';
 import { clampSidebarWidth, defaultSidebarWidth, readSidebarWidth, writeSidebarWidth } from './sidebarWidth';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
+import { useSidebarSection } from './useSidebarSection';
 import { WorkspaceCreateMenu } from './WorkspaceCreateMenu';
 import { WorkspaceList } from './WorkspaceList';
 import { WorkspaceSearch } from './WorkspaceSearch';
@@ -86,7 +86,6 @@ export function WorkspaceSidebar({
     workspace,
     workspaces,
 }: WorkspaceSidebarProps) {
-    const { t: tc } = useTranslation('catalog');
     const { t } = useTranslation('navigation');
     const page = usePage();
     const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -107,7 +106,7 @@ export function WorkspaceSidebar({
     }
     const unreadCount = typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0;
     const activeMedia = page.component === 'media/index';
-    const [mediaExpanded, setMediaExpanded] = useState(true);
+    const [mediaExpanded, setMediaExpanded] = useSidebarSection('media');
     const [templatesExpanded, setTemplatesExpanded] = useState(true);
     const templates = (page.props.templates ?? []) as TemplateTreeItem[];
     const activeTemplate =
@@ -127,7 +126,7 @@ export function WorkspaceSidebar({
               : [];
     // biome-ignore lint/correctness/useExhaustiveDependencies: refresh after folder mutations on other pages.
     useEffect(() => {
-        if (!workspaceSlug || !isMember || activeMedia) return;
+        if (!mediaExpanded || !workspaceSlug || !isMember || activeMedia) return;
         const controller = new AbortController();
         fetch(mediaOptions.url({ workspace: workspaceSlug }), {
             headers: { Accept: 'application/json' },
@@ -142,7 +141,7 @@ export function WorkspaceSidebar({
                 if (!controller.signal.aborted) setSidebarData({ slug: workspaceSlug, folders: [] });
             });
         return () => controller.abort();
-    }, [workspaceSlug, isMember, activeMedia, folderRefresh]);
+    }, [workspaceSlug, isMember, activeMedia, mediaExpanded, folderRefresh]);
 
     function selectFolder(folder: FolderSelection) {
         if (!workspace) return;
@@ -362,7 +361,7 @@ export function WorkspaceSidebar({
                                                 mediaExpanded ? t('folders.collapseMedia') : t('folders.expandMedia')
                                             }
                                             aria-expanded={mediaExpanded}
-                                            onClick={() => setMediaExpanded((open) => !open)}
+                                            onClick={() => setMediaExpanded(!mediaExpanded)}
                                         >
                                             {mediaExpanded ? (
                                                 <ChevronDown className="size-4" />
@@ -407,14 +406,7 @@ export function WorkspaceSidebar({
                                 </div>
                             )}
                             <FileSidebar workspace={workspace} />
-                            <Link
-                                href={catalogIndex.url({ workspace })}
-                                className="mt-2 flex items-center gap-1.5 rounded-md py-1 pl-7 text-sm hover:bg-accent/50 aria-[current=page]:bg-accent"
-                                aria-current={page.component === 'catalogs/index' ? 'page' : undefined}
-                            >
-                                <Library className="size-4" />
-                                {tc('title')}
-                            </Link>
+                            <CatalogSidebar workspace={workspace} />
                         </SidebarSection>
                     )}
                 </div>

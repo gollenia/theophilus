@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Search } from 'lucide-react';
+import { Library, Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bibleTranslationName } from '@/components/editor/bible-translations';
@@ -15,8 +15,10 @@ import { SearchPreview } from '@/components/workspace/SearchPreview';
 import type { SearchFilters, SearchResult } from '@/components/workspace/searchTypes';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { search as articleSearch } from '@/routes/articles';
+import { index as catalogIndex } from '@/routes/catalogs';
 import { index as globalSearch } from '@/routes/global-search';
 import { show as showPublicArticle } from '@/routes/public-articles';
+import { type CatalogLink, searchCatalogs } from './catalogNavigation';
 import { useShortcutModifier } from './useShortcutModifier';
 
 interface WorkspaceSearchProps {
@@ -38,10 +40,13 @@ export function WorkspaceSearch({
     openInModal,
     onOpenInModalChange,
 }: WorkspaceSearchProps) {
-    const { t } = useTranslation(['workspace', 'navigation']);
+    const { t } = useTranslation(['workspace', 'navigation', 'catalog']);
     const modifier = useShortcutModifier();
     const modalSwitchId = useId();
-    const { component, props: pageProps } = usePage<{ workspace?: WorkspaceSummary }>();
+    const { component, props: pageProps } = usePage<{
+        workspace?: WorkspaceSummary;
+        catalogNavigation?: CatalogLink[];
+    }>();
     const [internalOpen, setInternalOpen] = useState(false);
     const isSearchOpen = open ?? internalOpen;
     const setIsSearchOpen = onOpenChange ?? setInternalOpen;
@@ -136,6 +141,12 @@ export function WorkspaceSearch({
         };
     }, [query, workspace, filters, onSelect]);
 
+    const catalogResults = new Map<string, CatalogLink>(
+        (onSelect || !isSearchOpen ? [] : searchCatalogs(pageProps.catalogNavigation ?? [], query, filters)).map(
+            (link) => [`catalog-${link.workspace_id}-${link.code}`, link] as const,
+        ),
+    );
+
     return (
         <>
             {!onSelect && (
@@ -174,27 +185,59 @@ export function WorkspaceSearch({
                                   ? t('search.failed')
                                   : undefined
                     }
-                    options={results.map((result, index) => ({
-                        value: String(index),
-                        label: result.title || t('navigation:unnamed'),
-                        icon: (
-                            <ArticleIcon
-                                article={result}
-                                uploadUrl={result.icon_url ?? undefined}
-                                className="size-5 shrink-0"
-                            />
-                        ),
-                        detail: [
-                            !onSelect && result.workspace_name,
-                            result.heading_path,
-                            result.excerpt,
-                            result.translation && bibleTranslationName(result.translation),
-                        ]
-                            .filter(Boolean)
-                            .join(' · '),
-                    }))}
-                    preview={!onSelect ? (value) => <SearchPreview result={results[Number(value)]} /> : undefined}
+                    options={[
+                        ...Array.from(catalogResults, ([value, link]) => ({
+                            value,
+                            label: link.name,
+                            icon: <Library className="size-5 shrink-0" aria-hidden="true" />,
+                            detail: [link.workspace, t('catalog:catalog')].join(' · '),
+                        })),
+                        ...results.map((result, index) => ({
+                            value: String(index),
+                            label: result.title || t('navigation:unnamed'),
+                            icon: (
+                                <ArticleIcon
+                                    article={result}
+                                    uploadUrl={result.icon_url ?? undefined}
+                                    className="size-5 shrink-0"
+                                />
+                            ),
+                            detail: [
+                                !onSelect && result.workspace_name,
+                                result.heading_path,
+                                result.excerpt,
+                                result.translation && bibleTranslationName(result.translation),
+                            ]
+                                .filter(Boolean)
+                                .join(' · '),
+                        })),
+                    ]}
+                    preview={
+                        !onSelect
+                            ? (value) => {
+                                  const link = catalogResults.get(value);
+                                  if (!link) return <SearchPreview result={results[Number(value)]} />;
+                                  return (
+                                      <div className="space-y-3 p-5">
+                                          <h3 className="flex items-center gap-2 font-semibold">
+                                              <Library className="size-6 shrink-0" aria-hidden="true" />
+                                              {link.name}
+                                          </h3>
+                                          <p className="text-xs text-muted-foreground">
+                                              {link.workspace} · {t('catalog:catalog')}
+                                          </p>
+                                      </div>
+                                  );
+                              }
+                            : undefined
+                    }
                     onSelect={(value) => {
+                        const link = catalogResults.get(value);
+                        if (link) {
+                            setIsSearchOpen(false);
+                            router.visit(catalogIndex.url({ workspace: link.slug }, { query: { catalog: link.code } }));
+                            return;
+                        }
                         const result = results[Number(value)];
                         if (!result) return;
                         if (onSelect) onSelect(result);

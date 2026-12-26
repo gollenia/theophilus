@@ -2,17 +2,25 @@
 
 namespace App\Services\Catalogs;
 
+use App\Models\OAuthUser;
+use App\Models\Property;
+use App\Models\User;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class CatalogRegistry
 {
+    /** @var array<string, CatalogProvider> */
     private array $providers = [];
 
+    /** @var array<int, array<string, array<string, mixed>>> */
     private array $definitions = [];
 
+    /** @var array<int, array<string, array<array-key, array<string, mixed>>>> */
     private array $entries = [];
 
+    /** @param iterable<CatalogProvider> $providers */
     public function __construct(iterable $providers)
     {
         foreach ($providers as $provider) {
@@ -25,6 +33,33 @@ final class CatalogRegistry
         $this->definitions = $this->entries = [];
     }
 
+    // Only names and navigation targets, without loading schemas or provider entries.
+    /** @return list<array<string, mixed>> */
+    public function navigation(User|OAuthUser $user): array
+    {
+        $rows = $user->workspaces()
+            ->leftJoin('catalogs', fn (JoinClause $join) => $join
+                ->on('catalogs.workspace_id', '=', 'workspaces.id')->whereNotNull('catalogs.name'))
+            ->orderBy('workspaces.name')->orderBy('catalogs.name')
+            ->toBase()->get(['workspaces.id', 'workspaces.slug', 'workspaces.name as workspace', 'catalogs.code', 'catalogs.name']);
+
+        $links = [];
+        foreach ($rows->groupBy('id') as $id => $group) {
+            $target = ['workspace_id' => $id, 'slug' => $group->first()->slug, 'workspace' => $group->first()->workspace];
+            foreach ($this->providers as $provider) {
+                $links[] = $target + ['code' => $provider->code(), 'name' => $provider->name()];
+            }
+            foreach ($group as $row) {
+                if ($row->code !== null) {
+                    $links[] = $target + ['code' => $row->code, 'name' => $row->name];
+                }
+            }
+        }
+
+        return $links;
+    }
+
+    /** @return array<string, array<string, mixed>> */
     public function all(int $workspace): array
     {
         if (isset($this->definitions[$workspace])) {
@@ -47,12 +82,16 @@ final class CatalogRegistry
         return $this->definitions[$workspace] = $list;
     }
 
+    /** @return array<string, mixed> */
     public function definition(int $workspace, string $code): array
     {
         return $this->all($workspace)[$code] ?? throw ValidationException::withMessages(['catalog_id' => __('catalog.invalid')]);
     }
 
-    /** @return list<string> */
+    /**
+     * @param  iterable<Property>  $properties
+     * @return list<string>
+     */
     private function referencedCodes(iterable $properties): array
     {
         $codes = [];
@@ -68,11 +107,13 @@ final class CatalogRegistry
         return array_keys($codes);
     }
 
+    /** @param iterable<Property> $properties */
     public function preload(int $workspace, iterable $properties): void
     {
         $this->loadCodes($workspace, $this->referencedCodes($properties));
     }
 
+    /** @param list<string> $codes */
     private function loadCodes(int $workspace, array $codes): void
     {
         $pending = [];
@@ -91,6 +132,7 @@ final class CatalogRegistry
         }
     }
 
+    /** @return array<array-key, array<string, mixed>> */
     public function items(int $workspace, string $code): array
     {
         if (! isset($this->entries[$workspace][$code])) {
@@ -100,6 +142,11 @@ final class CatalogRegistry
         return $this->entries[$workspace][$code] ?? throw ValidationException::withMessages(['catalog_id' => __('catalog.invalid')]);
     }
 
+    /**
+     * @param  array<string, mixed>  $catalog
+     * @param  iterable<\stdClass>  $rows
+     * @return array<array-key, array<string, mixed>>
+     */
     private function resolveItems(array $catalog, iterable $rows): array
     {
         $code = $catalog['code'];
@@ -110,6 +157,7 @@ final class CatalogRegistry
                 'names' => $base['names'] ?? [], 'local' => json_decode($row->names, true),
                 'values' => ($base['values'] ?? []) + json_decode($row->attributes, true),
                 'image' => $base['image'] ?? null, 'icon' => $row->icon,
+                'disabled' => (bool) $row->disabled,
                 'deleted' => $row->deleted_at !== null || ($base['deleted'] ?? false) || ($catalog['provided'] && ! $base),
             ];
         }
@@ -123,18 +171,45 @@ final class CatalogRegistry
         return $items;
     }
 
+    /** Single selections keep their original code. Only lists of two or more need JSON.
+     * @return list<string>
+     */
+    public static function selection(?string $stored): array
+    {
+        if ($stored === null || $stored === '') {
+            return [];
+        }
+
+        return str_starts_with($stored, '[') ? json_decode($stored, true, flags: JSON_THROW_ON_ERROR) : [$stored];
+    }
+
+    public function names(int $workspace, string $code, ?string $stored): ?string
+    {
+        $ids = self::selection($stored);
+        if (! $ids) {
+            return null;
+        }
+        $items = $this->items($workspace, $code);
+
+        return implode(', ', array_map(fn ($id) => $items[$id]['name'] ?? $id, $ids));
+    }
+
     public function check(int $workspace, string $code, mixed $id, ?string $previous = null): void
     {
         if ($id === null) {
             return;
         }
         $item = is_string($id) ? ($this->items($workspace, $code)[$id] ?? null) : null;
-        if (! $item || ($item['deleted'] && $id !== $previous)) {
+        if (! $item || (($item['deleted'] || ! empty($item['disabled'])) && $id !== $previous)) {
             throw ValidationException::withMessages(['value' => __('catalog.invalid')]);
         }
     }
 
     // Only attach referenced catalogs once per page. Formula previews and selectors share the same index.
+    /**
+     * @param  iterable<Property>  $properties
+     * @return array<string, array<string, mixed>>
+     */
     public function page(int $workspace, iterable $properties): array
     {
         $result = $this->all($workspace);
@@ -150,6 +225,10 @@ final class CatalogRegistry
         return $result;
     }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $fields
+     * @return list<array<string, mixed>>
+     */
     public function numbers(int $workspace, array $fields): array
     {
         $numbers = [];
@@ -167,6 +246,11 @@ final class CatalogRegistry
         return $numbers;
     }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $fields
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
     public function rows(int $workspace, array $fields, array $rows): array
     {
         foreach ($this->numbers($workspace, $fields) as $number) {

@@ -42,8 +42,8 @@ export function PropertyBlockInspector({
     }
     const selected = data?.properties.find((property) => property.id === element.propertyId);
     const { t } = useTranslation('collections');
-    const display = propertyMode(selected?.type, element.display);
-    const modes = propertyModes(selected?.type);
+    const display = propertyMode(selected?.type, element.display, selected?.configuration?.multiple);
+    const modes = propertyModes(selected?.type, selected?.configuration?.multiple);
     const labels: Record<string, string> = {
         value: tEditor('valueOnly'),
         label: tEditor('withLabel'),
@@ -89,6 +89,8 @@ export function PropertyBlockInspector({
                                         display: propertyMode(
                                             data.properties.find((p) => p.id === Number(value))?.type,
                                             display,
+                                            data.properties.find((p) => p.id === Number(value))?.configuration
+                                                ?.multiple,
                                         ),
                                         fieldOrder: [],
                                         hiddenFields: [],

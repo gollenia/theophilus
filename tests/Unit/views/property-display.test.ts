@@ -8,6 +8,7 @@ test('property displays preserve existing modes and restrict structured modes by
         assert.equal(propertyMode(type, 'list'), 'list');
     assert.equal(propertyMode('text', 'table'), 'value');
     assert.equal(propertyMode('catalog', 'list'), 'value');
+    assert.equal(propertyMode('catalog', 'list', true), 'list');
     assert.equal(propertyMode('repeater', 'table'), 'table');
     assert.deepEqual(propertyModes('catalog').slice(3), ['icon', 'details']);
 });

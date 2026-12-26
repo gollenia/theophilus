@@ -12,18 +12,31 @@ const retired = read(join(archive, 'retired.json'));
 for (const id of Object.keys(retired)) {
     if (Object.hasOwn(next.entries, id)) throw Error('Review reused ID: ' + id);
 }
-// On upgrades compare against the previous installed version, even in a clean checkout.
-const previous = process.argv[2] || (existsSync(join(dest, 'catalog.json')) ? dest : null);
+// The committed ID list is available even when Vite has emptied public/build.
+const manifest = join(archive, 'ids.json');
+const expected = read(manifest);
+const ids = Object.keys(next.entries).sort();
+const previous = process.argv[2];
+const matches = (keys) => JSON.stringify(keys) === JSON.stringify(expected);
+const reserved = new Map(Object.keys(retired).map((id) => [id.toLowerCase(), id]));
+for (const id of [...expected, ...ids]) {
+    const folded = id.toLowerCase();
+    if (reserved.has(folded) && reserved.get(folded) !== id) throw Error('Conflicting ingredient ID: ' + id);
+    reserved.set(folded, id);
+}
 if (previous) {
-    for (const [id, entry] of Object.entries(read(join(previous, 'catalog.json')).entries)) {
-        if (Object.hasOwn(next.entries, id) || Object.hasOwn(retired, id)) continue;
-        if (!process.argv[2])
-            throw Error('Review retired ingredient ' + id + ' with node scripts/update-ingredients.mjs ' + dest);
-        retired[id] = entry;
+    const old = read(join(previous, 'catalog.json')).entries;
+    if (!matches(Object.keys(old).sort())) throw Error('Previous catalog does not match the committed ingredient IDs');
+    for (const id of expected) {
+        if (Object.hasOwn(next.entries, id)) continue;
+        retired[id] = old[id];
         const icon = join(previous, id + '.webp');
         if (existsSync(icon)) copyFileSync(icon, join(archive, id + '.webp'));
     }
-    if (process.argv[2]) writeFileSync(join(archive, 'retired.json'), JSON.stringify(retired, null, 2) + '\n');
+    writeFileSync(join(archive, 'retired.json'), JSON.stringify(retired, null, 2) + '\n');
+    writeFileSync(manifest, JSON.stringify(ids, null, 2) + '\n');
+} else if (!matches(ids)) {
+    throw Error('Ingredient IDs changed. Run node scripts/update-ingredients.mjs <previous-build-directory> before building.');
 }
 mkdirSync(dest, { recursive: true });
 for (const dir of [join(source, 'icons/webp/64'), archive]) {

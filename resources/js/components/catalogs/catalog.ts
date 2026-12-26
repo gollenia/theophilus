@@ -7,6 +7,7 @@ export type Field = {
     type: 'number' | 'text' | 'boolean' | 'select' | 'date';
     options?: string[];
     locked?: boolean;
+    reference?: 'self';
 };
 export type CatalogItem = {
     code: string;
@@ -15,6 +16,7 @@ export type CatalogItem = {
     image?: string;
     search?: string;
     deleted: boolean;
+    disabled?: boolean;
     values: RepeaterRow;
 };
 export type ManagedItem = CatalogItem & {
@@ -22,6 +24,14 @@ export type ManagedItem = CatalogItem & {
     names: Record<string, string>;
     local?: Record<string, string>;
 };
+export function duplicateEntry(item: ManagedItem, language: string, name: string) {
+    return {
+        names: { ...item.names, ...item.local, [language]: name },
+        values: { ...item.values },
+        icon: item.icon ?? '',
+    };
+}
+
 export type Catalog = {
     version?: string;
     importVersion?: string;
@@ -32,6 +42,27 @@ export type Catalog = {
     items?: Record<string, CatalogItem>;
 };
 export type Catalogs = Record<string, Catalog>;
+
+// A single ID stays compatible with existing cells. Catalog codes cannot start with '['.
+export function catalogIds(stored?: string | null): string[] {
+    if (!stored) return [];
+    if (!stored.startsWith('[')) return [stored];
+    try {
+        const ids = JSON.parse(stored);
+        return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+        return [];
+    }
+}
+
+export function catalogNames(catalog: Catalog | undefined, stored?: string | null) {
+    return catalogIds(stored).map((id) => catalog?.items?.[id]?.name ?? id);
+}
+
+export function catalogDisplayValue(field: Field, value: RepeaterRow[string], items?: Catalog['items']) {
+    if (field.reference !== 'self' || typeof value !== 'string') return value;
+    return items?.[value]?.name ?? value;
+}
 
 export function inputs(fields: RepeaterField[], catalogs?: Catalogs): RepeaterField[] {
     return fields.flatMap((f) => {

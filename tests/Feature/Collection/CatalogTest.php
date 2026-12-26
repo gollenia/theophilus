@@ -6,7 +6,9 @@ use App\Models\Workspace;
 use App\Services\Catalogs\CatalogRegistry;
 use App\Services\CollectionChartData;
 use App\Services\FormulaService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 
 function catalogSnapshot($test, string $code): array
 {
@@ -33,6 +35,9 @@ it('keeps package overrides scoped and restores names', function () {
     $registry = app(CatalogRegistry::class);
     $original = $registry->items($this->workspace->id, 'ingredients')['apple'];
     expect($original['image'])->toEndWith('apple.webp');
+    expect(array_column($registry->definition($this->workspace->id, 'ingredients')['fields'], 'reference', 'key'))
+        ->toBe(['family' => 'self', 'parent' => 'self']);
+    expect($original['values']['family'])->toBe('fruits');
     $this->postJson($this->url, ['code' => 'ingredients', 'version' => catalogSnapshot($this, 'ingredients')[0]['version'], 'fields' => [$this->field], 'entries' => [$this->entry]])->assertRedirect();
     $other = Workspace::create(['name' => 'Other', 'slug' => 'other']);
     expect($registry->items($other->id, 'ingredients')['apple'])->toBe($original);
@@ -64,8 +69,12 @@ it('resolves current and retired references in formulas and repeated rows', func
         expect($engine->evaluate('catalog('.$p->id.', "kcal")', $c, $this->article->fresh()))->toEqual($value);
         expect($engine->evaluate('row_sum('.$rows->id.', "energy")', $c, $this->article->fresh()))->toEqual($value * 1.5);
     };
+    $this->postJson($this->url, ['code' => $code, 'toggle' => 'apple', 'version' => catalogSnapshot($this, $code)[1]['apple']['version']])->assertRedirect();
+    expect(catalogSnapshot($this, $code)[1]['apple']['disabled'])->toBeTrue();
     $check(52);
     $this->postJson($this->store, ['type' => 'formula', 'name' => 'Kcal', 'expression' => 'catalog('.$p->id.', "kcal")'])->assertRedirect();
+    $this->patchJson(route('collections.properties.update', [$w, $c, $p]), ['name' => 'Food', 'multiple' => true])->assertUnprocessable();
+    expect($p->fresh()->configuration['multiple'])->toBeFalse();
     $chart = app(CollectionChartData::class)->forCollection($c->fresh());
     $chartRows = json_decode($chart['entries']->first()->propertyValues->firstWhere('property_id', $rows->id)->value_text, true);
     expect($chartRows[0]['_cat_4_food_kcal'])->toBe(52);
@@ -98,4 +107,119 @@ it('round trips both export formats by stable id and rejects a bad row atomicall
     $file = UploadedFile::fake()->createWithContent('import.csv', "id,name.de,kcal\napple,Apfel,20\npear,Birne,notnumeric");
     $this->postJson($this->url, compact('code', 'file') + ['version' => catalogSnapshot($this, $code)[0]['importVersion']])->assertUnprocessable();
     expect(app(CatalogRegistry::class)->items($this->workspace->id, $code)['apple']['values']['kcal'])->toBe(52);
+});
+
+it('disables package entries per workspace without losing references or accepting stale edits', function () {
+    $id = $this->workspace->id;
+    $registry = app(CatalogRegistry::class);
+    $toggle = ['code' => 'ingredients', 'toggle' => 'apple'];
+    $this->postJson($this->url, $toggle)->assertRedirect();
+    $item = catalogSnapshot($this, 'ingredients')[1]['apple'];
+    expect($item['disabled'])->toBeTrue();
+    $registry->check($id, 'ingredients', 'apple', 'apple');
+    expect(fn () => $registry->check($id, 'ingredients', 'apple'))->toThrow(ValidationException::class);
+    $other = Workspace::create(['name' => 'Other', 'slug' => 'other']);
+    $registry->check($other->id, 'ingredients', 'apple');
+    $this->postJson($this->url, $toggle)->assertUnprocessable();
+    $this->postJson($this->url, $toggle + ['version' => $item['version']])->assertRedirect();
+    $registry->check($id, 'ingredients', 'apple');
+    $this->postJson($this->url, ['code' => 'ingredients', 'remove' => 'apple'])->assertForbidden();
+    $this->postJson($this->url, ['code' => 'ingredients', 'toggle' => 'not-a-real-ingredient'])->assertUnprocessable();
+});
+
+it('shares only catalog navigation targets for member workspaces and skips package overrides', function () {
+    $private = Workspace::create(['name' => 'Private', 'slug' => 'private']);
+    $second = Workspace::create(['name' => 'Second', 'slug' => 'second']);
+    $second->members()->attach($this->user, ['role' => 'viewer']);
+    $this->postJson($this->url, ['name' => 'Food'])->assertRedirect();
+    $this->postJson($this->url, ['code' => 'ingredients', 'toggle' => 'apple'])->assertRedirect();
+    DB::table('catalogs')->insert(['workspace_id' => $private->id, 'code' => 'secret', 'name' => 'Private', 'fields' => '[]']);
+    $links = collect($this->get(route('catalogs.index', [$this->workspace]))->assertOk()->viewData('page')['props']['catalogNavigation']);
+    $memberships = $this->user->workspaces()->pluck('workspaces.id')->sort()->values()->all();
+    expect($links->where('code', 'ingredients')->pluck('workspace_id')->sort()->values()->all())->toBe($memberships);
+    expect($links->where('code', '!=', 'ingredients')->sole()['workspace_id'])->toBe($this->workspace->id);
+    expect($links->where('slug', 'team')->pluck('name')->all())->toContain('Food');
+    expect($links->where('slug', 'second')->sole()['code'])->toBe('ingredients');
+    expect($links->pluck('slug')->all())->not->toContain('private');
+    expect($links->first())->not->toHaveKeys(['fields', 'items']);
+});
+
+it('preserves catalog IDs across cardinality changes and validates every selection', function () {
+    $this->postJson($this->url, ['name' => 'Places', 'entries' => [
+        ['id' => 'a', 'names' => ['en' => 'Jerusalem']],
+        ['id' => 'b', 'names' => ['en' => 'Nazareth']],
+    ]])->assertRedirect();
+    $code = DB::table('catalogs')->sole()->code;
+    $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Places', 'catalog_id' => $code])->assertRedirect();
+    $property = $this->collection->properties()->sole();
+    $edit = route('collections.properties.update', [$this->workspace, $this->collection, $property]);
+    $url = route('collections.cells.update', [$this->workspace, $this->collection, $this->article, $property]);
+    $put = fn ($revision, $value) => $this->putJson($url, compact('revision', 'value') + ['catalog_ids' => ['value' => $code]]);
+    $put(0, ['a', 'b'])->assertUnprocessable();
+    $put(0, 'a')->assertOk();
+    $this->patchJson($edit, ['name' => 'Places', 'multiple' => true])->assertOk();
+    expect($property->values()->sole()->value_text)->toBe('a');
+    $put(1, ['a', 'a'])->assertUnprocessable();
+    $put(1, ['a', 'unknown'])->assertUnprocessable();
+    $put(1, ['b', 'a'])->assertOk();
+    $this->patchJson($edit, ['name' => 'Places', 'multiple' => false])->assertUnprocessable();
+    expect($property->values()->sole()->value_text)->toBe('["b","a"]');
+    expect(app(FormulaService::class)->evaluate('prop('.$property->id.')', $this->collection->fresh(), $this->article->fresh()))->toBe('Nazareth, Jerusalem');
+    $this->postJson($this->url, ['code' => $code, 'toggle' => 'a', 'version' => catalogSnapshot($this, $code)[1]['a']['version']])->assertRedirect();
+    $put(2, ['a'])->assertOk();
+    $put(3, [])->assertOk();
+    $put(4, ['a'])->assertUnprocessable();
+    $put(4, ['b'])->assertOk();
+    $this->patchJson($edit, ['name' => 'Places', 'multiple' => false])->assertOk();
+    expect($property->values()->sole()->value_text)->toBe('b');
+});
+
+it('switches selection mode without losing option assignments', function () {
+    $this->postJson($this->store, ['type' => 'select', 'name' => 'Choice', 'multiple' => true, 'options' => ['A', 'B']])->assertRedirect();
+    $property = $this->collection->properties()->sole();
+    $ids = $property->options()->pluck('id')->all();
+    $edit = route('collections.properties.update', [$this->workspace, $this->collection, $property]);
+    $url = route('collections.cells.update', [$this->workspace, $this->collection, $this->article, $property]);
+    $this->putJson($url, ['revision' => 0, 'option_ids' => $ids, 'option_id' => null])->assertOk();
+    $this->patchJson($edit, ['name' => 'Choice', 'multiple' => false])->assertUnprocessable();
+    $this->putJson($url, ['revision' => 1, 'option_ids' => [$ids[1]]])->assertOk();
+    $this->patchJson($edit, ['name' => 'Choice', 'multiple' => false])->assertOk();
+    expect($property->refresh()->type)->toBe('select');
+    expect($property->values()->sole()->options()->sole()->id)->toBe($ids[1]);
+    $this->patchJson($edit, ['name' => 'Choice', 'multiple' => true])->assertOk();
+    expect($property->refresh()->type)->toBe('multi_select');
+});
+
+it('limits relations to one target only when requested', function () {
+    $this->postJson($this->store, ['type' => 'relation', 'name' => 'Pages', 'multiple' => false])->assertRedirect();
+    $property = $this->collection->properties()->sole();
+    $targets = Article::factory()->count(2)->create(['workspace_id' => $this->workspace->id, 'title' => 'Page'])->modelKeys();
+    $edit = route('collections.properties.update', [$this->workspace, $this->collection, $property]);
+    $url = route('collections.cells.update', [$this->workspace, $this->collection, $this->article, $property]);
+    $this->putJson($url, ['revision' => 0, 'article_ids' => $targets])->assertUnprocessable();
+    $this->patchJson($edit, ['name' => 'Pages', 'multiple' => true])->assertOk();
+    $this->putJson($url, ['revision' => 0, 'article_ids' => $targets])->assertOk();
+    $this->patchJson($edit, ['name' => 'Pages', 'multiple' => false])->assertUnprocessable();
+});
+
+it('reserves the spelling of catalog codes across requests, imports and soft deletes', function () {
+    $entry = ['id' => 'Apple', 'names' => ['de' => 'Apfel']];
+    $this->postJson($this->url, ['name' => 'Food', 'entries' => [$entry]])->assertRedirect();
+    $code = DB::table('catalogs')->sole()->code;
+    $variant = ['id' => 'apple', 'names' => ['de' => 'Neu']];
+    $this->postJson($this->url, ['code' => $code, 'entries' => [$variant]])->assertUnprocessable();
+    [$catalog, $items] = catalogSnapshot($this, $code);
+    $file = UploadedFile::fake()->createWithContent('food.csv', "id,name.de\npear,Birne\nAPPLE,Neu");
+    $this->postJson($this->url, compact('code', 'file') + ['version' => $catalog['importVersion']])->assertUnprocessable();
+    expect(DB::table('catalog_entries')->sole()->code)->toBe('Apple');
+    $this->postJson($this->url, ['code' => $code, 'remove' => 'Apple', 'version' => $items['Apple']['version']])->assertRedirect();
+    $this->postJson($this->url, ['code' => $code, 'entries' => [$variant]])->assertUnprocessable();
+    $this->postJson($this->url, ['name' => 'Other', 'entries' => [$variant]])->assertRedirect();
+});
+
+it('enforces case insensitive catalog uniqueness in the database', function () {
+    $this->postJson($this->url, ['name' => 'Food', 'fields' => [$this->field], 'entries' => [$this->entry]])->assertRedirect();
+    expect(fn () => DB::table('catalog_entries')->insert([
+        'catalog_id' => DB::table('catalogs')->sole()->id, 'code' => 'APPLE', 'names' => '{}', 'attributes' => '{}',
+    ]))->toThrow(UniqueConstraintViolationException::class);
 });

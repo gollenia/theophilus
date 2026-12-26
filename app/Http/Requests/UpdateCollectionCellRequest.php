@@ -31,7 +31,9 @@ class UpdateCollectionCellRequest extends FormRequest
             'catalog_ids.*' => ['string', 'max:100'],
             'only_if_empty' => ['sometimes', 'boolean'],
             'value' => match ($this->property()?->type) {
-                'catalog' => ['present', 'nullable', 'string', 'max:120'],
+                'catalog' => ! empty($this->property()->configuration['multiple'])
+                    ? ['present', 'nullable', 'array', 'list', 'max:100']
+                    : ['present', 'nullable', 'string', 'max:120'],
                 'repeater' => ['present', 'nullable', 'array', 'list', 'max:500'],
                 'email' => ['nullable', 'string', 'email', 'max:255'],
                 'url' => ['nullable', 'string', 'url:http,https', 'max:2048'],
@@ -41,6 +43,8 @@ class UpdateCollectionCellRequest extends FormRequest
                 'bible_reference', 'historical_date' => ['nullable', 'string', 'json', 'max:2048'],
                 default => ['nullable'],
             },
+            ...($this->property()?->type === 'catalog' && ! empty($this->property()->configuration['multiple'])
+                ? ['value.*' => ['required', 'string', 'distinct:strict', 'max:120']] : []),
             'location' => ['nullable', 'array'],
             'location.label' => ['required_with:location', 'string', 'max:1000'],
             'location.latitude' => ['required_with:location', 'numeric', 'between:-90,90'],

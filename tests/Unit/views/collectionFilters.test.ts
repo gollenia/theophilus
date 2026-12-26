@@ -192,3 +192,32 @@ test('filter settings persist separately per view and tolerate invalid or unavai
         { combinator: 'and', rules: [] },
     );
 });
+
+test('catalog filtering matches each linked place independently including legacy single IDs', () => {
+    const places: CollectionProperty = {
+        id: 11,
+        type: 'catalog',
+        name: 'Places',
+        options: [],
+        configuration: { multiple: true },
+        catalog: {
+            code: 'places',
+            provided: false,
+            name: 'Places',
+            fields: [],
+            items: {
+                a: { code: 'a', name: 'Jerusalem', deleted: false, values: {} },
+                b: { code: 'b', name: 'Nazareth', deleted: false, values: {} },
+            },
+        },
+    };
+    const sermon = { ...first, property_values: [value(11, { value_text: '["a","b"]' })] };
+    const legacy = { ...second, property_values: [value(11, { value_text: 'a' })] };
+    const find = (name: string) =>
+        filterCollectionEntries([sermon, legacy], [places], {
+            combinator: 'and',
+            rules: [{ property_id: 11, operator: 'is', value: name }],
+        });
+    assert.deepEqual(find('Jerusalem'), [sermon, legacy]);
+    assert.deepEqual(find('Nazareth'), [sermon]);
+});

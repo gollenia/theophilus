@@ -2,7 +2,7 @@ import type { TElement } from 'platejs';
 import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CatalogLabel } from '@/components/catalogs/CatalogPicker';
-import { bindCatalogs, type Catalogs } from '@/components/catalogs/catalog';
+import { bindCatalogs, type Catalogs, catalogDisplayValue, catalogIds } from '@/components/catalogs/catalog';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { displayValue } from '@/components/views/EntryPropertyList';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
@@ -39,7 +39,7 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
         ) : null;
     }
     const property = data.catalogs ? bindCatalogs([selected], data.catalogs)[0] : selected;
-    const mode = propertyMode(property.type, element.display);
+    const mode = propertyMode(property.type, element.display, property.configuration?.multiple);
     const stored = data.entry.property_values.find((item) => item.property_id === property.id);
     const empty = editing ? <p className="text-sm text-muted-foreground">{tEditor('noValue')}</p> : null;
     const heading = element.showHeading === true && <p className="mb-2 text-sm font-medium">{property.name}</p>;
@@ -54,28 +54,45 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                 <AssignedTags articleId={data.entry.id} readOnly vertical={mode === 'list'} />
             </div>
         );
-    if (mode === 'icon' || mode === 'details') {
-        const item = property.catalog?.items?.[stored?.value_text ?? ''];
-        if (!item) return stored?.value_text ? <p>{stored.value_text}</p> : empty;
+    if (property.type === 'catalog' && (mode === 'icon' || mode === 'details' || mode === 'list')) {
+        const ids = catalogIds(stored?.value_text);
+        if (!ids.length) return empty;
         return (
             <div className="min-w-0 [overflow-wrap:anywhere]">
                 {heading}
-                <CatalogLabel item={item} />
-                {mode === 'details' && (
-                    <dl className="mt-2 divide-y text-sm">
-                        {property.catalog?.fields.map((field) => {
-                            const value = formats.formatField(field, item.values[field.key]);
-                            return (
-                                value && (
-                                    <div key={field.key} className="grid grid-cols-2 gap-3 py-1.5">
-                                        <dt className="text-muted-foreground">{field.label}</dt>
-                                        <dd>{value}</dd>
-                                    </div>
-                                )
-                            );
-                        })}
-                    </dl>
-                )}
+                <ul className="space-y-2">
+                    {ids.map((id) => {
+                        const item = property.catalog?.items?.[id];
+                        if (!item) return <li key={id}>{id}</li>;
+                        return (
+                            <li key={id}>
+                                <CatalogLabel item={item} listRow={mode === 'list'} />
+                                {mode === 'details' && (
+                                    <dl className="mt-2 divide-y divide-neutral-300 text-sm dark:divide-neutral-700">
+                                        {property.catalog?.fields.map((field) => {
+                                            const value = formats.formatField(
+                                                field,
+                                                catalogDisplayValue(
+                                                    field,
+                                                    item.values[field.key],
+                                                    property.catalog?.items,
+                                                ),
+                                            );
+                                            return (
+                                                value && (
+                                                    <div key={field.key} className="grid grid-cols-2 gap-3 py-1.5">
+                                                        <dt className="text-muted-foreground">{field.label}</dt>
+                                                        <dd>{value}</dd>
+                                                    </div>
+                                                )
+                                            );
+                                        })}
+                                    </dl>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
             </div>
         );
     }

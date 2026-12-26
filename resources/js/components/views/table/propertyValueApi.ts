@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { socketHeaders, trackRealtimeWrite } from '@/lib/realtime';
 import { update as updateCell } from '@/routes/collections/cells';
 import { store as storeOption } from '@/routes/collections/properties/options';
+import { catalogIds } from '../../catalogs/catalog';
 import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption, PropertyValue } from './types';
 
 type Context = { revision?: number; workspace: { slug: string }; collection: { id: number } };
@@ -66,7 +67,10 @@ export function savePropertyValue(
                             .map((f) => [f.key, f.catalog_id]),
                     )
                   : undefined,
-        value,
+        value:
+            property.type === 'catalog' && property.configuration?.multiple
+                ? catalogIds(value as string | null)
+                : value,
         option_id: optionId,
         option_ids: optionIds,
     });

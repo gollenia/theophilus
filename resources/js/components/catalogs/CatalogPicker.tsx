@@ -1,13 +1,15 @@
 import { usePage } from '@inertiajs/react';
-import { ChevronsUpDown } from 'lucide-react';
+import { ChevronsUpDown, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CollectionIcon } from '@/components/views/CollectionIcon';
 import type { Catalog, CatalogItem, Catalogs } from './catalog';
+import { catalogIds } from './catalog';
 
 export function CatalogSelect({ value, change }: { value?: string; change: (id: string) => void }) {
     const { t } = useTranslation('catalog');
@@ -90,12 +92,35 @@ export function CatalogLabel({
     );
 }
 
+export function CatalogSelection({
+    catalog,
+    value,
+    multiple,
+}: {
+    catalog?: Catalog;
+    value?: string | null;
+    multiple?: boolean;
+}) {
+    if (!multiple) return <CatalogLabel item={catalog?.items?.[value ?? '']} />;
+    return (
+        <span className="flex min-w-0 flex-wrap gap-1">
+            {catalogIds(value).map((id) => (
+                <Badge key={id} variant="secondary" className="max-w-full rounded-full">
+                    {catalog?.items?.[id] ? <CatalogLabel item={catalog.items[id]} /> : id}
+                </Badge>
+            ))}
+        </span>
+    );
+}
+
 export function CatalogPicker({
+    multiple = false,
     catalog,
     value,
     onSave,
     onClose,
 }: {
+    multiple?: boolean;
     catalog?: Catalog;
     value?: string | null;
     onSave: (v: string | null) => void;
@@ -105,10 +130,14 @@ export function CatalogPicker({
     const [open, setOpen] = useState(!!onClose);
     const [search, query] = useState('');
     const [limit, setLimit] = useState(50);
+    const [ids, setIds] = useState(() => catalogIds(value));
+    function toggle(id: string) {
+        setIds((current) => (current.includes(id) ? current.filter((code) => code !== id) : [...current, id]));
+    }
     const selected = catalog?.items?.[value ?? ''];
     const matches = open
         ? Object.values(catalog?.items ?? {})
-              .filter((i) => !i.deleted && matchesItem(i, search))
+              .filter((i) => !i.deleted && !i.disabled && matchesItem(i, search))
               .sort((a, b) => rank(a, search) - rank(b, search) || a.name.localeCompare(b.name))
         : [];
     function choose(id: string | null) {
@@ -120,6 +149,7 @@ export function CatalogPicker({
         <Popover
             open={open}
             onOpenChange={(v) => {
+                if (v && multiple) setIds(catalogIds(value));
                 setOpen(v);
                 if (!v) onClose?.();
             }}
@@ -136,10 +166,33 @@ export function CatalogPicker({
                     />
                 }
             >
-                {selected ? <CatalogLabel item={selected} /> : t('select')}
+                {value && multiple ? (
+                    <CatalogSelection catalog={catalog} value={value} multiple />
+                ) : selected ? (
+                    <CatalogLabel item={selected} />
+                ) : (
+                    t('select')
+                )}
                 <ChevronsUpDown />
             </PopoverTrigger>
             <PopoverContent className="w-80 max-w-[90vw] p-0" align="start" onKeyDown={(e) => e.stopPropagation()}>
+                {multiple && ids.length > 0 && (
+                    <div className="flex max-h-32 flex-wrap gap-1 overflow-y-auto p-2">
+                        {ids.map((id) => (
+                            <Button
+                                key={id}
+                                type="button"
+                                className="max-w-full rounded-full"
+                                size="xs"
+                                variant="secondary"
+                                onClick={() => toggle(id)}
+                            >
+                                {catalog?.items?.[id] ? <CatalogLabel item={catalog.items[id]} /> : id}
+                                <X aria-hidden="true" />
+                            </Button>
+                        ))}
+                    </div>
+                )}
                 <Command shouldFilter={false}>
                     <CommandInput
                         autoFocus
@@ -157,19 +210,38 @@ export function CatalogPicker({
                         }}
                     >
                         <CommandEmpty>{t('empty')}</CommandEmpty>
-                        {value && !search && (
+                        {!multiple && value && !search && (
                             <CommandItem value=":clear" onSelect={() => choose(null)}>
                                 {t('clear')}
                             </CommandItem>
                         )}
                         {matches.slice(0, limit).map((i) => (
-                            <CommandItem key={i.code} value={i.code} onSelect={() => choose(i.code)}>
+                            <CommandItem
+                                key={i.code}
+                                value={i.code}
+                                onSelect={() => (multiple ? toggle(i.code) : choose(i.code))}
+                                data-checked={multiple && ids.includes(i.code)}
+                            >
                                 <CatalogLabel item={i} />
                             </CommandItem>
                         ))}
                         {matches.length > limit && <p className="p-2 text-xs text-muted-foreground">{t('narrow')}</p>}
                     </CommandList>
                 </Command>
+                {multiple && (
+                    <div className="flex justify-between gap-2 border-t border-neutral-300 p-2 dark:border-neutral-700">
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setIds([])}>
+                            {t('clear')}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => choose(ids.length > 1 ? JSON.stringify(ids) : (ids[0] ?? null))}
+                        >
+                            {t('save')}
+                        </Button>
+                    </div>
+                )}
             </PopoverContent>
         </Popover>
     );

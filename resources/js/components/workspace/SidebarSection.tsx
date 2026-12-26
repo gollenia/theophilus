@@ -1,7 +1,8 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ChevronDown } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
-import { readSidebarSectionOpen, type SidebarSectionKey, writeSidebarSectionOpen } from './sidebarSectionStorage';
+import type { ReactNode } from 'react';
+import type { SidebarSectionKey } from './sidebarSectionStorage';
+import { useSidebarSection } from './useSidebarSection';
 
 export function SidebarSection({
     title,
@@ -16,22 +17,7 @@ export function SidebarSection({
     action?: ReactNode;
     className?: string;
 }) {
-    const [open, setOpen] = useState(() => {
-        try {
-            return readSidebarSectionOpen(window.localStorage, sectionKey);
-        } catch {
-            return true;
-        }
-    });
-
-    function handleOpenChange(nextOpen: boolean) {
-        setOpen(nextOpen);
-        try {
-            writeSidebarSectionOpen(window.localStorage, sectionKey, nextOpen);
-        } catch {
-            // Accessing localStorage itself can be blocked by the browser.
-        }
-    }
+    const [open, handleOpenChange] = useSidebarSection(sectionKey);
 
     return (
         <Collapsible.Root

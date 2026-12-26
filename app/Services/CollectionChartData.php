@@ -31,7 +31,7 @@ class CollectionChartData
                 }
                 if ($property->type === 'catalog') {
                     $result = clone $value;
-                    $result->value_text = $registry->items($collection->workspace_id, $property->configuration['catalog_id'])[$value->value_text]['name'] ?? null;
+                    $result->value_text = $registry->names($collection->workspace_id, $property->configuration['catalog_id'], $value->value_text);
 
                     return $result;
                 }

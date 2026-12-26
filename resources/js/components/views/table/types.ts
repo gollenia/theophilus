@@ -44,6 +44,7 @@ export interface CollectionProperty {
     catalog?: import('../../catalogs/catalog').Catalog;
     configuration?: {
         catalog_id?: string;
+        multiple?: boolean;
         fields?: RepeaterField[];
         preview?: RepeaterPreview;
         show_in_calendar?: boolean;

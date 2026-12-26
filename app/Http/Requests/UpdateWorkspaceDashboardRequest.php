@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 
 class UpdateWorkspaceDashboardRequest extends FormRequest
 {
+    /** @param array<int, array<string, mixed>> $current */
     public function checkDashboardVersion(array $current): void
     {
         abort_unless(($this->validated('version') ?? EditVersion::of([])) === EditVersion::of($current)

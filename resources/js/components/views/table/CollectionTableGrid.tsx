@@ -10,7 +10,7 @@ import {
     SelectColumn,
 } from 'react-data-grid';
 import { useTranslation } from 'react-i18next';
-import { CatalogLabel, CatalogPicker } from '@/components/catalogs/CatalogPicker';
+import { CatalogPicker, CatalogSelection } from '@/components/catalogs/CatalogPicker';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { RepeaterPreviewValue } from './RepeaterPreviewValue';
@@ -391,7 +391,13 @@ export function CollectionTableGrid({
                         );
                     }
                     if (property.type === 'catalog')
-                        return <CatalogLabel item={property.catalog?.items?.[value?.value_text ?? '']} />;
+                        return (
+                            <CatalogSelection
+                                catalog={property.catalog}
+                                value={value?.value_text}
+                                multiple={property.configuration?.multiple}
+                            />
+                        );
                     if (property.type === 'bible_reference') {
                         const reference = parseBibleReference(value?.value_text);
                         return reference ? (
@@ -523,6 +529,7 @@ export function CollectionTableGrid({
                               if (property.type === 'catalog')
                                   return (
                                       <CatalogPicker
+                                          multiple={property.configuration?.multiple}
                                           catalog={property.catalog}
                                           value={value?.value_text}
                                           onSave={(next) => onValueSave(row, property, next)}
@@ -549,6 +556,7 @@ export function CollectionTableGrid({
                               if (property.type === 'relation')
                                   return (
                                       <RelationEditor
+                                          multiple={property.configuration?.multiple}
                                           workspace={workspace}
                                           relations={(row.outgoing_relations ?? []).filter(
                                               (relation) => relation.property_id === property.id,

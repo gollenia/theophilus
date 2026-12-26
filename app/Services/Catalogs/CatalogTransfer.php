@@ -7,11 +7,19 @@ use Illuminate\Validation\ValidationException;
 
 final class CatalogTransfer
 {
+    /**
+     * @param  array<int, array<string, mixed>>  $fields
+     * @return array<string, mixed>
+     */
     public static function read(UploadedFile $file, array $fields): array
     {
         if (strtolower($file->getClientOriginalExtension()) === 'json') {
             try {
-                $data = json_decode($file->get(), true, 32, JSON_THROW_ON_ERROR);
+                $contents = $file->get();
+                if ($contents === false) {
+                    self::invalid(1);
+                }
+                $data = json_decode($contents, true, 32, JSON_THROW_ON_ERROR);
             } catch (\JsonException) {
                 self::invalid(1);
             }
@@ -22,6 +30,9 @@ final class CatalogTransfer
             return array_is_list($data) ? ['entries' => $data] : $data;
         }
         $stream = fopen($file->path(), 'r');
+        if ($stream === false) {
+            self::invalid(1);
+        }
         $header = fgetcsv($stream, escape: '') ?: [];
         $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0] ?? '');
         $schema = array_column($fields, 'type', 'key');
@@ -69,9 +80,14 @@ final class CatalogTransfer
         throw ValidationException::withMessages(['entries' => __('catalog.row', ['row' => $row])]);
     }
 
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<int, array<string, mixed>>  $fields
+     */
     public static function csv(array $entries, array $fields): void
     {
         $stream = fopen('php://output', 'w');
+        abort_if($stream === false, 500);
         $languages = ['de' => true, 'en' => true];
         foreach ($entries as $item) {
             $languages += $item['names'];

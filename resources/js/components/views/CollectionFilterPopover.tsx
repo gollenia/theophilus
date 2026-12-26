@@ -1,8 +1,11 @@
 import { Filter, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CatalogPicker } from '@/components/catalogs/CatalogPicker';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
@@ -25,11 +28,13 @@ export function CollectionFilterPopover({
     properties,
     titleColumnName,
     filters,
+    toggle,
     onChange,
 }: {
     properties: CollectionProperty[];
     titleColumnName?: string;
     filters: CollectionFilters;
+    toggle?: { label: string; checked: boolean; onChange: (checked: boolean) => void };
     onChange: (filters: CollectionFilters) => void;
 }) {
     const { t: tView } = useTranslation('collections');
@@ -49,6 +54,8 @@ export function CollectionFilterPopover({
 
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(() => prepareDraft(filters));
+    const [draftChecked, setDraftChecked] = useState(toggle?.checked ?? false);
+    const count = filters.rules.length + (toggle?.checked ? 1 : 0);
     const fields: CollectionProperty[] = [
         { id: 0, name: titleColumnName ?? tView('title'), type: 'text', options: [] },
         ...properties,
@@ -69,7 +76,10 @@ export function CollectionFilterPopover({
         <Popover
             open={open}
             onOpenChange={(next) => {
-                if (next) setDraft(prepareDraft(filters));
+                if (next) {
+                    setDraft(prepareDraft(filters));
+                    setDraftChecked(toggle?.checked ?? false);
+                }
                 setOpen(next);
             }}
         >
@@ -80,21 +90,21 @@ export function CollectionFilterPopover({
                         size="sm"
                         variant="ghost"
                         title={tView('filter')}
-                        aria-label={
-                            filters.rules.length
-                                ? tView('filtersCount', { count: filters.rules.length })
-                                : tView('filter')
-                        }
+                        aria-label={count ? tView('filtersCount', { count }) : tView('filter')}
                     >
                         <Filter />
-                        {filters.rules.length > 0 && (
-                            <span className="text-xs text-muted-foreground">{filters.rules.length}</span>
-                        )}
+                        {count > 0 && <span className="text-xs text-muted-foreground">{count}</span>}
                     </Button>
                 }
             />
             <PopoverContent align="end" className="w-[min(42rem,calc(100vw-2rem))] space-y-3">
                 <p className="text-sm font-semibold">{tView('filter')}</p>
+                {toggle && (
+                    <Label>
+                        <Checkbox checked={draftChecked} onCheckedChange={setDraftChecked} />
+                        {toggle.label}
+                    </Label>
+                )}
                 {draft.rules.length > 1 && (
                     <Select
                         items={{ and: tView('allConditions'), or: tView('anyCondition') }}
@@ -143,7 +153,10 @@ export function CollectionFilterPopover({
                                         if (selected)
                                             update(index, {
                                                 property_id: selected.id,
-                                                operator: filterOperators(selected.type)[0],
+                                                operator:
+                                                    selected.type === 'text' && selected.catalog
+                                                        ? 'is'
+                                                        : filterOperators(selected.type)[0],
                                                 value: '',
                                             });
                                     }}
@@ -184,6 +197,14 @@ export function CollectionFilterPopover({
                                 </Select>
                                 {!needsValue ? (
                                     <span className="hidden sm:block" />
+                                ) : field?.type === 'text' &&
+                                  field.catalog &&
+                                  (rule.operator === 'is' || rule.operator === 'is_not') ? (
+                                    <CatalogPicker
+                                        catalog={field.catalog}
+                                        value={rule.value}
+                                        onSave={(value) => update(index, { value: value ?? '' })}
+                                    />
                                 ) : useChoices ? (
                                     <Select
                                         items={Object.fromEntries(options.map((item) => [String(item.id), item.label]))}
@@ -244,7 +265,7 @@ export function CollectionFilterPopover({
                         );
                     })}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-300 pt-3 dark:border-neutral-700">
                     <Button
                         type="button"
                         variant="ghost"
@@ -264,7 +285,10 @@ export function CollectionFilterPopover({
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setDraft({ combinator: 'and', rules: [] })}
+                            onClick={() => {
+                                setDraft({ combinator: 'and', rules: [] });
+                                setDraftChecked(false);
+                            }}
                         >
                             {tView('reset')}
                         </Button>
@@ -273,6 +297,7 @@ export function CollectionFilterPopover({
                             size="sm"
                             disabled={incomplete}
                             onClick={() => {
+                                toggle?.onChange(draftChecked);
                                 onChange(draft);
                                 setOpen(false);
                             }}

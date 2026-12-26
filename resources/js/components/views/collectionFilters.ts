@@ -1,5 +1,6 @@
 import de from '../../locales/de/collections.json' with { type: 'json' };
 import en from '../../locales/en/collections.json' with { type: 'json' };
+import { catalogNames } from '../catalogs/catalog.ts';
 import { computedPropertyTypes, computedPropertyValue } from './table/computedProperty.ts';
 import { formatHistoricalDate } from './table/historicalDate.ts';
 import type { CollectionEntry, CollectionProperty, PropertyType } from './table/types';
@@ -76,7 +77,7 @@ const optionTypes: PropertyType[] = ['select', 'status', 'multi_select', 'person
 export function filterOperators(type: PropertyType): FilterOperator[] {
     if (type === 'formula')
         return ['contains', 'not_contains', 'is', 'is_not', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty'];
-    if (textTypes.includes(type) || type === 'relation' || type === 'historical_date')
+    if (type === 'catalog' || textTypes.includes(type) || type === 'relation' || type === 'historical_date')
         return ['contains', 'not_contains', 'is', 'is_not', 'empty', 'not_empty'];
     if (numericTypes.includes(type) || dateTypes.includes(type))
         return ['is', 'is_not', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty'];
@@ -137,15 +138,13 @@ function values(entry: CollectionEntry, property: CollectionProperty): (string |
             .filter(Boolean);
     }
     if (property.type === 'catalog' && stored.value_text) {
-        const item = property.catalog?.items?.[stored.value_text];
-        return [item?.name ?? stored.value_text];
+        return catalogNames(property.catalog, stored.value_text);
     }
     const text = textValue(stored.value_text, property.type);
     return text ? [text] : [];
 }
 
-function matches(entry: CollectionEntry, property: CollectionProperty, rule: CollectionFilterRule): boolean {
-    const actual = values(entry, property);
+function matches(actual: (string | number)[], property: CollectionProperty, rule: CollectionFilterRule): boolean {
     if (rule.operator === 'empty') return actual.length === 0;
     if (rule.operator === 'not_empty') return actual.length > 0;
     if (!actual.length) return false;
@@ -184,6 +183,15 @@ export function filterCollectionEntries(
     properties: CollectionProperty[],
     filters: CollectionFilters,
 ): CollectionEntry[] {
+    return filterByProperties(entries, properties, filters, values);
+}
+
+export function filterByProperties<T>(
+    entries: T[],
+    properties: CollectionProperty[],
+    filters: CollectionFilters,
+    readValues: (entry: T, property: CollectionProperty, rule: CollectionFilterRule) => (string | number)[],
+): T[] {
     const fields = [{ id: 0, name: '', type: 'text' as const, options: [] }, ...properties];
     const valid = filters.rules.flatMap((rule) => {
         const property = fields.find((item) => item.id === rule.property_id);
@@ -196,7 +204,7 @@ export function filterCollectionEntries(
     if (!valid.length) return entries;
     return entries.filter((entry) =>
         filters.combinator === 'or'
-            ? valid.some(({ property, rule }) => matches(entry, property, rule))
-            : valid.every(({ property, rule }) => matches(entry, property, rule)),
+            ? valid.some(({ property, rule }) => matches(readValues(entry, property, rule), property, rule))
+            : valid.every(({ property, rule }) => matches(readValues(entry, property, rule), property, rule)),
     );
 }

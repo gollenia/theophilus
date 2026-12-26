@@ -84,7 +84,7 @@ export default function FormulaInput({
                 options.push({ label: field.label, apply: field.key, type: 'variable' });
         } else {
             for (const p of sources.properties) {
-                if (p.type === 'catalog')
+                if (p.type === 'catalog' && !p.configuration?.multiple)
                     for (const f of p.catalog?.fields ?? [])
                         options.push({
                             label: p.name + ' › ' + f.label,

@@ -7,12 +7,13 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { index, move, options } from '@/routes/files';
 import { destroy, store, update } from '@/routes/files/folders';
+import { useSidebarSection } from './useSidebarSection';
 
 export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
     const { t } = useTranslation('navigation');
     const page = usePage();
     const active = page.component === 'files/index';
-    const [expanded, setExpanded] = useState(true);
+    const [expanded, setExpanded] = useSidebarSection('files');
     const [loaded, setLoaded] = useState<{ slug: string; folders: MediaFolder[] } | null>(null);
     const [refresh, setRefresh] = useState(0);
     const [error, setError] = useState('');
@@ -24,7 +25,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
               : [];
     // biome-ignore lint/correctness/useExhaustiveDependencies: refresh changes after mutations from other pages.
     useEffect(() => {
-        if (active) return;
+        if (!expanded || active) return;
         const controller = new AbortController();
         fetch(options.url({ workspace: workspace.slug }, { query: { folders_only: 1 } }), {
             headers: { Accept: 'application/json' },
@@ -39,7 +40,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                 if (!controller.signal.aborted) setLoaded({ slug: workspace.slug, folders: [] });
             });
         return () => controller.abort();
-    }, [workspace.slug, active, refresh]);
+    }, [workspace.slug, active, expanded, refresh]);
 
     function select(folder: FolderSelection) {
         router.get(index.url({ workspace }), folder === 'all' ? {} : { folder }, {
@@ -110,7 +111,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                             className="flex size-6 items-center justify-center"
                             aria-label={expanded ? t('folders.collapseFiles') : t('folders.expandFiles')}
                             aria-expanded={expanded}
-                            onClick={() => setExpanded((open) => !open)}
+                            onClick={() => setExpanded(!expanded)}
                         >
                             {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </button>

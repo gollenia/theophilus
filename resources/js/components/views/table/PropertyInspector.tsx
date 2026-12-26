@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { ListTree } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CatalogLabel, CatalogPicker } from '@/components/catalogs/CatalogPicker';
+import { CatalogPicker, CatalogSelection } from '@/components/catalogs/CatalogPicker';
 import { bindCatalogs, type Catalogs } from '@/components/catalogs/catalog';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { Button } from '@/components/ui/button';
@@ -127,7 +127,11 @@ export function PropertyInspector({ workspace, data }: Props) {
                     else display = value?.value_text ?? '';
                     const displayContent =
                         property.type === 'catalog' && value?.value_text ? (
-                            <CatalogLabel item={property.catalog?.items?.[value?.value_text ?? '']} />
+                            <CatalogSelection
+                                catalog={property.catalog}
+                                value={value?.value_text}
+                                multiple={property.configuration?.multiple}
+                            />
                         ) : preview?.value ? (
                             <RepeaterPreviewValue preview={preview} />
                         ) : (property.type === 'select' ||
@@ -162,6 +166,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                         else if (property.type === 'catalog')
                             editor = (
                                 <CatalogPicker
+                                    multiple={property.configuration?.multiple}
                                     catalog={property.catalog}
                                     value={value?.value_text}
                                     onClose={close}
@@ -254,6 +259,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                         else if (property.type === 'relation')
                             editor = (
                                 <RelationEditor
+                                    multiple={property.configuration?.multiple}
                                     workspace={workspace}
                                     relations={relations}
                                     onClose={close}
@@ -283,7 +289,10 @@ export function PropertyInspector({ workspace, data }: Props) {
                             );
                     }
                     return (
-                        <div key={property.id} className="grid gap-1 border-b pb-3">
+                        <div
+                            key={property.id}
+                            className="grid gap-1 border-b border-neutral-300 pb-3 dark:border-neutral-700"
+                        >
                             <span className="text-sm text-muted-foreground">{property.name}</span>
                             {property.type === 'tags' ? (
                                 <AssignedTags articleId={data.entry.id} showEmptyLabel />

@@ -2,6 +2,20 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.1](https://github.com/gollenia/theophilus/tree/v1.9.1) – 2026-12-26
+
+### Neu
+
+- Kataloge findest du in der Seitenleiste und über die globale Suche. Per Rechtsklick kannst du Kataloge verwalten, Einträge umbenennen oder deaktivieren und eigene Einträge löschen.
+- Die Katalogansicht zeigt die vorhandenen Felder als Spalten. Ein Klick auf einen Wert filtert die Liste. Über den Filter kannst du gezielt deaktivierte Einträge anzeigen.
+- In Sammlungen kannst du für Kataloge und Beziehungen zwischen Einzel- und Mehrfachauswahl wechseln. Beim Wechsel zur Einzelauswahl bleiben bestehende Zuordnungen geschützt.
+
+### Verbessert
+
+- Medien, Dateien und Kataloge sind zunächst eingeklappt. Der Browser merkt sich den Zustand der einzelnen Bereiche.
+- Der Zutatenkatalog zeigt übersetzte Kategorien auch in Filtern. Der Build prüft bei Paketupdates, ob entfernte IDs archiviert wurden.
+- Neue Katalogeinträge können sich innerhalb eines Katalogs nicht mehr allein durch Groß- und Kleinschreibung der ID unterscheiden. Bestehende Referenzen bleiben erhalten.
+
 ## [v1.9.0](https://github.com/gollenia/theophilus/tree/v1.9.0) – 2026-12-25
 
 ### Neu

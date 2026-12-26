@@ -7,7 +7,13 @@ import { ColorPicker } from '@/components/ui/color-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FormulaEditor } from './FormulaEditor';
-import { PropertyCalendar, PropertyDetails, PropertyFormat, PropertyOptions } from './PropertySections';
+import {
+    MultipleSelection,
+    PropertyCalendar,
+    PropertyDetails,
+    PropertyFormat,
+    PropertyOptions,
+} from './PropertySections';
 import { useRepeaterSettings } from './RepeaterFields';
 import type { RepeaterField, RepeaterPreview } from './repeater';
 import type { CollectionEntry, CollectionProperty } from './types';
@@ -23,6 +29,7 @@ export type PropertyUpdate = {
     name: string;
     options?: Option[];
     catalog_id?: string;
+    multiple?: boolean;
     fields?: RepeaterField[];
     preview?: RepeaterPreview;
     expression?: string;
@@ -50,6 +57,9 @@ export function EditPropertyForm({
 }) {
     const { t: tView } = useTranslation('collections');
 
+    const [multiple, setMultiple] = useState(
+        property.type === 'multi_select' || (property.configuration?.multiple ?? property.type === 'relation'),
+    );
     const [catalog, setCatalog] = useState(property.configuration?.catalog_id ?? '');
     const repeater = useRepeaterSettings(property, entries);
     const [showInCalendar, setShowInCalendar] = useState(property.configuration?.show_in_calendar ?? false);
@@ -85,6 +95,9 @@ export function EditPropertyForm({
                         return;
                     onSave(property, {
                         name,
+                        ...(['catalog', 'select', 'multi_select', 'relation'].includes(property.type)
+                            ? { multiple }
+                            : {}),
                         ...(property.type === 'catalog' ? { catalog_id: catalog } : {}),
                         ...(property.type === 'repeater' ? repeater.data : {}),
                         options: hasOptions ? options : undefined,
@@ -105,8 +118,11 @@ export function EditPropertyForm({
                         onChange={(event) => setName(event.target.value)}
                     />
                     <p className="text-sm text-muted-foreground">
-                        {tView('type')} {tView(`types.${property.type}`)}
+                        {tView('type')} {tView(`types.${property.type === 'multi_select' ? 'select' : property.type}`)}
                     </p>
+                    {['catalog', 'select', 'multi_select', 'relation'].includes(property.type) && (
+                        <MultipleSelection checked={multiple} onChange={setMultiple} />
+                    )}
                 </PropertyDetails>
                 {property.type === 'catalog' && <CatalogSelect value={catalog} change={setCatalog} />}
                 {property.type === 'repeater' && repeater.overview}

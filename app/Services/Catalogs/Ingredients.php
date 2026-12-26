@@ -2,6 +2,8 @@
 
 namespace App\Services\Catalogs;
 
+use Illuminate\Support\Facades\File;
+
 final class Ingredients implements CatalogProvider
 {
     public function code(): string
@@ -16,14 +18,14 @@ final class Ingredients implements CatalogProvider
 
     public function fields(): array
     {
-        return array_map(fn ($key) => ['key' => $key, 'type' => 'text', 'label' => __('catalog.'.$key)], ['family', 'parent']);
+        return array_map(fn ($key) => ['key' => $key, 'type' => 'text', 'reference' => 'self', 'label' => __('catalog.'.$key)], ['family', 'parent']);
     }
 
     public function entries(): array
     {
         $path = public_path('build/ingredients/');
-        $catalog = json_decode(file_get_contents($path.'catalog.json'), true, flags: JSON_THROW_ON_ERROR);
-        $retired = json_decode(file_get_contents(resource_path('catalogs/ingredients/retired.json')), true, flags: JSON_THROW_ON_ERROR);
+        $catalog = json_decode(File::get($path.'catalog.json'), true, flags: JSON_THROW_ON_ERROR);
+        $retired = json_decode(File::get(resource_path('catalogs/ingredients/retired.json')), true, flags: JSON_THROW_ON_ERROR);
         $raw = $catalog['entries'] + $retired;
         $icons = array_flip(scandir($path));
         $result = [];

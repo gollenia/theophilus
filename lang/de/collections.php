@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'multiple_in_use' => 'Mindestens ein Eintrag enthält mehrere Werte. Reduziere die Auswahl zuerst auf einen Wert pro Eintrag.',
     'repeater_preview' => 'Wähle ein passendes Feld für die Vorschau.',
     'repeater_expression' => 'Prüfe die Formel für „:field“. Verwende nur Zahlenfelder dieses Repeaters und die vier Grundrechenarten.',
     'repeater_fields' => 'Bitte verwende eindeutige Auswahloptionen.',

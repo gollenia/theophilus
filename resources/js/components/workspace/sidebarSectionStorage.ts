@@ -3,6 +3,9 @@ export type SidebarSectionKey =
     | 'favorites'
     | 'documents'
     | 'extras'
+    | 'media'
+    | 'files'
+    | 'catalogs'
     | 'shared'
     | 'appointments'
     | 'calendars';
@@ -11,12 +14,18 @@ function storageKey(section: SidebarSectionKey): string {
     return `sidebar-section:${section}`;
 }
 
+export function sidebarSectionDefault(section: SidebarSectionKey): boolean {
+    return section !== 'media' && section !== 'files' && section !== 'catalogs';
+}
+
 export function readSidebarSectionOpen(storage: Pick<Storage, 'getItem'>, section: SidebarSectionKey): boolean {
     try {
-        return storage.getItem(storageKey(section)) !== 'closed';
+        const value = storage.getItem(storageKey(section));
+        if (value === 'open' || value === 'closed') return value === 'open';
     } catch {
-        return true;
+        // Fall back to the section default when storage is blocked.
     }
+    return sidebarSectionDefault(section);
 }
 
 export function writeSidebarSectionOpen(

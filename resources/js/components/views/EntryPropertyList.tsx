@@ -1,5 +1,6 @@
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
+import { catalogNames } from '../catalogs/catalog';
 import { parseBibleReference } from './table/cells/BibleReferenceEditor';
 import { computedPropertyTypes } from './table/computedProperty';
 import { PropertyOptionBadge } from './table/PropertyOptionBadge';
@@ -26,8 +27,7 @@ export function displayValue(
             .join(', ');
     if (property.type === 'repeater') return formats.repeater(property, value?.value_text).value;
     if (!value) return '';
-    if (property.type === 'catalog')
-        return property.catalog?.items?.[value.value_text ?? '']?.name ?? value.value_text ?? '';
+    if (property.type === 'catalog') return catalogNames(property.catalog, value.value_text).join(', ');
     if (property.type === 'bible_reference') return parseBibleReference(value.value_text)?.label ?? '';
     if (property.type === 'person') return value.person?.name ?? '';
     if (property.type === 'duration') return formatDuration(value.value_number);
