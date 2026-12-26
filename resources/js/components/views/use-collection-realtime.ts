@@ -46,6 +46,8 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
                         'mapView',
                         'calendarView',
                         'ganttView',
+                        'matchingView',
+                        'catalogs',
                         'timelineView',
                         'availableViews',
                         'viewNames',

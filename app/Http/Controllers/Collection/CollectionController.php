@@ -66,7 +66,7 @@ class CollectionController extends Controller
                 $column->property->formula?->setAttribute('preview', $previews[$column->property_id]);
             }
         }
-        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list', 'dashboard'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
+        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list', 'dashboard', 'matching'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
         $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
         $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         if ($collection->properties->contains('type', 'person')) {
@@ -83,6 +83,11 @@ class CollectionController extends Controller
             'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),
             'mapView' => $collection->views()->where('presentation_type', 'map')->whereNull('archived_at')->first(['id', 'settings']),
             'calendarView' => $collection->views()->where('presentation_type', 'calendar')->whereNull('archived_at')->first(['id', 'settings']),
+            'matchingView' => fn () => $availableViews->contains('matching') ? [
+                'view' => $collection->views()->where('presentation_type', 'matching')->whereNull('archived_at')->first(['id', 'settings']),
+                'user' => request()->user()->id,
+                'sources' => $workspace->collections()->whereNull('archived_at')->whereKeyNot($collection->id)->orderBy('name')->get(['id', 'name']),
+            ] : null,
             'ganttView' => $collection->views()->where('presentation_type', 'gantt')->whereNull('archived_at')->first(['id', 'settings']),
             'availableViews' => $availableViews,
             'viewNames' => $viewNames,
@@ -168,7 +173,15 @@ class CollectionController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $collection->update($request->validated());
+        DB::transaction(function () use ($workspace, $collection, $request) {
+            if ($id = $request->validated('default_template_id')) {
+                $template = $workspace->articles()->whereKey($id)->where('is_template', true)->lockForUpdate()->firstOrFail();
+                if ($template->template_collection_id !== null && $template->template_collection_id !== $collection->id) {
+                    throw ValidationException::withMessages(['default_template_id' => __('collections.template_mismatch')]);
+                }
+            }
+            $collection->update($request->validated());
+        });
 
         return back();
     }

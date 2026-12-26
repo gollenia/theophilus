@@ -6,6 +6,7 @@ use App\Http\Controllers\Collection\CollectionController;
 use App\Http\Controllers\Collection\CollectionDashboardController;
 use App\Http\Controllers\Collection\CollectionEntryController;
 use App\Http\Controllers\Collection\CollectionIconController;
+use App\Http\Controllers\Collection\CollectionMatchingController;
 use App\Http\Controllers\Collection\CollectionNavigationController;
 use App\Http\Controllers\Collection\CollectionPropertyController;
 use App\Http\Controllers\Collection\CollectionSmartFillController;
@@ -48,3 +49,6 @@ Route::post('collections/{collection}/smart-fill', [CollectionSmartFillControlle
 Route::put('collections/{collection}/entries/{article}/properties/{property}', [CollectionCellController::class, 'update'])
     ->withoutScopedBindings()
     ->name('collections.cells.update');
+
+Route::get('collections/{collection}/matching', [CollectionMatchingController::class, 'show'])->name('collections.matching.show');
+Route::put('collections/{collection}/matching', [CollectionMatchingController::class, 'update'])->name('collections.matching.update');

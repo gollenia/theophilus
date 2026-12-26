@@ -1,8 +1,8 @@
-import { usePage } from '@inertiajs/react';
 import i18n from 'i18next';
 import type { Value } from 'platejs';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAvailableTemplates } from '@/components/article/useAvailableTemplates';
 import { templateHasContent } from '@/components/editor/template-content';
 import { PagePicker } from '@/components/workspace/PagePicker';
 import type { WorkspaceSummary } from '@/components/workspace/types';
@@ -14,14 +14,14 @@ export function DocumentTemplatePicker({
     onApply,
     getSnapshot,
 }: {
-    article: { id: number };
+    article: { id: number; collection_id?: number | null };
     workspace: WorkspaceSummary;
     onApply: (value: Value, signal?: AbortSignal, snapshot?: string) => Promise<void>;
     getSnapshot: () => string;
 }) {
     const { t: tEditor } = useTranslation('editor');
 
-    const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
+    const templates = useAvailableTemplates(article.collection_id);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [failed, setFailed] = useState(false);

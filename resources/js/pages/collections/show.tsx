@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     CalendarDays,
     ChartGantt,
@@ -6,6 +6,7 @@ import {
     LayoutDashboard,
     LayoutGrid,
     List,
+    ListChecks,
     ListTree,
     Map as MapIcon,
     Plus,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAvailableTemplates } from '@/components/article/useAvailableTemplates';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -22,11 +24,15 @@ import { InspectorSection } from '@/components/ui/inspector-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddCollectionView } from '@/components/views/AddCollectionView';
 import { CollectionBoardView } from '@/components/views/board/CollectionBoardView';
+import { CollectionFilterPopover } from '@/components/views/CollectionFilterPopover';
 import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
+import { CollectionMatchingView } from '@/components/views/CollectionMatchingView';
 import { CollectionTitleSearch } from '@/components/views/CollectionTitleSearch';
 import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
+import { filterCollectionEntries } from '@/components/views/collectionFilters';
 import { filterEntriesByTitle } from '@/components/views/filterCollectionTitles';
+import type { MatchingView } from '@/components/views/matching';
 import { CollectionSmartFill } from '@/components/views/table/CollectionSmartFill';
 import { CollectionTableView, type CollectionTableViewHandle } from '@/components/views/table/CollectionTableView';
 import { jsonRequest } from '@/components/views/table/propertyValueApi';
@@ -34,6 +40,7 @@ import type { CollectionEntry, CollectionProperty, SortRule } from '@/components
 import type { TableViewColumns } from '@/components/views/table/useColumnWidths';
 import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
 import { useCollectionRealtime } from '@/components/views/use-collection-realtime';
+import { useCollectionFilters } from '@/components/views/useCollectionFilters';
 import {
     availableViewPresentation,
     readViewPresentation,
@@ -85,6 +92,7 @@ interface CollectionShowProps {
     viewIcons: Partial<Record<ViewPresentation, { icon: string | null; icon_type: 'emoji' | 'lucide' | null }>>;
     mapView: { settings: { property_id?: number } | null } | null;
     calendarView: { settings: { property_id?: number } | null } | null;
+    matchingView: MatchingView | null;
     ganttView: { settings: { start_property_id?: number; end_property_id?: number } | null } | null;
     timelineView: { settings: { property_id?: number } | null } | null;
     boardView: { settings: { property_id?: number; order?: number[] } | null } | null;
@@ -118,6 +126,8 @@ function CollectionShowContent({
     timelineView,
     mapView,
     calendarView,
+    matchingView,
+    catalogs,
     ganttView,
     view,
     workspace,
@@ -152,9 +162,19 @@ function CollectionShowContent({
     const [inspectorRequest, requestInspector] = useState(0);
     const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
+    const activePresentation = availableViewPresentation(presentation, availableViews);
+    const extraFilters = !['table', 'cards', 'list', 'dashboard'].includes(activePresentation);
+    const [filters, setFilters] = useCollectionFilters(
+        `collection-filters:${workspace.slug}:${collection.id}:${activePresentation}`,
+    );
     const searchedEntries = useMemo(
-        () => filterEntriesByTitle(entries, searchQuery, tView('unnamed')),
-        [entries, searchQuery, tView],
+        () =>
+            filterEntriesByTitle(
+                extraFilters ? filterCollectionEntries(entries, cardProperties, filters) : entries,
+                searchQuery,
+                tView('unnamed'),
+            ),
+        [entries, searchQuery, tView, extraFilters, cardProperties, filters],
     );
     const creatingEntry = useRef(false);
     const [creating, setCreating] = useState(false);
@@ -162,7 +182,7 @@ function CollectionShowContent({
     const tableRef = useRef<CollectionTableViewHandle>(null);
     const [savingTemplate, setSavingTemplate] = useState(false);
     const [templateError, setTemplateError] = useState('');
-    const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
+    const templates = useAvailableTemplates(collection.id);
     function updateDefaultTemplate(value: string | null) {
         if (value === null) return;
         setTemplateError('');
@@ -202,7 +222,7 @@ function CollectionShowContent({
     const hasMap = availableViews.includes('map');
     const hasCalendar = availableViews.includes('calendar');
     const hasGantt = availableViews.includes('gantt');
-    const activePresentation = availableViewPresentation(presentation, availableViews);
+
     async function addView(type: Exclude<ViewPresentation, 'table'>) {
         if (addingView) return;
         setAddingView(true);
@@ -220,6 +240,7 @@ function CollectionShowContent({
                     'mapView',
                     'calendarView',
                     'ganttView',
+                    'matchingView',
                 ],
                 onSuccess: () => setPresentation(type),
             });
@@ -255,12 +276,14 @@ function CollectionShowContent({
                 'mapView',
                 'calendarView',
                 'ganttView',
+                'matchingView',
             ],
         });
     }
     const canEditViews = workspace.role === 'owner' || workspace.role === 'editor';
     const tabs = [
         { type: 'table', icon: Table2, fallback: tView('table') },
+        { type: 'matching', icon: ListChecks, fallback: tView('matching') },
         { type: 'dashboard', icon: LayoutDashboard, fallback: tView('dashboard') },
         { type: 'list', icon: List, fallback: tView('list') },
         { type: 'cards', icon: LayoutGrid, fallback: tView('cards') },
@@ -320,7 +343,7 @@ function CollectionShowContent({
                 statusIndicator={<ConnectionIndicator disconnected={disconnected} />}
                 inspectorOpenRequest={inspectorRequest}
                 inspector={
-                    activePresentation === 'dashboard' ? (
+                    activePresentation === 'dashboard' || (activePresentation === 'matching' && canEditViews) ? (
                         <div ref={setDashboardInspector} />
                     ) : canEditViews && activePresentation === 'table' ? (
                         <Tabs
@@ -383,6 +406,8 @@ function CollectionShowContent({
                                     ))}
                                 {(workspace.role === 'owner' || workspace.role === 'editor') && (
                                     <AddCollectionView
+                                        hasMatching={availableViews.includes('matching')}
+                                        onAddMatching={() => void addView('matching')}
                                         hasDashboard={availableViews.includes('dashboard')}
                                         onAddDashboard={() => void addView('dashboard')}
                                         hasList={availableViews.includes('list')}
@@ -431,6 +456,14 @@ function CollectionShowContent({
                                     role="group"
                                     aria-label={tView('viewSettings')}
                                 />
+                                {extraFilters && (
+                                    <CollectionFilterPopover
+                                        properties={cardProperties}
+                                        titleColumnName={view.settings?.title_column_name}
+                                        filters={filters}
+                                        onChange={setFilters}
+                                    />
+                                )}
                                 {activePresentation !== 'dashboard' && (
                                     <CollectionTitleSearch value={searchQuery} onChange={setSearchQuery} />
                                 )}
@@ -488,6 +521,21 @@ function CollectionShowContent({
                                 view={view}
                                 workspace={workspace}
                             />
+                        ) : activePresentation === 'matching' ? (
+                            matchingView?.view && (
+                                <CollectionMatchingView
+                                    editable={canEditViews}
+                                    data={matchingView}
+                                    properties={cardProperties}
+                                    entries={searchedEntries}
+                                    catalogs={catalogs}
+                                    workspace={workspace}
+                                    collection={collection}
+                                    inspector={dashboardInspector}
+                                    toolbar={toolbarTarget}
+                                    openInspector={() => requestInspector((v) => v + 1)}
+                                />
+                            )
                         ) : activePresentation === 'dashboard' ? (
                             <Suspense fallback={<p role="status">{tView('loadingDashboard')}</p>}>
                                 <CollectionDashboardView
@@ -503,7 +551,7 @@ function CollectionShowContent({
                         ) : activePresentation === 'board' ? (
                             <CollectionBoardView
                                 toolbarTarget={toolbarTarget}
-                                searchActive={searchQuery.trim() !== ''}
+                                searchActive={searchQuery.trim() !== '' || filters.rules.length > 0}
                                 workspace={workspace}
                                 collection={collection}
                                 entries={searchedEntries}

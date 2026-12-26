@@ -1,8 +1,7 @@
 import { ArrowDown, ArrowUp, ChartLine, Ellipsis, ListPlus, Pencil, Plus, Table2, Trash2 } from 'lucide-react';
-import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -12,76 +11,15 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { type createFormulaDraft, previewResults } from '../formulaPreview';
-import {
-    fieldValue,
-    move,
-    normalizeRow,
-    numericField,
-    type RepeaterField,
-    type RepeaterRow,
-    readRows,
-} from '../repeater';
+import type { createFormulaDraft } from '../formulaPreview';
+import { fieldValue, maxRepeaterRows, move, normalizeRow, numericField, type RepeaterRow, readRows } from '../repeater';
 import type { CollectionEntry, CollectionProperty, PropertyValue } from '../types';
 import { usePropertyFormatters } from '../usePropertyFormatters';
 
-import { DateEditor } from './DateCell';
+import { RepeaterRowForm } from './RepeaterRowForm';
 
 const RepeaterChart = lazy(() => import('./RepeaterChart'));
 
-import { CatalogPicker } from '@/components/catalogs/CatalogPicker';
-
-function InputField({
-    field,
-    value,
-    onChange,
-}: {
-    field: RepeaterField;
-    value: RepeaterRow[string];
-    onChange: (value: RepeaterRow[string]) => void;
-}) {
-    const { t } = useTranslation('collections');
-    if (field.type === 'catalog')
-        return (
-            <CatalogPicker catalog={field.catalog} value={typeof value === 'string' ? value : null} onSave={onChange} />
-        );
-    if (field.type === 'date')
-        return <DateEditor label={field.label} value={typeof value === 'string' ? value : null} onSave={onChange} />;
-    if (field.type === 'boolean')
-        return (
-            <Checkbox aria-label={field.label} checked={value === true} onCheckedChange={onChange} className="size-5" />
-        );
-    if (field.type === 'select')
-        return (
-            <Select value={String(value ?? '')} onValueChange={(v) => onChange(v || null)}>
-                <SelectTrigger aria-label={field.label} className="w-full min-w-0">
-                    <SelectValue className="truncate">{value || t('noSelection')}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="">{t('noSelection')}</SelectItem>
-                    {field.options?.map((option) => (
-                        <SelectItem key={option} value={option}>
-                            {option}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-        );
-    return (
-        <Input
-            aria-label={field.label}
-            type={field.type}
-            step={field.type === 'number' ? 'any' : undefined}
-            maxLength={2000}
-            value={String(value ?? '')}
-            onChange={(event) => onChange(event.target.value || null)}
-        />
-    );
-}
-
-const maxRows = 500;
 type Row = { id: string; values: RepeaterRow };
 function rowDraft(values: RepeaterRow): Row {
     return { id: crypto.randomUUID(), values };
@@ -99,6 +37,8 @@ type PreviewContext = {
     entry: CollectionEntry;
 };
 
+export type RowAction = { type: 'add' } | { type: 'edit' | 'duplicate'; index: number };
+
 export function RepeaterEditor({
     properties,
     formulaDraft,
@@ -106,10 +46,12 @@ export function RepeaterEditor({
     property,
     onSave,
     onClose,
+    rowAction,
 }: PreviewContext & {
     property: CollectionProperty;
     onSave: SaveRows;
     onClose: () => void;
+    rowAction?: RowAction;
 }) {
     const { t } = useTranslation('collections');
     const { formatField } = usePropertyFormatters();
@@ -122,17 +64,23 @@ export function RepeaterEditor({
     const [rows, setRows] = useState(() =>
         readRows(original.property_values.find((v) => v.property_id === schema.id)?.value_text).map(rowDraft),
     );
-    const [editing, setEditing] = useState<Row | null>(null);
+    const [editing, setEditing] = useState<Row | null>(() => {
+        if (!rowAction) return null;
+        if (rowAction.type === 'add') return newRow();
+        const source = rows[rowAction.index];
+        return rowAction.type === 'edit' ? source : rowDraft({ ...source.values });
+    });
     const [removing, setRemoving] = useState<Row | null>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const editIndex = rows.findIndex((row) => row.id === editing?.id);
     function edit(row: Row | null) {
         setError('');
+        if (rowAction && !row) return onClose();
         setEditing(row);
     }
-    function create() {
-        edit(rowDraft(Object.fromEntries(fields.filter((f) => f.type === 'boolean').map((f) => [f.key, false]))));
+    function newRow() {
+        return rowDraft(Object.fromEntries(fields.filter((f) => f.type === 'boolean').map((f) => [f.key, false])));
     }
     async function persist(next: Row[]) {
         if (pending) return false;
@@ -166,6 +114,23 @@ export function RepeaterEditor({
         const next = editIndex === -1 ? [...rows, row] : rows.map((r) => (r.id === row.id ? row : r));
         if (await persist(next)) edit(null);
     }
+    const form = editing && (
+        <RepeaterRowForm
+            key={editing.id}
+            initial={editing.values}
+            rows={rows}
+            entry={original}
+            properties={properties}
+            formulaDraft={formulaDraft}
+            schema={schema}
+            index={editIndex}
+            pending={pending}
+            error={error}
+            onCancel={() => edit(null)}
+            onSubmit={submit}
+        />
+    );
+    if (rowAction) return form;
     const alert = error && (
         <p role="alert" className="text-sm text-destructive">
             {error}
@@ -329,7 +294,11 @@ export function RepeaterEditor({
                 {!editing && alert}
                 <DialogFooter className="flex-row items-center justify-between sm:justify-between">
                     <span className="text-xs text-muted-foreground">{t('repeater.rows', { count: rows.length })}</span>
-                    <Button className="h-11 sm:h-9" disabled={pending || rows.length >= maxRows} onClick={create}>
+                    <Button
+                        className="h-11 sm:h-9"
+                        disabled={pending || rows.length >= maxRepeaterRows}
+                        onClick={() => edit(newRow())}
+                    >
                         <Plus />
                         {t('repeater.newRow')}
                     </Button>
@@ -346,141 +315,7 @@ export function RepeaterEditor({
                         }}
                     />
                 )}
-                {editing && (
-                    <RowForm
-                        key={editing.id}
-                        initial={editing.values}
-                        rows={rows}
-                        entry={original}
-                        properties={properties}
-                        formulaDraft={formulaDraft}
-                        schema={schema}
-                        index={editIndex}
-                        pending={pending}
-                        error={error}
-                        onCancel={() => edit(null)}
-                        onSubmit={submit}
-                    />
-                )}
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-function RowForm({
-    rows,
-    entry,
-    properties,
-    formulaDraft,
-    initial,
-    schema,
-    index,
-    pending,
-    error,
-    onCancel,
-    onSubmit,
-}: PreviewContext & {
-    rows: Row[];
-    initial: RepeaterRow;
-    schema: CollectionProperty;
-    index: number;
-    pending: boolean;
-    error: string;
-    onCancel: () => void;
-    onSubmit: (draft: RepeaterRow) => Promise<void>;
-}) {
-    const { t } = useTranslation('collections');
-    const { formatField, formatFormulaValue } = usePropertyFormatters();
-    const [values, setValues] = useState(initial);
-    const fields = schema.configuration?.fields ?? [];
-    const previews = useMemo(() => {
-        const draft = normalizeRow(schema.configuration?.fields ?? [], values);
-        const next = rows.map((row) => row.values);
-        if (index >= 0) next[index] = draft;
-        else if (Object.keys(draft).length) next.push(draft);
-        return previewResults(entry, properties, { property_id: schema.id, rows: next });
-    }, [entry, properties, rows, index, values, schema]);
-    useLayoutEffect(() => {
-        formulaDraft?.publish(entry.id, previews);
-        return formulaDraft?.clear;
-    }, [entry.id, formulaDraft, previews]);
-    return (
-        <Dialog
-            open
-            onOpenChange={(open) => {
-                if (!open && !pending) onCancel();
-            }}
-        >
-            <DialogContent
-                className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden p-4 sm:p-6"
-                showCloseButton={!pending}
-            >
-                <DialogHeader>
-                    <DialogTitle className="pr-8">
-                        {index < 0 ? t('repeater.newRow') : t('repeater.entry', { count: index + 1 })}
-                    </DialogTitle>
-                    <p className="truncate text-sm text-muted-foreground">{schema.name}</p>
-                </DialogHeader>
-                <form
-                    className="flex min-h-0 flex-col gap-4"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        void onSubmit(values);
-                    }}
-                >
-                    <fieldset disabled={pending} className="grid min-h-0 min-w-0 gap-4 overflow-auto p-1">
-                        {fields.map((field) => (
-                            <div key={field.key} className="grid min-w-0 gap-1.5">
-                                <span className="text-sm font-medium wrap-anywhere">{field.label}</span>
-                                {field.type === 'formula' ? (
-                                    <output aria-label={field.label} className="tabular-nums">
-                                        {formatField(field, fieldValue(field, values)) || '—'}
-                                    </output>
-                                ) : (
-                                    <InputField
-                                        field={field}
-                                        value={values[field.key]}
-                                        onChange={(value) => setValues((prev) => ({ ...prev, [field.key]: value }))}
-                                    />
-                                )}
-                            </div>
-                        ))}
-                        {Object.keys(previews).length > 0 && (
-                            <div className="grid gap-2 border-t pt-3 text-sm">
-                                <span className="text-xs text-muted-foreground">{t('repeater.preview')}</span>
-                                {properties.map(
-                                    (p) =>
-                                        previews[p.id] && (
-                                            <div key={p.id} className="flex justify-between gap-3 wrap-anywhere">
-                                                <span>{p.name}</span>
-                                                <output
-                                                    aria-label={p.name}
-                                                    className="text-right font-medium tabular-nums"
-                                                >
-                                                    {formatFormulaValue(previews[p.id].value, p.configuration?.unit) ||
-                                                        '—'}
-                                                </output>
-                                            </div>
-                                        ),
-                                )}
-                            </div>
-                        )}
-                    </fieldset>
-                    {error && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {error}
-                        </p>
-                    )}
-                    <div className="flex justify-end gap-2 [&>button]:max-sm:h-11 [&>button]:max-sm:flex-1">
-                        <Button type="button" disabled={pending} variant="outline" onClick={onCancel}>
-                            {t('cancel')}
-                        </Button>
-                        <Button type="submit" disabled={pending}>
-                            {t('save')}
-                        </Button>
-                    </div>
-                </form>
+                {form}
             </DialogContent>
         </Dialog>
     );

@@ -1,8 +1,10 @@
+import { router } from '@inertiajs/react';
 import i18n from 'i18next';
 import { socketHeaders, trackRealtimeWrite } from '@/lib/realtime';
 import { update as updateCell } from '@/routes/collections/cells';
 import { store as storeOption } from '@/routes/collections/properties/options';
 import { catalogIds } from '../../catalogs/catalog';
+import type { SaveRows } from './cells/RepeaterEditor';
 import type { CollectionEntry, CollectionProperty, LocationValue, PropertyOption, PropertyValue } from './types';
 
 type Context = { revision?: number; workspace: { slug: string }; collection: { id: number } };
@@ -74,6 +76,14 @@ export function savePropertyValue(
         option_id: optionId,
         option_ids: optionIds,
     });
+}
+
+export function articleRepeaterSave(context: Context): SaveRows {
+    return async (entry, schema, rows) => {
+        const saved = await savePropertyValue(context, entry, schema, rows);
+        router.reload({ only: ['propertyInspector'] });
+        return saved;
+    };
 }
 
 export function savePropertyRelations(

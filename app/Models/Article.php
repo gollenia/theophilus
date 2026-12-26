@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
+ * @property int|null $template_collection_id
  * @property int|null $collection_id
  * @property int|null $created_by
  * @property int|null $updated_by

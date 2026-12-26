@@ -17,7 +17,7 @@ import { getDocumentOutline, type OutlineHeading } from '@/components/editor/doc
 import { getDocumentStatistics } from '@/components/editor/document-statistics';
 import { PlateEditor, type PresentationHandle } from '@/components/editor/plate-editor';
 import { ProjectBlocksProvider } from '@/components/editor/project-block-data';
-import { PropertyBlockDataContext } from '@/components/editor/property-block';
+import { PropertyBlockDataContext, type TemplateProperty } from '@/components/editor/property-block';
 import { SourceEditor } from '@/components/editor/SourceEditor';
 import { getSourceEditor, type SourceBlock, type SourceDefinition } from '@/components/editor/source-registry';
 import { useAnnotations } from '@/components/editor/use-annotations';
@@ -25,6 +25,7 @@ import { IconSelector } from '@/components/iconSelector/IconSelector';
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { TreeNodeDialogs } from '@/components/tree/TreeNodeDialogs';
 import { toast } from '@/components/ui/sonner';
+import { articleRepeaterSave } from '@/components/views/table/propertyValueApi';
 
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { isWorkspaceShortcut } from '@/components/workspace/shortcuts';
@@ -49,6 +50,7 @@ interface Article {
     updated_at?: string | null;
     created_at?: string | null;
     is_template?: boolean;
+    template_collection_id?: number | null;
     mcp_created?: boolean;
 }
 
@@ -68,6 +70,7 @@ interface ArticleShowProps {
         header_layout: 'standard' | 'cover';
         font_family: DocumentFont;
     } | null;
+    templateBinding?: { collections: { id: number; name: string }[]; properties: TemplateProperty[] } | null;
     propertyInspector: {
         collection: { id: number; name: string };
         entry: CollectionEntry;
@@ -94,6 +97,7 @@ function ArticleContent({
     canEditDocument,
     document,
     propertyInspector,
+    templateBinding,
 }: ArticleShowProps) {
     const { t: tEditor } = useTranslation('editor');
 
@@ -265,21 +269,27 @@ function ArticleContent({
     return (
         <PropertyBlockDataContext.Provider
             value={
-                propertyInspector
-                    ? {
-                          properties: propertyInspector.properties,
-                          catalogs: propertyInspector.catalogs,
-                          workspace: workspace.slug,
-                          entry: {
-                              ...propertyInspector.entry,
-                              document_statistics:
-                                  statistics.articleId === article.id
-                                      ? statistics
-                                      : getDocumentStatistics(document?.content ?? []),
-                              document: { content: document?.content ?? [], updated_at: documentUpdatedAt ?? null },
-                          },
-                      }
-                    : null
+                templateBinding && article.template_collection_id
+                    ? { template: true, properties: templateBinding.properties }
+                    : propertyInspector
+                      ? {
+                            saveRows:
+                                canEditDocument && propertyInspector.canEdit
+                                    ? articleRepeaterSave({ workspace, collection: propertyInspector.collection })
+                                    : undefined,
+                            properties: propertyInspector.properties,
+                            catalogs: propertyInspector.catalogs,
+                            workspace: workspace.slug,
+                            entry: {
+                                ...propertyInspector.entry,
+                                document_statistics:
+                                    statistics.articleId === article.id
+                                        ? statistics
+                                        : getDocumentStatistics(document?.content ?? []),
+                                document: { content: document?.content ?? [], updated_at: documentUpdatedAt ?? null },
+                            },
+                        }
+                      : null
             }
         >
             <Head title={article.title} />
@@ -316,6 +326,7 @@ function ArticleContent({
                         tab={inspectorTab}
                         onTabChange={setInspectorTab}
                         document={{
+                            templateCollections: templateBinding?.collections,
                             reminderRequest,
                             focusReminder,
                             article,

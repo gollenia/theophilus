@@ -19,9 +19,11 @@ import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticleIcon } from '@/routes/articles/icon';
 import { ArticleReminder } from './ArticleReminder';
 import { CoverLayoutPicker } from './CoverLayoutPicker';
+import { TemplateCollectionPicker } from './TemplateCollectionPicker';
 
 export function DocumentInspector({
     article,
+    templateCollections,
     workspace,
     canEditDocument,
     canEditCoverImage,
@@ -45,6 +47,7 @@ export function DocumentInspector({
     reminderRequest,
     focusReminder,
 }: {
+    templateCollections?: { id: number; name: string }[];
     article: {
         id: number;
         title: string;
@@ -52,6 +55,7 @@ export function DocumentInspector({
         icon?: string | null;
         icon_type?: string | null;
         is_template?: boolean;
+        template_collection_id?: number | null;
         collection_id?: number | null;
         created_at?: string | null;
         cover_image_path?: string | null;
@@ -101,6 +105,15 @@ export function DocumentInspector({
                 <AssignedTags articleId={article.id} showEmptyLabel />
             </div>
             <div className="grid min-w-0 gap-3">
+                {article.is_template && templateCollections && (
+                    <TemplateCollectionPicker
+                        key={article.id}
+                        workspace={workspace.slug}
+                        article={article}
+                        collections={templateCollections}
+                        canEdit={canEditDocument}
+                    />
+                )}
                 <DocumentOutline headings={headings} onNavigate={onNavigateHeading} />
                 <InspectorSection defaultOpen={false} title={tEditor('summary')} icon={<FileText />}>
                     <ArticleSummaryEditor

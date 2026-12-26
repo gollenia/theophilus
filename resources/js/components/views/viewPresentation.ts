@@ -7,6 +7,7 @@ export type ViewPresentation =
     | 'calendar'
     | 'gantt'
     | 'list'
+    | 'matching'
     | 'dashboard';
 
 type ViewStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -21,6 +22,7 @@ export function readViewPresentation(storage: ViewStorage, key: string): ViewPre
             value === 'map' ||
             value === 'calendar' ||
             value === 'list' ||
+            value === 'matching' ||
             value === 'dashboard' ||
             value === 'gantt'
         )

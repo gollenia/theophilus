@@ -55,14 +55,18 @@ export function PropertyBlockInspector({
     };
     const { all, visible } = blockFields(selected?.configuration?.fields, element.fieldOrder, element.hiddenFields);
     const isRows = selected?.type === 'repeater' && (display === 'list' || display === 'table');
-    function toggle(key: 'showHeading' | 'showHeader' | 'showIcons', label: string) {
+    function toggle(key: 'showHeading' | 'showHeader' | 'showIcons' | 'allowAddRows' | 'allowEditRows', label: string) {
         return (
             <Label className="flex items-center justify-between gap-2">
                 {label}
                 <Switch
                     size="sm"
                     disabled={!canEdit}
-                    checked={key === 'showHeading' ? element[key] === true : element[key] !== false}
+                    checked={
+                        key === 'showHeading' || key === 'allowAddRows' || key === 'allowEditRows'
+                            ? element[key] === true
+                            : element[key] !== false
+                    }
                     onCheckedChange={(checked) => update({ [key]: checked })}
                 />
             </Label>
@@ -94,6 +98,8 @@ export function PropertyBlockInspector({
                                         ),
                                         fieldOrder: [],
                                         hiddenFields: [],
+                                        allowAddRows: false,
+                                        allowEditRows: false,
                                     });
                             }}
                         >
@@ -138,6 +144,8 @@ export function PropertyBlockInspector({
                 {['list', 'table', 'icon', 'details'].includes(display) &&
                     toggle('showHeading', tEditor('propertyHeading'))}
                 {display === 'table' && toggle('showHeader', tEditor('propertyHeader'))}
+                {isRows && toggle('allowAddRows', tEditor('propertyAllowAddRows'))}
+                {isRows && toggle('allowEditRows', tEditor('propertyAllowEditRows'))}
                 {isRows && all.some((f) => f.type === 'catalog') && toggle('showIcons', tEditor('propertyIcons'))}
                 {isRows && (
                     <fieldset className="min-w-0 space-y-1">

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'matching' => 'Abgleich',
+    'matching_invalid' => 'Bitte prüfe die ausgewählten Felder und Vorratsfilter.',
+    'template_mismatch' => 'Diese Vorlage passt nicht zur gewählten Sammlung.',
+    'template_in_use' => 'Entferne die Vorlage zuerst als Standardvorlage der anderen Sammlung.',
+    'template_changed' => 'Die Zuordnung hat sich geändert. Lade die Vorlage neu.',
     'multiple_in_use' => 'Mindestens ein Eintrag enthält mehrere Werte. Reduziere die Auswahl zuerst auf einen Wert pro Eintrag.',
     'repeater_preview' => 'Wähle ein passendes Feld für die Vorschau.',
     'repeater_expression' => 'Prüfe die Formel für „:field“. Verwende nur Zahlenfelder dieses Repeaters und die vier Grundrechenarten.',

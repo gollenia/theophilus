@@ -105,7 +105,7 @@ class HandleInertiaRequests extends Middleware
                     return [];
                 }
 
-                return $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id']);
+                return $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id', 'template_collection_id']);
             },
         ];
     }

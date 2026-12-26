@@ -4,6 +4,7 @@ use App\Models\Article;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 
 test('copies a document to a template and creates an independent page', function () {
@@ -193,4 +194,60 @@ test('creates and saves documents without a title', function () {
     $this->putJson(route('articles.update', [$workspace, $article]), ['title' => 'Titel'])->assertOk()->assertJsonPath('title', 'Titel');
     $this->putJson(route('articles.update', [$workspace, $article]), ['title' => ''])->assertOk()->assertJsonPath('title', '');
     expect($article->fresh()->title)->toBe('');
+});
+
+test('a bound template exposes only its schema and copies property blocks into independent collection entries', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
+    $editor = User::factory()->create();
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $collection = $workspace->collections()->create(['name' => 'Training']);
+    $other = $workspace->collections()->create(['name' => 'Other']);
+    $property = $collection->properties()->create(['type' => 'repeater', 'name' => 'Sets', 'key' => 'sets',
+        'configuration' => ['fields' => [['type' => 'number', 'key' => 'weight', 'label' => 'Weight']]]]);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'is_template' => true, 'title' => 'Template']);
+    $block = ['id' => 'source', 'type' => 'property_block', 'propertyId' => $property->id, 'display' => 'table',
+        'allowAddRows' => true, 'allowEditRows' => true, 'children' => [['text' => '']]];
+    $template->document()->create(['content' => [$block]]);
+    $url = route('templates.collection', [$workspace, $template]);
+    $this->actingAs($editor)->patch($url, ['collection_id' => $collection->id, 'previous_id' => null])->assertRedirect()->assertSessionHasNoErrors();
+    $this->get(route('articles.show', [$workspace, $template]))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('article.collection_id', null)->where('article.template_collection_id', $collection->id)
+        ->where('propertyInspector', null)->has('templateBinding.properties', 1)
+        ->where('templateBinding.properties.0.id', $property->id)
+        ->where('templateBinding.properties.0.configuration.fields.0.key', 'weight'));
+    expect($collection->articles()->count())->toBe(0);
+    $this->putJson(route('collections.update', [$workspace, $other]), ['default_template_id' => $template->id])->assertUnprocessable();
+    $this->postJson(route('collections.entries.store', [$workspace, $other]), ['template_id' => $template->id])->assertNotFound();
+    $this->postJson(route('articles.store', $workspace), ['template_id' => $template->id])->assertNotFound();
+    $this->put(route('collections.update', [$workspace, $collection]), ['default_template_id' => $template->id])->assertSessionHasNoErrors();
+    $this->patchJson($url, ['collection_id' => $other->id, 'previous_id' => $collection->id])->assertUnprocessable();
+    $this->postJson(route('collections.entries.store', [$workspace, $collection]), [])->assertCreated();
+    $entry = $collection->articles()->sole();
+    expect($entry->document->content[0])->toMatchArray(Arr::except($block, ['id']))
+        ->and($entry->document->content[0]['id'])->not->toBe('source')
+        ->and($entry->propertyValues()->count())->toBe(0);
+    $this->getJson(route('articles.template-content', [$workspace, $entry, $template]))->assertOk();
+    $this->post(route('templates.store', $workspace), ['source_id' => $entry->id])->assertRedirect();
+    expect($workspace->articles()->where('is_template', true)->whereKeyNot($template->id)->sole()->template_collection_id)->toBe($collection->id);
+});
+
+test('template bindings are optional, version checked and restricted to editors in the same workspace', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
+    $collection = $workspace->collections()->create(['name' => 'Books']);
+    $foreign = Workspace::factory()->create(['name' => 'Other', 'slug' => 'other'])->collections()->create(['name' => 'Private']);
+    $user = User::factory()->create();
+    $workspace->members()->attach($user, ['role' => 'viewer']);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'is_template' => true, 'title' => 'Template']);
+    $url = route('templates.collection', [$workspace, $template]);
+    $bind = ['collection_id' => $collection->id, 'previous_id' => null];
+    $this->actingAs($user)->patchJson($url, $bind)->assertForbidden();
+    $workspace->members()->updateExistingPivot($user, ['role' => 'editor']);
+    $this->patchJson($url, ['collection_id' => $foreign->id, 'previous_id' => null])->assertUnprocessable();
+    $this->patch($url, $bind)->assertRedirect()->assertSessionHasNoErrors();
+    $this->patchJson($url, ['collection_id' => null, 'previous_id' => null])->assertUnprocessable();
+    $this->patch($url, ['collection_id' => null, 'previous_id' => $collection->id])->assertSessionHasNoErrors();
+    expect($template->fresh()->template_collection_id)->toBeNull();
+    $this->patch($url, $bind)->assertSessionHasNoErrors();
+    $collection->delete();
+    expect($template->fresh()->template_collection_id)->toBeNull();
 });

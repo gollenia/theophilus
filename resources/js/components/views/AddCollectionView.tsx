@@ -5,6 +5,7 @@ import {
     LayoutDashboard,
     LayoutGrid,
     List,
+    ListChecks,
     ListTree,
     Map as MapIcon,
     Plus,
@@ -16,6 +17,8 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export function AddCollectionView({
+    hasMatching,
+    onAddMatching,
     hasDashboard,
     onAddDashboard,
     hasList,
@@ -34,6 +37,8 @@ export function AddCollectionView({
     onAddCalendar,
     onAddGantt,
 }: {
+    hasMatching: boolean;
+    onAddMatching: () => void;
     hasDashboard: boolean;
     onAddDashboard: () => void;
     hasList: boolean;
@@ -106,6 +111,13 @@ export function AddCollectionView({
             disabled: hasList || pending,
             reason: hasList ? tView('exists') : undefined,
             action: onAddList,
+        },
+        {
+            label: 'matching' as const,
+            icon: ListChecks,
+            disabled: hasMatching || pending,
+            reason: hasMatching ? tView('exists') : undefined,
+            action: onAddMatching,
         },
         {
             label: 'dashboard' as const,

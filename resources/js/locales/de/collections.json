@@ -1,4 +1,18 @@
 {
+    "matching": "Abgleich",
+    "matchConfigure": "Abgleich einrichten",
+    "matchRequired": "Benötigte Katalogfelder",
+    "matchSource": "Vorratssammlung",
+    "matchManual": "Nur manuell",
+    "matchStock": "Vorhanden",
+    "matchNoFields": "Keine passenden Katalogfelder verfügbar.",
+    "matchSetup": "Der Abgleich ist noch nicht eingerichtet.",
+    "matchError": "Automatischer Abgleich nicht verfügbar. Bitte prüfe die Quelle, Felder und Filter.",
+    "matchLoading": "Vorrat wird geladen …",
+    "matchMinimum": "Mindestens {{value}}",
+    "matchNone": "Keine passenden Einträge.",
+    "matchStart": "Wähle vorhandene Katalogeinträge aus.",
+    "matchMissing": "Fehlt",
     "repeater": {
         "sortHelp": "Mit der Leertaste aufnehmen, mit den Pfeiltasten verschieben und mit der Leertaste ablegen. Escape bricht ab.",
         "position": "Position {{index}} von {{total}}",

@@ -1,5 +1,5 @@
-import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { useAvailableTemplates } from '@/components/article/useAvailableTemplates';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { PageSearch } from '@/components/workspace/PageSearch';
 
@@ -13,7 +13,7 @@ export function TemplateChoiceDialog({
     onChoose: (id: number | null) => void;
 }) {
     const { t } = useTranslation(['workspace', 'navigation']);
-    const templates = (usePage().props.templates ?? []) as { id: number; title: string }[];
+    const templates = useAvailableTemplates();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>

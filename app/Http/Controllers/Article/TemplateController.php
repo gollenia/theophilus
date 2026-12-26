@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,8 +30,38 @@ class TemplateController extends Controller
             'workspace' => $summaries->firstWhere('id', $workspace->id),
             'workspaces' => $summaries,
             'articles' => $workspace->navigationTree(),
-            'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id']),
+            'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id', 'template_collection_id']),
         ]);
+    }
+
+    public function bindCollection(Request $request, Workspace $workspace, Article $article): RedirectResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id && $article->is_template, 404);
+        Gate::authorize('update', $article);
+        abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $data = $request->validate([
+            'collection_id' => ['present', 'nullable', 'integer'],
+            'previous_id' => ['present', 'nullable', 'integer'],
+        ]);
+        DB::transaction(function () use ($workspace, $article, $data) {
+            $template = $workspace->articles()->whereKey($article->id)->where('is_template', true)->lockForUpdate()->firstOrFail();
+            if ($template->template_collection_id !== ($data['previous_id'] === null ? null : (int) $data['previous_id'])) {
+                throw ValidationException::withMessages(['collection_id' => __('collections.template_changed')]);
+            }
+            $id = $data['collection_id'];
+            if ($id !== null) {
+                if (! $workspace->collections()->whereKey($id)->whereNull('archived_at')->exists()) {
+                    throw ValidationException::withMessages(['collection_id' => __('collections.template_mismatch')]);
+                }
+                if ($workspace->collections()->where('default_template_id', $template->id)->where('id', '<>', $id)->exists()) {
+                    throw ValidationException::withMessages(['collection_id' => __('collections.template_in_use')]);
+                }
+            }
+            $template->template_collection_id = $id;
+            $template->save();
+        });
+
+        return back();
     }
 
     public function content(Request $request, Workspace $workspace, Article $article, Article $template, CopyTemplateDocument $copier): JsonResponse
@@ -40,6 +71,7 @@ class TemplateController extends Controller
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
         abort_unless($template->workspace_id === $workspace->id && $template->is_template, 404);
 
+        abort_if($template->template_collection_id !== null && $template->template_collection_id !== $article->collection_id, 404);
         $document = $template->document()->first();
 
         $content = $document === null ? [] : ($document->content ?? []);
@@ -60,6 +92,7 @@ class TemplateController extends Controller
             // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
             $template = new Article(['title' => $source?->title ?? 'Neue Vorlage']);
             $template->is_template = true;
+            $template->template_collection_id = $source?->collection_id;
             $template->template_parent_id = $parent?->id;
             $template->created_by = $request->user()->id;
             $template->updated_by = $request->user()->id;

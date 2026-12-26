@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.2](https://github.com/gollenia/theophilus/tree/v1.9.2) – 2026-12-26
+
+### Neu
+
+- Die Sammlungsansicht **Abgleich** vergleicht benötigte Katalogeinträge mit deiner Auswahl und einem optionalen Vorrat aus einer anderen Sammlung. Du siehst, wie viel übereinstimmt und was fehlt. Deine Auswahl und die Mindestübereinstimmung bleiben im Browser gespeichert.
+- Sammlungsfilter können einzelne Repeater-Felder prüfen. Mit UND verknüpfte Bedingungen desselben Repeaters müssen auf dieselbe Zeile zutreffen.
+- Im Inspektor kannst du für Property-Blöcke das Hinzufügen von Repeater-Einträgen sowie das Bearbeiten und Löschen per Kontextmenü getrennt freigeben.
+- Vorlagen lassen sich an eine Sammlung binden. Damit kannst du deren Eigenschaften schon in der Vorlage auswählen.
+
+### Update
+
+- Für die Zuordnung von Vorlagen zu Sammlungen ist eine Datenbankmigration enthalten.
+
 ## [v1.9.1](https://github.com/gollenia/theophilus/tree/v1.9.1) – 2026-12-26
 
 ### Neu

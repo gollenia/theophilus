@@ -5,27 +5,45 @@ import { CatalogLabel } from '@/components/catalogs/CatalogPicker';
 import { bindCatalogs, type Catalogs, catalogDisplayValue, catalogIds } from '@/components/catalogs/catalog';
 import { AssignedTags } from '@/components/tags/TagSelector';
 import { displayValue } from '@/components/views/EntryPropertyList';
+import type { SaveRows } from '@/components/views/table/cells/RepeaterEditor';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
 import { safeWebUrl } from '@/components/views/table/propertyFormatting';
 import { fieldValue, readRows } from '@/components/views/table/repeater';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { show as showArticle } from '@/routes/articles';
-import { blockFields, propertyMode } from './property-display';
+import { blockFields, propertyMode, repeaterActions } from './property-display';
+import { PropertyRepeaterActions } from './property-repeater-actions';
 
 export type PropertyBlockData = {
     entry: CollectionEntry;
     properties: CollectionProperty[];
     catalogs?: Catalogs;
     workspace?: string;
+    saveRows?: SaveRows;
 } | null;
-export const PropertyBlockDataContext = createContext<PropertyBlockData>(null);
+export type TemplateProperty = Pick<CollectionProperty, 'id' | 'name' | 'type' | 'configuration'>;
+export const PropertyBlockDataContext = createContext<
+    PropertyBlockData | { template: true; properties: TemplateProperty[] }
+>(null);
 
 export function PropertyBlockContent({ element, editing = false }: { element: TElement; editing?: boolean }) {
     const { t: tEditor } = useTranslation('editor');
 
     const formats = usePropertyFormatters();
     const data = useContext(PropertyBlockDataContext);
+    if (data && 'template' in data) {
+        const field = data.properties.find((item) => item.id === element.propertyId);
+        return (
+            <p className="text-sm text-muted-foreground">
+                {field
+                    ? tEditor('templateProperty', { name: field.name })
+                    : element.propertyId
+                      ? tEditor('propertyNotFound')
+                      : tEditor('selectAPropertyInTheInspector')}
+            </p>
+        );
+    }
     const selected = data?.properties.find((item) => item.id === element.propertyId);
     if (!data || !selected) {
         return editing ? (
@@ -149,7 +167,15 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
             );
         const rows = readRows(stored?.value_text);
         const { visible } = blockFields(property.configuration?.fields, element.fieldOrder, element.hiddenFields);
-        if (!rows.length || !visible.length) return empty;
+        if (!visible.length) return empty;
+        const actions = repeaterActions(
+            property.type,
+            mode,
+            editing && !!data.saveRows,
+            { allowAddRows: element.allowAddRows, allowEditRows: element.allowEditRows },
+            rows.length,
+        );
+        if (!rows.length && !actions.add) return empty;
         const content = rows.map((row) =>
             visible.map((field) => {
                 const raw = fieldValue(field, row);
@@ -164,72 +190,96 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                 };
             }),
         );
-        if (mode === 'list')
-            return (
-                <div>
-                    {heading}
-                    <ul className="space-y-3 [overflow-wrap:anywhere]">
-                        {content.map((cells, index) => {
-                            const [title, ...details] = cells.filter((cell) => cell.value);
-                            const subtitle = details.length > 0 && (
-                                <span className="block text-sm leading-snug text-muted-foreground">
-                                    {details.map(({ field, value }, i) => (
-                                        <span key={field.key}>
-                                            {i > 0 && <span aria-hidden="true"> · </span>}
-                                            {value}
-                                        </span>
-                                    ))}
-                                </span>
-                            );
-                            return (
-                                // biome-ignore lint/suspicious/noArrayIndexKey: Read-only repeater rows have no persistent ID.
-                                <li key={index}>
-                                    {title?.item ? (
-                                        <CatalogLabel item={title.item} listRow>
-                                            {subtitle}
-                                        </CatalogLabel>
-                                    ) : (
-                                        <>
-                                            <span className="block font-medium leading-snug">
-                                                {title?.value ?? '—'}
-                                            </span>
-                                            {subtitle}
-                                        </>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            );
         return (
             <div className="min-w-0 max-w-full">
                 {heading}
-                <div className="overflow-x-auto">
-                    <table aria-label={property.name} className="w-full text-left text-sm">
-                        <thead className={element.showHeader === false ? 'sr-only' : 'text-muted-foreground'}>
-                            <tr>
-                                {visible.map((field) => (
-                                    <th key={field.key} scope="col" className="border-b px-2 py-2 font-medium">
-                                        {field.label}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                            {content.map((cells, index) => (
-                                // biome-ignore lint/suspicious/noArrayIndexKey: Read-only repeater rows have no persistent ID.
-                                <tr key={index}>
-                                    {cells.map(({ field, value }) => (
-                                        <td key={field.key} className="max-w-80 px-2 py-2 break-words tabular-nums">
-                                            {value || '—'}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <PropertyRepeaterActions
+                    key={`${data.entry.id}-${property.id}`}
+                    entry={data.entry}
+                    property={property}
+                    properties={
+                        actions.add || actions.edit ? bindCatalogs(data.properties, data.catalogs) : data.properties
+                    }
+                    onSave={data.saveRows}
+                    rows={rows}
+                    actions={actions}
+                >
+                    {(wrap) =>
+                        !rows.length ? null : mode === 'list' ? (
+                            <ul className="space-y-3 [overflow-wrap:anywhere]">
+                                {content.map((cells, index) => {
+                                    const [title, ...details] = cells.filter((cell) => cell.value);
+                                    const subtitle = details.length > 0 && (
+                                        <span className="block text-sm leading-snug text-muted-foreground">
+                                            {details.map(({ field, value }, i) => (
+                                                <span key={field.key}>
+                                                    {i > 0 && <span aria-hidden="true"> · </span>}
+                                                    {value}
+                                                </span>
+                                            ))}
+                                        </span>
+                                    );
+                                    return wrap(
+                                        // biome-ignore lint/suspicious/noArrayIndexKey: Repeater rows have no persistent ID.
+                                        <li key={index}>
+                                            {title?.item ? (
+                                                <CatalogLabel item={title.item} listRow>
+                                                    {subtitle}
+                                                </CatalogLabel>
+                                            ) : (
+                                                <>
+                                                    <span className="block font-medium leading-snug">
+                                                        {title?.value ?? '—'}
+                                                    </span>
+                                                    {subtitle}
+                                                </>
+                                            )}
+                                        </li>,
+                                        index,
+                                    );
+                                })}
+                            </ul>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table aria-label={property.name} className="w-full text-left text-sm">
+                                    <thead
+                                        className={element.showHeader === false ? 'sr-only' : 'text-muted-foreground'}
+                                    >
+                                        <tr>
+                                            {visible.map((field) => (
+                                                <th
+                                                    key={field.key}
+                                                    scope="col"
+                                                    className="border-b border-neutral-300 px-2 py-2 font-medium dark:border-neutral-700"
+                                                >
+                                                    {field.label}
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-neutral-300 dark:divide-neutral-700">
+                                        {content.map((cells, index) =>
+                                            wrap(
+                                                // biome-ignore lint/suspicious/noArrayIndexKey: Repeater rows have no persistent ID.
+                                                <tr key={index}>
+                                                    {cells.map(({ field, value }) => (
+                                                        <td
+                                                            key={field.key}
+                                                            className="max-w-80 px-2 py-2 break-words tabular-nums"
+                                                        >
+                                                            {value || '—'}
+                                                        </td>
+                                                    ))}
+                                                </tr>,
+                                                index,
+                                            ),
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )
+                    }
+                </PropertyRepeaterActions>
             </div>
         );
     }

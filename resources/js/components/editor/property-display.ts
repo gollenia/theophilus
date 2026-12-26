@@ -1,4 +1,4 @@
-import type { RepeaterField } from '../views/table/repeater';
+import { maxRepeaterRows, type RepeaterField } from '../views/table/repeater.ts';
 import type { PropertyType } from '../views/table/types';
 
 export function propertyModes(type?: PropertyType, multiple = false) {
@@ -8,6 +8,19 @@ export function propertyModes(type?: PropertyType, multiple = false) {
     if (type === 'repeater' || type === 'tags' || type === 'multi_select' || type === 'relation') modes.push('list');
     if (type === 'repeater') modes.push('table');
     return modes;
+}
+
+export function repeaterActions(
+    type: PropertyType | undefined,
+    mode: string,
+    editable: boolean,
+    settings: { allowAddRows?: unknown; allowEditRows?: unknown },
+    count: number,
+) {
+    const active = editable && type === 'repeater' && (mode === 'list' || mode === 'table');
+    const add = active && settings.allowAddRows === true && count < maxRepeaterRows;
+    const edit = active && settings.allowEditRows === true && count > 0;
+    return { add, edit, duplicate: add && edit };
 }
 
 export function propertyMode(type: PropertyType | undefined, display: unknown, multiple = false) {

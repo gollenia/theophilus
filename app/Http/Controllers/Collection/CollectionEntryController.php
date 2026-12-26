@@ -47,7 +47,8 @@ class CollectionEntryController extends Controller
 
         $validated = $request->validated();
         $templateId = array_key_exists('template_id', $validated) ? $validated['template_id'] : $collection->default_template_id;
-        $template = $templateId ? $workspace->articles()->where('is_template', true)->whereKey($templateId)->firstOrFail() : null;
+        $template = $templateId ? $workspace->articles()->where('is_template', true)->whereKey($templateId)
+            ->where(fn ($query) => $query->whereNull('template_collection_id')->orWhere('template_collection_id', $collection->id))->firstOrFail() : null;
         $article = DB::transaction(function () use ($request, $workspace, $collection, $location, $template, $copier): Article {
             $article = new Article(['title' => $request->validated('title') ?? '']);
             $article->workspace_id = $workspace->id;

@@ -19,4 +19,5 @@ Route::delete('files/{workspaceFile}', [WorkspaceFileController::class, 'destroy
 Route::get('chart-data', [ChartDataController::class, 'index'])->name('chart-data.index');
 Route::get('chart-data/{collection}', [ChartDataController::class, 'show'])->name('chart-data.show');
 Route::get('templates', [TemplateController::class, 'index'])->name('templates.index');
+Route::patch('templates/{article}/collection', [TemplateController::class, 'bindCollection'])->name('templates.collection');
 Route::post('templates', [TemplateController::class, 'store'])->name('templates.store');

@@ -25,6 +25,7 @@ import { computedPropertyTypes } from './computedProperty';
 import { PropertyOptionBadge } from './PropertyOptionBadge';
 import { formatDuration, safeWebUrl } from './propertyFormatting';
 import {
+    articleRepeaterSave,
     createPropertyOption,
     savePropertyLocation,
     savePropertyRelations,
@@ -156,11 +157,7 @@ export function PropertyInspector({ workspace, data }: Props) {
                                     entry={data.entry}
                                     property={property}
                                     onClose={close}
-                                    onSave={async (entry, schema, rows) => {
-                                        const saved = await savePropertyValue(context, entry, schema, rows);
-                                        router.reload({ only: ['propertyInspector'] });
-                                        return saved;
-                                    }}
+                                    onSave={articleRepeaterSave(context)}
                                 />
                             );
                         else if (property.type === 'catalog')

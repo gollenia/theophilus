@@ -1,4 +1,18 @@
 {
+    "matching": "Match",
+    "matchConfigure": "Configure matching",
+    "matchRequired": "Required catalog fields",
+    "matchSource": "Inventory collection",
+    "matchManual": "Manual only",
+    "matchStock": "Available",
+    "matchNoFields": "No matching catalog fields available.",
+    "matchSetup": "Matching has not been configured yet.",
+    "matchError": "Automatic matching unavailable. Check the source, fields and filters.",
+    "matchLoading": "Loading inventory…",
+    "matchMinimum": "At least {{value}}",
+    "matchNone": "No matching entries.",
+    "matchStart": "Select available catalog items.",
+    "matchMissing": "Missing",
     "repeater": {
         "sortHelp": "Press Space to pick up, use the arrow keys to move and press Space to drop. Escape cancels.",
         "position": "Position {{index}} of {{total}}",

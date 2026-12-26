@@ -69,3 +69,14 @@ test('saving a draft normalizes number input and never writes calculated fields 
     assert.deepEqual(original, { weight: 110, done: true });
     assert.deepEqual(normalizeRow(fields, { weight: '', volume: 1 }), {});
 });
+
+test('moving an entry respects both list boundaries and preserves the original rows', () => {
+    assert.equal(move(rows, 0, -1), rows);
+    assert.equal(move(rows, 2, 1), rows);
+    assert.deepEqual(move(rows, 1, -1), [rows[1], rows[0], rows[2]]);
+    assert.deepEqual(move(rows, 1, 1), [rows[0], rows[2], rows[1]]);
+    assert.deepEqual(
+        rows.map((row) => row.reps),
+        [12, 10, 8],
+    );
+});

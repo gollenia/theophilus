@@ -115,12 +115,14 @@ export function CatalogSelection({
 
 export function CatalogPicker({
     multiple = false,
+    compact = false,
     catalog,
     value,
     onSave,
     onClose,
 }: {
     multiple?: boolean;
+    compact?: boolean;
     catalog?: Catalog;
     value?: string | null;
     onSave: (v: string | null) => void;
@@ -167,7 +169,15 @@ export function CatalogPicker({
                 }
             >
                 {value && multiple ? (
-                    <CatalogSelection catalog={catalog} value={value} multiple />
+                    compact ? (
+                        <span className="truncate">
+                            {catalogIds(value)
+                                .map((id) => catalog?.items?.[id]?.name ?? id)
+                                .join(', ')}
+                        </span>
+                    ) : (
+                        <CatalogSelection catalog={catalog} value={value} multiple />
+                    )
                 ) : selected ? (
                     <CatalogLabel item={selected} />
                 ) : (

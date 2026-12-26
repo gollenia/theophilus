@@ -7,20 +7,22 @@ import {
 } from './collectionFilters';
 
 export function useCollectionFilters(storageKey: string): [CollectionFilters, (filters: CollectionFilters) => void] {
-    const [filters, setFilters] = useState<CollectionFilters>(() => {
+    function read() {
         try {
             return readCollectionFilters(window.localStorage, storageKey);
         } catch {
             return emptyCollectionFilters;
         }
-    });
+    }
+    const [state, setState] = useState(() => ({ storageKey, filters: read() }));
+    if (state.storageKey !== storageKey) setState({ storageKey, filters: read() });
     function update(next: CollectionFilters) {
-        setFilters(next);
+        setState({ storageKey, filters: next });
         try {
             writeCollectionFilters(window.localStorage, storageKey, next);
         } catch {
             /* Keep filters for this visit. */
         }
     }
-    return [filters, update];
+    return [state.filters, update];
 }

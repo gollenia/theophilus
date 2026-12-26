@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'matching' => 'Match',
+    'matching_invalid' => 'Check the selected fields and inventory filters.',
+    'template_mismatch' => 'This template does not match the selected collection.',
+    'template_in_use' => 'Remove this template as the default in the other collection first.',
+    'template_changed' => 'The collection binding has changed. Reload the template.',
     'multiple_in_use' => 'At least one entry contains multiple values. Reduce each selection to one value first.',
     'repeater_preview' => 'Select a compatible field for the preview.',
     'repeater_expression' => 'Check the formula for “:field”. Use only number fields from this repeater and basic arithmetic.',

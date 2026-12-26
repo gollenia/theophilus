@@ -3,6 +3,7 @@ import en from '../../locales/en/collections.json' with { type: 'json' };
 import { catalogNames } from '../catalogs/catalog.ts';
 import { computedPropertyTypes, computedPropertyValue } from './table/computedProperty.ts';
 import { formatHistoricalDate } from './table/historicalDate.ts';
+import { fieldValue, type RepeaterField, type RepeaterRow, readRows } from './table/repeater.ts';
 import type { CollectionEntry, CollectionProperty, PropertyType } from './table/types';
 
 export type FilterOperator =
@@ -16,7 +17,14 @@ export type FilterOperator =
     | 'lte'
     | 'empty'
     | 'not_empty';
-export type CollectionFilterRule = { id?: string; property_id: number; operator: FilterOperator; value: string };
+export type CollectionFilterRule = {
+    id?: string;
+    field?: string;
+    type?: PropertyType;
+    property_id: number;
+    operator: FilterOperator;
+    value: string;
+};
 export type CollectionFilters = { combinator: 'and' | 'or'; rules: CollectionFilterRule[] };
 
 export const emptyCollectionFilters: CollectionFilters = { combinator: 'and', rules: [] };
@@ -47,6 +55,7 @@ export function readCollectionFilters(storage: Pick<Storage, 'getItem'>, key: st
                     typeof rule === 'object' &&
                     Number.isSafeInteger(rule.property_id) &&
                     rule.property_id >= 0 &&
+                    (rule.field === undefined || typeof rule.field === 'string') &&
                     (rule.id === undefined || typeof rule.id === 'string') &&
                     storedOperators.includes(rule.operator) &&
                     typeof rule.value === 'string',
@@ -183,7 +192,9 @@ export function filterCollectionEntries(
     properties: CollectionProperty[],
     filters: CollectionFilters,
 ): CollectionEntry[] {
-    return filterByProperties(entries, properties, filters, values);
+    if (!filters.rules.length) return entries;
+    const evaluate = collectionMatcher(properties, filters);
+    return entries.filter((entry) => evaluate(entry) !== null);
 }
 
 export function filterByProperties<T>(
@@ -207,4 +218,65 @@ export function filterByProperties<T>(
             ? valid.some(({ property, rule }) => matches(readValues(entry, property, rule), property, rule))
             : valid.every(({ property, rule }) => matches(readValues(entry, property, rule), property, rule)),
     );
+}
+
+export function filterFields(properties: CollectionProperty[]) {
+    return properties.flatMap((p): (CollectionProperty & { nested?: RepeaterField })[] => [
+        p,
+        ...(p.type === 'repeater' ? (p.configuration?.fields ?? []) : []).map((nested) => ({
+            id: p.id,
+            name: `${p.name} › ${nested.label}`,
+            type: nested.type,
+            options: [],
+            catalog: nested.catalog,
+            nested,
+        })),
+    ]);
+}
+
+function rowValues(field: RepeaterField, row: RepeaterRow) {
+    const value = fieldValue(field, row);
+    if (value == null || value === '') return [];
+    if (field.type === 'catalog') return catalogNames(field.catalog, String(value));
+    if (field.type === 'number') return [Number(value)];
+    return [typeof value === 'boolean' ? String(value) : value];
+}
+
+// A null result excludes the entry. Only constrained repeaters have a row subset.
+export function collectionMatcher(properties: CollectionProperty[], filters: CollectionFilters) {
+    const fields = filterFields([{ id: 0, name: '', type: 'text', options: [] }, ...properties]);
+    const direct: ((entry: CollectionEntry) => boolean)[] = [];
+    const groups = new Map<number, ((row: RepeaterRow) => boolean)[]>();
+    const any = filters.combinator === 'or';
+    for (const rule of filters.rules) {
+        const p = fields.find((f) => f.id === rule.property_id && f.nested?.key === rule.field);
+        if (
+            !p ||
+            !filterOperators(p.type).includes(rule.operator) ||
+            (!['empty', 'not_empty'].includes(rule.operator) && !rule.value.trim())
+        )
+            continue;
+        const field = p.nested;
+        if (!field) {
+            direct.push((entry) => matches(values(entry, p), p, rule));
+            continue;
+        }
+        const tests = groups.get(p.id) ?? [];
+        tests.push((row) => matches(rowValues(field, row), p, rule));
+        groups.set(p.id, tests);
+    }
+    return (entry: CollectionEntry) => {
+        let hit = any ? direct.some((test) => test(entry)) : direct.every((test) => test(entry));
+        if (!any && !hit) return null;
+        const subsets = new Map<number, RepeaterRow[]>();
+        for (const [id, tests] of groups) {
+            const rows = readRows(entry.property_values.find((v) => v.property_id === id)?.value_text).filter((row) =>
+                any ? tests.some((test) => test(row)) : tests.every((test) => test(row)),
+            );
+            if (!any && !rows.length) return null;
+            if (rows.length) hit = true;
+            subsets.set(id, rows);
+        }
+        return hit || (!groups.size && !direct.length) ? subsets : null;
+    };
 }

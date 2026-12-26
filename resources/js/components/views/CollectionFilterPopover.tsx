@@ -12,10 +12,15 @@ import {
     type CollectionFilterRule,
     type CollectionFilters,
     type FilterOperator,
+    filterFields,
     filterOperators,
 } from './collectionFilters';
+
 import type { CollectionProperty } from './table/types';
 
+function key(field: ReturnType<typeof filterFields>[number]) {
+    return field.nested ? `${field.id}:${field.nested.key}` : String(field.id);
+}
 let nextRuleId = 0;
 function prepareDraft(filters: CollectionFilters): CollectionFilters {
     return {
@@ -56,14 +61,14 @@ export function CollectionFilterPopover({
     const [draft, setDraft] = useState(() => prepareDraft(filters));
     const [draftChecked, setDraftChecked] = useState(toggle?.checked ?? false);
     const count = filters.rules.length + (toggle?.checked ? 1 : 0);
-    const fields: CollectionProperty[] = [
+    const fields = filterFields([
         { id: 0, name: titleColumnName ?? tView('title'), type: 'text', options: [] },
         ...properties,
-    ];
-    const fieldLabels = Object.fromEntries(fields.map((field) => [String(field.id), field.name]));
+    ]);
+    const fieldLabels = Object.fromEntries(fields.map((field) => [key(field), field.name]));
     const incomplete = draft.rules.some(
         (rule) =>
-            !fields.some((field) => field.id === rule.property_id) ||
+            !fields.some((field) => field.id === rule.property_id && field.nested?.key === rule.field) ||
             (!['empty', 'not_empty'].includes(rule.operator) && !rule.value.trim()),
     );
     function update(index: number, patch: Partial<CollectionFilterRule>) {
@@ -125,11 +130,14 @@ export function CollectionFilterPopover({
                 )}
                 <div className="max-h-80 space-y-2 overflow-y-auto">
                     {draft.rules.map((rule, index) => {
-                        const field = fields.find((item) => item.id === rule.property_id);
+                        const field = fields.find(
+                            (item) => item.id === rule.property_id && item.nested?.key === rule.field,
+                        );
                         const choices =
-                            field?.type === 'person'
+                            field?.nested?.options?.map((label) => ({ id: label, label })) ??
+                            (field?.type === 'person'
                                 ? (field.people ?? []).map((person) => ({ id: person.id, label: person.name }))
-                                : (field?.options ?? []);
+                                : (field?.options ?? []));
                         const useChoices =
                             field && ['select', 'status', 'multi_select', 'person', 'boolean'].includes(field.type);
                         const options =
@@ -147,12 +155,14 @@ export function CollectionFilterPopover({
                             >
                                 <Select
                                     items={fieldLabels}
-                                    value={String(rule.property_id)}
+                                    value={field ? key(field) : null}
                                     onValueChange={(value) => {
-                                        const selected = fields.find((item) => String(item.id) === value);
+                                        const selected = fields.find((item) => key(item) === value);
                                         if (selected)
                                             update(index, {
                                                 property_id: selected.id,
+                                                field: selected.nested?.key,
+                                                type: undefined,
                                                 operator:
                                                     selected.type === 'text' && selected.catalog
                                                         ? 'is'
@@ -166,7 +176,7 @@ export function CollectionFilterPopover({
                                     </SelectTrigger>
                                     <SelectContent>
                                         {fields.map((item) => (
-                                            <SelectItem key={item.id} value={String(item.id)}>
+                                            <SelectItem key={key(item)} value={key(item)}>
                                                 {item.name}
                                             </SelectItem>
                                         ))}

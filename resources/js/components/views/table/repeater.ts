@@ -1,4 +1,5 @@
 import { type Catalog, enrichRow } from '../../catalogs/catalog.ts';
+export const maxRepeaterRows = 500;
 export const fieldTypes = ['catalog', 'text', 'number', 'boolean', 'date', 'select', 'formula'] as const;
 export type RepeaterField = {
     key: string;
@@ -26,6 +27,7 @@ export function readRows(text?: string | null): RepeaterRow[] {
 }
 
 export function move<T>(items: T[], index: number, offset: number) {
+    if (index < 0 || index >= items.length || index + offset < 0 || index + offset >= items.length) return items;
     const next = [...items];
     const [item] = next.splice(index, 1);
     next.splice(index + offset, 0, item);

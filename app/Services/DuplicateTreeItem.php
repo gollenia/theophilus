@@ -45,6 +45,9 @@ class DuplicateTreeItem
     private function copyCollection(Collection $source, User $user, string $name): Collection
     {
         $copy = $source->replicate();
+        if ($source->default_template_id && Article::whereKey($source->default_template_id)->whereNotNull('template_collection_id')->exists()) {
+            $copy->default_template_id = null;
+        }
         $copy->setRelations([]);
         $copy->name = $name;
         $copy->icon_path = $this->copyFile($source->icon_path);
@@ -97,6 +100,14 @@ class DuplicateTreeItem
                 unset($sort);
             }
             $newView->query_definition = $definition;
+            if (isset($view->settings['matching']['fields'])) {
+                $settings = $view->settings;
+                foreach ($settings['matching']['fields'] as &$field) {
+                    $field['property_id'] = $properties[$field['property_id']] ?? $field['property_id'];
+                }
+                unset($field);
+                $newView->settings = $settings;
+            }
             $newView->save();
             foreach ($view->columns as $column) {
                 $newColumn = $column->replicate();

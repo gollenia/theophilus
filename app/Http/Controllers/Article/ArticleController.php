@@ -79,6 +79,18 @@ class ArticleController extends Controller
         $response = Inertia::render('articles/show', [
             'workspace' => $this->workspaceSummary($workspace),
             'article' => $article,
+            'templateBinding' => function () use ($article, $workspace, $user) {
+                if (! $article->is_template || ! $user->workspaces()->whereKey($workspace->id)->exists()) {
+                    return null;
+                }
+                $collections = $workspace->collections()->whereNull('archived_at')->orderBy('name')->get(['id', 'name']);
+                $bound = $collections->firstWhere('id', $article->template_collection_id);
+
+                return [
+                    'collections' => $collections,
+                    'properties' => $bound ? $bound->properties()->orderBy('position')->get(['id', 'name', 'type', 'configuration']) : [],
+                ];
+            },
             'childArticles' => fn () => $this->childArticles($workspace, $article),
             'propertyInspector' => $propertyInspector,
             'document' => $document,
@@ -105,7 +117,7 @@ class ArticleController extends Controller
             abort_unless($parent->navigable_type === Article::class, 422);
         }
 
-        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->whereKey($request->validated('template_id'))->firstOrFail() : null;
+        $template = $request->validated('template_id') ? $workspace->articles()->where('is_template', true)->whereNull('template_collection_id')->whereKey($request->validated('template_id'))->firstOrFail() : null;
         $article = DB::transaction(function () use ($request, $workspace, $parentId, $template, $copier): Article {
             $article = new Article(['title' => $request->string('title')->toString()]);
             $article->created_by = $request->user()->id;
