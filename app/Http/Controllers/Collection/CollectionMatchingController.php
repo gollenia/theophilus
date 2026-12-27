@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Collection;
 
 use App\Http\Controllers\Controller;
+use App\Models\ArticleRelation;
 use App\Models\Collection;
+use App\Models\Tag;
+use App\Models\TagLink;
 use App\Models\Workspace;
 use App\Services\Catalogs\CatalogRegistry;
 use App\Services\FormulaService;
@@ -82,28 +85,45 @@ final class CollectionMatchingController extends Controller
         return $source;
     }
 
+    /**
+     * @param  array<array-key, mixed>|null  $config
+     * @return array<array-key, mixed>|null
+     */
+    private function nestedField(?array $config, string $key): ?array
+    {
+        foreach ($config['fields'] ?? [] as $field) {
+            if (($field['key'] ?? null) === $key) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param list<array{property_id:int,field?:string}> $fields */
     private function checkFields(Collection $collection, array $fields, string $catalog): void
     {
-        abort_unless($fields, 422, __('collections.matching_invalid'));
+        abort_unless($fields !== [], 422, __('collections.matching_invalid'));
         foreach ($fields as $field) {
             $property = $collection->properties->find($field['property_id']);
             $config = $property?->configuration;
             $type = $property?->type;
             if (isset($field['field'])) {
-                $config = $type === 'repeater' ? collect($config['fields'] ?? [])->firstWhere('key', '===', $field['field']) : null;
+                $config = $type === 'repeater' ? $this->nestedField($config, $field['field']) : null;
                 $type = $config['type'] ?? null;
             }
             abort_unless($type === 'catalog' && ($config['catalog_id'] ?? null) === $catalog, 422, __('collections.matching_invalid'));
         }
     }
 
+    /** @param array{property_id:int,field?:string,type?:string,operator:string,value:string} $rule */
     private function checkRule(Collection $source, array $rule): string
     {
         $property = $source->properties->find($rule['property_id']);
         $type = $rule['property_id'] === 0 ? 'text' : $property?->type;
         $nested = null;
         if (isset($rule['field'])) {
-            $nested = $type === 'repeater' ? collect($property->configuration['fields'] ?? [])->firstWhere('key', '===', $rule['field']) : null;
+            $nested = $type === 'repeater' ? $this->nestedField($property->configuration, $rule['field']) : null;
             $type = $nested['type'] ?? null;
         }
         abort_unless($type && ($rule['type'] ?? $type) === $type, 422, __('collections.matching_invalid'));
@@ -112,6 +132,20 @@ final class CollectionMatchingController extends Controller
             return $type;
         }
         $value = $rule['value'];
+        if (in_array($operator, ['any_of', 'none_of', 'all_of'], true)) {
+            $multiple = in_array($type, ['multi_select', 'tags'], true)
+                || ($type === 'catalog' && ! $nested && ($property?->configuration['multiple'] ?? false));
+            abort_unless($multiple || ($operator !== 'all_of' && in_array($type, ['catalog', 'relation'], true)), 422, __('collections.matching_invalid'));
+            $ids = str_starts_with($value, '[') ? json_decode($value) : [$value];
+            abort_unless(is_array($ids) && $ids !== [], 422, __('collections.matching_invalid'));
+            $options = $type === 'multi_select' ? $property?->options->modelKeys() : null;
+            foreach ($ids as $id) {
+                abort_unless(is_string($id) && trim($id) !== '' && ($type === 'catalog' || ctype_digit($id))
+                    && ($options === null || in_array((int) $id, $options, true)), 422, __('collections.matching_invalid'));
+            }
+
+            return $type;
+        }
         $allowed = match ($type) {
             'text','catalog','email','url','location','bible_reference','relation','historical_date' => ['contains', 'not_contains', 'is', 'is_not'],
             'number','date','rating','duration','created_time','last_edited_time','word_count','reading_time' => ['is', 'is_not', 'gt', 'gte', 'lt', 'lte'],
@@ -138,7 +172,17 @@ final class CollectionMatchingController extends Controller
         if ($request->has('source')) {
             $source = $this->source($workspace, $collection, $request->integer('source'));
 
-            return response()->json(['properties' => $source->properties]);
+            $relations = $source->properties->where('type', 'relation');
+            if ($relations->isNotEmpty()) {
+                $targets = ArticleRelation::query()->whereIn('property_id', $relations->modelKeys())
+                    ->whereIn('source_article_id', $source->articles()->select('id'))
+                    ->with('targetArticle:id,title')->distinct()->get(['property_id', 'target_article_id'])->groupBy('property_id');
+                foreach ($relations as $property) {
+                    $property->setAttribute('filter_targets', $targets->get($property->id, collect())->pluck('targetArticle')->filter()->values());
+                }
+            }
+
+            return response()->json(['properties' => $source->properties, 'catalogs' => $catalogs->page($workspace->id, $source->properties)]);
         }
 
         $data = $view->settings['matching'] ?? null;
@@ -162,6 +206,12 @@ final class CollectionMatchingController extends Controller
             $query->with($types->intersect(['word_count', 'reading_time'])->isNotEmpty() ? 'document:id,article_id,content,updated_at' : 'document:id,article_id,updated_at');
         }
         $entries = $query->get();
+        // Source filters are shared. Never include a user's personal tags.
+        $tags = $types->contains('tags') ? TagLink::query()->whereIn('article_id', $entries->modelKeys())
+            ->where('kind', 'article')->where('orphan', false)
+            ->whereIn('tag_id', Tag::query()->select('id')->whereNull('user_id')
+                ->where(fn ($q) => $q->whereNull('workspace_id')->orWhere('workspace_id', $workspace->id)))
+            ->get(['article_id', 'tag_id'])->groupBy('article_id') : collect();
         if ($formula) {
             $source->load('properties.formula');
             $formulas->populateResults($source, $entries);
@@ -176,6 +226,7 @@ final class CollectionMatchingController extends Controller
                 'updated_at' => $types->contains('last_edited_time') ? max($entry->updated_at, $entry->propertyValues->max('updated_at')) : $entry->updated_at,
                 'document' => $entry->relationLoaded('document') ? $entry->document : null,
                 'formula_results' => array_intersect_key($entry->formula_results ?? [], array_flip($ids)),
+                'tag_ids' => $tags->get($entry->id)?->pluck('tag_id') ?? [],
                 'outgoing_relations' => $entry->relationLoaded('outgoingRelations') ? $entry->outgoingRelations->whereIn('property_id', $ids)->values() : [],
                 'property_values' => $entry->propertyValues->whereIn('property_id', $ids)->values(),
             ]),

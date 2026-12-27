@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { move } from '@/components/views/table/repeater';
+import { operations } from './property-calculation';
 import { blockFields, propertyMode, propertyModes } from './property-display';
 
 export function PropertyBlockInspector({
@@ -55,6 +56,35 @@ export function PropertyBlockInspector({
     };
     const { all, visible } = blockFields(selected?.configuration?.fields, element.fieldOrder, element.hiddenFields);
     const isRows = selected?.type === 'repeater' && (display === 'list' || display === 'table');
+    const amounts = visible.filter((f) => f.type === 'number');
+    const bases = data?.properties.filter((p) => p.type === 'number') ?? [];
+    function settingSelect(label: string, key: string, options: { key: string; label: string }[]) {
+        const value = options.find((o) => o.key === String(element[key]))?.key;
+        return (
+            <Field className="gap-2">
+                <FieldLabel>{label}</FieldLabel>
+                <Select
+                    items={Object.fromEntries(options.map((o) => [o.key, o.label]))}
+                    disabled={!canEdit || !options.length}
+                    value={value ?? null}
+                    onValueChange={(v) => {
+                        if (v) update({ [key]: key === 'operandPropertyId' ? Number(v) : v });
+                    }}
+                >
+                    <SelectTrigger aria-label={label} className="w-full">
+                        <SelectValue placeholder={tEditor('select')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {options.map((o) => (
+                            <SelectItem key={o.key} value={o.key}>
+                                {o.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </Field>
+        );
+    }
     function toggle(key: 'showHeading' | 'showHeader' | 'showIcons' | 'allowAddRows' | 'allowEditRows', label: string) {
         return (
             <Label className="flex items-center justify-between gap-2">
@@ -98,6 +128,8 @@ export function PropertyBlockInspector({
                                         ),
                                         fieldOrder: [],
                                         hiddenFields: [],
+                                        calculation: false,
+                                        allowProjectExport: false,
                                         allowAddRows: false,
                                         allowEditRows: false,
                                     });
@@ -147,6 +179,68 @@ export function PropertyBlockInspector({
                 {isRows && toggle('allowAddRows', tEditor('propertyAllowAddRows'))}
                 {isRows && toggle('allowEditRows', tEditor('propertyAllowEditRows'))}
                 {isRows && all.some((f) => f.type === 'catalog') && toggle('showIcons', tEditor('propertyIcons'))}
+                {isRows && (
+                    <Label className="flex items-center justify-between gap-2">
+                        {tEditor('allowProjectExport')}
+                        <Switch
+                            size="sm"
+                            checked={element.allowProjectExport === true}
+                            disabled={!canEdit}
+                            onCheckedChange={(allowProjectExport) => update({ allowProjectExport })}
+                        />
+                    </Label>
+                )}
+                {isRows && (
+                    <Label className="flex items-center justify-between gap-2">
+                        {tEditor('calculation')}
+                        <Switch
+                            size="sm"
+                            checked={element.calculation === true}
+                            disabled={!canEdit}
+                            onCheckedChange={(calculation) =>
+                                update(
+                                    calculation
+                                        ? {
+                                              calculation,
+                                              operandPropertyId:
+                                                  bases.find((p) => p.id === element.operandPropertyId)?.id ??
+                                                  (bases.length === 1 ? bases[0].id : null),
+                                              calculationField:
+                                                  amounts.find((f) => f.key === element.calculationField)?.key ??
+                                                  amounts[0]?.key ??
+                                                  null,
+                                              operation: operations.find((op) => op === element.operation) ?? 'scale',
+                                          }
+                                        : { calculation },
+                                )
+                            }
+                        />
+                    </Label>
+                )}
+                {isRows && element.calculation === true && (
+                    <>
+                        {settingSelect(tEditor('calculationField'), 'calculationField', amounts)}
+                        {settingSelect(
+                            tEditor('operationLabel'),
+                            'operation',
+                            operations.map((key) => ({ key, label: tEditor(`operation_${key}`) })),
+                        )}
+                        {settingSelect(
+                            tEditor('operandProperty'),
+                            'operandPropertyId',
+                            bases.map((p) => ({ key: String(p.id), label: p.name })),
+                        )}
+                        <p className="text-sm text-muted-foreground">
+                            {tEditor(
+                                !bases.length || !amounts.length
+                                    ? 'calculationRequirements'
+                                    : element.operation === 'scale'
+                                      ? 'scaleHelp'
+                                      : 'calculationHelp',
+                            )}
+                        </p>
+                    </>
+                )}
                 {isRows && (
                     <fieldset className="min-w-0 space-y-1">
                         <legend className="mb-1 text-sm font-medium">{tEditor('propertyFields')}</legend>

@@ -2,6 +2,8 @@
 
 use App\Models\Article;
 use App\Models\PropertyValue;
+use App\Models\Tag;
+use App\Models\TagLink;
 use App\Models\User;
 use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -90,4 +92,32 @@ test('matching offers only active sources with a shared direct or repeater catal
         ->has('matchingView.sources', 3)
         ->where('matchingView.sources.0.name', 'Different')
         ->where('matchingView.sources.0.catalogs', ['places']));
+});
+
+test('source filters expose catalog choices and accept selections on repeater fields', function () {
+    $this->getJson($this->url.'?source='.$this->config['source'])->assertOk()->assertJsonStructure(['catalogs' => ['ingredients' => ['items']]]);
+    $config = $this->config;
+    $config['filters']['rules'] = [['property_id' => $this->stock->id, 'field' => 'food', 'operator' => 'any_of', 'value' => '["apple","pear"]']];
+    $this->putJson($this->url, $config)->assertOk();
+    $this->getJson($this->url)->assertOk()->assertJsonPath('matching.filters.rules.0.value', '["apple","pear"]');
+    $config['filters']['rules'][0]['operator'] = 'all_of';
+    $this->putJson($this->url, $config)->assertStatus(422);
+    $config['filters']['rules'][0]['operator'] = 'none_of';
+    $config['filters']['rules'][0]['value'] = '[]';
+    $this->putJson($this->url, $config)->assertStatus(422);
+});
+
+test('shared source filters only see shared article tags', function () {
+    $source = $this->stock->collection;
+    $field = $source->properties()->create(['type' => 'tags', 'key' => 'tags', 'name' => 'Tags']);
+    $article = $source->articles()->firstOrFail();
+    $shared = Tag::query()->create(['workspace_id' => $this->workspace->id, 'name' => 'Shared', 'color' => 'red']);
+    $private = Tag::query()->create(['user_id' => auth()->id(), 'name' => 'Private', 'color' => 'blue']);
+    foreach ([$shared, $private] as $tag) {
+        TagLink::query()->create(['article_id' => $article->id, 'kind' => 'article', 'tag_id' => $tag->id]);
+    }
+    $config = $this->config;
+    $config['filters']['rules'] = [['property_id' => $field->id, 'operator' => 'any_of', 'value' => json_encode([(string) $shared->id])]];
+    $this->putJson($this->url, $config)->assertOk();
+    $this->getJson($this->url)->assertOk()->assertJsonPath('entries.0.tag_ids', [$shared->id]);
 });

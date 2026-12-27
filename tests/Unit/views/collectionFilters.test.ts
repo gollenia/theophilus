@@ -221,3 +221,66 @@ test('catalog filtering matches each linked place independently including legacy
     assert.deepEqual(find('Jerusalem'), [sermon, legacy]);
     assert.deepEqual(find('Nazareth'), [sermon]);
 });
+
+test('filters by stable IDs for relations, multi-select and article tags', () => {
+    const fields: CollectionProperty[] = [...properties, { id: 11, name: 'Tags', type: 'tags', options: [] }];
+    const tags = {
+        1: [
+            { kind: 'article', tag_id: 3, orphan: false },
+            { kind: 'block', tag_id: 4, orphan: false },
+        ],
+        2: [],
+    };
+    const find = (...rules: ReturnType<typeof rule>[]) =>
+        filterCollectionEntries(entries, fields, { combinator: 'and', rules }, tags);
+    assert.deepEqual(find(rule(10, 'any_of', '99'), rule(5, 'all_of', '["21","22"]'), rule(11, 'any_of', '3')), [
+        first,
+    ]);
+    assert.deepEqual(find(rule(11, 'any_of', '4')), []);
+    assert.deepEqual(find(rule(11, 'empty')), [second]);
+    assert.deepEqual(find(rule(5, 'none_of', '["22","23"]')), []);
+    assert.deepEqual(find(rule(5, 'none_of', '23')), [first]);
+});
+test('catalog choices compare exact codes, preserve legacy name filters and constrain the same repeater row', () => {
+    const countries: CollectionProperty = {
+        id: 11,
+        name: 'Country',
+        type: 'catalog',
+        options: [],
+        configuration: { multiple: true },
+        catalog: {
+            code: 'country',
+            name: 'Countries',
+            provided: true,
+            fields: [],
+            items: { AT: { code: 'AT', name: 'Austria', deleted: false, values: {} } },
+        },
+    };
+    const rows: CollectionProperty = {
+        id: 12,
+        name: 'Stops',
+        type: 'repeater',
+        options: [],
+        configuration: {
+            fields: [
+                { type: 'catalog', key: 'country', label: 'Country', catalog: countries.catalog },
+                { type: 'number', key: 'days', label: 'Days' },
+            ],
+        },
+    };
+    const trip = {
+        ...first,
+        property_values: [
+            value(11, { value_text: '["AT","IT"]' }),
+            value(12, { value_text: '[{"country":"AT","days":1},{"country":"IT","days":3}]' }),
+        ],
+    };
+    const find = (...rules: (ReturnType<typeof rule> & { field?: string })[]) =>
+        filterCollectionEntries([trip], [countries, rows], { combinator: 'and', rules });
+    assert.deepEqual(find(rule(11, 'all_of', '["IT","AT"]'), rule(11, 'contains', 'Austria')), [trip]);
+    assert.deepEqual(find(rule(11, 'all_of', '["AT","DE"]')), []);
+    assert.deepEqual(find(rule(11, 'any_of', 'at')), []);
+    const days = { ...rule(12, 'gt', '2'), field: 'days' };
+    assert.deepEqual(find({ ...rule(12, 'any_of', 'AT'), field: 'country' }, days), []);
+    assert.deepEqual(find({ ...rule(12, 'any_of', '["AT","IT"]'), field: 'country' }, days), [trip]);
+});

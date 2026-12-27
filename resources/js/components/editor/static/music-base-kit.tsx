@@ -9,6 +9,7 @@ import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
 
 function MusicBlockStatic(props: SlateElementProps) {
     const { t: tEditor } = useTranslation('editor');
+    const { t: tSnippet } = useTranslation('snippets');
 
     const [semitones, setSemitones] = useState(0);
     const source = typeof props.element.chordpro === 'string' ? props.element.chordpro : '';
@@ -17,7 +18,7 @@ function MusicBlockStatic(props: SlateElementProps) {
     let invalid = false;
     if (source.trim()) {
         try {
-            song = formatMusic(source, key, semitones, props.element.showGuitarChords !== false);
+            song = formatMusic(source, key, semitones, props.element.showGuitarChords !== false, tSnippet('chorus'));
         } catch {
             invalid = true;
         }

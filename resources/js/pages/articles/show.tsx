@@ -280,6 +280,7 @@ function ArticleContent({
                             properties: propertyInspector.properties,
                             catalogs: propertyInspector.catalogs,
                             workspace: workspace.slug,
+                            projectSource: { workspace, collectionId: propertyInspector.collection.id },
                             entry: {
                                 ...propertyInspector.entry,
                                 document_statistics:

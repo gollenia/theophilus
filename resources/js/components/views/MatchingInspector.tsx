@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { bindCatalogs } from '../catalogs/catalog';
 import { CollectionFilterPopover } from './CollectionFilterPopover';
 import { emptyCollectionFilters } from './collectionFilters';
 import { automaticMatching, catalogFields, type Matching, type MatchingView, type Path, samePath } from './matching';
@@ -100,7 +101,7 @@ export function MatchingInspector({
                 const result = await r.json();
                 if (controller.signal.aborted) return;
                 const properties: CollectionProperty[] = result.properties;
-                load(properties);
+                load(bindCatalogs(properties, result.catalogs));
                 set((current) => {
                     if (current.source !== source || current.stock.length) return current;
                     const candidates = catalogFields(properties).filter((f) => f.catalog === current.catalog);

@@ -9,14 +9,17 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
+    availableOperators,
     type CollectionFilterRule,
     type CollectionFilters,
     type FilterOperator,
     filterFields,
-    filterOperators,
+    isSelection,
 } from './collectionFilters';
 
-import type { CollectionProperty } from './table/types';
+import { FilterSelection } from './FilterSelection';
+import { DateEditor } from './table/cells/DateCell';
+import type { CollectionEntry, CollectionProperty } from './table/types';
 
 function key(field: ReturnType<typeof filterFields>[number]) {
     return field.nested ? `${field.id}:${field.nested.key}` : String(field.id);
@@ -31,12 +34,14 @@ function prepareDraft(filters: CollectionFilters): CollectionFilters {
 
 export function CollectionFilterPopover({
     properties,
+    entries,
     titleColumnName,
     filters,
     toggle,
     onChange,
 }: {
     properties: CollectionProperty[];
+    entries?: CollectionEntry[];
     titleColumnName?: string;
     filters: CollectionFilters;
     toggle?: { label: string; checked: boolean; onChange: (checked: boolean) => void };
@@ -45,6 +50,9 @@ export function CollectionFilterPopover({
     const { t: tView } = useTranslation('collections');
 
     const labels: Record<FilterOperator, string> = {
+        any_of: tView('anyOf'),
+        none_of: tView('noneOf'),
+        all_of: tView('containsAll'),
         contains: tView('contains'),
         not_contains: tView('notContains'),
         is: tView('is'),
@@ -112,6 +120,7 @@ export function CollectionFilterPopover({
                 )}
                 {draft.rules.length > 1 && (
                     <Select
+                        modal={false}
                         items={{ and: tView('allConditions'), or: tView('anyCondition') }}
                         value={draft.combinator}
                         onValueChange={(value) => {
@@ -122,7 +131,7 @@ export function CollectionFilterPopover({
                         <SelectTrigger className="w-full" aria-label={tView('combine')}>
                             <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent alignItemWithTrigger={false}>
                             <SelectItem value="and">{tView('allConditions')}</SelectItem>
                             <SelectItem value="or">{tView('anyCondition')}</SelectItem>
                         </SelectContent>
@@ -154,6 +163,7 @@ export function CollectionFilterPopover({
                                 className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
                             >
                                 <Select
+                                    modal={false}
                                     items={fieldLabels}
                                     value={field ? key(field) : null}
                                     onValueChange={(value) => {
@@ -166,7 +176,7 @@ export function CollectionFilterPopover({
                                                 operator:
                                                     selected.type === 'text' && selected.catalog
                                                         ? 'is'
-                                                        : filterOperators(selected.type)[0],
+                                                        : availableOperators(selected)[0],
                                                 value: '',
                                             });
                                     }}
@@ -174,7 +184,7 @@ export function CollectionFilterPopover({
                                     <SelectTrigger className="w-full" aria-label={tView('property')}>
                                         <SelectValue placeholder={tView('selectProperty')} />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent alignItemWithTrigger={false}>
                                         {fields.map((item) => (
                                             <SelectItem key={key(item)} value={key(item)}>
                                                 {item.name}
@@ -183,22 +193,29 @@ export function CollectionFilterPopover({
                                     </SelectContent>
                                 </Select>
                                 <Select
+                                    modal={false}
                                     items={labels}
                                     value={rule.operator}
                                     onValueChange={(value) => {
                                         if (
                                             value &&
                                             field &&
-                                            filterOperators(field.type).includes(value as FilterOperator)
+                                            availableOperators(field, rule.operator).includes(value as FilterOperator)
                                         )
-                                            update(index, { operator: value as FilterOperator, value: '' });
+                                            update(index, {
+                                                operator: value as FilterOperator,
+                                                value:
+                                                    isSelection(rule.operator) && isSelection(value as FilterOperator)
+                                                        ? rule.value
+                                                        : '',
+                                            });
                                     }}
                                 >
                                     <SelectTrigger className="w-full" aria-label={tView('condition')}>
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent>
-                                        {(field ? filterOperators(field.type) : []).map((operator) => (
+                                    <SelectContent alignItemWithTrigger={false}>
+                                        {(field ? availableOperators(field, rule.operator) : []).map((operator) => (
                                             <SelectItem key={operator} value={operator}>
                                                 {labels[operator]}
                                             </SelectItem>
@@ -207,6 +224,20 @@ export function CollectionFilterPopover({
                                 </Select>
                                 {!needsValue ? (
                                     <span className="hidden sm:block" />
+                                ) : field && isSelection(rule.operator) ? (
+                                    <FilterSelection
+                                        key={key(field)}
+                                        field={field}
+                                        entries={entries}
+                                        value={rule.value}
+                                        change={(value) => update(index, { value })}
+                                    />
+                                ) : field && ['date', 'created_time', 'last_edited_time'].includes(field.type) ? (
+                                    <DateEditor
+                                        label={tView('chooseValue')}
+                                        value={rule.value || null}
+                                        onSave={(v) => update(index, { value: v ?? '' })}
+                                    />
                                 ) : field?.type === 'text' &&
                                   field.catalog &&
                                   (rule.operator === 'is' || rule.operator === 'is_not') ? (
@@ -217,6 +248,7 @@ export function CollectionFilterPopover({
                                     />
                                 ) : useChoices ? (
                                     <Select
+                                        modal={false}
                                         items={Object.fromEntries(options.map((item) => [String(item.id), item.label]))}
                                         value={rule.value || null}
                                         onValueChange={(value) => update(index, { value: value ?? '' })}
@@ -224,7 +256,7 @@ export function CollectionFilterPopover({
                                         <SelectTrigger className="w-full" aria-label={tView('filterValue')}>
                                             <SelectValue placeholder={tView('chooseValue')} />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent alignItemWithTrigger={false}>
                                             {options.map((item) => (
                                                 <SelectItem key={item.id} value={String(item.id)}>
                                                     {item.label}
@@ -238,18 +270,12 @@ export function CollectionFilterPopover({
                                             field?.type === 'duration' ? tView('filterMinutes') : tView('filterValue')
                                         }
                                         type={
-                                            field && ['date', 'created_time', 'last_edited_time'].includes(field.type)
-                                                ? 'date'
-                                                : field &&
-                                                    [
-                                                        'number',
-                                                        'rating',
-                                                        'duration',
-                                                        'word_count',
-                                                        'reading_time',
-                                                    ].includes(field.type)
-                                                  ? 'number'
-                                                  : 'text'
+                                            field &&
+                                            ['number', 'rating', 'duration', 'word_count', 'reading_time'].includes(
+                                                field.type,
+                                            )
+                                                ? 'number'
+                                                : 'text'
                                         }
                                         step="any"
                                         value={rule.value}

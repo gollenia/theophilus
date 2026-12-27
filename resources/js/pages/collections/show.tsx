@@ -18,6 +18,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAvailableTemplates } from '@/components/article/useAvailableTemplates';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
+import { TagProvider } from '@/components/tags/tags';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { InspectorSection } from '@/components/ui/inspector-section';
@@ -30,7 +31,6 @@ import { CollectionMatchingView } from '@/components/views/CollectionMatchingVie
 import { CollectionTitleSearch } from '@/components/views/CollectionTitleSearch';
 import { CollectionViewTab } from '@/components/views/CollectionViewTab';
 import { CollectionCardView } from '@/components/views/cards/CollectionCardView';
-import { filterCollectionEntries } from '@/components/views/collectionFilters';
 import { filterEntriesByTitle } from '@/components/views/filterCollectionTitles';
 import type { MatchingView } from '@/components/views/matching';
 import { CollectionSmartFill } from '@/components/views/table/CollectionSmartFill';
@@ -40,7 +40,7 @@ import type { CollectionEntry, CollectionProperty, SortRule } from '@/components
 import type { TableViewColumns } from '@/components/views/table/useColumnWidths';
 import { CollectionTimelineView } from '@/components/views/timeline/CollectionTimelineView';
 import { useCollectionRealtime } from '@/components/views/use-collection-realtime';
-import { useCollectionFilters } from '@/components/views/useCollectionFilters';
+import { useCollectionFilters, useFilteredEntries } from '@/components/views/useCollectionFilters';
 import {
     availableViewPresentation,
     readViewPresentation,
@@ -110,7 +110,11 @@ export default function CollectionShow(props: CollectionShowProps) {
         }),
         [catalogs, properties, cardProperties, formulaProperties],
     );
-    return <CollectionShowContent key={`${props.workspace.slug}:${props.collection.id}`} {...props} {...bound} />;
+    return (
+        <TagProvider key={`${props.workspace.slug}:${props.collection.id}`} active workspaceId={props.workspace.id}>
+            <CollectionShowContent {...props} {...bound} />
+        </TagProvider>
+    );
 }
 
 function CollectionShowContent({
@@ -168,14 +172,10 @@ function CollectionShowContent({
     const [filters, setFilters] = useCollectionFilters(
         `collection-filters:${workspace.slug}:${collection.id}:${activePresentation}`,
     );
+    const filteredEntries = useFilteredEntries(entries, cardProperties, extraFilters ? filters : undefined);
     const searchedEntries = useMemo(
-        () =>
-            filterEntriesByTitle(
-                extraFilters ? filterCollectionEntries(entries, cardProperties, filters) : entries,
-                searchQuery,
-                tView('unnamed'),
-            ),
-        [entries, searchQuery, tView, extraFilters, cardProperties, filters],
+        () => filterEntriesByTitle(filteredEntries, searchQuery, tView('unnamed')),
+        [filteredEntries, searchQuery, tView],
     );
     const creatingEntry = useRef(false);
     const [creating, setCreating] = useState(false);
@@ -459,6 +459,7 @@ function CollectionShowContent({
                                 />
                                 {extraFilters && (
                                     <CollectionFilterPopover
+                                        entries={entries}
                                         properties={cardProperties}
                                         titleColumnName={view.settings?.title_column_name}
                                         filters={filters}

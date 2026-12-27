@@ -287,6 +287,48 @@ function FieldEditor({
                         })}
                     </SelectContent>
                 </Select>
+                {field.type === 'number' && (
+                    <div className="grid min-w-0 gap-2">
+                        <Label htmlFor={`${id}-unit`}>{t('repeater.unit')}</Label>
+                        <Select
+                            value={unitMode}
+                            onValueChange={(mode) => {
+                                if (mode)
+                                    patch({
+                                        variable_unit: mode === 'variable',
+                                        unit: mode === 'fixed' ? (field.unit ?? '') : undefined,
+                                    });
+                            }}
+                        >
+                            <SelectTrigger id={`${id}-unit`} className="w-full">
+                                <SelectValue>
+                                    {t(
+                                        unitMode === 'variable'
+                                            ? 'repeater.unitVariable'
+                                            : unitMode === 'fixed'
+                                              ? 'repeater.unitFixed'
+                                              : 'repeater.unitNone',
+                                    )}
+                                </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">{t('repeater.unitNone')}</SelectItem>
+                                <SelectItem value="fixed">{t('repeater.unitFixed')}</SelectItem>
+                                <SelectItem value="variable">{t('repeater.unitVariable')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        {unitMode === 'fixed' && (
+                            <Input
+                                required
+                                aria-label={t('repeater.unitFor', { name: field.label })}
+                                maxLength={50}
+                                placeholder={t('unitExample')}
+                                value={field.unit ?? ''}
+                                onChange={(e) => patch({ unit: e.target.value })}
+                            />
+                        )}
+                    </div>
+                )}
             </PropertyDetails>
             {field.type === 'catalog' && (
                 <CatalogSelect
@@ -304,48 +346,6 @@ function FieldEditor({
                         onChange={(e) => patch({ options: e.target.value.split('\n') })}
                     />
                 </PropertyOptions>
-            )}
-            {field.type === 'number' && (
-                <div className="grid min-w-0 gap-2">
-                    <Label htmlFor={`${id}-unit`}>{t('repeater.unit')}</Label>
-                    <Select
-                        value={unitMode}
-                        onValueChange={(mode) => {
-                            if (mode)
-                                patch({
-                                    variable_unit: mode === 'variable',
-                                    unit: mode === 'fixed' ? (field.unit ?? '') : undefined,
-                                });
-                        }}
-                    >
-                        <SelectTrigger id={`${id}-unit`} className="w-full">
-                            <SelectValue>
-                                {t(
-                                    unitMode === 'variable'
-                                        ? 'repeater.unitVariable'
-                                        : unitMode === 'fixed'
-                                          ? 'repeater.unitFixed'
-                                          : 'repeater.unitNone',
-                                )}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="none">{t('repeater.unitNone')}</SelectItem>
-                            <SelectItem value="fixed">{t('repeater.unitFixed')}</SelectItem>
-                            <SelectItem value="variable">{t('repeater.unitVariable')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {unitMode === 'fixed' && (
-                        <Input
-                            required
-                            aria-label={t('repeater.unitFor', { name: field.label })}
-                            maxLength={50}
-                            placeholder={t('unitExample')}
-                            value={field.unit ?? ''}
-                            onChange={(e) => patch({ unit: e.target.value })}
-                        />
-                    )}
-                </div>
             )}
             {field.type === 'formula' && (
                 <>

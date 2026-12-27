@@ -84,10 +84,19 @@ export function formatMusic(
     key: string | null,
     semitones: number,
     showGuitarChords = true,
+    chorusLabel?: string,
 ): { text: string; key: string | null; title: string | null; subtitle: string | null; paragraphs: MusicParagraph[] } {
     let song = new ChordProParser().parse(source);
     if (key) song = song.setKey(key);
     if (semitones !== 0) song = song.transpose(semitones);
+    // Label the opening tag before expansion so repeats inherit it and blank lines don't duplicate it.
+    if (chorusLabel) {
+        for (const line of song.lines) {
+            for (const item of line.items) {
+                if (item instanceof Tag && item.name === 'start_of_chorus' && !item.label) item.value = chorusLabel;
+            }
+        }
+    }
     const customChords = song.chordDefinitions;
     let id = 0;
     const paragraphs = song.expandedBodyParagraphs

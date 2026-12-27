@@ -46,7 +46,11 @@ test('resolves standard guitar chord diagrams including flat spellings and trans
 });
 
 test('uses chordpro definitions and does not invent diagrams for unknown chords or annotations', () => {
-    const result = formatMusic('{define: C base-fret 3 frets x 3 2 0 1 0 fingers x 3 2 0 1 0}\n[C]Text [*Chorus] [C???]?', null, 0);
+    const result = formatMusic(
+        '{define: C base-fret 3 frets x 3 2 0 1 0 fingers x 3 2 0 1 0}\n[C]Text [*Chorus] [C???]?',
+        null,
+        0,
+    );
     const parts = result.paragraphs[0].lines[0].parts;
     assert.equal(parts[0].diagram?.baseFret, 3);
     assert.deepEqual(parts[0].diagram?.frets, [null, 3, 2, 0, 1, 0]);
@@ -63,10 +67,20 @@ test('standard major and minor diagrams contain only their chord tones', () => {
             const chord = `${name}${minor ? 'm' : ''}`;
             const diagram = formatMusic(`[${chord}]x`, null, 0).paragraphs[0].lines[0].parts[0].diagram;
             assert.ok(diagram, chord);
-            const pitches = diagram.frets.flatMap((fret, index) => fret === null ? [] : [(tuning[index] + (fret === 0 ? 0 : diagram.baseFret + fret - 1) - root + 12) % 12]);
+            const pitches = diagram.frets.flatMap((fret, index) =>
+                fret === null
+                    ? []
+                    : [(tuning[index] + (fret === 0 ? 0 : diagram.baseFret + fret - 1) - root + 12) % 12],
+            );
             const expected = [0, minor ? 3 : 4, 7];
-            assert.ok(expected.every((pitch) => pitches.includes(pitch)), chord);
-            assert.ok(pitches.every((pitch) => expected.includes(pitch)), chord);
+            assert.ok(
+                expected.every((pitch) => pitches.includes(pitch)),
+                chord,
+            );
+            assert.ok(
+                pitches.every((pitch) => expected.includes(pitch)),
+                chord,
+            );
         }
     }
 });
@@ -80,4 +94,25 @@ test('hiding guitar diagrams keeps the chord names and lyrics', () => {
     assert.equal(part.diagram, null);
     assert.equal(part.chords, 'C');
     assert.equal(hidden.text, visible.text);
+});
+
+test('labels uncaptioned choruses once per occurrence, including shorthand and repeats', () => {
+    for (const [start, end] of [
+        ['start_of_chorus', 'end_of_chorus'],
+        ['soc', 'eoc'],
+    ]) {
+        const source = `{${start}}\n[C]A\n\nB\n{${end}}\n\nC\n\n{chorus}`;
+        const result = formatMusic(source, null, 2, false, 'Refrain');
+        assert.deepEqual(
+            result.paragraphs.map((p) => p.label),
+            ['Refrain', null, null, 'Refrain', null],
+        );
+    }
+});
+test('keeps explicit chorus titles and leaves verses alone', () => {
+    const source = '{start_of_verse}\nA\n{end_of_verse}\n{soc: Hook}\nB\n{eoc}\n{chorus}';
+    assert.deepEqual(
+        formatMusic(source, null, 0, false, 'Chorus').paragraphs.map((p) => p.label),
+        [null, 'Hook', 'Hook'],
+    );
 });

@@ -1,9 +1,12 @@
+import { ListChecks, Minus, Plus, RotateCcw } from 'lucide-react';
 import type { TElement } from 'platejs';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CatalogLabel } from '@/components/catalogs/CatalogPicker';
 import { bindCatalogs, type Catalogs, catalogDisplayValue, catalogIds } from '@/components/catalogs/catalog';
 import { AssignedTags } from '@/components/tags/TagSelector';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { displayValue } from '@/components/views/EntryPropertyList';
 import type { SaveRows } from '@/components/views/table/cells/RepeaterEditor';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
@@ -11,7 +14,10 @@ import { safeWebUrl } from '@/components/views/table/propertyFormatting';
 import { fieldUnit, fieldValue, readRows } from '@/components/views/table/repeater';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
+import type { WorkspaceSummary } from '@/components/workspace/types';
 import { show as showArticle } from '@/routes/articles';
+import { ListProjectDialog } from './list-project-dialog';
+import { calculateRows, operations, projectLines } from './property-calculation';
 import { blockFields, propertyMode, repeaterActions } from './property-display';
 import { PropertyRepeaterActions } from './property-repeater-actions';
 
@@ -20,6 +26,7 @@ export type PropertyBlockData = {
     properties: CollectionProperty[];
     catalogs?: Catalogs;
     workspace?: string;
+    projectSource?: { workspace: WorkspaceSummary; collectionId: number };
     saveRows?: SaveRows;
 } | null;
 export type TemplateProperty = Pick<CollectionProperty, 'id' | 'name' | 'type' | 'configuration'>;
@@ -31,6 +38,9 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
     const { t: tEditor } = useTranslation('editor');
 
     const formats = usePropertyFormatters();
+    const [target, setTarget] = useState<{ key: string; value: string } | null>(null);
+    const [originalKey, showOriginal] = useState('');
+    const [exporting, setExporting] = useState(false);
     const data = useContext(PropertyBlockDataContext);
     if (data && 'template' in data) {
         const field = data.properties.find((item) => item.id === element.propertyId);
@@ -168,17 +178,39 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
         const rows = readRows(stored?.value_text);
         const { visible } = blockFields(property.configuration?.fields, element.fieldOrder, element.hiddenFields);
         if (!visible.length) return empty;
+        const field = visible.find((f) => f.key === element.calculationField && f.type === 'number');
+        const operand = data.properties.find((p) => p.id === element.operandPropertyId && p.type === 'number');
+        const base = Number(data.entry.property_values.find((v) => v.property_id === operand?.id)?.value_number ?? NaN);
+        const operation = operations.find((op) => op === element.operation);
+        const enabled = element.calculation === true;
+        const scale = enabled && operation === 'scale';
+        const targetKey = [data.entry.id, property.id, field?.key, operand?.id, base, operation].join(':');
+        const input = target?.key === targetKey ? target.value : String(base);
+        const desired = Number(input);
+        const original = originalKey === targetKey && enabled && !scale;
+        const calculated =
+            !enabled || original
+                ? rows
+                : field && operand && operation
+                  ? calculateRows(rows, field, operation, base, desired)
+                  : null;
+        const changed = calculated !== null && calculated !== rows && rows.length > 0;
+        const source = data.projectSource;
+        function setValue(value: string) {
+            setTarget({ key: targetKey, value });
+        }
         const actions = repeaterActions(
             property.type,
             mode,
-            editing && !!data.saveRows,
+            editing && !!data.saveRows && !changed,
             { allowAddRows: element.allowAddRows, allowEditRows: element.allowEditRows },
             rows.length,
         );
         if (!rows.length && !actions.add) return empty;
-        const content = rows.map((row) =>
+        const content = (calculated ?? rows).map((row) =>
             visible.map((field) => {
                 const raw = fieldValue(field, row);
+                const text = formats.formatField(field, raw, fieldUnit(field, row));
                 const item =
                     field.type === 'catalog' &&
                     element.showIcons !== false &&
@@ -186,13 +218,91 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                 return {
                     field,
                     item,
-                    value: item ? <CatalogLabel item={item} /> : formats.formatField(field, raw, fieldUnit(field, row)),
+                    text,
+                    value: item ? <CatalogLabel item={item} /> : text,
                 };
             }),
         );
+        const lines =
+            source && element.allowProjectExport === true && calculated
+                ? projectLines(content.map((cells) => cells.map((c) => c.text)))
+                : [];
         return (
             <div className="min-w-0 max-w-full">
                 {heading}
+                {scale && field && operand && base > 0 && Number.isFinite(base) && (
+                    <div className="mb-3 flex flex-wrap items-center gap-1">
+                        <span className="mr-1 text-sm font-medium">{operand.name}</span>
+                        <Button
+                            type="button"
+                            className="print:hidden"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={tEditor('decreaseValue')}
+                            disabled={desired <= 1}
+                            onClick={() => setValue(String(desired - 1))}
+                        >
+                            <Minus />
+                        </Button>
+                        <Input
+                            type="number"
+                            step="any"
+                            min="0"
+                            aria-label={operand.name}
+                            className="h-8 w-20 text-center"
+                            value={input}
+                            onChange={(event) => setValue(event.target.value)}
+                            onKeyDown={(event) => event.stopPropagation()}
+                        />
+                        <Button
+                            type="button"
+                            className="print:hidden"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={tEditor('increaseValue')}
+                            onClick={() => setValue(String(desired + 1))}
+                        >
+                            <Plus />
+                        </Button>
+                        {desired !== base && (
+                            <Button
+                                type="button"
+                                className="print:hidden"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={tEditor('reset')}
+                                title={tEditor('reset')}
+                                onClick={() => setTarget(null)}
+                            >
+                                <RotateCcw />
+                            </Button>
+                        )}
+                    </div>
+                )}
+                {enabled && !calculated && (
+                    <p role="alert" className="mb-2 text-sm text-destructive">
+                        {tEditor('calculationInvalid')}
+                    </p>
+                )}
+                {enabled &&
+                    !scale &&
+                    calculated &&
+                    (changed || original) &&
+                    editing &&
+                    (element.allowAddRows === true || element.allowEditRows === true) && (
+                        <Button
+                            type="button"
+                            className="mb-1 print:hidden"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => showOriginal(original ? '' : targetKey)}
+                        >
+                            {tEditor(original ? 'showResult' : 'showOriginal')}
+                        </Button>
+                    )}
+                {changed && (
+                    <p className="mb-2 text-xs text-muted-foreground print:hidden">{tEditor('calculatedPreview')}</p>
+                )}
                 <PropertyRepeaterActions
                     key={`${data.entry.id}-${property.id}`}
                     entry={data.entry}
@@ -280,6 +390,34 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                         )
                     }
                 </PropertyRepeaterActions>
+                {source && lines.length > 0 && (
+                    <>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="mt-2 text-muted-foreground print:hidden"
+                            onClick={() => setExporting(true)}
+                        >
+                            <ListChecks />
+                            {tEditor('exportProject')}
+                        </Button>
+                        {exporting && (
+                            <ListProjectDialog
+                                lines={lines}
+                                workspace={source.workspace}
+                                article={{
+                                    id: data.entry.id,
+                                    title: data.entry.title,
+                                    workspace: source.workspace,
+                                    collection_id: source.collectionId,
+                                }}
+                                pageTitle={data.entry.title || property.name}
+                                close={() => setExporting(false)}
+                            />
+                        )}
+                    </>
+                )}
             </div>
         );
     }

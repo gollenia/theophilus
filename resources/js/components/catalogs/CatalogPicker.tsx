@@ -180,7 +180,11 @@ export function CatalogPicker({
                         aria-expanded={open}
                         type="button"
                         variant="outline"
-                        className={addLabel ? 'h-11 rounded-full px-3 shadow-none' : 'w-full justify-between px-2'}
+                        className={
+                            addLabel
+                                ? 'h-11 rounded-full px-3 shadow-none'
+                                : 'h-auto min-h-9 w-full min-w-0 justify-between px-2'
+                        }
                         aria-label={addLabel ?? catalog?.name ?? t('catalog')}
                     />
                 }

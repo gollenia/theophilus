@@ -100,8 +100,10 @@ export function TagProvider({
     workspaceId?: number;
     articleId?: number;
 }) {
-    const value = useStore(active, workspaceId, articleId);
-    return <Context.Provider value={value}>{children}</Context.Provider>;
+    const parent = useTags();
+    const inherited = parent && parent.workspaceId === workspaceId && parent.articleId === articleId ? parent : null;
+    const value = useStore(active && !inherited, workspaceId, inherited ? undefined : articleId);
+    return <Context.Provider value={inherited ?? value}>{children}</Context.Provider>;
 }
 export function useTags() {
     return useContext(Context);

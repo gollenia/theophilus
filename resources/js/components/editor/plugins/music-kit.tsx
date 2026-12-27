@@ -10,6 +10,7 @@ import { SourceContext } from '../source-context';
 
 function MusicBlock(props: PlateElementProps) {
     const { t: tEditor } = useTranslation('editor');
+    const { t: tSnippet } = useTranslation('snippets');
 
     const readOnly = useReadOnly();
     const source = typeof props.element.chordpro === 'string' ? props.element.chordpro : '';
@@ -30,7 +31,13 @@ function MusicBlock(props: PlateElementProps) {
     let invalid = false;
     if (source.trim()) {
         try {
-            const formatted = formatMusic(source, key, semitones, props.element.showGuitarChords !== false);
+            const formatted = formatMusic(
+                source,
+                key,
+                semitones,
+                props.element.showGuitarChords !== false,
+                tSnippet('chorus'),
+            );
             song = formatted;
             preview = formatted.text;
             displayedKey = formatted.key;

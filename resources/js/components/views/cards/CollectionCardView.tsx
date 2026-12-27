@@ -10,12 +10,11 @@ import { show as showCoverImage } from '@/routes/articles/cover-image';
 import { show as showIcon } from '@/routes/articles/icon';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
 import { CollectionListView } from '../CollectionListView';
-import { filterCollectionEntries } from '../collectionFilters';
 import { EntryPropertyList } from '../EntryPropertyList';
 import { filterEntriesByTitle } from '../filterCollectionTitles';
 import { SortRulesPopover } from '../table/SortRulesPopover';
 import type { CollectionEntry, CollectionProperty, SortRule } from '../table/types';
-import { useCollectionFilters } from '../useCollectionFilters';
+import { useCollectionFilters, useFilteredEntries } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { CardPropertySelector } from './CardPropertySelector';
 import { cardSortableTypes, sortCardEntries } from './sortCardEntries';
@@ -107,7 +106,7 @@ export function CollectionCardView({
         }
     }
     const sortedEntries = sortCardEntries(
-        filterEntriesByTitle(filterCollectionEntries(entries, properties, filters), searchQuery, tView('unnamed')),
+        filterEntriesByTitle(useFilteredEntries(entries, properties, filters), searchQuery, tView('unnamed')),
         sortableProperties,
         activeSorts,
     );
@@ -125,6 +124,7 @@ export function CollectionCardView({
                     onCoverChange={layout === 'cards' ? updateShowCover : undefined}
                 />
                 <CollectionFilterPopover
+                    entries={entries}
                     titleColumnName={titleColumnName}
                     properties={properties}
                     filters={filters}
@@ -149,12 +149,12 @@ export function CollectionCardView({
                         <Link
                             key={entry.id}
                             href={showArticle.url({ workspace, article: entry })}
-                            className="rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
+                            className="min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
                         >
-                            <Card className="h-full w-full p-0 transition-colors hover:bg-accent/40">
+                            <Card className="h-full w-full overflow-clip p-0 transition-colors hover:bg-accent/40">
                                 <CardContent className="flex h-full flex-col gap-5 p-0">
                                     {showCover && entry.cover_image_path && (
-                                        <div className="relative h-48 w-full overflow-hidden">
+                                        <div className="relative h-48 w-full shrink-0 overflow-clip">
                                             <CoverFocalImage
                                                 className="h-full w-full object-cover"
                                                 focusX={entry.cover_focus_x}

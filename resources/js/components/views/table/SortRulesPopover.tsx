@@ -83,6 +83,7 @@ export function SortRulesPopover({
                                 <ArrowDown />
                             </Button>
                             <Select
+                                modal={false}
                                 items={Object.fromEntries(
                                     properties.map((property) => [String(property.id), property.name]),
                                 )}
@@ -94,7 +95,7 @@ export function SortRulesPopover({
                                 <SelectTrigger className="min-w-0 flex-1">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent alignItemWithTrigger={false}>
                                     {properties.map((property) => (
                                         <SelectItem key={property.id} value={property.id.toString()}>
                                             {property.name}

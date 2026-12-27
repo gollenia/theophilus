@@ -2,6 +2,20 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.6](https://github.com/gollenia/theophilus/tree/v1.9.6) – 2026-12-27
+
+### Neu
+
+- In Property-Blöcken kannst du Zahlen in Repeater-Listen und -Tabellen anhand einer weiteren Zahlen-Property umrechnen, multiplizieren, dividieren, addieren oder subtrahieren. So lassen sich etwa Zutatenmengen an die gewünschte Portionszahl anpassen. Die Originalwerte bleiben erhalten.
+- Ausgewählte Repeater-Zeilen lassen sich als privates Projekt mit einer Unteraufgabe pro Zeile exportieren. Der Export übernimmt die angezeigten Werte und verknüpft das Projekt mit dem Dokument.
+- Sammlungsfilter bieten je nach Feldtyp eine passende Eingabe, auch für Repeater-Felder. Katalogeinträge, Tags, Mehrfachauswahlwerte und verknüpfte Dokumente kannst du durchsuchen und auswählen. Bestehende Textfilter bleiben erhalten.
+
+### Verbesserungen und Fehlerbehebungen
+
+- Im Inspektor steht die Einheit von Repeater-Zahlenfeldern direkt unter dem Feldtyp.
+- Die Dropdowns für Filter und Sortierung lassen die Seite beim Öffnen scrollbar. Karten und Titelbilder erzeugen keine eigenen Scrollbereiche mehr.
+- Musikblöcke zeigen unbeschriftete ChordPro-Refrains auch bei Wiederholungen mit der Überschrift „Refrain“ an. Eigene Überschriften bleiben erhalten.
+
 ## [v1.9.5](https://github.com/gollenia/theophilus/tree/v1.9.5) – 2026-12-27
 
 ### Neu

@@ -1,12 +1,15 @@
 import de from '../../locales/de/collections.json' with { type: 'json' };
 import en from '../../locales/en/collections.json' with { type: 'json' };
-import { catalogNames } from '../catalogs/catalog.ts';
+import { catalogIds, catalogNames } from '../catalogs/catalog.ts';
 import { computedPropertyTypes, computedPropertyValue } from './table/computedProperty.ts';
 import { formatHistoricalDate } from './table/historicalDate.ts';
 import { fieldValue, type RepeaterField, type RepeaterRow, readRows } from './table/repeater.ts';
 import type { CollectionEntry, CollectionProperty, PropertyType } from './table/types';
 
 export type FilterOperator =
+    | 'any_of'
+    | 'none_of'
+    | 'all_of'
     | 'contains'
     | 'not_contains'
     | 'is'
@@ -30,6 +33,9 @@ export type CollectionFilters = { combinator: 'and' | 'or'; rules: CollectionFil
 export const emptyCollectionFilters: CollectionFilters = { combinator: 'and', rules: [] };
 
 const storedOperators: FilterOperator[] = [
+    'any_of',
+    'none_of',
+    'all_of',
     'contains',
     'not_contains',
     'is',
@@ -83,6 +89,30 @@ const numericTypes: PropertyType[] = ['number', 'rating', 'duration', 'word_coun
 const dateTypes: PropertyType[] = ['date', 'created_time', 'last_edited_time'];
 const optionTypes: PropertyType[] = ['select', 'status', 'multi_select', 'person'];
 
+export function isSelection(operator: FilterOperator) {
+    return operator === 'any_of' || operator === 'none_of' || operator === 'all_of';
+}
+
+export function selectionOperators(property: CollectionProperty): FilterOperator[] {
+    if (!['catalog', 'tags', 'multi_select', 'relation'].includes(property.type)) return [];
+    const result: FilterOperator[] = ['any_of', 'none_of'];
+    if (
+        property.type === 'tags' ||
+        property.type === 'multi_select' ||
+        (property.type === 'catalog' && property.configuration?.multiple)
+    )
+        result.push('all_of');
+    return result;
+}
+
+export function availableOperators(property: CollectionProperty, current?: FilterOperator): FilterOperator[] {
+    const selection = selectionOperators(property);
+    const legacy = filterOperators(property.type);
+    if (!selection.length) return legacy;
+    if (current && !['empty', 'not_empty'].includes(current) && legacy.includes(current)) selection.push(current);
+    return [...selection, 'empty', 'not_empty'];
+}
+
 export function filterOperators(type: PropertyType): FilterOperator[] {
     if (type === 'formula')
         return ['contains', 'not_contains', 'is', 'is_not', 'gt', 'gte', 'lt', 'lte', 'empty', 'not_empty'];
@@ -105,7 +135,14 @@ function textValue(value: string | null, type: PropertyType): string | null {
     }
 }
 
-function values(entry: CollectionEntry, property: CollectionProperty): (string | number)[] {
+export type TagMap = Record<number, { tag_id: number; kind: string; orphan: boolean }[]>;
+
+function values(
+    entry: CollectionEntry,
+    property: CollectionProperty,
+    byId: boolean,
+    tags?: TagMap,
+): (string | number)[] {
     if (property.id === 0) return entry.title ? [entry.title] : [];
     if (computedPropertyTypes.includes(property.type)) {
         const value = computedPropertyValue(entry, property.type);
@@ -116,6 +153,14 @@ function values(entry: CollectionEntry, property: CollectionProperty): (string |
         const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
         return [localDate];
     }
+    if (property.type === 'tags')
+        return tags
+            ? (tags[entry.id] ?? []).filter((l) => l.kind === 'article' && !l.orphan).map((l) => String(l.tag_id))
+            : (entry.tag_ids ?? []).map(String);
+    if (property.type === 'relation' && byId)
+        return entry.outgoing_relations
+            .filter((r) => r.property_id === property.id && r.target_article)
+            .map((r) => String(r.target_article_id));
     if (property.type === 'relation')
         return entry.outgoing_relations
             .filter((item) => item.property_id === property.id && item.target_article)
@@ -147,7 +192,7 @@ function values(entry: CollectionEntry, property: CollectionProperty): (string |
             .filter(Boolean);
     }
     if (property.type === 'catalog' && stored.value_text) {
-        return catalogNames(property.catalog, stored.value_text);
+        return byId ? catalogIds(stored.value_text) : catalogNames(property.catalog, stored.value_text);
     }
     const text = textValue(stored.value_text, property.type);
     return text ? [text] : [];
@@ -191,9 +236,10 @@ export function filterCollectionEntries(
     entries: CollectionEntry[],
     properties: CollectionProperty[],
     filters: CollectionFilters,
+    tags?: TagMap,
 ): CollectionEntry[] {
     if (!filters.rules.length) return entries;
-    const evaluate = collectionMatcher(properties, filters);
+    const evaluate = collectionMatcher(properties, filters, tags);
     return entries.filter((entry) => evaluate(entry) !== null);
 }
 
@@ -234,16 +280,16 @@ export function filterFields(properties: CollectionProperty[]) {
     ]);
 }
 
-function rowValues(field: RepeaterField, row: RepeaterRow) {
+function rowValues(field: RepeaterField, row: RepeaterRow, byId: boolean) {
     const value = fieldValue(field, row);
     if (value == null || value === '') return [];
-    if (field.type === 'catalog') return catalogNames(field.catalog, String(value));
+    if (field.type === 'catalog') return byId ? catalogIds(String(value)) : catalogNames(field.catalog, String(value));
     if (field.type === 'number') return [Number(value)];
     return [typeof value === 'boolean' ? String(value) : value];
 }
 
 // A null result excludes the entry. Only constrained repeaters have a row subset.
-export function collectionMatcher(properties: CollectionProperty[], filters: CollectionFilters) {
+export function collectionMatcher(properties: CollectionProperty[], filters: CollectionFilters, tags?: TagMap) {
     const fields = filterFields([{ id: 0, name: '', type: 'text', options: [] }, ...properties]);
     const direct: ((entry: CollectionEntry) => boolean)[] = [];
     const groups = new Map<number, ((row: RepeaterRow) => boolean)[]>();
@@ -252,17 +298,30 @@ export function collectionMatcher(properties: CollectionProperty[], filters: Col
         const p = fields.find((f) => f.id === rule.property_id && f.nested?.key === rule.field);
         if (
             !p ||
-            !filterOperators(p.type).includes(rule.operator) ||
+            !availableOperators(p, rule.operator).includes(rule.operator) ||
             (!['empty', 'not_empty'].includes(rule.operator) && !rule.value.trim())
         )
             continue;
+        const byId = isSelection(rule.operator);
+        const selected = byId ? new Set(catalogIds(rule.value)) : null;
+        if (selected?.size === 0) continue;
+        function test(actual: (string | number)[]) {
+            if (!selected) return matches(actual, property, rule);
+            if (!actual.length) return false;
+            if (rule.operator === 'all_of') return Array.from(selected).every((id) => actual.includes(id));
+            const hit = actual.some((id) => selected.has(String(id)));
+            return rule.operator === 'none_of' ? !hit : hit;
+        }
+        const property = p;
         const field = p.nested;
         if (!field) {
-            direct.push((entry) => matches(values(entry, p), p, rule));
+            direct.push(
+                (entry) => !(p.type === 'tags' && tags && !tags[entry.id]) && test(values(entry, p, byId, tags)),
+            );
             continue;
         }
         const tests = groups.get(p.id) ?? [];
-        tests.push((row) => matches(rowValues(field, row), p, rule));
+        tests.push((row) => test(rowValues(field, row, byId)));
         groups.set(p.id, tests);
     }
     return (entry: CollectionEntry) => {

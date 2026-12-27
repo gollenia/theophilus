@@ -40,6 +40,7 @@ export interface CollectionProperty {
     type: PropertyType;
     options: PropertyOption[];
     formula?: { expression: string; preview?: FormulaPreview } | null;
+    filter_targets?: { id: number; title: string }[];
     people?: { id: number; name: string }[];
     catalog?: import('../../catalogs/catalog').Catalog;
     configuration?: {
@@ -79,6 +80,7 @@ export interface ArticleRelation {
     target_article: { id: number; title: string } | null;
 }
 export interface CollectionEntry {
+    tag_ids?: number[];
     public_id?: string | null;
     document?: { content: import('platejs').Value; updated_at: string | null } | null;
     document_statistics?: { wordCount: number; readingMinutes: number };

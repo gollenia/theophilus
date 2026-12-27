@@ -24,9 +24,8 @@ import { update as updatePropertyIcon } from '@/routes/collections/properties/ic
 import { update as updateView } from '@/routes/collections/view';
 import { show as showPublicArticle } from '@/routes/public-articles';
 import { CollectionFilterPopover } from '../CollectionFilterPopover';
-import { filterCollectionEntries } from '../collectionFilters';
 import { filterEntriesByTitle } from '../filterCollectionTitles';
-import { useCollectionFilters } from '../useCollectionFilters';
+import { useCollectionFilters, useFilteredEntries } from '../useCollectionFilters';
 import { ViewToolbarSlot } from '../ViewToolbarSlot';
 import { AddPropertyForm } from './AddPropertyForm';
 import { CollectionTableGrid } from './CollectionTableGrid';
@@ -681,7 +680,7 @@ export function CollectionTableView({
     }
 
     const matchedEntries = filterEntriesByTitle(
-        filterCollectionEntries(entries, properties, filters),
+        useFilteredEntries(entries, properties, filters),
         searchQuery,
         tView('unnamed'),
     );
@@ -705,6 +704,7 @@ export function CollectionTableView({
                     onChange={saveSorts}
                 />
                 <CollectionFilterPopover
+                    entries={entries}
                     titleColumnName={titleProperty.name}
                     properties={properties}
                     filters={filters}
