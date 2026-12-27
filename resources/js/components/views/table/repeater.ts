@@ -8,6 +8,7 @@ export type RepeaterField = {
     options?: string[];
     expression?: string;
     unit?: string | null;
+    variable_unit?: boolean;
     decimal_places?: number;
     instructions?: Arithmetic;
     catalog_id?: string;
@@ -98,6 +99,25 @@ export function summarizeNumbers(numbers: number[], mode: RepeaterPreview['mode'
     return mode === 'avg' ? sum / numbers.length : sum;
 }
 
+export function unitKey(field: RepeaterField) {
+    return `_unit_${field.key}`;
+}
+
+export function fieldUnit(field: RepeaterField, row: RepeaterRow) {
+    if (!field.variable_unit) return field.unit;
+    const value = row[unitKey(field)];
+    return typeof value === 'string' ? value.trim() : undefined;
+}
+
+export function previewUnit(rows: RepeaterRow[], field: RepeaterField, mode: RepeaterPreview['mode']) {
+    if (!field.variable_unit) return field.unit;
+    const filled = rows.filter((row) => row[field.key] != null && row[field.key] !== '');
+    if (!filled.length) return;
+    if (mode === 'first' || mode === 'last') return fieldUnit(field, filled[mode === 'first' ? 0 : filled.length - 1]);
+    const units = new Set(filled.map((row) => fieldUnit(field, row)));
+    return units.size === 1 ? fieldUnit(field, filled[0]) : undefined;
+}
+
 export function normalizeRow(fields: RepeaterField[], values: RepeaterRow): RepeaterRow {
     const row: RepeaterRow = {};
     for (const field of fields) {
@@ -105,6 +125,10 @@ export function normalizeRow(fields: RepeaterField[], values: RepeaterRow): Repe
         const value = values[field.key];
         if (value == null || String(value).trim() === '') continue;
         row[field.key] = field.type === 'number' ? Number(value) : value;
+        if (field.type === 'number' && field.variable_unit) {
+            const unit = fieldUnit(field, values);
+            if (unit) row[unitKey(field)] = unit;
+        }
     }
     return row;
 }

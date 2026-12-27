@@ -5,7 +5,9 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { IconSelector } from '@/components/iconSelector/IconSelector';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { InspectorSection } from '@/components/ui/inspector-section';
+import { useFormatters } from '@/i18n';
 import { update as updateArticle } from '@/routes/articles';
 import {
     destroy as destroyEntry,
@@ -38,6 +40,7 @@ import { propertyTypes } from './propertyTypes';
 import {
     createPropertyOption,
     csrfHeaders,
+    type FieldRemoval,
     jsonRequest,
     RequestError,
     savePropertyLocation,
@@ -123,7 +126,12 @@ export function CollectionTableView({
         | { kind: 'add'; insert_relative_to: number; insert_side: 'left' | 'right' }
         | null
     >(null);
+    const format = useFormatters();
+    const [removal, setRemoval] = useState<
+        (FieldRemoval & { property: CollectionProperty; changes: PropertyUpdate }) | null
+    >(null);
     function closeProperty() {
+        setRemoval(null);
         setFormulaError(null);
         setAction(null);
     }
@@ -628,7 +636,11 @@ export function CollectionTableView({
             setError(tView('propertyIconFailed'));
         }
     }
-    async function saveProperty(property: CollectionProperty, changes: PropertyUpdate): Promise<void> {
+    async function saveProperty(
+        property: CollectionProperty,
+        changes: PropertyUpdate,
+        version?: string,
+    ): Promise<void> {
         if (property.id === 0) {
             const name = changes.name.trim();
             try {
@@ -649,11 +661,21 @@ export function CollectionTableView({
             items.map((item) => (item.id === property.id ? { ...item, name: changes.name } : item)),
         );
         try {
-            await jsonRequest(updateProperty.url({ workspace, collection, property }), changes, 'PATCH');
+            await jsonRequest(
+                updateProperty.url({ workspace, collection, property }),
+                { ...changes, removal_version: version },
+                'PATCH',
+            );
             closeProperty();
             router.reload({ only: ['entries', 'properties', 'cardProperties', 'formulaProperties', 'catalogs'] });
         } catch (exception) {
             setProperties(previous);
+            if (exception instanceof RequestError && exception.removal) {
+                setFormulaError(null);
+                setRemoval({ ...exception.removal, property, changes });
+                return;
+            }
+            setRemoval(null);
             setFormulaError(exception instanceof Error ? exception.message : tView('propertyFailed'));
         }
     }
@@ -754,6 +776,19 @@ export function CollectionTableView({
                     ? tView('filtered', { visible: visibleEntries.length, count: entries.length })
                     : tView('entryCount', { count: entries.length })}
             </p>
+            {removal && (
+                <ConfirmDialog
+                    key={removal.version}
+                    title={tView('repeater.removeFields', { names: removal.labels.join(', ') })}
+                    description={tView('repeater.removeValues', {
+                        count: removal.count,
+                        amount: format.number(removal.count),
+                    })}
+                    confirmLabel={tView('delete')}
+                    onCancel={() => setRemoval(null)}
+                    onConfirm={() => saveProperty(removal.property, removal.changes, removal.version)}
+                />
+            )}
             <DeletePropertyDialog
                 property={propertyToDelete}
                 formulas={dependentFormulas}

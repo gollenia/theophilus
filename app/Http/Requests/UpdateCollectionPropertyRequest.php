@@ -19,6 +19,7 @@ class UpdateCollectionPropertyRequest extends FormRequest
     {
         return [
             ...Repeater::rules($this->property()?->type === 'repeater', false),
+            'removal_version' => ['sometimes', 'string', 'size:64'],
             'multiple' => ['sometimes', in_array($this->property()?->type, ['catalog', 'relation', 'select', 'multi_select'], true) ? 'required' : 'prohibited', 'boolean'],
             'catalog_id' => [$this->property()?->type === 'catalog' ? 'sometimes' : 'prohibited', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:255'],

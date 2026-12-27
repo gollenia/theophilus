@@ -147,3 +147,82 @@ test('preview and row formulas reject invalid references and incompatible fields
     $this->patchJson($this->edit, ['name' => 'Sets', 'preview' => ['mode' => 'first', 'field' => 'note']])->assertOk();
     $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_slice($this->fields, 3)])->assertUnprocessable();
 });
+
+test('number units are optional, validated per row and keep the raw number usable in formulas', function () {
+    $fields = $this->fields;
+    $fields[0]['variable_unit'] = true;
+    $fields[1]['unit'] = 'Stk';
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $fields])->assertOk();
+    $stored = $this->collection->properties()->sole()->configuration['fields'];
+    expect($stored[0]['variable_unit'])->toBeTrue()->and($stored[1]['unit'])->toBe('Stk');
+
+    foreach ([['_unit_weight' => 'g'], ['weight' => 1, '_unit_weight' => str_repeat('g', 51)],
+        ['reps' => 2, '_unit_reps' => 'kg'], ['weight' => 1, '_unit_weight' => ['x']]] as $invalid) {
+        $this->putJson($this->cell, ['revision' => 0, 'value' => [$invalid]])->assertUnprocessable();
+    }
+    $rows = [['weight' => 0, '_unit_weight' => 'g'], ['weight' => 2.5, '_unit_weight' => 'kg'], ['weight' => 1]];
+    $response = $this->putJson($this->cell, ['revision' => 0, 'value' => $rows])->assertOk();
+    expect(json_decode($response->json('value_text'), true))->toBe($rows);
+    expect(app(FormulaService::class)->evaluate("row_max($this->id, 'weight')", $this->collection, $this->article))->toEqual(2.5);
+
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $this->fields])->assertUnprocessable();
+    $this->putJson($this->cell, ['revision' => 1, 'value' => [['weight' => 3]]])->assertOk();
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $this->fields])->assertOk();
+});
+
+test('unused fields can be removed without confirmation even when other fields have values', function () {
+    $rows = [['weight' => 0], ['done' => false]];
+    $this->putJson($this->cell, ['revision' => 0, 'value' => $rows])->assertOk();
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => array_slice($this->fields, 0, 4)])->assertOk()
+        ->assertJsonCount(4, 'configuration.fields');
+    $cell = $this->article->propertyValues()->sole();
+    expect(json_decode($cell->value_text, true))->toBe($rows)->and($cell->revision)->toBe(1);
+});
+
+test('confirmed removal counts distinct rows across articles and preserves other values and variable units', function () {
+    $fields = $this->fields;
+    $fields[0]['variable_unit'] = true;
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => $fields])->assertOk();
+    $rows = [['weight' => 0, '_unit_weight' => 'kg', 'note' => 'kg', 'done' => false], ['reps' => 3], ['done' => false]];
+    $this->putJson($this->cell, ['revision' => 0, 'value' => $rows])->assertOk();
+    $other = $this->article->replicate();
+    $other->save();
+    $this->putJson(route('collections.cells.update', [$this->collection->workspace, $this->collection, $other, $this->id]), [
+        'revision' => 0, 'value' => [['note' => 'only']],
+    ])->assertOk();
+    $changes = ['name' => 'Updated', 'fields' => [$fields[0], $fields[1]]];
+    $version = $this->patchJson($this->edit, $changes)->assertUnprocessable()
+        ->assertJsonPath('removal.count', 3)->json('removal.version');
+    expect($this->collection->properties()->sole()->name)->toBe('Sets')
+        ->and(json_decode($this->article->propertyValues()->sole()->value_text, true))->toBe($rows);
+
+    $rows[0]['note'] = 'changed';
+    $this->putJson($this->cell, ['revision' => 1, 'value' => $rows])->assertOk();
+    $next = $this->patchJson($this->edit, $changes + ['removal_version' => $version])->assertUnprocessable()
+        ->assertJsonPath('removal.count', 3)->json('removal.version');
+    expect($next)->not->toBe($version)
+        ->and(json_decode($this->article->propertyValues()->sole()->value_text, true))->toBe($rows);
+    $this->patchJson($this->edit, $changes + ['removal_version' => $next])->assertOk();
+    $cell = $this->article->propertyValues()->sole();
+    expect(json_decode($cell->value_text, true))->toBe([['weight' => 0, '_unit_weight' => 'kg'], ['reps' => 3]])
+        ->and($cell->revision)->toBe(3)
+        ->and($other->propertyValues()->sole()->value_text)->toBeNull();
+    $this->putJson($this->cell, ['revision' => 2, 'value' => []])->assertConflict();
+    $removeWeight = ['name' => 'Updated', 'fields' => [$fields[1]]];
+    $version = $this->patchJson($this->edit, $removeWeight)->assertUnprocessable()
+        ->assertJsonPath('removal.count', 1)->json('removal.version');
+    $this->patchJson($this->edit, $removeWeight + ['removal_version' => $version])->assertOk();
+    expect(json_decode($cell->fresh()->value_text, true))->toBe([['reps' => 3]]);
+});
+
+test('row and collection formulas block removal before confirmation', function () {
+    $formula = ['key' => 'total', 'type' => 'formula', 'label' => 'Total', 'expression' => 'weight * reps'];
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => [...$this->fields, $formula]])->assertOk();
+    $this->putJson($this->cell, ['revision' => 0, 'value' => [['weight' => 4, 'reps' => 5]]])->assertOk();
+    $changes = ['name' => 'Sets', 'fields' => array_slice($this->fields, 1)];
+    $this->patchJson($this->edit, ['name' => 'Sets', 'fields' => [...$changes['fields'], $formula]])
+        ->assertUnprocessable()->assertJsonValidationErrors('fields')->assertJsonMissingPath('removal');
+    $this->postJson($this->store, ['type' => 'formula', 'name' => 'Maximum', 'expression' => "row_max($this->id, 'weight')"])->assertRedirect();
+    $this->patchJson($this->edit, $changes)->assertUnprocessable()->assertJsonValidationErrors('expression')->assertJsonMissingPath('removal');
+    expect($this->collection->properties()->findOrFail($this->id)->configuration['fields'][0]['key'])->toBe('weight');
+});

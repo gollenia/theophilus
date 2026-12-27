@@ -13,10 +13,13 @@ import type { RepeaterRow } from './repeater';
 
 type CellValue = RepeaterRow[] | string | number | boolean | null;
 
+export type FieldRemoval = { labels: string[]; count: number; version: string };
+
 export class RequestError extends Error {
     constructor(
         message: string,
         public status: number,
+        public removal?: FieldRemoval,
     ) {
         super(message);
     }
@@ -40,6 +43,7 @@ export async function jsonRequest<T = unknown>(url: string, data: unknown, metho
             throw new RequestError(
                 body?.errors?.expression?.[0] ?? body?.message ?? i18n.t('collections:changeFailed'),
                 response.status,
+                body?.removal,
             );
         }
         return await response.json();

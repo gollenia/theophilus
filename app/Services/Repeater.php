@@ -22,13 +22,14 @@ final class Repeater
             'preview.field' => ['nullable', 'string', 'max:48'],
             'preview.unit' => ['nullable', 'string', 'max:50'],
             'preview.show_count' => ['sometimes', 'boolean'],
-            'fields.*' => ['array:key,label,type,options,expression,unit,decimal_places,catalog_id'],
+            'fields.*' => ['array:key,label,type,options,expression,unit,variable_unit,decimal_places,catalog_id'],
             'fields.*.key' => ['required', 'string', 'distinct', 'regex:/^[a-z][a-z0-9_]{0,47}$/D', 'not_in:true,false,null,and,or,not,in,matches,contains,constructor,prototype'],
             'fields.*.label' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
             'fields.*.type' => ['required', 'in:text,number,boolean,date,select,formula,catalog'],
             'fields.*.catalog_id' => ['required_if:fields.*.type,catalog', 'exclude_unless:fields.*.type,catalog', 'string', 'max:100'],
             'fields.*.expression' => ['required_if:fields.*.type,formula', 'exclude_unless:fields.*.type,formula', 'string', 'max:1024'],
-            'fields.*.unit' => ['exclude_unless:fields.*.type,formula', 'nullable', 'string', 'max:50'],
+            'fields.*.variable_unit' => ['exclude_unless:fields.*.type,number', 'boolean'],
+            'fields.*.unit' => ['exclude_unless:fields.*.type,formula,number', 'nullable', 'string', 'max:50'],
             'fields.*.decimal_places' => ['exclude_unless:fields.*.type,formula', 'integer', 'between:0,6'],
             'fields.*.options' => ['required_if:fields.*.type,select', 'exclude_unless:fields.*.type,select', 'array', 'list', 'min:1', 'max:100'],
             'fields.*.options.*' => ['required', 'string', 'max:100'],
@@ -57,6 +58,12 @@ final class Repeater
             $numbers = array_merge($numbers, app(CatalogRegistry::class)->numbers($workspace, $fields));
         }
         foreach ($fields as $i => $field) {
+            if ($field['type'] === 'number' && isset($field['variable_unit'])) {
+                $fields[$i]['variable_unit'] = (bool) $field['variable_unit'];
+                if ($fields[$i]['variable_unit']) {
+                    unset($fields[$i]['unit']);
+                }
+            }
             $options = $field['options'] ?? [];
             if (count($options) !== count(array_unique($options))) {
                 throw ValidationException::withMessages(['fields' => __('collections.repeater_fields')]);
@@ -93,6 +100,16 @@ final class Repeater
                 throw $invalid();
             }
             foreach ($row as $key => $value) {
+                // Field keys must start with a letter, so per-row unit keys cannot collide.
+                if (is_string($key) && str_starts_with($key, '_unit_')) {
+                    $number = substr($key, 6);
+                    if (empty($columns[$number]['variable_unit']) || $columns[$number]['type'] !== 'number'
+                        || ! isset($row[$number]) || ! is_string($value) || trim($value) === '' || mb_strlen($value) > 50) {
+                        throw $invalid();
+                    }
+
+                    continue;
+                }
                 if (! isset($columns[$key]) || $columns[$key]['type'] === 'formula') {
                     throw $invalid();
                 }
@@ -126,17 +143,32 @@ final class Repeater
     private static function checkChange(Property $property, array $fields): void
     {
         $next = array_column($fields, null, 'key');
+        $removedUnits = [];
         foreach ($property->configuration['fields'] as $old) {
             if ($old['type'] === 'formula') {
                 continue;
             }
             $field = $next[$old['key']] ?? null;
-            if (! $field || ($old['catalog_id'] ?? null) !== ($field['catalog_id'] ?? null) || $old['type'] !== $field['type'] || array_diff($old['options'] ?? [], $field['options'] ?? [])) {
+            if (! $field) {
+                continue;
+            }
+            if (! empty($old['variable_unit']) && empty($field['variable_unit'])) {
+                $removedUnits[] = '_unit_'.$old['key'];
+            }
+            if (($old['catalog_id'] ?? null) !== ($field['catalog_id'] ?? null) || $old['type'] !== $field['type'] || array_diff($old['options'] ?? [], $field['options'] ?? [])) {
                 if ($property->values()->whereNotNull('value_text')->exists()) {
                     throw ValidationException::withMessages(['fields' => __('collections.repeater_in_use')]);
                 }
-                break;
+
+                return;
             }
+        }
+        if ($removedUnits && $property->values()->where(function ($query) use ($removedUnits) {
+            foreach ($removedUnits as $key) {
+                $query->orWhereRaw("value_text LIKE ? ESCAPE '!'", ['%"'.str_replace('_', '!_', $key).'":%']);
+            }
+        })->exists()) {
+            throw ValidationException::withMessages(['fields' => __('collections.repeater_units_in_use')]);
         }
     }
 }

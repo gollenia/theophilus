@@ -2,7 +2,7 @@ import { setColumns } from '@platejs/layout';
 import { ColumnItemPlugin, ColumnPlugin } from '@platejs/layout/react';
 import type { TColumnElement, TColumnGroupElement } from 'platejs';
 import { PlateElement, type PlateElementProps, useReadOnly } from 'platejs/react';
-import { createContext, type PointerEvent, useContext, useRef, useState } from 'react';
+import { type CSSProperties, createContext, type PointerEvent, useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type ResizeContext = {
@@ -67,16 +67,15 @@ function ColumnGroup(props: PlateElementProps<TColumnGroupElement>) {
     };
 
     return (
-        <PlateElement {...props} className="my-3 overflow-x-auto">
+        <PlateElement {...props} className="my-3 min-w-0 @container/columns">
             <ColumnResizeContext.Provider value={context}>
                 <div
                     ref={ref}
-                    className={
-                        props.element.showColumnDividers === true
-                            ? 'flex divide-x divide-neutral-300 dark:divide-neutral-700'
-                            : 'flex'
+                    data-columns={widths.length}
+                    className={`editor-column-grid grid min-w-0 gap-y-3 ${props.element.showColumnDividers === true ? 'divide-x divide-neutral-300 dark:divide-neutral-700' : ''}`}
+                    style={
+                        { '--column-tracks': widths.map((width) => `minmax(0, ${width}fr)`).join(' ') } as CSSProperties
                     }
-                    style={{ minWidth: props.element.children.length * 120 }}
                 >
                     {props.children}
                 </div>
@@ -92,21 +91,17 @@ function Column(props: PlateElementProps<TColumnElement>) {
     const readOnly = useReadOnly();
     const path = props.editor.api.findPath(props.element);
     const index = path?.at(-1) ?? 0;
-    const width = context?.widths[index] ?? (Number.parseFloat(props.element.width) || 100);
     return (
-        <PlateElement
-            {...props}
-            className="group/column relative min-w-0 shrink-0 px-2 first:pl-0 last:pr-0"
-            style={{ width: `${width}%` }}
-        >
+        <PlateElement {...props} className="group/column relative min-w-0 px-2 wrap-anywhere first:pl-0 last:pr-0">
             {props.children}
             {!readOnly && context && index < context.widths.length - 1 && (
                 <button
                     type="button"
+                    data-column-resizer
                     contentEditable={false}
                     aria-label={tEditor('columnWidth', { index: index + 1 })}
                     title={tEditor('resizeColumn')}
-                    className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none rounded opacity-0 hover:bg-ring/40 hover:opacity-100 focus-visible:bg-ring/40 focus-visible:opacity-100"
+                    className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-pan-y rounded opacity-0 hover:bg-ring/40 hover:opacity-100 focus-visible:bg-ring/40 focus-visible:opacity-100"
                     onPointerDown={(event) => context.begin(index, event)}
                     onPointerMove={context.move}
                     onPointerUp={(event) => context.end(event, true)}

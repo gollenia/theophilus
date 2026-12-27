@@ -13,7 +13,9 @@ use App\Services\Catalogs\CatalogRegistry;
 use App\Services\FormulaService;
 use App\Services\InvalidFormula;
 use App\Services\Repeater;
+use App\Services\RepeaterFieldRemoval;
 use App\Services\UpdatePositions;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,11 +32,15 @@ class CollectionPropertyController extends Controller
         abort_unless($collection->workspace_id === $workspace->id && $property->collection_id === $collection->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
         $data = $request->validated();
-        $dependencies = $property->type === 'formula' ? $this->validateFormula($formulaService, $data['expression'], $collection) : [];
         $options = $request->array('options');
-        DB::transaction(function () use (&$property, $data, $dependencies, $options, $collection, $formulaService): void {
+        DB::transaction(function () use (&$property, $data, $options, $collection, $formulaService): void {
+            // Serialize formula edits and schema changes with formula creation.
+            if (isset($data['fields']) || $property->type === 'formula') {
+                $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
+            }
             $property = Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
             if ($property->type === 'formula') {
+                $dependencies = $this->validateFormula($formulaService, $data['expression'], $collection);
                 $this->saveFormula($property, $data['expression'], $dependencies);
             }
             $attributes = ['name' => $data['name']];
@@ -84,6 +90,7 @@ class CollectionPropertyController extends Controller
                 }
                 $attributes['configuration'] = $configuration;
             }
+            $oldFields = $property->configuration['fields'] ?? [];
             $property->update($attributes);
             if (isset($data['fields']) || (isset($multiple, $wasMultiple) && $multiple !== $wasMultiple)) {
                 $collection->load('properties');
@@ -91,6 +98,16 @@ class CollectionPropertyController extends Controller
                     if ($dependent->formula) {
                         $this->validateFormula($formulaService, $dependent->formula->expression, $collection);
                     }
+                }
+            }
+            if (isset($data['fields'])) {
+                $confirmation = RepeaterFieldRemoval::apply($property, $oldFields, $data['removal_version'] ?? null);
+                if ($confirmation) {
+                    // Roll back the proposed schema as well as any writes until confirmed.
+                    throw new HttpResponseException(response()->json([
+                        'message' => __('collections.confirm_field_removal'),
+                        'removal' => $confirmation,
+                    ], 422));
                 }
             }
             if (! array_key_exists('options', $data)) {
@@ -212,9 +229,9 @@ class CollectionPropertyController extends Controller
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
-        $dependencies = $request->input('type') === 'formula' ? $this->validateFormula($formulaService, $request->string('expression')->toString(), $collection) : [];
-        DB::transaction(function () use ($collection, $request, $dependencies): void {
+        DB::transaction(function () use ($collection, $request, $formulaService): void {
             $collection->newQuery()->whereKey($collection->id)->lockForUpdate()->firstOrFail();
+            $dependencies = $request->input('type') === 'formula' ? $this->validateFormula($formulaService, $request->string('expression')->toString(), $collection) : [];
             $relativeTo = $request->validated('insert_relative_to');
             $properties = $collection->properties()->orderBy('position')->orderBy('id')->get();
             if ($request->input('type') === 'tags' && $properties->contains('type', 'tags')) {

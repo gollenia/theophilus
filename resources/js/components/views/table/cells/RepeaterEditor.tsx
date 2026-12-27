@@ -12,7 +12,16 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { createFormulaDraft } from '../formulaPreview';
-import { fieldValue, maxRepeaterRows, move, normalizeRow, numericField, type RepeaterRow, readRows } from '../repeater';
+import {
+    fieldUnit,
+    fieldValue,
+    maxRepeaterRows,
+    move,
+    normalizeRow,
+    numericField,
+    type RepeaterRow,
+    readRows,
+} from '../repeater';
 import type { CollectionEntry, CollectionProperty, PropertyValue } from '../types';
 import { usePropertyFormatters } from '../usePropertyFormatters';
 
@@ -215,7 +224,12 @@ export function RepeaterEditor({
                                         >
                                             <td className="text-center text-xs text-muted-foreground">{index + 1}</td>
                                             {fields.map((field, i) => {
-                                                const text = formatField(field, fieldValue(field, row.values)) || '—';
+                                                const text =
+                                                    formatField(
+                                                        field,
+                                                        fieldValue(field, row.values),
+                                                        fieldUnit(field, row.values),
+                                                    ) || '—';
                                                 return (
                                                     <td key={field.key} className="p-0">
                                                         <Button

@@ -5,7 +5,15 @@ import { formatComputedProperty } from './computedProperty';
 import { formatHistoricalDate } from './historicalDate';
 import { formatDate, formatFormulaValue, formatNumber } from './propertyFormatting';
 import type { PreviewValue } from './RepeaterPreviewValue';
-import { fieldValue, type RepeaterField, type RepeaterRow, readRows, summarize } from './repeater';
+import {
+    fieldUnit,
+    fieldValue,
+    previewUnit,
+    type RepeaterField,
+    type RepeaterRow,
+    readRows,
+    summarize,
+} from './repeater';
 import type { CollectionEntry, CollectionProperty, PropertyType } from './types';
 
 export function usePropertyFormatters() {
@@ -34,7 +42,12 @@ export function usePropertyFormatters() {
                     const field = fields.find((f) => f.key === preview.field);
                     if (field)
                         return {
-                            value: formatField(field, summarize(rows, field, preview.mode), preview.unit) || '—',
+                            value:
+                                formatField(
+                                    field,
+                                    summarize(rows, field, preview.mode),
+                                    preview.unit ?? previewUnit(rows, field, preview.mode),
+                                ) || '—',
                             count: preview.show_count === false ? undefined : count,
                         };
                 }
@@ -42,7 +55,7 @@ export function usePropertyFormatters() {
                     .slice(0, 2)
                     .map((row) =>
                         fields
-                            .map((field) => formatField(field, fieldValue(field, row)))
+                            .map((field) => formatField(field, fieldValue(field, row), fieldUnit(field, row)))
                             .filter(Boolean)
                             .join(' · '),
                     )

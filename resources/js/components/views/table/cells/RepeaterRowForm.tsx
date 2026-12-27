@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CatalogPicker } from '@/components/catalogs/CatalogPicker';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type createFormulaDraft, previewResults } from '../formulaPreview';
-import { fieldValue, normalizeRow, type RepeaterField, type RepeaterRow } from '../repeater';
+import { fieldUnit, fieldValue, normalizeRow, type RepeaterField, type RepeaterRow, unitKey } from '../repeater';
 import type { CollectionEntry, CollectionProperty } from '../types';
 import { usePropertyFormatters } from '../usePropertyFormatters';
 import { DateEditor } from './DateCell';
@@ -57,6 +57,40 @@ function InputField({
             value={String(value ?? '')}
             onChange={(event) => onChange(event.target.value || null)}
         />
+    );
+}
+
+function RowUnitInput({
+    field,
+    rows,
+    value,
+    onChange,
+}: {
+    field: RepeaterField;
+    rows: { values: RepeaterRow }[];
+    value: RepeaterRow[string];
+    onChange: (value: string) => void;
+}) {
+    const { t } = useTranslation('collections');
+    const id = useId();
+    const suggestions = new Set(rows.map(({ values }) => fieldUnit(field, values)).filter(Boolean));
+    return (
+        <div className="w-2/5 shrink-0">
+            <Input
+                list={id}
+                autoComplete="off"
+                maxLength={50}
+                aria-label={t('repeater.unitFor', { name: field.label })}
+                placeholder={t('repeater.unit')}
+                value={typeof value === 'string' ? value : ''}
+                onChange={(event) => onChange(event.target.value)}
+            />
+            <datalist id={id}>
+                {[...suggestions].map((unit) => (
+                    <option key={unit} value={unit ?? ''} />
+                ))}
+            </datalist>
+        </div>
     );
 }
 
@@ -135,11 +169,34 @@ export function RepeaterRowForm({
                                         {formatField(field, fieldValue(field, values)) || '—'}
                                     </output>
                                 ) : (
-                                    <InputField
-                                        field={field}
-                                        value={values[field.key]}
-                                        onChange={(value) => setValues((prev) => ({ ...prev, [field.key]: value }))}
-                                    />
+                                    <div
+                                        className={
+                                            field.type === 'number' ? 'flex min-w-0 items-center gap-2' : 'contents'
+                                        }
+                                    >
+                                        <InputField
+                                            field={field}
+                                            value={values[field.key]}
+                                            onChange={(value) => setValues((prev) => ({ ...prev, [field.key]: value }))}
+                                        />
+                                        {field.type === 'number' &&
+                                            (field.variable_unit ? (
+                                                <RowUnitInput
+                                                    field={field}
+                                                    rows={rows}
+                                                    value={values[unitKey(field)]}
+                                                    onChange={(unit) =>
+                                                        setValues((prev) => ({ ...prev, [unitKey(field)]: unit }))
+                                                    }
+                                                />
+                                            ) : (
+                                                field.unit && (
+                                                    <span className="max-w-2/5 shrink-0 text-sm wrap-anywhere text-muted-foreground">
+                                                        {field.unit}
+                                                    </span>
+                                                )
+                                            ))}
+                                    </div>
                                 )}
                             </div>
                         ))}

@@ -2,6 +2,17 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.5](https://github.com/gollenia/theophilus/tree/v1.9.5) – 2026-12-27
+
+### Neu
+
+- Zahlenfelder in Repeatern unterstützen eine feste Einheit oder eine eigene Einheit pro Zeile. So erscheint beispielsweise „125 g“ zusammen in der Liste. Formeln rechnen weiterhin mit dem Zahlenwert. Einheiten aus separaten Feldern kannst du manuell übernehmen.
+- Beim Löschen eines ausgefüllten Repeater-Felds siehst du vor der Bestätigung, wie viele Zeilen betroffen sind. Andere Werte bleiben erhalten. Felder, die eine Formel benötigt, sind vor dem Löschen geschützt.
+
+### Behoben
+
+- Das Dokument lässt sich auch über Spaltenblöcken durchgehend scrollen. Bei wenig Platz stehen die Spalten untereinander.
+
 ## [v1.9.4](https://github.com/gollenia/theophilus/tree/v1.9.4) – 2026-12-27
 
 ### Neu

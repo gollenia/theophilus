@@ -8,7 +8,7 @@ import { displayValue } from '@/components/views/EntryPropertyList';
 import type { SaveRows } from '@/components/views/table/cells/RepeaterEditor';
 import { PropertyOptionBadge } from '@/components/views/table/PropertyOptionBadge';
 import { safeWebUrl } from '@/components/views/table/propertyFormatting';
-import { fieldValue, readRows } from '@/components/views/table/repeater';
+import { fieldUnit, fieldValue, readRows } from '@/components/views/table/repeater';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { usePropertyFormatters } from '@/components/views/table/usePropertyFormatters';
 import { show as showArticle } from '@/routes/articles';
@@ -186,7 +186,7 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                 return {
                     field,
                     item,
-                    value: item ? <CatalogLabel item={item} /> : formats.formatField(field, raw, field.unit),
+                    value: item ? <CatalogLabel item={item} /> : formats.formatField(field, raw, fieldUnit(field, row)),
                 };
             }),
         );

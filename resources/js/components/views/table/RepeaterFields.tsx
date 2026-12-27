@@ -51,7 +51,15 @@ export function useRepeaterSettings(property?: CollectionProperty, entries?: Col
     return {
         data: { fields: fieldData(fields), preview },
         valid: fields.length > 0 && (preview.mode === 'count' || preview.mode === 'compact' || !!preview.field),
-        editor: editing && <FieldEditor initial={editing} fields={fields} cancel={() => edit(null)} update={update} />,
+        editor: editing && (
+            <FieldEditor
+                initial={editing}
+                fields={fields}
+                originalFields={property?.configuration?.fields}
+                cancel={() => edit(null)}
+                update={update}
+            />
+        ),
         overview: (
             <RepeaterFields
                 fields={fields}
@@ -197,11 +205,13 @@ function FieldRow({ field, onEdit }: { field: RepeaterField; onEdit: () => void 
 
 function FieldEditor({
     initial,
+    originalFields = [],
     fields,
     cancel,
     update,
 }: {
     initial: RepeaterField;
+    originalFields?: RepeaterField[];
     fields: RepeaterField[];
     cancel: () => void;
     update: (fields: RepeaterField[]) => void;
@@ -210,8 +220,10 @@ function FieldEditor({
     const [field, setField] = useState(initial);
     const existing = fields.includes(initial);
     const patch = (changes: Partial<RepeaterField>) => setField({ ...field, ...changes });
+    const unitMode = field.variable_unit ? 'variable' : field.unit != null ? 'fixed' : 'none';
     const valid =
         field.label.trim() &&
+        (field.type !== 'number' || unitMode !== 'fixed' || field.unit?.trim()) &&
         (field.type !== 'catalog' || !!field.catalog_id) &&
         (field.type !== 'select' || field.options?.some((o) => o.trim())) &&
         (field.type !== 'formula' || field.expression?.trim());
@@ -225,7 +237,7 @@ function FieldEditor({
                 const next = {
                     ...field,
                     label: field.label.trim(),
-                    key: fieldKey(field, new Set(fields.map((f) => f.key))),
+                    key: fieldKey(field, new Set([...originalFields, ...fields].map((f) => f.key))),
                 };
                 update(existing ? fields.map((f) => (f === initial ? next : f)) : [...fields, next]);
             }}
@@ -255,6 +267,7 @@ function FieldEditor({
                                 expression: undefined,
                                 instructions: undefined,
                                 unit: undefined,
+                                variable_unit: undefined,
                                 decimal_places: undefined,
                             });
                     }}
@@ -291,6 +304,48 @@ function FieldEditor({
                         onChange={(e) => patch({ options: e.target.value.split('\n') })}
                     />
                 </PropertyOptions>
+            )}
+            {field.type === 'number' && (
+                <div className="grid min-w-0 gap-2">
+                    <Label htmlFor={`${id}-unit`}>{t('repeater.unit')}</Label>
+                    <Select
+                        value={unitMode}
+                        onValueChange={(mode) => {
+                            if (mode)
+                                patch({
+                                    variable_unit: mode === 'variable',
+                                    unit: mode === 'fixed' ? (field.unit ?? '') : undefined,
+                                });
+                        }}
+                    >
+                        <SelectTrigger id={`${id}-unit`} className="w-full">
+                            <SelectValue>
+                                {t(
+                                    unitMode === 'variable'
+                                        ? 'repeater.unitVariable'
+                                        : unitMode === 'fixed'
+                                          ? 'repeater.unitFixed'
+                                          : 'repeater.unitNone',
+                                )}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="none">{t('repeater.unitNone')}</SelectItem>
+                            <SelectItem value="fixed">{t('repeater.unitFixed')}</SelectItem>
+                            <SelectItem value="variable">{t('repeater.unitVariable')}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    {unitMode === 'fixed' && (
+                        <Input
+                            required
+                            aria-label={t('repeater.unitFor', { name: field.label })}
+                            maxLength={50}
+                            placeholder={t('unitExample')}
+                            value={field.unit ?? ''}
+                            onChange={(e) => patch({ unit: e.target.value })}
+                        />
+                    )}
+                </div>
             )}
             {field.type === 'formula' && (
                 <>
@@ -357,6 +412,8 @@ function fieldData(fields: RepeaterField[]) {
                 unit: field.unit?.trim() || null,
                 decimal_places: field.decimal_places ?? 2,
             };
+        if (field.type === 'number' && field.variable_unit) return { ...base, variable_unit: true };
+        if (field.type === 'number' && field.unit?.trim()) return { ...base, unit: field.unit.trim() };
         if (field.type === 'catalog') return { ...base, catalog_id: field.catalog_id };
         if (field.type === 'select') return { ...base, options: field.options?.map((o) => o.trim()).filter(Boolean) };
         return base;

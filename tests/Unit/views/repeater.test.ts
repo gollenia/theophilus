@@ -3,9 +3,11 @@ import test from 'node:test';
 import { formatNumber } from '../../../resources/js/components/views/table/propertyFormatting.ts';
 import {
     calculate,
+    fieldUnit,
     fieldValue,
     move,
     normalizeRow,
+    previewUnit,
     type RepeaterField,
     summarize,
 } from '../../../resources/js/components/views/table/repeater.ts';
@@ -79,4 +81,19 @@ test('moving an entry respects both list boundaries and preserves the original r
         rows.map((row) => row.reps),
         [12, 10, 8],
     );
+});
+
+test('row units stay with the number, including zero, without affecting arithmetic', () => {
+    const quantity = { ...weight, variable_unit: true };
+    const first = normalizeRow([quantity], { weight: '0', _unit_weight: ' g ' });
+    assert.deepEqual(first, { weight: 0, _unit_weight: 'g' });
+    assert.equal(fieldUnit(quantity, first), 'g');
+    assert.equal(fieldUnit({ ...weight, unit: 'kg' }, {}), 'kg');
+    assert.deepEqual(normalizeRow([quantity], { weight: '', _unit_weight: 'g' }), {});
+    const mixed = [{}, first, { weight: 3, _unit_weight: 'EL' }];
+    assert.equal(previewUnit(mixed, quantity, 'first'), 'g');
+    assert.equal(previewUnit(mixed, quantity, 'last'), 'EL');
+    assert.equal(previewUnit(mixed, quantity, 'sum'), undefined);
+    assert.equal(previewUnit([first, first], quantity, 'sum'), 'g');
+    assert.equal(fieldValue(volume, { ...mixed[2], reps: 2 }), 6);
 });

@@ -3,6 +3,27 @@
 @import './annotation-font.css';
 @import './editor-marker.css';
 
+/* Keep the document as the scroll container. Stack below 120px per column. */
+.editor-column-grid {
+    grid-template-columns: var(--column-tracks);
+}
+
+@container columns (width < 360px) {
+    .editor-column-grid[data-columns="3"] {
+        grid-template-columns: minmax(0, 1fr);
+        & > * { padding-inline: 0; border-inline-width: 0; }
+        & > * > [data-column-resizer] { display: none; }
+    }
+}
+
+@container columns (width < 240px) {
+    .editor-column-grid[data-columns="2"] {
+        grid-template-columns: minmax(0, 1fr);
+        & > * { padding-inline: 0; border-inline-width: 0; }
+        & > * > [data-column-resizer] { display: none; }
+    }
+}
+
 @font-face {
     font-family: 'Adwaita Sans';
     src: url('../fonts/adwaita/AdwaitaSans-Regular.woff2') format('woff2');
