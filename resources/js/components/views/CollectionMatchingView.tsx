@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { show } from '@/routes/collections/matching';
 import { MatchingInspector } from './MatchingInspector';
 import { MatchingResults } from './MatchingResults';
-import { catalogFields, type MatchingView, samePath } from './matching';
+import { automaticMatching, catalogFields, type MatchingView, samePath } from './matching';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 import { ViewToolbarSlot } from './ViewToolbarSlot';
 
@@ -34,9 +34,9 @@ export function CollectionMatchingView({
     catalogs,
 }: Props) {
     const { t } = useTranslation('collections');
-    const config = data.view.settings?.matching;
     const url = show.url({ workspace, collection });
     const fields = catalogFields(properties);
+    const config = data.view.settings?.matching ?? automaticMatching(fields);
     const valid = config?.fields.every((p) => fields.some((f) => f.catalog === config.catalog && samePath(f.path, p)));
     const catalog = config && catalogs[config.catalog];
     const configure = (
@@ -50,9 +50,27 @@ export function CollectionMatchingView({
             {editable && (
                 <>
                     <ViewToolbarSlot target={inspector}>
-                        <MatchingInspector key={JSON.stringify(config)} url={url} data={data} properties={properties} />
+                        <MatchingInspector
+                            key={JSON.stringify(config)}
+                            config={config}
+                            url={url}
+                            data={data}
+                            properties={properties}
+                        />
                     </ViewToolbarSlot>
-                    <ViewToolbarSlot target={toolbar}>{configure}</ViewToolbarSlot>
+                    {valid && catalog && (
+                        <ViewToolbarSlot target={toolbar}>
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                title={t('matchConfigure')}
+                                aria-label={t('matchConfigure')}
+                                onClick={openInspector}
+                            >
+                                <Settings2 />
+                            </Button>
+                        </ViewToolbarSlot>
+                    )}
                 </>
             )}
             {config && valid && catalog ? (
@@ -74,8 +92,8 @@ export function CollectionMatchingView({
                 />
             ) : (
                 <div className="space-y-3 py-10 text-center text-sm text-muted-foreground">
-                    <p>{config ? t('matchError') : t('matchSetup')}</p>
-                    {editable && configure}
+                    <p>{!fields.length ? t('matchNoFields') : editable ? t('matchChooseFields') : t('matchSetup')}</p>
+                    {editable && fields.length > 0 && configure}
                 </div>
             )}
         </>

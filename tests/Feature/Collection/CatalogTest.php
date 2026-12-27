@@ -31,6 +31,25 @@ beforeEach(function () {
     $this->entry = ['id' => 'apple', 'names' => ['de' => 'Testapfel'], 'values' => ['kcal' => 52]];
 });
 
+it('shares localized ingredient synonyms across the manager and picker after renaming', function () {
+    $this->user->update(['locale' => 'de']);
+    [$catalog, $items] = catalogSnapshot($this, 'ingredients');
+    $this->postJson($this->url, [
+        'code' => 'ingredients', 'version' => $catalog['version'],
+        'entries' => [['id' => 'egg', 'version' => $items['egg']['version'], 'names' => ['de' => 'Hühnerei']]],
+    ])->assertRedirect();
+
+    $egg = catalogSnapshot($this, 'ingredients')[1]['egg'];
+    expect($egg['search'])->toContain('Ei', 'Eier', 'Hühnerei')
+        ->and($egg['otherNames'])->toContain('egg');
+
+    $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Ingredient', 'catalog_id' => 'ingredients'])->assertRedirect();
+    $this->get(route('collections.show', [$this->workspace, $this->collection]))
+        ->assertOk()->assertInertia(fn ($page) => $page
+            ->where('catalogs.ingredients.items.egg.search', $egg['search'])
+            ->where('catalogs.ingredients.items.egg.otherNames', $egg['otherNames']));
+});
+
 it('keeps package overrides scoped and restores names', function () {
     $registry = app(CatalogRegistry::class);
     $original = $registry->items($this->workspace->id, 'ingredients')['apple'];

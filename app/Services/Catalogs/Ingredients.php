@@ -35,12 +35,16 @@ final class Ingredients implements CatalogProvider
                 $image = $raw[$image]['parent'] ?? null;
             }
             $names = [];
+            $synonyms = [];
             foreach ($entry['names'] as $locale => $translation) {
+                if (! empty($translation['synonyms'])) {
+                    $synonyms[$locale] = $translation['synonyms'];
+                }
                 if (isset($translation['name'])) {
                     $names[$locale] = $translation['name'];
                 }
             }
-            $result[$code] = ['names' => $names, 'image' => $image ? '/build/ingredients/'.$image.'.webp' : null,
+            $result[$code] = ['names' => $names, 'synonyms' => $synonyms, 'image' => $image ? '/build/ingredients/'.$image.'.webp' : null,
                 'values' => array_intersect_key($entry, array_flip(['family', 'parent'])), 'deleted' => isset($retired[$code])];
         }
 

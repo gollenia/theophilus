@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { availableViewPresentation, readViewPresentation, saveViewPresentation } from '../../../resources/js/components/views/viewPresentation.ts';
+import { availableViewPresentation, readViewPresentation, saveViewPresentation, viewTabTitle } from '../../../resources/js/components/views/viewPresentation.ts';
 
 test('restores the last selected view independently for each collection', () => {
     const values = new Map<string, string>();
@@ -39,4 +39,14 @@ test('restores a dashboard only while the view is available', () => {
     assert.equal(saved, 'dashboard');
     assert.equal(availableViewPresentation(saved, ['table', 'dashboard']), 'dashboard');
     assert.equal(availableViewPresentation(saved, ['table']), 'table');
+});
+
+test('shows current defaults only on the corresponding view and keeps custom titles', () => {
+    for (const name of [undefined, 'Match', 'Abgleich', 'Was passt?', 'What fits?'])
+        assert.equal(viewTabTitle('matching', name, 'Katalogabfrage'), 'Katalogabfrage');
+    for (const name of [undefined, 'Alle Einträge', 'All entries'])
+        assert.equal(viewTabTitle('table', name, 'Tabelle'), 'Tabelle');
+    assert.equal(viewTabTitle('matching', 'Kochideen', 'Katalogabfrage'), 'Kochideen');
+    assert.equal(viewTabTitle('table', 'Rezepte', 'Tabelle'), 'Rezepte');
+    assert.equal(viewTabTitle('list', 'Alle Einträge', 'Liste'), 'Alle Einträge');
 });

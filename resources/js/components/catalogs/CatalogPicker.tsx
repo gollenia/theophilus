@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { ChevronsUpDown, X } from 'lucide-react';
+import { ChevronsUpDown, Plus, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { CollectionIcon } from '@/components/views/CollectionIcon';
 import type { Catalog, CatalogItem, Catalogs } from './catalog';
 import { catalogIds } from './catalog';
+import { searchCatalogItems } from './catalogSearch';
 
 export function CatalogSelect({ value, change }: { value?: string; change: (id: string) => void }) {
     const { t } = useTranslation('catalog');
@@ -115,32 +116,47 @@ export function CatalogSelection({
 
 export function CatalogPicker({
     multiple = false,
-    compact = false,
+    addLabel,
+    immediate = false,
     catalog,
     value,
     onSave,
     onClose,
 }: {
     multiple?: boolean;
-    compact?: boolean;
+    addLabel?: string;
+    immediate?: boolean;
     catalog?: Catalog;
     value?: string | null;
     onSave: (v: string | null) => void;
     onClose?: () => void;
 }) {
-    const { t } = useTranslation('catalog');
+    const { t, i18n } = useTranslation('catalog');
     const [open, setOpen] = useState(!!onClose);
     const [search, query] = useState('');
     const [limit, setLimit] = useState(50);
     const [ids, setIds] = useState(() => catalogIds(value));
+    function encode(next: string[]) {
+        return next.length > 1 ? JSON.stringify(next) : (next[0] ?? null);
+    }
+    function changeSelection(next: string[]) {
+        setIds(next);
+        if (immediate) {
+            onSave(encode(next));
+            query('');
+            setLimit(50);
+        }
+    }
     function toggle(id: string) {
-        setIds((current) => (current.includes(id) ? current.filter((code) => code !== id) : [...current, id]));
+        changeSelection(ids.includes(id) ? ids.filter((code) => code !== id) : [...ids, id]);
     }
     const selected = catalog?.items?.[value ?? ''];
     const matches = open
-        ? Object.values(catalog?.items ?? {})
-              .filter((i) => !i.deleted && !i.disabled && matchesItem(i, search))
-              .sort((a, b) => rank(a, search) - rank(b, search) || a.name.localeCompare(b.name))
+        ? searchCatalogItems(
+              Object.values(catalog?.items ?? {}).filter((item) => !item.deleted && !item.disabled),
+              search,
+              i18n.language,
+          )
         : [];
     function choose(id: string | null) {
         onSave(id);
@@ -152,6 +168,7 @@ export function CatalogPicker({
             open={open}
             onOpenChange={(v) => {
                 if (v && multiple) setIds(catalogIds(value));
+                if (v && immediate) query('');
                 setOpen(v);
                 if (!v) onClose?.();
             }}
@@ -163,30 +180,31 @@ export function CatalogPicker({
                         aria-expanded={open}
                         type="button"
                         variant="outline"
-                        className="w-full justify-between px-2"
-                        aria-label={catalog?.name ?? t('catalog')}
+                        className={addLabel ? 'h-11 rounded-full px-3 shadow-none' : 'w-full justify-between px-2'}
+                        aria-label={addLabel ?? catalog?.name ?? t('catalog')}
                     />
                 }
             >
-                {value && multiple ? (
-                    compact ? (
-                        <span className="truncate">
-                            {catalogIds(value)
-                                .map((id) => catalog?.items?.[id]?.name ?? id)
-                                .join(', ')}
-                        </span>
-                    ) : (
-                        <CatalogSelection catalog={catalog} value={value} multiple />
-                    )
-                ) : selected ? (
-                    <CatalogLabel item={selected} />
+                {addLabel ? (
+                    <>
+                        <Plus aria-hidden="true" />
+                        {addLabel}
+                    </>
                 ) : (
-                    t('select')
+                    <>
+                        {value && multiple ? (
+                            <CatalogSelection catalog={catalog} value={value} multiple />
+                        ) : selected ? (
+                            <CatalogLabel item={selected} />
+                        ) : (
+                            t('select')
+                        )}
+                        <ChevronsUpDown />
+                    </>
                 )}
-                <ChevronsUpDown />
             </PopoverTrigger>
             <PopoverContent className="w-80 max-w-[90vw] p-0" align="start" onKeyDown={(e) => e.stopPropagation()}>
-                {multiple && ids.length > 0 && (
+                {multiple && !addLabel && ids.length > 0 && (
                     <div className="flex max-h-32 flex-wrap gap-1 overflow-y-auto p-2">
                         {ids.map((id) => (
                             <Button
@@ -240,30 +258,19 @@ export function CatalogPicker({
                 </Command>
                 {multiple && (
                     <div className="flex justify-between gap-2 border-t border-neutral-300 p-2 dark:border-neutral-700">
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setIds([])}>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => changeSelection([])}>
                             {t('clear')}
                         </Button>
                         <Button
                             type="button"
                             size="sm"
-                            onClick={() => choose(ids.length > 1 ? JSON.stringify(ids) : (ids[0] ?? null))}
+                            onClick={() => (immediate ? setOpen(false) : choose(encode(ids)))}
                         >
-                            {t('save')}
+                            {immediate ? t('done') : t('save')}
                         </Button>
                     </div>
                 )}
             </PopoverContent>
         </Popover>
     );
-}
-function rank(item: CatalogItem, query: string) {
-    const key = query.trim().toLocaleLowerCase();
-    if (!key) return 0;
-    const name = item.name.toLocaleLowerCase();
-    if (name === key || item.code.toLocaleLowerCase() === key) return 0;
-    if (name.startsWith(key) || item.code.toLocaleLowerCase().startsWith(key)) return 1;
-    return 2;
-}
-export function matchesItem(item: CatalogItem, query: string) {
-    return [item.code, item.name, item.search].join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
 }

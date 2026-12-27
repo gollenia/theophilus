@@ -46,6 +46,7 @@ import {
     readViewPresentation,
     saveViewPresentation,
     type ViewPresentation,
+    viewTabTitle,
 } from '@/components/views/viewPresentation';
 import { ConnectionIndicator } from '@/components/workspace/ConnectionIndicator';
 import { PagePicker } from '@/components/workspace/PagePicker';
@@ -393,7 +394,7 @@ function CollectionShowContent({
                                         <CollectionViewTab
                                             key={type}
                                             presentation={type}
-                                            name={viewNames[type] ?? fallback}
+                                            name={viewTabTitle(type, viewNames[type], fallback)}
                                             icon={icon}
                                             customIcon={viewIcons[type]}
                                             active={activePresentation === type}

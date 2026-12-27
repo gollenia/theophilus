@@ -14,7 +14,8 @@ export type CatalogItem = {
     name: string;
     icon?: string;
     image?: string;
-    search?: string;
+    search?: string[];
+    otherNames?: string[];
     deleted: boolean;
     disabled?: boolean;
     values: RepeaterRow;

@@ -1,5 +1,10 @@
 import { catalogIds } from '../catalogs/catalog.ts';
-import { type CollectionFilters, collectionMatcher, filterFields } from './collectionFilters.ts';
+import {
+    type CollectionFilters,
+    collectionMatcher,
+    emptyCollectionFilters,
+    filterFields,
+} from './collectionFilters.ts';
 import { type RepeaterRow, readRows } from './table/repeater.ts';
 import type { CollectionEntry, CollectionProperty } from './table/types';
 
@@ -14,9 +19,9 @@ export type Matching = {
 export type MatchingView = {
     user: number;
     view: { id: number; settings?: { matching?: Matching } | null };
-    sources: { id: number; name: string }[];
+    sources: { id: number; name: string; catalogs: string[] }[];
 };
-export type Personal = { added: string[]; excluded: string[]; minimum: number };
+export type Personal = { added: string[]; excluded: string[]; maxMissing: 0 | 1 | 2 | null };
 export function catalogFields(properties: CollectionProperty[]) {
     return filterFields(properties).flatMap((p) => {
         const catalog = p.nested?.catalog_id ?? p.configuration?.catalog_id;
@@ -24,6 +29,11 @@ export function catalogFields(properties: CollectionProperty[]) {
             ? [{ catalog, label: p.name, path: { property_id: p.id, field: p.nested?.key } }]
             : [];
     });
+}
+export function automaticMatching(fields: ReturnType<typeof catalogFields>): Matching | undefined {
+    if (fields.length !== 1) return undefined;
+    const [{ catalog, path }] = fields;
+    return { catalog, fields: [path], source: null, stock: [], filters: emptyCollectionFilters };
 }
 export function samePath(a: Path, b: Path) {
     return a.property_id === b.property_id && a.field === b.field;
@@ -59,29 +69,46 @@ export function available(stock: Set<string>, personal: Personal) {
     for (const id of personal.excluded) ids.delete(id);
     return ids;
 }
-export function rankMatches(entries: CollectionEntry[], fields: Path[], stock: Set<string>, minimum: number) {
+export function rankMatches(
+    entries: CollectionEntry[],
+    fields: Path[],
+    stock: Set<string>,
+    maxMissing: 0 | 1 | 2 | null,
+) {
     return entries
         .flatMap((entry) => {
             const needed = references(entry, fields);
             const missing = [...needed].filter((id) => !stock.has(id));
             const count = needed.size - missing.length;
-            if (!count || count * 100 < minimum * needed.size) return [];
-            return [{ entry, missing, count, total: needed.size, ratio: count / needed.size }];
+            if (!count || (maxMissing !== null && missing.length > maxMissing)) return [];
+            return [{ entry, missing, count, total: needed.size }];
         })
-        .sort((a, b) => b.ratio - a.ratio);
+        .sort((a, b) => b.count * a.total - a.count * b.total);
+}
+export function readPreferences(data: unknown): Personal {
+    const isList = (value: unknown): value is string[] =>
+        Array.isArray(value) && value.every((id) => typeof id === 'string');
+    if (
+        data &&
+        typeof data === 'object' &&
+        'added' in data &&
+        'excluded' in data &&
+        isList(data.added) &&
+        isList(data.excluded)
+    ) {
+        const limit = 'maxMissing' in data ? data.maxMissing : null;
+        return {
+            added: data.added,
+            excluded: data.excluded,
+            maxMissing: limit === 0 || limit === 1 || limit === 2 ? limit : null,
+        };
+    }
+    return { added: [], excluded: [], maxMissing: null };
 }
 export function preferences(key: string): Personal {
     try {
-        const data = JSON.parse(localStorage.getItem(key) ?? 'null');
-        if (
-            Number.isInteger(data?.minimum) &&
-            data.minimum >= 0 &&
-            data.minimum <= 100 &&
-            [data.added, data.excluded].every((ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'))
-        )
-            return data;
+        return readPreferences(JSON.parse(localStorage.getItem(key) ?? 'null'));
     } catch {
-        /* Storage is optional. */
+        return readPreferences(null);
     }
-    return { added: [], excluded: [], minimum: 0 };
 }

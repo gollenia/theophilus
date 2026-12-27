@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'matching' => 'Match',
-    'matching_invalid' => 'Check the selected fields and inventory filters.',
+    'matching' => 'Catalog query',
+    'matching_invalid' => 'Check the selected fields and filters.',
     'template_mismatch' => 'This template does not match the selected collection.',
     'template_in_use' => 'Remove this template as the default in the other collection first.',
     'template_changed' => 'The collection binding has changed. Reload the template.',
@@ -13,7 +13,7 @@ return [
     'repeater_rows' => 'Check the entries and field types. Empty rows are not allowed.',
     'repeater_in_use' => 'Existing entries prevent removing fields or choices or changing field types.',
     'repeater_formula' => 'Check the repeater and numeric field keys in the expression.',
-    'all_entries' => 'All entries',
+    'table' => 'Table',
     'historical' => 'Enter a valid historical date.',
     'passage' => 'Select a valid Bible passage.',
     'api_key' => 'Add your OpenAI API key in settings.',

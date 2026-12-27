@@ -127,7 +127,7 @@ test('renames a view and exposes the saved name on the collection', function (st
     $this->actingAs($user)->patchJson(route('collections.view.rename', [$workspace, $collection]), ['presentation_type' => $type, 'name' => 'Meine Ansicht'])->assertOk()->assertJsonPath('name', 'Meine Ansicht');
     expect($collection->views()->where('presentation_type', $type)->firstOrFail()->name)->toBe('Meine Ansicht');
     $this->get(route('collections.show', [$workspace, $collection]))->assertOk()->assertInertia(fn (Assert $page) => $page->where("viewNames.$type", 'Meine Ansicht'));
-})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list']);
+})->with(['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list', 'matching']);
 
 test('rejects invalid view names and types', function (array $data, string $field) {
     [$user, $workspace, $collection] = availableViewsFixture();

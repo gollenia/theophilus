@@ -12,6 +12,6 @@ test('an editor creates a collection with its default view and navigation node',
         ->assertRedirect();
 
     $this->assertDatabaseHas('collections', ['workspace_id' => $workspace->id, 'name' => 'Projekte']);
-    $this->assertDatabaseHas('views', ['workspace_id' => $workspace->id, 'name' => 'Alle Einträge', 'presentation_type' => 'table']);
+    $this->assertDatabaseHas('views', ['workspace_id' => $workspace->id, 'name' => 'Tabelle', 'presentation_type' => 'table']);
     $this->assertDatabaseHas('navigation_nodes', ['workspace_id' => $workspace->id, 'navigable_type' => 'App\\Models\\Collection']);
 });

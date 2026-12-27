@@ -69,7 +69,15 @@ function ColumnGroup(props: PlateElementProps<TColumnGroupElement>) {
     return (
         <PlateElement {...props} className="my-3 overflow-x-auto">
             <ColumnResizeContext.Provider value={context}>
-                <div ref={ref} className="flex" style={{ minWidth: props.element.children.length * 120 }}>
+                <div
+                    ref={ref}
+                    className={
+                        props.element.showColumnDividers === true
+                            ? 'flex divide-x divide-neutral-300 dark:divide-neutral-700'
+                            : 'flex'
+                    }
+                    style={{ minWidth: props.element.children.length * 120 }}
+                >
                     {props.children}
                 </div>
             </ColumnResizeContext.Provider>

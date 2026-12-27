@@ -86,7 +86,7 @@ class CollectionController extends Controller
             'matchingView' => fn () => $availableViews->contains('matching') ? [
                 'view' => $collection->views()->where('presentation_type', 'matching')->whereNull('archived_at')->first(['id', 'settings']),
                 'user' => request()->user()->id,
-                'sources' => $workspace->collections()->whereNull('archived_at')->whereKeyNot($collection->id)->orderBy('name')->get(['id', 'name']),
+                'sources' => $this->matchingSources($workspace, $collection, app(CatalogRegistry::class)),
             ] : null,
             'ganttView' => $collection->views()->where('presentation_type', 'gantt')->whereNull('archived_at')->first(['id', 'settings']),
             'availableViews' => $availableViews,
@@ -102,6 +102,30 @@ class CollectionController extends Controller
                 ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
                 ->map(fn (Workspace $item): array => $this->workspaceSummary($item)),
         ]);
+    }
+
+    /** @return list<array{id: int, name: string, catalogs: list<string>}> */
+    private function matchingSources(Workspace $workspace, Collection $collection, CatalogRegistry $registry): array
+    {
+        $targets = $registry->referencedCodes($collection->properties);
+        if (! $targets) {
+            return [];
+        }
+
+        $sources = $workspace->collections()->whereNull('archived_at')->whereKeyNot($collection->id)
+            ->with(['properties' => fn ($query) => $query->whereIn('type', ['catalog', 'repeater'])
+                ->select(['id', 'collection_id', 'configuration'])])
+            ->orderBy('name')->get(['id', 'name']);
+
+        $result = [];
+        foreach ($sources as $source) {
+            $codes = array_intersect($targets, $registry->referencedCodes($source->properties));
+            if ($codes) {
+                $result[] = ['id' => $source->id, 'name' => $source->name, 'catalogs' => array_values($codes)];
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -141,7 +165,7 @@ class CollectionController extends Controller
         }
 
         $collection = $workspace->collections()->create(['name' => $request->string('name')->toString()]);
-        $collection->views()->create(['workspace_id' => $workspace->id, 'name' => __('collections.all_entries'), 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
+        $collection->views()->create(['workspace_id' => $workspace->id, 'name' => __('collections.table'), 'presentation_type' => 'table', 'query_definition' => ['sorts' => []]]);
         $workspace->navigationNodes()->create([
             'navigable_type' => Collection::class,
             'navigable_id' => $collection->id,

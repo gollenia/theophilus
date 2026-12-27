@@ -3,7 +3,7 @@ import { Copy, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CatalogEditor, { type CatalogEdit } from '@/components/catalogs/CatalogEditor';
-import { CatalogLabel, matchesItem } from '@/components/catalogs/CatalogPicker';
+import { CatalogLabel } from '@/components/catalogs/CatalogPicker';
 import { type Catalogs, catalogDisplayValue, type Field, type ManagedItem } from '@/components/catalogs/catalog';
 import {
     catalogFilterValue,
@@ -12,6 +12,7 @@ import {
     matchesCatalogValue,
     toggleCatalogFilter,
 } from '@/components/catalogs/catalogFilters';
+import { searchCatalogItems } from '@/components/catalogs/catalogSearch';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
@@ -103,17 +104,11 @@ function Manager({ catalogs, workspace, active, items }: Props) {
     const [limit, setLimit] = useState(60);
     const rows = useMemo(
         () =>
-            filterCatalog(items, catalog.fields, filters, disabledOnly, properties)
-                .filter((item) =>
-                    matchesItem(
-                        {
-                            ...item,
-                            search: [...Object.values(item.names), ...Object.values(item.local ?? {})].join(' '),
-                        },
-                        search,
-                    ),
-                )
-                .sort((a, b) => a.name.localeCompare(b.name, language)),
+            searchCatalogItems(
+                filterCatalog(items, catalog.fields, filters, disabledOnly, properties),
+                search,
+                language,
+            ),
         [search, items, catalog.fields, filters, disabledOnly, language, properties],
     );
     return (

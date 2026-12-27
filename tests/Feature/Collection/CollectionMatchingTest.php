@@ -70,3 +70,24 @@ test('duplicating a matching view remaps the target and preserves external inven
         ->and($matching['stock'])->toBe($this->config['stock'])
         ->and($matching['source'])->toBe($this->config['source']);
 });
+
+test('matching offers only active sources with a shared direct or repeater catalog', function () {
+    foreach (['Direct' => 'ingredients', 'Different' => 'places', 'Archived' => 'ingredients'] as $name => $code) {
+        $source = $this->workspace->collections()->create(['name' => $name, 'archived_at' => $name === 'Archived' ? now() : null]);
+        $source->properties()->create(['key' => 'items', 'name' => 'Items', 'type' => 'catalog', 'configuration' => ['catalog_id' => $code, 'multiple' => true]]);
+    }
+    $this->workspace->collections()->create(['name' => 'Empty']);
+    $url = route('collections.show', [$this->workspace, $this->target]);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->has('matchingView.sources', 2)
+        ->where('matchingView.sources.0.name', 'Direct')
+        ->where('matchingView.sources.0.catalogs', ['ingredients'])
+        ->where('matchingView.sources.1.name', 'Stock')
+        ->where('matchingView.sources.1.catalogs', ['ingredients']));
+
+    $this->target->properties()->create(['key' => 'places', 'name' => 'Places', 'type' => 'catalog', 'configuration' => ['catalog_id' => 'places']]);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->has('matchingView.sources', 3)
+        ->where('matchingView.sources.0.name', 'Different')
+        ->where('matchingView.sources.0.catalogs', ['places']));
+});

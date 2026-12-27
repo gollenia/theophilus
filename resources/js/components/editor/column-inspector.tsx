@@ -1,11 +1,13 @@
 import { setColumns } from '@platejs/layout';
 import { Columns2 as SectionIcon } from 'lucide-react';
 import type { TElement } from 'platejs';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SelectedTable } from '@/components/editor/table-inspector';
 import { Button } from '@/components/ui/button';
 import { FieldLegend, FieldSet } from '@/components/ui/field';
 import { InspectorSection } from '@/components/ui/inspector-section';
+import { Switch } from '@/components/ui/switch';
 
 export function ColumnInspector({
     columns,
@@ -19,14 +21,17 @@ export function ColumnInspector({
     const { t: tEditor } = useTranslation('editor');
 
     const { editor, element } = columns;
-    function changeCount(count: number) {
+    const dividerId = useId();
+    function update(change: { count: number } | { showColumnDividers: boolean }) {
+        if (!canEdit || editor.api.isReadOnly()) return;
         const path =
             editor.api.findPath(element) ??
             (typeof element.id === 'string'
                 ? editor.api.node<TElement>({ at: [], match: { id: element.id } })?.[1]
                 : undefined);
         if (!path) return;
-        setColumns(editor, { at: path, columns: count });
+        if ('count' in change) setColumns(editor, { at: path, columns: change.count });
+        else editor.tf.setNodes(change, { at: path });
         const updated = editor.api.node<TElement>(path);
         if (updated) onChange({ editor, element: updated[0] });
     }
@@ -46,7 +51,7 @@ export function ColumnInspector({
                                 variant={element.children.length === count ? 'secondary' : 'ghost'}
                                 aria-pressed={element.children.length === count}
                                 disabled={!canEdit}
-                                onClick={() => changeCount(count)}
+                                onClick={() => update({ count })}
                             >
                                 {count} {tEditor('columns')}
                             </Button>
@@ -54,6 +59,17 @@ export function ColumnInspector({
                     </div>
                 </FieldSet>
                 <p className="text-xs text-muted-foreground">{tEditor('resizeColumnsHint')}</p>
+                <div className="flex items-center justify-between gap-2">
+                    <label htmlFor={dividerId} className="text-sm">
+                        {tEditor('showColumnDividers')}
+                    </label>
+                    <Switch
+                        id={dividerId}
+                        checked={element.showColumnDividers === true}
+                        disabled={!canEdit}
+                        onCheckedChange={(showColumnDividers) => update({ showColumnDividers })}
+                    />
+                </div>
             </div>
         </InspectorSection>
     );

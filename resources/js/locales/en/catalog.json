@@ -20,6 +20,7 @@
     "filterByValue": "Filter by “{{field}} = {{value}}”",
     "removeValueFilter": "Remove filter “{{field}} = {{value}}”",
     "disabledOnly": "Inactive entries only",
+    "done": "Done",
     "save": "Save",
     "cancel": "Cancel",
     "remove": "Delete",

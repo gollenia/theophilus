@@ -92,7 +92,7 @@ final class CatalogRegistry
      * @param  iterable<Property>  $properties
      * @return list<string>
      */
-    private function referencedCodes(iterable $properties): array
+    public function referencedCodes(iterable $properties): array
     {
         $codes = [];
         foreach ($properties as $property) {
@@ -154,6 +154,7 @@ final class CatalogRegistry
         foreach ($rows as $row) {
             $base = $items[$row->code] ?? [];
             $items[$row->code] = [
+                'synonyms' => $base['synonyms'] ?? [],
                 'names' => $base['names'] ?? [], 'local' => json_decode($row->names, true),
                 'values' => ($base['values'] ?? []) + json_decode($row->attributes, true),
                 'image' => $base['image'] ?? null, 'icon' => $row->icon,
@@ -166,6 +167,15 @@ final class CatalogRegistry
             $names = ($item['local'] ?? []) + $item['names'];
             $item['name'] = $names[$locale] ?? $names['en'] ?? (reset($names) ?: (string) $key);
             $item['code'] = (string) $key;
+            $terms = $item['synonyms'] ?? [];
+            foreach ([$item['names'], $item['local'] ?? []] as $translations) {
+                foreach ($translations as $language => $name) {
+                    $terms[$language][] = $name;
+                }
+            }
+            $item['search'] = array_values(array_unique($terms[$locale] ?? []));
+            unset($terms[$locale], $item['synonyms']);
+            $item['otherNames'] = array_values(array_unique(array_merge(...array_values($terms))));
         }
 
         return $items;
@@ -219,7 +229,7 @@ final class CatalogRegistry
             if (! isset($result[$code])) {
                 continue;
             }
-            $result[$code]['items'] = array_map(fn ($item) => array_diff_key($item, ['names' => 1, 'local' => 1]) + ['search' => implode(' ', array_unique([...array_values($item['names']), ...array_values($item['local'] ?? [])]))], $this->items($workspace, $code));
+            $result[$code]['items'] = array_map(fn ($item) => array_diff_key($item, ['names' => 1, 'local' => 1]), $this->items($workspace, $code));
         }
 
         return $result;

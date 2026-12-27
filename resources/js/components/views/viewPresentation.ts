@@ -47,3 +47,13 @@ export function availableViewPresentation(
 ): ViewPresentation {
     return presentation === 'table' || availableViews.includes(presentation) ? presentation : 'table';
 }
+
+// Older views stored their default titles alongside custom names.
+const previousTitles: Partial<Record<ViewPresentation, string[]>> = {
+    table: ['Alle Einträge', 'All entries'],
+    matching: ['Abgleich', 'Match', 'Was passt?', 'What fits?'],
+};
+
+export function viewTabTitle(type: ViewPresentation, saved: string | undefined, fallback: string) {
+    return !saved || previousTitles[type]?.includes(saved) ? fallback : saved;
+}

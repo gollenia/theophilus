@@ -138,7 +138,7 @@ export function AddCollectionView({
             />
             <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] space-y-3">
                 <p className="text-sm font-medium">{tView('addNewView')}</p>
-                <div className="grid grid-cols-3 gap-1">
+                <div className="grid w-88 max-w-full grid-cols-3 gap-1">
                     {choices.map(({ label, icon: Icon, disabled, reason, action }) => (
                         <button
                             key={label}
@@ -149,10 +149,10 @@ export function AddCollectionView({
                                 setOpen(false);
                                 action?.();
                             }}
-                            className="flex h-16 w-22 flex-col items-center justify-center gap-1 rounded-md text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-md text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <Icon aria-hidden="true" className="size-5" />
-                            <span>{tView(label)}</span>
+                            <span className="max-w-full wrap-anywhere">{tView(label)}</span>
                         </button>
                     ))}
                 </div>

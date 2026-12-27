@@ -230,6 +230,7 @@
     "childPageColumnsHint": "Bei wenig Platz werden weniger Spalten angezeigt.",
     "columns": "Spalten",
     "count": "Anzahl",
+    "showColumnDividers": "Trennlinien zwischen den Spalten",
     "resizeColumnsHint": "Die Breite lässt sich an den Trennlinien zwischen den Spalten ändern.",
     "equation": "Formel",
     "equationFontClassic": "Klassisch",

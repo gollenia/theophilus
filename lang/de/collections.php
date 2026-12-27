@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'matching' => 'Abgleich',
-    'matching_invalid' => 'Bitte prüfe die ausgewählten Felder und Vorratsfilter.',
+    'matching' => 'Katalogabfrage',
+    'matching_invalid' => 'Bitte prüfe die ausgewählten Felder und Filter.',
     'template_mismatch' => 'Diese Vorlage passt nicht zur gewählten Sammlung.',
     'template_in_use' => 'Entferne die Vorlage zuerst als Standardvorlage der anderen Sammlung.',
     'template_changed' => 'Die Zuordnung hat sich geändert. Lade die Vorlage neu.',
@@ -13,7 +13,7 @@ return [
     'repeater_rows' => 'Prüfe die Einträge und Feldtypen. Leere Zeilen sind nicht erlaubt.',
     'repeater_in_use' => 'Gespeicherte Einträge schützen diese Felder und Optionen vor dem Entfernen oder einem Typwechsel.',
     'repeater_formula' => 'Prüfe den Repeater und die numerischen Feldschlüssel im Ausdruck.',
-    'all_entries' => 'Alle Einträge',
+    'table' => 'Tabelle',
     'historical' => 'Bitte ein gültiges historisches Datum eingeben.',
     'passage' => 'Bitte eine gültige Bibelstelle auswählen.',
     'api_key' => 'Bitte hinterlege deinen OpenAI-API-Schlüssel in den Einstellungen.',

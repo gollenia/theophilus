@@ -230,6 +230,7 @@
     "childPageColumnsHint": "Fewer columns are shown when space is limited.",
     "columns": "Columns",
     "count": "Count",
+    "showColumnDividers": "Show dividers between columns",
     "resizeColumnsHint": "Drag the dividers between columns to adjust their width.",
     "equation": "Equation",
     "equationFontClassic": "Classic",

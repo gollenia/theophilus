@@ -2,6 +2,18 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.3](https://github.com/gollenia/theophilus/tree/v1.9.3) – 2026-12-27
+
+### Neu
+
+- Im Inspektor des Spaltenblocks kannst du Trennlinien zwischen den Spalten einblenden. Standardmäßig sind sie ausgeschaltet.
+
+### Verbesserungen
+
+- Die Ansicht **Abgleich** heißt jetzt **Katalogabfrage**, die Standardansicht **Tabelle**. Bei einem eindeutigen Katalogfeld kannst du direkt loslegen. Als optionale Quelle stehen nur Sammlungen mit demselben Katalog zur Auswahl.
+- Die Katalogabfrage zeigt ausgewählte Einträge mit Bild und Namen. Pro Treffer siehst du, wie viel vorhanden ist und was fehlt. Über das Menü kannst du die Anzahl fehlender Einträge begrenzen.
+- Katalogverwaltung und Auswahlfelder durchsuchen auch die Synonyme des Zutatenkatalogs. Exakte Treffer in deiner Sprache stehen oben. So findest du „Ei“ auch über „Eier“.
+
 ## [v1.9.2](https://github.com/gollenia/theophilus/tree/v1.9.2) – 2026-12-26
 
 ### Neu
