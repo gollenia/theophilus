@@ -3,16 +3,28 @@ import type { formatMusic } from '@/components/editor/music';
 
 export function MusicSongView({ song }: { song: ReturnType<typeof formatMusic> }) {
     return (
-        <div className="space-y-4 overflow-x-auto text-base">
-            {song.title && <p className="font-semibold">{song.title}</p>}
-            {song.subtitle && <p>{song.subtitle}</p>}
+        <div data-song className="space-y-4 overflow-x-auto text-base">
+            {song.title && (
+                <p data-song-heading className="font-semibold">
+                    {song.title}
+                </p>
+            )}
+            {song.subtitle && <p data-song-heading>{song.subtitle}</p>}
             {song.paragraphs.map((paragraph, index) => (
-                <div key={paragraph.id} className={`flex flex-col gap-4 ${index > 0 && paragraph.label ? 'pt-4' : ''}`}>
-                    {paragraph.label && <p className="font-medium">{paragraph.label}</p>}
+                <div
+                    data-song-section
+                    key={paragraph.id}
+                    className={`flex flex-col gap-4 ${index > 0 && paragraph.label ? 'pt-4' : ''}`}
+                >
+                    {paragraph.label && (
+                        <p data-song-heading className="font-medium">
+                            {paragraph.label}
+                        </p>
+                    )}
                     {paragraph.lines.map((line) => {
                         const hasChords = line.parts.some((part) => part.chords);
                         return (
-                            <div key={line.id} className="flex w-max whitespace-pre">
+                            <div data-song-line key={line.id} className="flex w-max whitespace-pre">
                                 {line.parts.map((part) =>
                                     part.comment ? (
                                         <span key={part.id} className="italic">

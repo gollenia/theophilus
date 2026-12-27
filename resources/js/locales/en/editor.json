@@ -439,6 +439,7 @@
     "increaseTextSize": "Increase text size",
     "exitFullScreen": "Exit full screen",
     "enterFullScreen": "Enter full screen",
+    "twoColumnLayout": "Two-column layout",
     "viewSettings": "View settings",
     "closePresentationMode": "Close presentation mode",
     "couldNotLoadTheEmbeddedBlock": "Could not load the embedded block.",

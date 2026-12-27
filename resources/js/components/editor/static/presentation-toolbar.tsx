@@ -1,4 +1,4 @@
-import { ChevronsLeftRight, Maximize, Minimize, Minus, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronsLeftRight, Columns2, Maximize, Minimize, Minus, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { type RefObject, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { readingProgress } from '@/components/editor/static/presentation-time';
@@ -12,6 +12,8 @@ type ViewControls = {
     setTextScale: (value: number) => void;
     fullWidth: boolean;
     setFullWidth: (value: boolean) => void;
+    twoColumns: boolean;
+    setTwoColumns: (value: boolean) => void;
     fullscreen: boolean;
     fullscreenPending: boolean;
     toggleFullscreen: () => void;
@@ -22,6 +24,8 @@ function ViewControls({
     setTextScale,
     fullWidth,
     setFullWidth,
+    twoColumns,
+    setTwoColumns,
     fullscreen,
     fullscreenPending,
     toggleFullscreen,
@@ -65,6 +69,17 @@ function ViewControls({
                 onClick={() => setFullWidth(!fullWidth)}
             >
                 <ChevronsLeftRight aria-hidden="true" />
+            </Button>
+            <Button
+                type="button"
+                variant={twoColumns ? 'secondary' : 'ghost'}
+                size="icon-sm"
+                aria-label={tEditor('twoColumnLayout')}
+                aria-pressed={twoColumns}
+                title={tEditor('twoColumnLayout')}
+                onClick={() => setTwoColumns(!twoColumns)}
+            >
+                <Columns2 aria-hidden="true" />
             </Button>
             <Button
                 type="button"
@@ -148,7 +163,7 @@ export function PresentationToolbar({
         <header className="sticky top-0 z-10 flex min-h-12 items-center justify-between gap-2 bg-background px-3 py-2 sm:px-4">
             <PresentationTimer />
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                <div className="hidden items-center gap-1 sm:flex">
+                <div className="hidden items-center gap-1 md:flex">
                     <ViewControls {...controls} />
                 </div>
                 <Popover>
@@ -158,7 +173,7 @@ export function PresentationToolbar({
                                 type="button"
                                 variant="ghost"
                                 size="icon-sm"
-                                className="sm:hidden"
+                                className="md:hidden"
                                 aria-label={tEditor('viewSettings')}
                             />
                         }
@@ -167,7 +182,7 @@ export function PresentationToolbar({
                     </PopoverTrigger>
                     <PopoverContent align="end" className="w-auto gap-3">
                         <PopoverTitle>{tEditor('view')}</PopoverTitle>
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                             <ViewControls {...controls} />
                         </div>
                     </PopoverContent>

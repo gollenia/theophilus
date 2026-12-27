@@ -34,6 +34,11 @@ function serviceWorkerVersion(): Plugin {
     };
 }
 
+function buildCatalogs() {
+    execFileSync(process.execPath, ['scripts/update-ingredients.mjs']);
+    execFileSync(process.execPath, ['scripts/build-countries.mjs']);
+}
+
 export default defineConfig({
     build: {
         emptyOutDir: false,
@@ -47,13 +52,9 @@ export default defineConfig({
         inertia(),
         wayfinder(),
         {
-            name: 'ingredient-icons',
-            configureServer() {
-                execFileSync(process.execPath, ['scripts/update-ingredients.mjs']);
-            },
-            writeBundle() {
-                execFileSync(process.execPath, ['scripts/update-ingredients.mjs']);
-            },
+            name: 'catalog-assets',
+            configureServer: buildCatalogs,
+            writeBundle: buildCatalogs,
         },
         tailwindcss(),
         serviceWorkerVersion(),

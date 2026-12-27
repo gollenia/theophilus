@@ -100,7 +100,7 @@ class HandleInertiaRequests extends Middleware
             },
             'catalogNavigation' => fn () => $request->user() ? app(CatalogRegistry::class)->navigation($request->user()) : [],
             'templates' => function () use ($request) {
-                $workspace = $request->route('workspace');
+                $workspace = $request->route('workspace') ?? $request->attributes->get('article_workspace');
                 if (! $workspace instanceof Workspace || ! $request->user()?->workspaces()->whereKey($workspace->id)->exists()) {
                     return [];
                 }

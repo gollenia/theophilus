@@ -196,6 +196,29 @@ test('creates and saves documents without a title', function () {
     expect($article->fresh()->title)->toBe('');
 });
 
+test('collection documents expose the same workspace templates via both URLs for members only', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
+    $owner = User::factory()->create();
+    $workspace->members()->attach($owner, ['role' => 'owner']);
+    $collection = $workspace->collections()->create(['name' => 'Recipes']);
+    $template = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Recipe', 'is_template' => true, 'template_collection_id' => $collection->id]);
+    $id = $this->actingAs($owner)->postJson(route('collections.entries.store', [$workspace, $collection]), [])->assertCreated()->json('id');
+    $entry = $collection->articles()->findOrFail($id);
+    $shortUrl = route('public-articles.show', $entry->public_id);
+    foreach ([route('articles.show', [$workspace, $entry]), $shortUrl] as $url) {
+        $this->get($url)->assertOk()->assertInertia(fn ($page) => $page
+            ->where('article.collection_id', $collection->id)
+            ->has('templates', 1)
+            ->where('templates.0.id', $template->id)
+            ->where('templates.0.template_collection_id', $collection->id));
+    }
+
+    $recipient = User::factory()->create();
+    $entry->shares()->forceCreate(['invited_by' => $owner->id, 'recipient_user_id' => $recipient->id, 'recipient_email' => $recipient->email,
+        'permission' => 'view', 'token_hash' => hash('sha256', 'entry'), 'accepted_at' => now()]);
+    $this->actingAs($recipient)->get($shortUrl)->assertOk()->assertInertia(fn ($page) => $page->has('templates', 0));
+});
+
 test('a bound template exposes only its schema and copies property blocks into independent collection entries', function () {
     $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
     $editor = User::factory()->create();

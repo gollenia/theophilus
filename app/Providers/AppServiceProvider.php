@@ -12,6 +12,7 @@ use App\Services\Calendar\CollectionDateSource;
 use App\Services\Calendar\TaskDueDateSource;
 use App\Services\Catalogs\CatalogProvider;
 use App\Services\Catalogs\CatalogRegistry;
+use App\Services\Catalogs\Countries;
 use App\Services\Catalogs\Ingredients;
 use App\Services\LocalizationContext;
 use App\Services\OpenAiTranscription;
@@ -36,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->tag([Ingredients::class], CatalogProvider::class);
+        $this->app->tag([Ingredients::class, Countries::class], CatalogProvider::class);
         $this->app->scoped(CatalogRegistry::class, fn ($app) => new CatalogRegistry($app->tagged(CatalogProvider::class)));
         $this->app->bind(AudioTranscriptionProvider::class, OpenAiTranscription::class);
         $this->app->scoped(LocalizationContext::class);

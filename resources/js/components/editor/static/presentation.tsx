@@ -109,7 +109,7 @@ const BaseBlockReferenceKit = [
     createSlatePlugin({ key: 'block_embed', node: { isElement: true, isVoid: true } }).withComponent(EmbeddedBlock),
 ];
 
-export function StaticContent({ value }: { value: Value }) {
+export function StaticContent({ value, twoColumns = false }: { value: Value; twoColumns?: boolean }) {
     const annotations = useContext(StaticAnnotationsContext);
     const hasMargins = annotations.length > 0 || value.some((node) => readBlockMarker(node) !== null);
     const editor = useMemo(
@@ -151,7 +151,10 @@ export function StaticContent({ value }: { value: Value }) {
     return (
         <StaticMarginsContext.Provider value={hasMargins}>
             <StaticToggleProvider value={value}>
-                <EditorStatic editor={editor} className="overflow-visible" />
+                <EditorStatic
+                    editor={editor}
+                    className={twoColumns ? 'presentation-columns overflow-visible' : 'overflow-visible'}
+                />
             </StaticToggleProvider>
         </StaticMarginsContext.Provider>
     );
@@ -177,6 +180,7 @@ export function Presentation({
     const { t: tEditor } = useTranslation('editor');
 
     const [textScale, setTextScale] = useState(100);
+    const [twoColumns, setTwoColumns] = useState(false);
     const [fullWidth, setFullWidth] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
     const [fullscreenPending, setFullscreenPending] = useState(false);
@@ -242,6 +246,8 @@ export function Presentation({
                     setTextScale={setTextScale}
                     fullWidth={fullWidth}
                     setFullWidth={setFullWidth}
+                    twoColumns={twoColumns}
+                    setTwoColumns={setTwoColumns}
                     fullscreen={fullscreen}
                     fullscreenPending={fullscreenPending}
                     toggleFullscreen={() => void toggleFullscreen()}
@@ -252,6 +258,12 @@ export function Presentation({
                     </p>
                 )}
                 <style>{`
+                    .presentation-columns { columns: 20rem 2; column-gap: 2.5rem; }
+                    .presentation-columns :is(h1,h2,h3,h4,h5,h6,[data-song-heading]) { break-after: avoid-column; }
+                    /* Scroll containers cannot flow across columns. Keep scrolling local to long song lines. */
+                    .presentation-columns :is([data-music-toolbar],[data-song]) { overflow: visible; }
+                    .presentation-columns [data-song-section]:not(:only-of-type) { break-inside: avoid-column; }
+                    .presentation-columns [data-song-line] { break-inside: avoid-column; max-width: 100%; overflow-x: auto; }
                     .presentation-content { font-size: calc(1rem * var(--presentation-scale)); }
                     .presentation-content .text-xs { font-size: calc(.75rem * var(--presentation-scale)); line-height: normal; }
                     .presentation-content .text-sm { font-size: calc(.875rem * var(--presentation-scale)); line-height: normal; }
@@ -264,13 +276,13 @@ export function Presentation({
                 `}</style>
                 <main
                     ref={contentRef}
-                    className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : annotations.length ? 'max-w-5xl' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
+                    className={`presentation-content mx-auto w-full px-6 py-16 sm:px-10 ${fullWidth ? '' : twoColumns ? 'max-w-7xl' : annotations.length ? 'max-w-5xl' : 'max-w-3xl'} ${documentFontClasses[fontFamily]}`}
                     style={{ '--presentation-scale': textScale / 100 } as CSSProperties}
                 >
                     <DialogTitle className="mb-6 text-3xl font-semibold">{title || tEditor('unnamed')}</DialogTitle>
                     <StaticImageContext.Provider value={{ workspace, article }}>
                         <StaticAnnotationsContext.Provider value={annotations}>
-                            <StaticContent value={value} />
+                            <StaticContent value={value} twoColumns={twoColumns} />
                         </StaticAnnotationsContext.Provider>
                     </StaticImageContext.Provider>
                 </main>

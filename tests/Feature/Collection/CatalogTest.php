@@ -31,6 +31,32 @@ beforeEach(function () {
     $this->entry = ['id' => 'apple', 'names' => ['de' => 'Testapfel'], 'values' => ['kcal' => 52]];
 });
 
+it('provides local country flags, localized names and stable ISO references', function () {
+    $this->user->update(['locale' => 'de']);
+    [$catalog, $items] = catalogSnapshot($this, 'countries');
+    expect($catalog['provided'])->toBeTrue()
+        ->and($catalog['name'])->toBe('Länder')
+        ->and($catalog['fields'][0]['locked'])->toBeTrue()
+        ->and($items)->toHaveCount(249)
+        ->and($items['AT']['name'])->toBe('Österreich')
+        ->and($items['AT']['otherNames'])->toContain('Austria')
+        ->and($items['US']['search'])->toContain('USA')
+        ->and($items->has('EU'))->toBeFalse();
+    foreach ($items as $code => $item) {
+        expect($item['values']['iso_code'])->toBe($code)
+            ->and(is_file(public_path($item['image'])))->toBeTrue();
+    }
+});
+
+it('loads only the referenced country catalog for the English picker', function () {
+    $this->user->update(['locale' => 'en']);
+    $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Country', 'catalog_id' => 'countries'])->assertRedirect();
+    $this->get(route('collections.show', [$this->workspace, $this->collection]))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('catalogs.countries.items.AT.name', 'Austria')
+        ->where('catalogs.countries.items.AT.image', '/build/countries/AT.svg')
+        ->missing('catalogs.ingredients.items'));
+});
+
 it('shares localized ingredient synonyms across the manager and picker after renaming', function () {
     $this->user->update(['locale' => 'de']);
     [$catalog, $items] = catalogSnapshot($this, 'ingredients');
@@ -156,9 +182,9 @@ it('shares only catalog navigation targets for member workspaces and skips packa
     $links = collect($this->get(route('catalogs.index', [$this->workspace]))->assertOk()->viewData('page')['props']['catalogNavigation']);
     $memberships = $this->user->workspaces()->pluck('workspaces.id')->sort()->values()->all();
     expect($links->where('code', 'ingredients')->pluck('workspace_id')->sort()->values()->all())->toBe($memberships);
-    expect($links->where('code', '!=', 'ingredients')->sole()['workspace_id'])->toBe($this->workspace->id);
+    expect($links->whereNotIn('code', ['ingredients', 'countries'])->sole()['workspace_id'])->toBe($this->workspace->id);
     expect($links->where('slug', 'team')->pluck('name')->all())->toContain('Food');
-    expect($links->where('slug', 'second')->sole()['code'])->toBe('ingredients');
+    expect($links->where('slug', 'second')->pluck('code')->all())->toEqualCanonicalizing(['ingredients', 'countries']);
     expect($links->pluck('slug')->all())->not->toContain('private');
     expect($links->first())->not->toHaveKeys(['fields', 'items']);
 });

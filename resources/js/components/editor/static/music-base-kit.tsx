@@ -26,6 +26,7 @@ function MusicBlockStatic(props: SlateElementProps) {
     return (
         <SlateElement {...props} className="my-3">
             <BlockEditToolbar
+                data-music-toolbar
                 className="overflow-hidden [&>[data-slot=button-group]]:print:hidden"
                 actionLabel="Musikblock-Aktionen"
                 actions={

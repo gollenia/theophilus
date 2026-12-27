@@ -2,6 +2,17 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.4](https://github.com/gollenia/theophilus/tree/v1.9.4) – 2026-12-27
+
+### Neu
+
+- Der integrierte Katalog **Länder** enthält 249 Länder und Gebiete mit Flaggen. Du kannst nach deutschen und englischen Namen sowie nach zweistelligen ISO-Codes suchen.
+- Im Vortragsmodus kannst du ein zweispaltiges Layout einschalten. Strophen und Refrains bleiben nach Möglichkeit zusammen. Bei wenig Platz wechselt die Anzeige automatisch auf eine Spalte.
+
+### Behoben
+
+- Beim Öffnen eines Dokuments über einen Kurzlink werden die Vorlagen des Workspaces wieder in der Seitenleiste und in der Vorlagenauswahl angezeigt.
+
 ## [v1.9.3](https://github.com/gollenia/theophilus/tree/v1.9.3) – 2026-12-27
 
 ### Neu
