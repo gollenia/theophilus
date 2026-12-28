@@ -72,8 +72,8 @@ it('shares localized ingredient synonyms across the manager and picker after ren
     $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Ingredient', 'catalog_id' => 'ingredients'])->assertRedirect();
     $this->get(route('collections.show', [$this->workspace, $this->collection]))
         ->assertOk()->assertInertia(fn ($page) => $page
-            ->where('catalogs.ingredients.items.egg.search', $egg['search'])
-            ->where('catalogs.ingredients.items.egg.otherNames', $egg['otherNames']));
+        ->where('catalogs.ingredients.items.egg.search', $egg['search'])
+        ->where('catalogs.ingredients.items.egg.otherNames', $egg['otherNames']));
 });
 
 it('keeps package overrides scoped and restores names', function () {
