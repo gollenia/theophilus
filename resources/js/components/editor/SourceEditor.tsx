@@ -9,9 +9,11 @@ import type { SourceBlock, SourceDefinition } from './source-registry';
 export function SourceEditor({
     source,
     onClose,
+    onSourceChange,
 }: {
     source: SourceBlock & { definition: SourceDefinition };
     onClose: () => void;
+    onSourceChange?: (source: SourceBlock) => void;
 }) {
     const { t } = useTranslation('editor');
     const input = useRef<HTMLDivElement>(null);
@@ -43,10 +45,14 @@ export function SourceEditor({
             const node = current();
             if (!at || !node || editor.api.isReadOnly()) return false;
             editor.tf.setNodes(fields, { at });
+            if (source.definition.liveInspector && property in fields) {
+                const updated = current();
+                if (updated) onSourceChange?.({ editor, element: updated });
+            }
             if (toolbar && !(property in fields)) setTools(toolbar({ ...node, ...fields }));
             return true;
         },
-        [editor, current, toolbar, property],
+        [editor, current, toolbar, property, source.definition, onSourceChange],
     );
 
     useLayoutEffect(() => {
@@ -68,7 +74,7 @@ export function SourceEditor({
                 if (change.docChanged || extra)
                     update({ ...extra, ...(change.docChanged ? { [property]: change.state.doc.toString() } : {}) });
             },
-            secondary?.extensions(node),
+            [source.definition.extensions ?? [], secondary?.extensions(node) ?? []],
         );
         view.current = cm;
         cm.focus();
@@ -95,7 +101,7 @@ export function SourceEditor({
             ref.unref();
             target.current = null;
         };
-    }, [editor, element, property, language, label, hint, update, toolbar, secondary, current]);
+    }, [editor, element, property, language, label, hint, update, toolbar, secondary, current, source.definition]);
 
     return (
         <WorkspaceBottomPanel

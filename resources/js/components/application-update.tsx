@@ -11,8 +11,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
+import type { UpdateRelease } from '@/lib/update-release';
 
 export type UpdatePrompt = {
+    release: UpdateRelease | null;
     reason: 'available' | 'navigation' | 'load';
     state: 'ready' | 'deferred' | 'updating' | 'blocked' | 'failed' | 'offline';
     apply: () => void;
@@ -20,7 +24,7 @@ export type UpdatePrompt = {
     reopen: () => void;
 };
 
-function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt) {
+function ApplicationUpdate({ reason, release, state, apply, defer, reopen }: UpdatePrompt) {
     const { t } = useTranslation('common');
     if (state === 'deferred')
         return (
@@ -39,14 +43,49 @@ function ApplicationUpdate({ reason, state, apply, defer, reopen }: UpdatePrompt
                 if (!open && canDefer) defer();
             }}
         >
-            <DialogContent showCloseButton={false}>
+            <DialogContent showCloseButton={false} className="max-h-[90dvh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-lg">
                         <RefreshCw className="size-5 shrink-0" />
                         {reason === 'available' ? t('update.availableTitle') : t('update.requiredTitle')}
+                        {release && (
+                            <span className="ml-auto text-sm font-medium text-muted-foreground">{release.version}</span>
+                        )}
                     </DialogTitle>
                     <DialogDescription>{t(`update.${reason}`)}</DialogDescription>
                 </DialogHeader>
+                {release && (
+                    <section className="min-w-0 space-y-2 border-t border-neutral-300 pt-4 dark:border-neutral-700">
+                        <h3 className="font-semibold">{t('update.whatsNew')}</h3>
+                        <ScrollArea lang="de" className="**:data-[slot=scroll-area-viewport]:max-h-[35dvh]">
+                            <div className="space-y-2 pr-3 text-sm wrap-anywhere">
+                                {release.notes.split(/\r?\n\s*\r?\n/).map((block) => {
+                                    if (block.startsWith('### '))
+                                        return (
+                                            <h4 key={block} className="pt-1 font-medium">
+                                                {block.slice(4)}
+                                            </h4>
+                                        );
+                                    if (block.startsWith('- '))
+                                        return (
+                                            <ul
+                                                key={block}
+                                                className="list-disc space-y-1.5 pl-5 text-muted-foreground"
+                                            >
+                                                {block
+                                                    .slice(2)
+                                                    .split(/\r?\n- /)
+                                                    .map((item) => (
+                                                        <li key={item}>{item.replace(/\*\*|`/g, '')}</li>
+                                                    ))}
+                                            </ul>
+                                        );
+                                    return <p key={block}>{block}</p>;
+                                })}
+                            </div>
+                        </ScrollArea>
+                    </section>
+                )}
                 {busy && (
                     <Progress
                         value={null}

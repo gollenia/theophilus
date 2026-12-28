@@ -2,15 +2,19 @@ import { router } from '@inertiajs/react';
 import { renderUpdatePrompt, type UpdatePrompt } from '@/components/application-update';
 import { activatePendingUpdate } from './activate-worker';
 import { prepareUpdate } from './update-guards';
+import { loadRelease, type UpdateRelease } from './update-release';
 
 let reason: UpdatePrompt['reason'] = 'available';
 let state: UpdatePrompt['state'] = 'ready';
+let release: UpdateRelease | null = null;
+let requestId = 0;
 let destination: string | null = null;
 let registration: Promise<ServiceWorkerRegistration | null> | undefined;
 
 function render() {
     renderUpdatePrompt({
         reason,
+        release,
         state,
         apply: applyUpdate,
         defer: () => {
@@ -26,10 +30,17 @@ function render() {
     });
 }
 
-function showUpdate(next: UpdatePrompt['reason'], url?: string) {
+function showUpdate(next: UpdatePrompt['reason'], url?: string, worker?: ServiceWorker) {
     if (state === 'updating') return;
     if (next === 'available' && (state !== 'ready' || reason !== 'available')) return;
     if (next === 'load' && reason === 'navigation') return;
+    const id = ++requestId;
+    void loadRelease(worker, import.meta.env.THEOPHILUS_VERSION).then((result) => {
+        if (id !== requestId) return;
+        release = result;
+        render();
+    });
+    release = null;
     reason = next;
     destination = url ?? null;
     state = 'ready';
@@ -82,11 +93,13 @@ export function registerServiceWorker() {
     registration = navigator.serviceWorker
         .register('/service-worker.js', { updateViaCache: 'none' })
         .then((currentRegistration) => {
-            if (currentRegistration.waiting && navigator.serviceWorker.controller) showUpdate('available');
+            if (currentRegistration.waiting && navigator.serviceWorker.controller)
+                showUpdate('available', undefined, currentRegistration.waiting);
             currentRegistration.addEventListener('updatefound', () => {
                 const installing = currentRegistration.installing;
                 installing?.addEventListener('statechange', () => {
-                    if (installing.state === 'installed' && navigator.serviceWorker.controller) showUpdate('available');
+                    if (installing.state === 'installed' && navigator.serviceWorker.controller)
+                        showUpdate('available', undefined, installing);
                 });
             });
             const check = () => {

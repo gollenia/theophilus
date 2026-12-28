@@ -1,4 +1,7 @@
 {
+    "outlineRow": "Eintrag",
+    "outlineMarker": "Kennzeichnung",
+    "outlineSub": "Zusatzzeile",
     "toolbar": "Einfügen",
     "show": "Werkzeugleiste einblenden",
     "hide": "Werkzeugleiste ausblenden",

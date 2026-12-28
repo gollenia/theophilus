@@ -13,11 +13,12 @@ export function useImageUpload(
     const [error, setError] = useState('');
     const [uploading, setUploading] = useState(false);
 
-    async function uploadImage(file: File): Promise<void> {
+    async function uploadImage(file: File, folderId: number | null): Promise<void> {
         setUploading(true);
         setError('');
         const data = new FormData();
         data.append('image', file);
+        if (folderId !== null) data.append('folder_id', String(folderId));
         try {
             const response = await fetch(storeMedia.url({ workspace, article }), {
                 method: 'POST',

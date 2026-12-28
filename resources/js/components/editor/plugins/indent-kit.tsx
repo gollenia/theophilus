@@ -23,6 +23,7 @@ export const IndentKit = [
                 'block_embed',
                 'project_block',
                 'mermaid',
+                'outline',
                 'interactive',
                 'chart',
                 'file',

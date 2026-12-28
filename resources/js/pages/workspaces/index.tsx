@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { CreateWorkspaceDialog } from '@/components/workspace/WorkspaceDialogs';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { backgroundRefresh } from '@/lib/background-refresh';
 import { update as updateDashboard } from '@/routes/dashboard';
 import { update as updateLayout } from '@/routes/dashboard/layout';
 
@@ -35,7 +36,7 @@ export default function WorkspacesIndex({
     dashboardFullWidth: boolean;
 }) {
     const { t } = useTranslation(['workspace', 'navigation']);
-    usePoll(30000, { only: ['inboxUnreadCount'] });
+    usePoll(30000, { ...backgroundRefresh(), only: ['inboxUnreadCount'] });
     const layout = useDashboardWidth(dashboardFullWidth, updateLayout.url());
     const [creatingWorkspace, setCreatingWorkspace] = useState(false);
     return (

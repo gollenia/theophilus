@@ -1,4 +1,7 @@
 {
+    "outlineRow": "Entry",
+    "outlineMarker": "Marker",
+    "outlineSub": "Subtitle",
     "toolbar": "Insert",
     "show": "Show toolbar",
     "hide": "Hide toolbar",

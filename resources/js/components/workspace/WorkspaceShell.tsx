@@ -27,6 +27,7 @@ import {
 } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
+import { backgroundRefresh } from '@/lib/background-refresh';
 import { store as storeArticle } from '@/routes/articles';
 import { store as storeCollectionEntry } from '@/routes/collections/entries';
 import { CommandPalette } from './CommandPalette';
@@ -88,6 +89,7 @@ export function WorkspaceShell({
     useInboxSound();
     useInboxTitle(typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0);
     usePoll(30000, () => ({
+        ...backgroundRefresh(),
         only: page.component === 'inbox/index' ? inboxPageRefreshProps : inboxSidebarRefreshProps,
     }));
     const [inspectorOpen, setInspectorOpen] = useState(false);

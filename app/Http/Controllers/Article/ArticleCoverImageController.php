@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateArticleCoverImageRequest;
 use App\Jobs\GenerateImageVariants;
 use App\Models\Article;
 use App\Models\MediaAsset;
+use App\Models\MediaFolder;
 use App\Models\Workspace;
 use App\Services\ImageVariants;
 use App\Services\StoredFileResponse;
@@ -45,6 +46,9 @@ class ArticleCoverImageController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
+        if ($request->filled('folder_id')) {
+            abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+        }
         $path = $request->file('image')->store('article-cover-images', config('filesystems.content_disk'));
         if ($path === false) {
             throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
@@ -54,7 +58,12 @@ class ArticleCoverImageController extends Controller
             $image = $request->file('image');
             DB::transaction(function () use ($workspace, $request, $image, $path, $article): void {
                 Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
+                $folderId = $request->validated('folder_id');
+                if ($folderId !== null) {
+                    MediaFolder::query()->where('workspace_id', $workspace->id)->findOrFail($folderId);
+                }
                 $asset = MediaAsset::query()->create([
+                    'folder_id' => $folderId,
                     'workspace_id' => $workspace->id,
                     'uploaded_by' => $request->user()->id,
                     'path' => $path,

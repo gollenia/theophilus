@@ -27,6 +27,7 @@
         "previous": "Vorherige Folie"
     },
     "update": {
+        "whatsNew": "Was ist neu?",
         "availableTitle": "Update verfügbar",
         "requiredTitle": "Update erforderlich",
         "available": "Eine neue Version von Theophilus steht bereit. Beim Aktualisieren wird die Seite neu geladen.",

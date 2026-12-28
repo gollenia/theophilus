@@ -2,6 +2,19 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.8](https://github.com/gollenia/theophilus/tree/v1.9.8) – 2026-12-28
+
+### Neu
+
+- Mit dem Block „Gliederung“ kannst du dieselben Einträge als eingerückte Liste, verschachtelte Flächen, aufklappbaren Baum oder Baumdiagramm anzeigen. Im Editor mit Live-Vorschau lassen sich Text, Emojis und Lucide-Icons als Kennzeichnungen einfügen.
+- Die App zeigt bei einem Update die Änderungen der neuen Version an. Das Docker-Image enthält die passenden Hinweise aus dem Changelog.
+
+### Verbesserungen und Fehlerbehebungen
+
+- Beim Einfügen und Ersetzen von Bildern im Dokument sowie beim Hochladen von Beitragsbildern wird der gewählte Medienordner berücksichtigt.
+- Bei Unterseiten als Karten entfällt der zusätzliche Abstand zwischen Bild und Titel.
+- Während eines Deployments lösen vorübergehend fehlgeschlagene Hintergrundanfragen keinen großflächigen Fehlerdialog mehr aus.
+
 ## [v1.9.7](https://github.com/gollenia/theophilus/tree/v1.9.7) – 2026-12-28
 
 ### Neu

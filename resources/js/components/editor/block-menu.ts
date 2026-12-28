@@ -115,7 +115,7 @@ export function blockMenu(
             insertSlashBlock(editor, () =>
                 editor.tf.insertNodes({ type, ...props, children: [{ text: '' }] }, { select: true }),
             );
-    type Label = keyof Omit<typeof import('../../locales/de/editor.json'), 'palette'>;
+    type Label = keyof Omit<typeof import('../../locales/de/editor.json'), 'palette' | 'outlineSettings'>;
     type Item = Omit<BlockCommand, 'label'> & { label: Label };
     const definitions: { label: Label; items: Item[] }[] = [
         {
@@ -284,6 +284,13 @@ export function blockMenu(
                     icon: PencilRuler,
                     keywords: ['excalidraw', 'skizze', 'diagramm'],
                     run: () => insertSlashBlock(editor, () => insertExcalidraw(editor, {}, { select: true })),
+                },
+                {
+                    value: 'outline',
+                    label: 'outlineBlock',
+                    icon: ListTree,
+                    keywords: ['gliederung', 'outline', 'struktur', 'structure'],
+                    run: insert('outline', { source: '' }),
                 },
                 {
                     value: 'mermaid',

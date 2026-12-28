@@ -20,7 +20,6 @@ export function ArticleCoverInspector({
 }) {
     const { t: tEditor } = useTranslation('editor');
 
-    const fileInput = useRef<HTMLInputElement>(null);
     const pendingFocus = useRef(false);
     const dragging = useRef<{
         pointerId: number;
@@ -39,15 +38,12 @@ export function ArticleCoverInspector({
         setPoint(coverFocus(article.cover_focus_x, article.cover_focus_y));
     }, [article.id, article.cover_media_id, article.cover_image_path, article.cover_focus_x, article.cover_focus_y]);
 
-    function upload(file: File | undefined) {
-        if (!file || form.processing) return;
-        form.transform(() => ({ image: file }));
+    function upload(file: File, folderId: number | null) {
+        if (form.processing) return;
+        form.transform(() => ({ image: file, folder_id: folderId }));
         form.post(store.url(parameters), {
             forceFormData: true,
             preserveScroll: true,
-            onFinish: () => {
-                if (fileInput.current) fileInput.current.value = '';
-            },
         });
     }
     function remove() {
@@ -168,15 +164,6 @@ export function ArticleCoverInspector({
             )}
             {canEdit && (
                 <div className="flex flex-wrap gap-2">
-                    <input
-                        ref={fileInput}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        aria-label={tEditor('chooseImageFile')}
-                        tabIndex={-1}
-                        onChange={(event) => upload(event.target.files?.[0])}
-                    />
                     <Button
                         type="button"
                         size="sm"
@@ -214,10 +201,7 @@ export function ArticleCoverInspector({
                     workspace={workspace}
                     open={pickerOpen}
                     onOpenChange={setPickerOpen}
-                    onUpload={() => {
-                        setPickerOpen(false);
-                        fileInput.current?.click();
-                    }}
+                    onUpload={upload}
                     onSelect={(asset) => {
                         setPickerOpen(false);
                         setError('');

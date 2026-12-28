@@ -24,6 +24,7 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN node /usr/local/lib/node_modules/npm/bin/npm-cli.js install --global pnpm@11.9.0
 RUN pnpm install --frozen-lockfile
+ARG THEOPHILUS_VERSION=
 RUN pnpm run build
 
 FROM application AS production

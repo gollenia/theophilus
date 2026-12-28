@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { ImagePlus, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type FolderSelection, FolderTree, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { Button } from '@/components/ui/button';
@@ -15,12 +15,13 @@ type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onSelect: (asset: Item) => void;
-    onUpload: () => void;
+    onUpload: (file: File, folderId: number | null) => void;
 };
 
 export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload }: Props) {
     const { t: tLib } = useTranslation('library');
 
+    const fileInput = useRef<HTMLInputElement>(null);
     const [items, setItems] = useState<Item[] | null>(null);
     const [search, setSearch] = useState('');
     const [error, setError] = useState('');
@@ -79,7 +80,20 @@ export function MediaPicker({ workspace, open, onOpenChange, onSelect, onUpload 
                             onChange={(event) => setSearch(event.target.value)}
                         />
                     </div>
-                    <Button variant="outline" type="button" onClick={onUpload}>
+                    <input
+                        ref={fileInput}
+                        type="file"
+                        hidden
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = '';
+                            if (!file) return;
+                            onOpenChange(false);
+                            onUpload(file, typeof selectedFolder === 'number' ? selectedFolder : null);
+                        }}
+                    />
+                    <Button variant="outline" type="button" onClick={() => fileInput.current?.click()}>
                         <ImagePlus /> {tLib('upload')}
                     </Button>
                 </div>

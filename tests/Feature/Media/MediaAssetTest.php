@@ -3,11 +3,34 @@
 use App\Jobs\GenerateImageVariants;
 use App\Models\Article;
 use App\Models\MediaAsset;
+use App\Models\MediaFolder;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+
+test('document uploads respect the selected media folder within the workspace', function (string $route) {
+    Storage::fake('local');
+    Queue::fake();
+    $editor = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Test', 'slug' => 'test']);
+    $workspace->members()->attach($editor, ['role' => 'editor']);
+    $article = Article::factory()->for($workspace)->create(['title' => 'Test']);
+    $folder = MediaFolder::factory()->create(['workspace_id' => $workspace->id]);
+    $other = MediaFolder::factory()->create();
+    $url = route($route, [$workspace, $article]);
+
+    $this->actingAs($editor)->post($url, ['image' => UploadedFile::fake()->image('other.png'), 'folder_id' => $other->id])->assertNotFound();
+    expect(MediaAsset::query()->count())->toBe(0);
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+
+    $response = $this->post($url, ['image' => UploadedFile::fake()->image('image.png'), 'folder_id' => (string) $folder->id]);
+    $id = $route === 'articles.media.store'
+        ? $response->assertCreated()->json('id')
+        : $article->refresh()->cover_media_id;
+    expect(MediaAsset::query()->findOrFail($id)->folder_id)->toBe($folder->id);
+})->with(['articles.media.store', 'articles.cover-image.store']);
 
 test('uploads an image for an editor and serves it to a viewer when referenced', function () {
     Storage::fake('local');

@@ -73,7 +73,6 @@ export function BlockInspector({
     const radiusId = useId();
     const linkId = useId();
     const linkErrorId = useId();
-    const input = useRef<HTMLInputElement>(null);
     const currentImage = useRef(image);
     currentImage.current = image;
     const [uploading, setUploading] = useState(false);
@@ -142,11 +141,12 @@ export function BlockInspector({
         onImageChange(null);
         editor.tf.focus();
     }
-    async function replaceImage(file: File) {
+    async function replaceImage(file: File, folderId: number | null) {
         setUploading(true);
         setError('');
         const data = new FormData();
         data.append('image', file);
+        if (folderId !== null) data.append('folder_id', String(folderId));
         try {
             const response = await fetch(storeMedia.url({ workspace, article }), {
                 method: 'POST',
@@ -199,26 +199,11 @@ export function BlockInspector({
                         >
                             {tEditor('editCaption')}
                         </Button>
-                        <input
-                            ref={input}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="sr-only"
-                            aria-label={tEditor('chooseReplacementImage')}
-                            onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                event.target.value = '';
-                                if (file) void replaceImage(file);
-                            }}
-                        />
                         <MediaPicker
                             workspace={workspace}
                             open={mediaOpen}
                             onOpenChange={setMediaOpen}
-                            onUpload={() => {
-                                setMediaOpen(false);
-                                input.current?.click();
-                            }}
+                            onUpload={replaceImage}
                             onSelect={(asset) => {
                                 setMediaOpen(false);
                                 updateImage({ asset_id: asset.id, url: '' });

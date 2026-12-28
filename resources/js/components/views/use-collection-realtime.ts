@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { backgroundRefresh } from '@/lib/background-refresh';
 import { hasPendingRealtimeWrites, onRealtimeWrite, realtime, socketHeaders } from '@/lib/realtime';
 
 function editing() {
@@ -27,7 +28,7 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
         let cancel: (() => void) | undefined;
 
         // Both socket events and reconnects request a refresh. Neither proves a conflict.
-        function schedule() {
+        function schedule(delay = 300) {
             if (disposed || conflict || timer !== undefined) return;
             timer = window.setTimeout(() => {
                 timer = undefined;
@@ -36,6 +37,7 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
                     return;
                 }
                 router.reload({
+                    ...backgroundRefresh(() => schedule(5000)),
                     only: [
                         'entries',
                         'properties',
@@ -61,7 +63,7 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
                         cancel = undefined;
                     },
                 });
-            }, 300);
+            }, delay);
         }
         // An edit may start after the request was sent. Never apply that stale response.
         function deferRefresh() {
@@ -92,7 +94,8 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
         const onDisconnected = () => setDisconnected(true);
         setDisconnected(connection.state === 'disconnected' || connection.state === 'unavailable');
         document.addEventListener('focusin', onFocus);
-        channel.listen('CollectionUpdated', schedule);
+        const onUpdated = () => schedule();
+        channel.listen('CollectionUpdated', onUpdated);
         connection.bind('connected', onConnected);
         connection.bind('disconnected', onDisconnected);
         connection.bind('unavailable', onDisconnected);

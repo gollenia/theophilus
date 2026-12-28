@@ -50,6 +50,7 @@ import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
 import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
+import { OutlineKit } from '@/components/editor/plugins/outline-kit';
 import { PropertyBlockContext, PropertyBlockKit } from '@/components/editor/plugins/property-block-kit';
 import { SlashKit } from '@/components/editor/plugins/slash-kit';
 import { TocKit } from '@/components/editor/plugins/toc-kit';
@@ -166,6 +167,7 @@ export function PlateEditor({
             ...YoutubeKit,
             ...MusicKit,
             ...MermaidKit,
+            ...OutlineKit,
             ...InteractiveKit,
             ...FileBlockKit,
             ...AudioBlockKit,
@@ -284,7 +286,6 @@ export function PlateEditor({
         selectedMarkerBlock.current = block;
         onBlockChange(block);
     }
-    const imageInput = useRef<HTMLInputElement>(null);
     const {
         saveIssue,
         saveState,
@@ -740,26 +741,11 @@ export function PlateEditor({
                                                 onFinish={() => setPdfValue(null)}
                                             />
                                         )}
-                                        <input
-                                            ref={imageInput}
-                                            type="file"
-                                            accept="image/jpeg,image/png,image/webp"
-                                            className="sr-only"
-                                            aria-label={tEditor('chooseImageFile')}
-                                            onChange={(event) => {
-                                                const file = event.target.files?.[0];
-                                                event.target.value = '';
-                                                if (file) void uploadImage(file);
-                                            }}
-                                        />
                                         <MediaPicker
                                             workspace={workspace}
                                             open={mediaOpen}
                                             onOpenChange={setMediaOpen}
-                                            onUpload={() => {
-                                                setMediaOpen(false);
-                                                imageInput.current?.click();
-                                            }}
+                                            onUpload={uploadImage}
                                             onSelect={(asset) => {
                                                 setMediaOpen(false);
                                                 if (savedSelection.current) editor.tf.select(savedSelection.current);

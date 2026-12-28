@@ -313,7 +313,11 @@ function ArticleContent({
             <WorkspaceShell
                 bottomPanel={
                     canEditDocument && selectedSource ? (
-                        <SourceEditor source={selectedSource} onClose={() => setSelectedSource(null)} />
+                        <SourceEditor
+                            onSourceChange={setSourceSettings}
+                            source={selectedSource}
+                            onClose={() => setSelectedSource(null)}
+                        />
                     ) : null
                 }
                 mcpCreated={article.mcp_created === true}

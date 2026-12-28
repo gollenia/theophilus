@@ -11,6 +11,7 @@ export const BaseIndentKit = [
                 KEYS.codeBlock,
                 KEYS.toggle,
                 'mermaid',
+                'outline',
                 'interactive',
                 'chart',
                 'file',

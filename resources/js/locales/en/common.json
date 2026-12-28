@@ -27,6 +27,7 @@
         "previous": "Previous slide"
     },
     "update": {
+        "whatsNew": "What’s new?",
         "availableTitle": "Update available",
         "requiredTitle": "Update required",
         "available": "A new version of Theophilus is available. Updating will reload this page.",

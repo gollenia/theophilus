@@ -33,6 +33,7 @@ import { BaseListKit } from '@/components/editor/static/list-base-kit';
 import { BaseMermaidKit } from '@/components/editor/static/mermaid-base-kit';
 import { BaseMusicKit } from '@/components/editor/static/music-base-kit';
 import { BaseOtherKit } from '@/components/editor/static/other-base-kit';
+import { BaseOutlineKit } from '@/components/editor/static/outline-base-kit';
 import { PresentationToolbar } from '@/components/editor/static/presentation-toolbar';
 import { BasePropertyBlockKit } from '@/components/editor/static/property-block-base-kit';
 import { BaseTableKit } from '@/components/editor/static/table-base-kit';
@@ -128,6 +129,7 @@ export function StaticContent({ value, twoColumns = false }: { value: Value; two
                     ...BasePropertyBlockKit,
                     ...BaseMusicKit,
                     ...BaseMermaidKit,
+                    ...BaseOutlineKit,
                     ...BaseInteractiveKit,
                     ...BaseImageKit,
                     ...BaseTableKit,

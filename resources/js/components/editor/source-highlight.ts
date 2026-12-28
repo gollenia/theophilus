@@ -1,6 +1,6 @@
 import { highlightChordPro } from './chordpro-highlight.ts';
 
-export type SourceLanguage = 'chordpro' | 'mermaid' | 'latex' | 'chemistry' | 'units';
+export type SourceLanguage = 'outline' | 'chordpro' | 'mermaid' | 'latex' | 'chemistry' | 'units';
 
 export function highlightSource(
     language: SourceLanguage,
@@ -10,6 +10,12 @@ export function highlightSource(
     text: string;
     kind: 'comment' | 'directive' | 'symbol' | 'number' | 'unit' | 'element' | 'text' | 'chord';
 }[] {
+    if (language === 'outline') {
+        return Array.from(source.matchAll(/^[ \t]*(\[[^\]\n]*\])?[ \t]*(\([^)\n]*\))?/gm), (m) => [
+            ...(m[1] ? [{ start: m.index + m[0].indexOf('['), text: m[1], kind: 'directive' as const }] : []),
+            ...(m[2] ? [{ start: m.index + m[0].length - m[2].length, text: m[2], kind: 'unit' as const }] : []),
+        ]).flat();
+    }
     if (language === 'chordpro') return highlightChordPro(source);
     if (language === 'units' || language === 'chemistry') {
         const pattern =

@@ -124,15 +124,24 @@ class MediaAssetController extends Controller
     public function upload(Request $request, Workspace $workspace): RedirectResponse
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->wherePivotIn('role', ['owner', 'editor'])->exists(), 403);
+        $this->uploadImage($request, $workspace);
+
+        return back();
+    }
+
+    private function uploadImage(Request $request, Workspace $workspace): MediaAsset
+    {
         $data = $request->validate(['folder_id' => ['nullable', 'integer']]);
         $asset = null;
         try {
-            DB::transaction(function () use ($request, $workspace, $data, &$asset): void {
+            return DB::transaction(function () use ($request, $workspace, $data, &$asset): MediaAsset {
                 Workspace::query()->whereKey($workspace->id)->lockForUpdate()->firstOrFail();
                 if (($data['folder_id'] ?? null) !== null) {
                     MediaFolder::query()->where('workspace_id', $workspace->id)->findOrFail($data['folder_id']);
                 }
                 $asset = $this->saveImage($request, $workspace, $data['folder_id'] ?? null);
+
+                return $asset;
             });
         } catch (\Throwable $exception) {
             if ($asset) {
@@ -140,8 +149,6 @@ class MediaAssetController extends Controller
             }
             throw $exception;
         }
-
-        return back();
     }
 
     public function preview(Request $request, Workspace $workspace, MediaAsset $mediaAsset, ImageVariants $variants, StoredFileResponse $fileResponse): StreamedResponse|RedirectResponse
@@ -161,7 +168,10 @@ class MediaAssetController extends Controller
     {
         abort_unless($article->workspace_id === $workspace->id, 404);
         Gate::authorize('update', $article);
-        $asset = $this->saveImage($request, $workspace);
+        if ($request->filled('folder_id')) {
+            abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+        }
+        $asset = $this->uploadImage($request, $workspace);
 
         return response()->json(['id' => $asset->id], 201);
     }

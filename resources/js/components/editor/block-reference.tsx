@@ -31,6 +31,7 @@ import { LinkKit } from '@/components/editor/plugins/link-kit';
 import { ListKit } from '@/components/editor/plugins/list-kit';
 import { MermaidKit } from '@/components/editor/plugins/mermaid-kit';
 import { MusicKit } from '@/components/editor/plugins/music-kit';
+import { OutlineKit } from '@/components/editor/plugins/outline-kit';
 import { ToggleKit } from '@/components/editor/plugins/toggle-kit';
 import { YoutubeKit } from '@/components/editor/plugins/youtube-kit';
 import { useBlockReference } from '@/components/editor/use-block-reference';
@@ -70,6 +71,7 @@ function BlockContent({
             ...BasicNodesKit,
             ...MusicKit,
             ...MermaidKit,
+            ...OutlineKit,
             ...InteractiveKit,
             ...FileBlockKit,
             ...AudioBlockKit,

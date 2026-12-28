@@ -1,3 +1,4 @@
+import { backgroundRefresh } from '@/lib/background-refresh';
 import '../css/app.css';
 
 import { createInertiaApp, type ResolvedComponent, router } from '@inertiajs/react';
@@ -44,7 +45,7 @@ void createInertiaApp({
             updateBadge(page.props);
             // The history snapshot predates marking a message as read or deleting it.
             if (type === 'history' && page.component === 'inbox/index' && !page.props.selected) {
-                router.reload({ only: inboxPageRefreshProps });
+                router.reload({ ...backgroundRefresh(), only: inboxPageRefreshProps });
             }
         });
         createRoot(el).render(

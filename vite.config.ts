@@ -1,23 +1,28 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, type Plugin } from 'vite';
+import { releaseNotes } from './scripts/release-notes.ts';
 
 function serviceWorkerVersion(): Plugin {
     return {
         name: 'theophilus-service-worker-version',
         apply: 'build',
         generateBundle(_options, bundle) {
-            const hash = createHash('sha256');
+            const release = releaseNotes(process.env.THEOPHILUS_VERSION, readFileSync('CHANGELOG.md', 'utf8'));
+            const source = JSON.stringify(release);
+            this.emitFile({ type: 'asset', fileName: 'release.json', source });
+            const hash = createHash('sha256').update(source);
             for (const name of Object.keys(bundle).sort()) hash.update(name);
             const entry = Object.values(bundle).find(
                 (output) => output.type === 'chunk' && output.facadeModuleId?.endsWith('/resources/js/app.tsx'),
             );
-            if (!entry || entry.type !== 'chunk') this.error('The application entry was not built.');
+            if (entry?.type !== 'chunk') this.error('The application entry was not built.');
             const files = Object.values(bundle)
                 .filter((output) => output.fileName.startsWith('assets/') && /\.(?:js|css)$/.test(output.fileName))
                 .filter((output) => output.type !== 'chunk' || !output.facadeModuleId?.endsWith('.css'))
@@ -28,7 +33,7 @@ function serviceWorkerVersion(): Plugin {
             this.emitFile({
                 type: 'asset',
                 fileName: 'service-worker-version.js',
-                source: `self.THEOPHILUS_ASSETS = ${JSON.stringify({ version: hash.digest('hex'), files: files.map((file) => `/build/${file}`) })};`,
+                source: `self.THEOPHILUS_ASSETS = ${JSON.stringify({ version: hash.digest('hex'), release, files: files.map((file) => `/build/${file}`) })};`,
             });
         },
     };
@@ -40,6 +45,9 @@ function buildCatalogs() {
 }
 
 export default defineConfig({
+    define: {
+        'import.meta.env.THEOPHILUS_VERSION': JSON.stringify(process.env.THEOPHILUS_VERSION ?? ''),
+    },
     build: {
         emptyOutDir: false,
     },

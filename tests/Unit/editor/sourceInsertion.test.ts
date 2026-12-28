@@ -4,7 +4,7 @@ import { createPlateEditor } from 'platejs/react';
 import { insertSlashBlock } from '../../../resources/js/components/editor/insert-slash-block.ts';
 import { insertedSourceBlock } from '../../../resources/js/components/editor/source-context.ts';
 
-for (const type of ['music', 'mermaid', 'equation']) {
+for (const type of ['outline', 'music', 'mermaid', 'equation']) {
     test(`only inserting a new ${type} block requests its source editor`, async () => {
         const editor = createPlateEditor({
             value: [

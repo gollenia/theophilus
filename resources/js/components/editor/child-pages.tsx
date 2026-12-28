@@ -144,7 +144,7 @@ function ChildPageCards({ element }: { element: Record<string, unknown> }) {
                                         { workspace, article: child.id },
                                         { query: { size: 'card', v: child.updated_at ?? '' } },
                                     )}
-                                />{' '}
+                                />
                                 {overlay && (
                                     <>
                                         <CoverGradient />

@@ -159,3 +159,16 @@ test('clicking an inbox notification opens a tab if none is available', async ()
     await completion;
     assert.equal(opened, '/inbox');
 });
+
+test('a waiting worker reports its own release without activating', () => {
+    const instance = worker();
+    const release = { version: 'v1.2.3', notes: '- Neu' };
+    instance.self.THEOPHILUS_ASSETS.release = release;
+    let reply;
+    instance.listeners.get('message')({
+        data: { type: 'GET_RELEASE' },
+        ports: [{ postMessage(value) { reply = value; } }],
+    });
+    assert.equal(reply, release);
+    assert.deepEqual(instance.calls, []);
+});

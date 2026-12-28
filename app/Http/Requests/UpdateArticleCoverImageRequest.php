@@ -14,7 +14,10 @@ class UpdateArticleCoverImageRequest extends FormRequest
     /** @return array<string, array<int, string>> */
     public function rules(): array
     {
-        return ['image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240']];
+        return [
+            'folder_id' => ['nullable', 'integer'],
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ];
     }
 
     /** @return array<string, string> */

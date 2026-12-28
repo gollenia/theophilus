@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import i18n from 'i18next';
 import { useEffect } from 'react';
+import { backgroundRefresh } from '@/lib/background-refresh';
 import { realtime } from '@/lib/realtime';
 import { index as inboxIndex } from '@/routes/inbox';
 import { showInboxBrowserNotification } from './inboxBrowserNotification';
@@ -62,6 +63,7 @@ export function useInboxSound() {
             if (typeof itemId !== 'number') return;
             notify(userId, itemId);
             router.reload({
+                ...backgroundRefresh(),
                 only: page.component === 'inbox/index' ? inboxPageRefreshProps : inboxSidebarRefreshProps,
             });
         };
