@@ -159,3 +159,23 @@ test('previously uploaded SVG icons without a namespace are displayed with the S
         ->and($xml->documentElement->namespaceURI)->toBe('http://www.w3.org/2000/svg')
         ->and(Storage::disk('local')->get($path))->toBe($svg);
 })->with(['workspace', 'article', 'collection']);
+
+test('lucide backgrounds can be changed independently and cleared for documents and collections', function (string $kind) {
+    [$user, $workspace, $collection] = collectionIconFixture();
+    $model = $kind === 'collection' ? $collection : $workspace->articles()->create(['title' => 'Test']);
+    $url = route($kind.'s.icon.update', [$workspace, $model]);
+    $this->actingAs($user);
+    $icon = ['icon_type' => 'lucide', 'icon' => 'Book'];
+    foreach (['blue', 'amber', null, 'red'] as $color) {
+        $this->put($url, [...$icon, 'icon_color' => $color])->assertRedirect()->assertSessionHasNoErrors();
+        expect($model->refresh()->icon_color)->toBe($color)->and($model->icon)->toBe('Book');
+    }
+    if ($kind === 'collection') {
+        $this->get(route('collections.show', [$workspace, $model]))->assertInertia(fn (Assert $page) => $page
+            ->where('collection.icon_color', 'red')->where('articles.0.icon_color', 'red'));
+    }
+    $this->put($url, [...$icon, 'icon_color' => 'invalid'])->assertSessionHasErrors('icon_color');
+    expect($model->refresh()->icon_color)->toBe('red');
+    $this->put($url, ['icon_type' => 'emoji', 'icon' => '📖', 'icon_color' => 'blue'])->assertSessionHasNoErrors();
+    expect($model->refresh()->icon_color)->toBeNull();
+})->with(['article', 'collection']);

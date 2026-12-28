@@ -31,7 +31,7 @@ import { useTranslation } from 'react-i18next';
 import { AnnotationDraft } from '@/components/editor/annotation-draft';
 import { type Annotation, annotationColor, InlineAnnotation } from '@/components/editor/annotations';
 import { BlockMarkerIcon, readBlockMarker } from '@/components/editor/block-marker';
-import { performBlockAction } from '@/components/editor/blockActions';
+import { blockScope, columnBlocks, performBlockAction, removeBlocks } from '@/components/editor/blockActions';
 import { isProjectListItem } from '@/components/editor/list-project';
 import { BlockShortcutKit } from '@/components/editor/plugins/block-shortcut-kit';
 import { plainParagraphText } from '@/components/editor/text-smoothing';
@@ -197,6 +197,8 @@ function CommentMarker({ element, top }: { element: TElement; top: number }) {
 
 const BlockDraggable: RenderNodeWrapper = ({ editor, path, element }) => {
     if (path.length !== 1) {
+        if (!editor.dom.readOnly && path.length >= 3 && columnBlocks(editor, path.slice(0, -1)))
+            return (props) => <BlockControls {...props} />;
         const marker = readBlockMarker(element);
         if (!marker) return;
         return ({ children }) => (
@@ -236,16 +238,32 @@ function ReadOnlyBlock({ children, editor, element }: PlateElementProps) {
     );
 }
 
-function DraggableBlock({ children, editor, element }: PlateElementProps) {
+function DraggableBlock(props: PlateElementProps) {
+    const drag = useDraggable({ element: props.element });
+    const { dropLine } = useDropLine();
+    return <BlockControls {...props} drag={drag} dropLine={dropLine} />;
+}
+
+function BlockControls({
+    children,
+    editor,
+    element,
+    drag,
+    dropLine,
+}: PlateElementProps & {
+    drag?: ReturnType<typeof useDraggable>;
+    dropLine?: ReturnType<typeof useDropLine>['dropLine'];
+}) {
+    const nested = !drag;
     const { t: tEditor } = useTranslation('editor');
 
     const tagActions = useContext(TagActions);
     const modifier = useShortcutModifier();
-    const frames = useToggleFrames(editor, element);
+    const rootFrames = useToggleFrames(editor, element);
+    const frames = nested ? [] : rootFrames;
     const { addAnnotation, copyBlockLink, smoothBlock, selectMarkerBlock, convertList } =
         useContext(BlockCommentContext);
-    const { nodeRef, handleRef, isDragging } = useDraggable({ element });
-    const { dropLine } = useDropLine();
+    const { nodeRef, handleRef, isDragging } = drag ?? {};
     const { top: toolbarTop, align: alignToolbar } = useToolbarTop(editor, element);
     const [menuOpen, setMenuOpen] = useState(false);
     const [clipboardError, setClipboardError] = useState('');
@@ -263,7 +281,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
 
     function runBlockAction(action: Parameters<typeof performBlockAction>[2]) {
         const path = currentPath();
-        if (path) performBlockAction(editor, path[0], action);
+        if (path) performBlockAction(editor, path, action);
     }
 
     async function copyBlock(cut = false) {
@@ -271,11 +289,14 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         if (!path) return;
         setClipboardError('');
         try {
-            const end = blockGroupEnd(editor.children, path[0]);
-            if (end === path[0] + 1) editor.tf.select(path);
+            const scope = blockScope(editor, path);
+            if (!scope) return;
+            const { blocks, index, parent } = scope;
+            const end = blockGroupEnd(blocks, index);
+            if (end === index + 1) editor.tf.select(path);
             else {
                 const anchor = editor.api.start(path);
-                const focus = editor.api.end([end - 1]);
+                const focus = editor.api.end([...parent, end - 1]);
                 if (!anchor || !focus) throw new Error(tEditor('couldNotSelectTheBlock'));
                 editor.tf.select({ anchor, focus });
             }
@@ -294,12 +315,8 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             if (cut) {
                 const nextPath = currentPath();
                 if (nextPath) {
-                    const groupEnd = blockGroupEnd(editor.children, nextPath[0]);
-                    editor.tf.withoutNormalizing(() => {
-                        for (let index = groupEnd - 1; index >= nextPath[0]; index--) {
-                            editor.tf.removeNodes({ at: [index] });
-                        }
-                    });
+                    const next = blockScope(editor, nextPath);
+                    if (next) removeBlocks(editor, nextPath, blockGroupEnd(next.blocks, next.index) - next.index);
                 }
             }
         } catch {
@@ -307,37 +324,35 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         }
     }
 
-    function usesToggleMove(index: number, direction: -1 | 1): boolean {
+    function cannotMove(direction: -1 | 1) {
+        const path = currentPath();
+        const scope = path && blockScope(editor, path);
+        if (!scope) return true;
+        const { blocks, index } = scope;
         const neighbor = index + direction;
-        return (
-            element.type === KEYS.toggle ||
-            toggleContentIndent(editor.children, index) !== undefined ||
-            (neighbor >= 0 &&
-                neighbor < editor.children.length &&
-                (editor.children[neighbor].type === KEYS.toggle ||
-                    toggleContentIndent(editor.children, neighbor) !== undefined))
-        );
-    }
-
-    function cannotMove(direction: -1 | 1): boolean {
-        const index = currentPath()?.[0];
-        if (index === undefined) return true;
-        if (usesToggleMove(index, direction)) return adjacentBlockGroup(editor.children, index, direction) === null;
-        return index + direction < 0 || index + direction >= editor.children.length;
+        if (!blocks[neighbor]) return true;
+        if (
+            [index, neighbor].some(
+                (i) => blocks[i].type === KEYS.toggle || toggleContentIndent(blocks, i) !== undefined,
+            )
+        )
+            return adjacentBlockGroup(blocks, index, direction) === null;
+        return false;
     }
 
     const convertible = [KEYS.p, ...KEYS.heading, KEYS.blockquote].includes(String(element.type));
     function convertBlock(type: string) {
         const foundPath = currentPath();
         if (!foundPath) return;
-        let path = foundPath;
+        const path = foundPath;
+        const scope = blockScope(editor, path);
+        if (!scope) return;
         editor.tf.withoutNormalizing(() => {
             if (element.type === KEYS.blockquote) {
                 if (type === KEYS.blockquote) return;
                 editor.tf.unwrapNodes({ at: path, match: { type: KEYS.blockquote } });
-                path = [path[0]];
             }
-            const insideToggle = toggleContentIndent(editor.children, path[0]) !== undefined;
+            const insideToggle = toggleContentIndent(scope.blocks, scope.index) !== undefined;
             if (type === KEYS.blockquote) {
                 editor.tf.unsetNodes(insideToggle ? ['listStyleType'] : ['indent', 'listStyleType'], { at: path });
                 editor.tf.setNodes({ type: KEYS.p }, { at: path });
@@ -369,10 +384,11 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
         <div
             data-editor-block
             data-tag-block={String(element.id)}
-            className={`group/block relative flow-root ${isDragging ? 'opacity-50' : ''} ${toggleFrameClass(frames)}`}
+            className={`${nested ? 'group/column-block pl-6' : 'group/block'} relative flow-root ${isDragging ? 'opacity-50' : ''} ${toggleFrameClass(frames)}`}
             onMouseEnter={alignToolbar}
             onFocus={alignToolbar}
             onContextMenu={(event) => {
+                if (event.defaultPrevented) return;
                 const selection = window.getSelection();
                 if (
                     (event.target as HTMLElement).closest('td, th, input, textarea, a') ||
@@ -380,6 +396,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                 )
                     return;
                 event.preventDefault();
+                event.stopPropagation();
                 alignToolbar();
                 setMenuOpen(true);
             }}
@@ -417,25 +434,27 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
             <div
                 contentEditable={false}
                 style={{ top: toolbarTop }}
-                className="absolute right-full flex h-7 items-center opacity-0 group-hover/block:opacity-100 focus-within:opacity-100"
+                className={`absolute flex h-7 items-center opacity-0 focus-within:opacity-100 ${nested ? 'left-0 z-10 group-hover/column-block:opacity-100 [@media(hover:none)]:opacity-100' : 'right-full group-hover/block:opacity-100'}`}
             >
-                <button
-                    type="button"
-                    aria-label={tEditor('addBlock')}
-                    className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => runBlockAction('insert-below')}
-                >
-                    <Plus className="size-4" />
-                </button>
+                {!nested && (
+                    <button
+                        type="button"
+                        aria-label={tEditor('addBlock')}
+                        className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => runBlockAction('insert-below')}
+                    >
+                        <Plus className="size-4" />
+                    </button>
+                )}
                 <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                     <DropdownMenuTrigger
                         render={
                             <button
                                 ref={handleRef}
                                 type="button"
-                                aria-label={tEditor('openBlockMenuOrDragBlock')}
-                                className="flex size-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                                aria-label={tEditor(nested ? 'openBlockMenu' : 'openBlockMenuOrDragBlock')}
+                                className={`flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted ${nested ? '' : 'cursor-grab active:cursor-grabbing'}`}
                             >
                                 <GripVertical className="size-4" />
                             </button>
@@ -465,7 +484,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                             {label}
                                         </DropdownMenuItem>
                                     ))}
-                                    {convertList && isProjectListItem(element) && (
+                                    {!nested && convertList && isProjectListItem(element) && (
                                         <>
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem onClick={() => convertList(element)}>
@@ -477,7 +496,7 @@ function DraggableBlock({ children, editor, element }: PlateElementProps) {
                                 </DropdownMenuSubContent>
                             </DropdownMenuSub>
                         )}
-                        {plainParagraphText(element) !== null && (
+                        {!nested && plainParagraphText(element) !== null && (
                             <DropdownMenuItem onClick={() => smoothBlock(element)}>
                                 <Sparkles /> {tEditor('polishText')}
                             </DropdownMenuItem>

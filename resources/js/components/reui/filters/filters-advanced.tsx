@@ -1353,7 +1353,6 @@ export function FiltersAdvancedPanel<V, O>({
     const _issueMap = React.useMemo(() => new Map(issues.map((issue) => [issue.nodeId, issue])), [issues]);
 
     /** The issues a row may DRAW: the ones on a value committed once. */
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Store version changes update visible validation issues.
     const visibleIssueMap = React.useMemo(() => {
         const visible = new Map<string, FilterIssue>();
         for (const issue of issues) {
@@ -1434,7 +1433,6 @@ export function FiltersAdvancedPanel<V, O>({
 
     // In the passive effect, not a frame later: React removes the control in
     // the mutation phase, so a menu's restore then aims at a detached node.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Query and announcement changes trigger focus recovery.
     React.useEffect(() => {
         restoreFocus();
     }, [query, announcementSeq, restoreFocus]);

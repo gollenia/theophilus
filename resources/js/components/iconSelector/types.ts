@@ -4,6 +4,7 @@ export interface IconSelectorArticle {
     id: number;
     icon?: string | null;
     icon_type?: string | null;
+    icon_color?: string | null;
     title: string;
 }
 

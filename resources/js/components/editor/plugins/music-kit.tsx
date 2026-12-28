@@ -5,6 +5,7 @@ import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { formatMusic } from '@/components/editor/music';
 import { MusicSongView } from '@/components/editor/music-song-view';
 import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
+import { arrangedSource } from '../music-arrangement';
 import { musicKeys } from '../music-keys';
 import { SourceContext } from '../source-context';
 
@@ -32,7 +33,7 @@ function MusicBlock(props: PlateElementProps) {
     if (source.trim()) {
         try {
             const formatted = formatMusic(
-                source,
+                arrangedSource(source, props.element.arrangement),
                 key,
                 semitones,
                 props.element.showGuitarChords !== false,

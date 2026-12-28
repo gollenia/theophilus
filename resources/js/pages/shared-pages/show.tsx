@@ -3,19 +3,27 @@ import type { Value } from 'platejs';
 import { useTranslation } from 'react-i18next';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import type { Annotation } from '@/components/editor/annotations';
+import {
+    type PropertyBlockData,
+    PropertyBlockDataContext,
+    SharedPropertyList,
+} from '@/components/editor/property-block';
 import { StaticAnnotationsContext } from '@/components/editor/static/annotation-base-kit';
 import { StaticImageContext } from '@/components/editor/static/image-base-kit';
 import { StaticContent } from '@/components/editor/static/presentation';
 import ArticleIcon from '@/components/tree/ArticleIcon';
+import { InspectorSection } from '@/components/ui/inspector-section';
 import { icon, image } from '@/routes/shared-pages';
 
 export default function SharedPage({
+    sharedProperties,
     token,
     article,
     content,
     fontFamily,
     annotations,
 }: {
+    sharedProperties: PropertyBlockData;
     token: string;
     article: {
         title: string;
@@ -29,6 +37,7 @@ export default function SharedPage({
     fontFamily: DocumentFont;
     annotations: Annotation[];
 }) {
+    const { t: tEditor } = useTranslation('editor');
     const { t: tLib } = useTranslation('library');
 
     return (
@@ -51,11 +60,29 @@ export default function SharedPage({
                 )}
                 <h1 className="min-w-0 break-words text-3xl font-semibold">{article.title || tLib('untitled')}</h1>
             </div>
-            <StaticImageContext.Provider value={{ workspace: { slug: '' }, article: { id: 0 }, publicToken: token }}>
-                <StaticAnnotationsContext.Provider value={annotations}>
-                    <StaticContent value={content} />
-                </StaticAnnotationsContext.Provider>
-            </StaticImageContext.Provider>
+            <PropertyBlockDataContext.Provider
+                value={
+                    sharedProperties && {
+                        ...sharedProperties,
+                        entry: { ...sharedProperties.entry, document: { content, updated_at: null } },
+                    }
+                }
+            >
+                {sharedProperties?.showProperties && (
+                    <div className="mb-6">
+                        <InspectorSection title={tEditor('properties')} defaultOpen={false}>
+                            <SharedPropertyList />
+                        </InspectorSection>
+                    </div>
+                )}
+                <StaticImageContext.Provider
+                    value={{ workspace: { slug: '' }, article: { id: 0 }, publicToken: token }}
+                >
+                    <StaticAnnotationsContext.Provider value={annotations}>
+                        <StaticContent value={content} />
+                    </StaticAnnotationsContext.Provider>
+                </StaticImageContext.Provider>
+            </PropertyBlockDataContext.Provider>
         </main>
     );
 }

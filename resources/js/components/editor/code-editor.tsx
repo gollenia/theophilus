@@ -1,6 +1,14 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { Compartment, StateField } from '@codemirror/state';
-import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view';
+import { Compartment, type Extension, StateField } from '@codemirror/state';
+import {
+    Decoration,
+    EditorView,
+    highlightActiveLine,
+    keymap,
+    lineNumbers,
+    placeholder,
+    type ViewUpdate,
+} from '@codemirror/view';
 import { highlightSource, type SourceLanguage } from './source-highlight';
 
 const theme = EditorView.theme({
@@ -62,7 +70,8 @@ export function createCodeEditor(
     label: string,
     hint: string,
     doc: string,
-    onChange: (value: string) => void,
+    onChange: (update: ViewUpdate) => void,
+    extensions: Extension = [],
 ) {
     return new EditorView({
         parent,
@@ -72,6 +81,7 @@ export function createCodeEditor(
             lineNumbers(),
             highlightActiveLine(),
             history(),
+            extensions,
             keymap.of([...defaultKeymap, ...historyKeymap]),
             EditorView.contentAttributes.of({
                 'aria-label': label,
@@ -81,7 +91,7 @@ export function createCodeEditor(
             }),
             syntax.of(syntaxExtensions(language, hint)),
             EditorView.updateListener.of((update) => {
-                if (update.docChanged) onChange(update.state.doc.toString());
+                onChange(update);
             }),
         ],
     });

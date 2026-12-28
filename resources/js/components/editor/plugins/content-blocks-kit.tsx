@@ -235,7 +235,6 @@ const Table = withHOC(TableProvider, function Table(props: PlateElementProps<TTa
                     >
                         <colgroup>
                             {columns.map((size, index) => (
-                                // biome-ignore lint/suspicious/noArrayIndexKey: Columns represent positions and contain no component state; widths are indexed by position.
                                 <col key={index} style={{ width: size }} />
                             ))}
                         </colgroup>

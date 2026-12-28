@@ -40,7 +40,7 @@ function Callout(props: SlateElementProps) {
 }
 function Columns(props: SlateElementProps) {
     return (
-        <SlateElement {...props} className="my-3 flex overflow-x-auto">
+        <SlateElement {...props} className="static-column-group my-3 flex gap-y-3 overflow-x-auto">
             {props.children}
         </SlateElement>
     );
@@ -49,7 +49,7 @@ function Column(props: SlateElementProps) {
     return (
         <SlateElement
             {...props}
-            className="min-w-0 shrink-0 px-2"
+            className="min-w-0 shrink-0 px-2 wrap-anywhere"
             style={{ width: typeof props.element.width === 'string' ? props.element.width : undefined }}
         >
             {props.children}
@@ -145,7 +145,6 @@ function TableOfContents(props: SlateElementProps) {
                             {NodeApi.string(heading)}
                         </a>
                     ) : (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: The static heading list has no state and does not change.
                         <p key={index} className="text-sm text-muted-foreground">
                             {NodeApi.string(heading)}
                         </p>

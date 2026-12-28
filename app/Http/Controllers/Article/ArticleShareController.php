@@ -61,9 +61,10 @@ class ArticleShareController extends Controller
         $this->authorizeManagement($request, $workspace, $article);
 
         return response()->json([
+            'isEntry' => $article->collection_id !== null,
             'users' => User::query()->where('is_active', true)->whereKeyNot($request->user()->id)->orderBy('name')->get(['id', 'name', 'email']),
             'shares' => $article->shares()->whereNotNull('recipient_user_id')->with('recipient:id,name,email')->get()->map(fn (ArticleShare $share) => [
-                'id' => $share->id, 'permission' => $share->permission, 'recipient' => $share->recipient,
+                'id' => $share->id, 'showProperties' => $share->show_properties, 'permission' => $share->permission, 'recipient' => $share->recipient,
             ]),
         ]);
     }
@@ -73,7 +74,7 @@ class ArticleShareController extends Controller
         $this->authorizeManagement($request, $workspace, $article);
         $data = $request->validate([
             'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('is_active', true), Rule::notIn([$request->user()->id])],
-            'permission' => ['required', Rule::in(['view', 'edit'])],
+            'show_properties' => ['sometimes', 'boolean'], 'permission' => ['required', Rule::in(['view', 'edit'])],
         ]);
         $recipient = User::query()->whereKey($data['user_id'])->firstOrFail();
 
@@ -84,7 +85,7 @@ class ArticleShareController extends Controller
             $share->forceFill([
                 'article_id' => $article->id, 'invited_by' => $request->user()->id,
                 'recipient_user_id' => $recipient->id, 'recipient_email' => $recipient->email,
-                'permission' => $data['permission'], 'token_hash' => hash('sha256', Str::random(64)),
+                'show_properties' => $data['show_properties'] ?? false, 'permission' => $data['permission'], 'token_hash' => hash('sha256', Str::random(64)),
                 'accepted_at' => now(), 'expires_at' => null,
             ])->save();
             if ($isNewShare) {
@@ -102,7 +103,7 @@ class ArticleShareController extends Controller
     {
         $this->authorizeManagement($request, $workspace, $article);
         abort_unless($articleShare->article_id === $article->id, 404);
-        $data = $request->validate(['permission' => ['required', Rule::in(['view', 'edit'])]]);
+        $data = $request->validate(['show_properties' => ['sometimes', 'boolean'], 'permission' => ['required', Rule::in(['view', 'edit'])]]);
         $articleShare->update($data);
 
         return response()->json(['message' => __('library.updated')]);

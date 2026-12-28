@@ -378,7 +378,6 @@ export function PlateEditor({
         clearRecording();
     }, [pendingRecording, clearRecording, editor, article.id, workspace.slug, canEdit, scheduleSave]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Scroll again when navigating to another article with the same fragment.
     useEffect(() => {
         function scrollToBlock() {
             if (!window.location.hash.startsWith('#b=')) return;

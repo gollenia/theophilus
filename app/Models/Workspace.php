@@ -32,7 +32,7 @@ class Workspace extends Model
         return $this->hasMany(Article::class);
     }
 
-    /** @return SupportCollection<int, array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, default_template_id: ?int, children: list<array<string, mixed>>}> */
+    /** @return SupportCollection<int, array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, icon_color: ?string, default_template_id: ?int, children: list<array<string, mixed>>}> */
     public function navigationTree(): SupportCollection
     {
         $nodes = $this->navigationNodes()
@@ -45,7 +45,7 @@ class Workspace extends Model
 
     /**
      * @param  EloquentCollection<int, NavigationNode>  $nodes
-     * @return list<array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, default_template_id: ?int, children: list<array<string, mixed>>}>
+     * @return list<array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, icon_color: ?string, default_template_id: ?int, children: list<array<string, mixed>>}>
      */
     private function buildNavigationTree(EloquentCollection $nodes, ?int $parentId): array
     {
@@ -61,6 +61,7 @@ class Workspace extends Model
                 'title' => $navigable instanceof Article ? $navigable->title : $navigable->name,
                 'icon' => $navigable->icon,
                 'icon_type' => $navigable->icon_type,
+                'icon_color' => $navigable->icon_color,
                 'default_template_id' => $navigable instanceof Collection ? $navigable->default_template_id : null,
                 'children' => $this->buildNavigationTree($nodes, $node->id),
             ];

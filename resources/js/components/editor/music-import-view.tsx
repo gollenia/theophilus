@@ -7,10 +7,12 @@ import { Textarea } from '@/components/ui/textarea';
 
 export function MusicImportView({
     hasExistingSource,
+    hasArrangement,
     onCancel,
     onImport,
 }: {
     hasExistingSource: boolean;
+    hasArrangement?: boolean;
     onCancel: () => void;
     onImport: (value: string, append: boolean) => void;
 }) {
@@ -56,6 +58,7 @@ export function MusicImportView({
                     {result.error}
                 </p>
             )}
+            {hasArrangement && <p className="text-sm text-muted-foreground">{tEditor('songReplaceWarning')}</p>}
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onCancel}>
                     {tEditor('cancel')}

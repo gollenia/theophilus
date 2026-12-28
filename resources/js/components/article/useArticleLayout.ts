@@ -25,7 +25,6 @@ export function useArticleLayout(
     const [savingLayout, setSavingLayout] = useState(false);
     const [layoutError, setLayoutError] = useState('');
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset pending layout state when the active article or its title changes.
     useEffect(() => {
         setFullWidth(document?.full_width ?? false);
         setHeaderLayout(document?.header_layout ?? 'standard');

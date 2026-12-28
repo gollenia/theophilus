@@ -43,7 +43,6 @@ export function CollectionNavigator({ workspace, collection, activeId, open, onC
     const { id: workspaceId, slug } = workspace;
     const collectionId = collection.id;
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Retrying must repeat the same request.
     useEffect(() => {
         if (!open) return;
         const controller = new AbortController();

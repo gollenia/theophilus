@@ -71,7 +71,6 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
             window.removeEventListener('focus', update);
         };
     }, [connected]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Revision invalidates and revalidation checks the calendar cache.
     useEffect(() => {
         if (!connected || userId === null) {
             clearCalendarData();

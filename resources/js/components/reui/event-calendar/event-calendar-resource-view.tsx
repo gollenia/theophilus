@@ -90,7 +90,6 @@ function EventCalendarResourceView({
 
     // Initial scroll + api.scrollToTime (same contract as the time grid)
     const scrollRef = useRef<HTMLDivElement | null>(null);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Changing the scrollbar replaces the viewport and requires reattaching observers.
     useEffect(() => {
         if (!contained) return;
         const el = scrollRef.current;

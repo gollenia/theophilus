@@ -16,8 +16,13 @@ class BuildArticlePropertyInspector
     /** @return array<string, mixed>|null */
     public function handle(Workspace $workspace, Article $article, User|OAuthUser $user): ?array
     {
+        if ($article->collection_id && ! $user->workspaces()->whereKey($workspace->id)->exists()) {
+            $share = $article->shares()->where('recipient_user_id', $user->id)->whereNotNull('accepted_at')->first();
+
+            return $share ? app(SharedArticleProperties::class)->handle($article, $article->document->content ?? [], $share->show_properties) : null;
+        }
         $inspector = null;
-        if ($article->collection_id && $user->workspaces()->whereKey($workspace->id)->exists()) {
+        if ($article->collection_id) {
             $collection = $article->collection()->with(['properties.options', 'properties.formula'])->first();
             if ($collection && $collection->workspace_id === $workspace->id) {
                 if ($collection->properties->contains('type', 'person')) {

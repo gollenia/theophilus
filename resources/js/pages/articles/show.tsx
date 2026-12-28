@@ -42,6 +42,7 @@ interface Article {
     summary?: string | null;
     icon?: string | null;
     icon_type?: string | null;
+    icon_color?: string | null;
     collection_id?: number | null;
     cover_image_path?: string | null;
     cover_media_id?: number | null;
@@ -72,6 +73,9 @@ interface ArticleShowProps {
     } | null;
     templateBinding?: { collections: { id: number; name: string }[]; properties: TemplateProperty[] } | null;
     propertyInspector: {
+        shared?: boolean;
+        showProperties?: boolean;
+        sharedTags?: string[];
         collection: { id: number; name: string };
         entry: CollectionEntry;
         catalogs?: import('@/components/catalogs/catalog').Catalogs;
@@ -106,7 +110,6 @@ function ArticleContent({
     const { toggleFavorite } = useFavorite(workspace, article, () => toast.error(tEditor('couldNotUpdatePinnedItems')));
     const [presentationTitle, setPresentationTitle] = useState(article.title);
     const [renaming, setRenaming] = useState(false);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Close the dialog when navigating to another article.
     useEffect(() => {
         setRenaming(false);
     }, [article.id]);
@@ -184,7 +187,6 @@ function ArticleContent({
     );
     const [bibleInsertion, setBibleInsertion] = useState<BibleInsertion | null>(null);
     const [block, setBlock] = useState<SelectedBlock | null>(null);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: The selected blocks belong to the previous article after navigation.
     useEffect(() => {
         setBibleInsertion(null);
         setBlock(null);
@@ -261,7 +263,6 @@ function ArticleContent({
         window.addEventListener('keydown', openPrintPreview, true);
         return () => window.removeEventListener('keydown', openPrintPreview, true);
     }, [workspace.slug, article.id]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the presentation title when the article or saved layout changes.
     useEffect(() => {
         setPresentationTitle(article.title);
     }, [article.id, article.title, document?.full_width, document?.header_layout]);
@@ -279,8 +280,13 @@ function ArticleContent({
                                     : undefined,
                             properties: propertyInspector.properties,
                             catalogs: propertyInspector.catalogs,
-                            workspace: workspace.slug,
-                            projectSource: { workspace, collectionId: propertyInspector.collection.id },
+                            shared: propertyInspector.shared,
+                            showProperties: propertyInspector.showProperties,
+                            sharedTags: propertyInspector.sharedTags,
+                            workspace: propertyInspector.shared ? undefined : workspace.slug,
+                            projectSource: propertyInspector.shared
+                                ? undefined
+                                : { workspace, collectionId: propertyInspector.collection.id },
                             entry: {
                                 ...propertyInspector.entry,
                                 document_statistics:
@@ -316,7 +322,7 @@ function ArticleContent({
                         <DocumentSaveIndicator {...saveIndicator.props} />
                     ) : undefined
                 }
-                collectionNavigation={propertyInspector?.collection ?? null}
+                collectionNavigation={propertyInspector?.shared ? null : (propertyInspector?.collection ?? null)}
                 inspector={
                     <ArticleInspector
                         insertion={canEditDocument ? bibleInsertion : null}
@@ -365,7 +371,7 @@ function ArticleContent({
                             propertyBlock: selectedPropertyBlock,
                             workspace,
                             article,
-                            canEdit: canEditDocument,
+                            canEdit: canEditDocument && !(selectedPropertyBlock && propertyInspector?.shared),
                             onImageChange: setSelectedImage,
                             onTableChange: setSelectedTable,
                             onColumnsChange: setSelectedColumns,
@@ -377,7 +383,7 @@ function ArticleContent({
                         onBlockChange={setBlock}
                         annotations={annotations}
                         properties={
-                            propertyInspector
+                            propertyInspector && (!propertyInspector.shared || propertyInspector.showProperties)
                                 ? {
                                       ...propertyInspector,
                                       entry: {

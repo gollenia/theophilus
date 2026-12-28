@@ -3,6 +3,7 @@ import '../css/app.css';
 import { createInertiaApp, type ResolvedComponent, router } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { AudioRecorderProvider } from '@/components/editor/audio-recorder-provider';
+import { ConfirmationProvider } from '@/components/ui/confirm-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { updateInboxAppBadge } from '@/components/workspace/inboxAppBadge';
 import { inboxPageRefreshProps } from '@/components/workspace/inboxRefreshProps';
@@ -48,7 +49,9 @@ void createInertiaApp({
         });
         createRoot(el).render(
             <AudioRecorderProvider>
-                <App {...props} />
+                <ConfirmationProvider>
+                    <App {...props} />
+                </ConfirmationProvider>
                 <Toaster />
             </AudioRecorderProvider>,
         );

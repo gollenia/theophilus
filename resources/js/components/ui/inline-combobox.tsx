@@ -174,7 +174,6 @@ const InlineCombobox = ({
 
     const items = store.useState('items');
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reevaluate the active item whenever the store's item list changes.
     React.useEffect(() => {
         if (!store.getState().activeId) {
             store.setActiveId(store.first());

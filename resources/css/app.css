@@ -3,9 +3,23 @@
 @import './annotation-font.css';
 @import './editor-marker.css';
 
-/* Keep the document as the scroll container. Stack below 120px per column. */
+/* Keep the document as the scroll container. Stack on phones and below 120px per column. */
 .editor-column-grid {
     grid-template-columns: var(--column-tracks);
+}
+
+@media screen and (width < 48rem), screen and (pointer: coarse) and (height < 30rem) and (orientation: landscape) {
+    .editor-column-grid {
+        grid-template-columns: minmax(0, 1fr);
+        & > * { padding-inline: 0; border-inline-width: 0; }
+        & > * > [data-column-resizer] { display: none; }
+    }
+
+    .static-column-group {
+        flex-direction: column;
+        overflow: visible;
+        & > * { width: 100% !important; padding-inline: 0; }
+    }
 }
 
 @container columns (width < 360px) {

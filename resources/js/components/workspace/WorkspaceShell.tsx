@@ -126,7 +126,6 @@ export function WorkspaceShell({
     const creatingShortcutEntry = useRef(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
     const [importParent, setImportParent] = useState<ArticleTreeItem>();
-    // biome-ignore lint/correctness/useExhaustiveDependencies: The selected parent belongs to the previous workspace.
     useEffect(() => {
         setImportParent(undefined);
     }, [workspace?.id]);

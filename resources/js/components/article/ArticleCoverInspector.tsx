@@ -34,7 +34,6 @@ export function ArticleCoverInspector({
     const [error, setError] = useState('');
     const form = useForm<{ image: File | null }>({ image: null });
     const parameters = { workspace, article };
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset optimistic focus when the article or image changes.
     useEffect(() => {
         dragging.current = null;
         setPoint(coverFocus(article.cover_focus_x, article.cover_focus_y));

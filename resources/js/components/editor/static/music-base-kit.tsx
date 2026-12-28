@@ -6,6 +6,7 @@ import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
 import { formatMusic } from '@/components/editor/music';
 import { MusicSongView } from '@/components/editor/music-song-view';
 import { MusicToolbarActions } from '@/components/editor/music-toolbar-actions';
+import { arrangedSource } from '../music-arrangement';
 
 function MusicBlockStatic(props: SlateElementProps) {
     const { t: tEditor } = useTranslation('editor');
@@ -18,7 +19,13 @@ function MusicBlockStatic(props: SlateElementProps) {
     let invalid = false;
     if (source.trim()) {
         try {
-            song = formatMusic(source, key, semitones, props.element.showGuitarChords !== false, tSnippet('chorus'));
+            song = formatMusic(
+                arrangedSource(source, props.element.arrangement),
+                key,
+                semitones,
+                props.element.showGuitarChords !== false,
+                tSnippet('chorus'),
+            );
         } catch {
             invalid = true;
         }

@@ -83,7 +83,6 @@ export function useCascaderVirtualizer({
     });
 
     // Base UI's scroll-into-view no-ops on a windowed-out row (empty `listRef`).
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Count changes require the active row to be scrolled into view again.
     React.useEffect(() => {
         if (active === -1) return;
         virtualizer.scrollToIndex(active, { align: 'auto' });

@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/context-menu';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CollectionIcon } from '@/components/views/CollectionIcon';
+import { CollectionIconSelector } from '@/components/views/CollectionIconSelector';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 import { duplicate as duplicateArticle, print as printArticle, show as showArticle } from '@/routes/articles';
@@ -190,6 +191,7 @@ const TreeNode = ({
                                         <CollectionIcon
                                             icon={node.data.icon}
                                             iconType={node.data.icon_type}
+                                            iconColor={node.data.icon_color}
                                             uploadUrl={showCollectionIcon.url({ workspace, collection: resource })}
                                         />
                                     )}
@@ -347,7 +349,7 @@ const TreeNode = ({
                             {isArticle && <DocumentShortcut keys="Alt+U" />}
                         </ContextMenuItem>
                     )}
-                    {(workspace.role === 'owner' || workspace.role === 'editor') && isArticle && (
+                    {(workspace.role === 'owner' || workspace.role === 'editor') && (
                         <ContextMenuItem onClick={() => window.setTimeout(() => setIsIconDialogOpen(true), 0)}>
                             <PencilLine aria-hidden="true" className="size-4" />
                             {t('navigation:actions.icon')}
@@ -393,6 +395,15 @@ const TreeNode = ({
             />
             {isArticle && isShareDialogOpen && (
                 <ShareArticleDialog article={resource} workspace={workspace} open onOpenChange={setIsShareDialogOpen} />
+            )}
+            {!isArticle && isIconDialogOpen && (
+                <CollectionIconSelector
+                    collection={resource}
+                    workspace={workspace}
+                    canEdit
+                    open
+                    onOpenChange={setIsIconDialogOpen}
+                />
             )}
             {isArticle && isIconDialogOpen && (
                 <IconSelector

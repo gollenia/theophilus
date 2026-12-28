@@ -193,7 +193,6 @@ export function ChartSettingsEditor({
                         : settings.series
                     ).map((series, index) => (
                         <div
-                            // biome-ignore lint/suspicious/noArrayIndexKey: Series have no persistent identifier and are edited in place.
                             key={`${index}-${series.property_id}`}
                             className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border p-4"
                         >

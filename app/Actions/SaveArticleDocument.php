@@ -44,6 +44,14 @@ class SaveArticleDocument
             $existingContent = $document === null ? [] : ($document->content ?? []);
             app(DocumentTags::class)->validateLabels($data['content'], $existingContent, $article->workspace_id, $user);
             if (! $user->workspaces()->whereKey($article->workspace_id)->exists()) {
+                if ($article->collection_id) {
+                    $existingBlocks = SharedArticleProperties::blocks($existingContent);
+                    foreach (SharedArticleProperties::blocks($data['content']) as $block) {
+                        if (! in_array($block, $existingBlocks, true)) {
+                            throw ValidationException::withMessages(['content' => __('library.shared_property_readonly')]);
+                        }
+                    }
+                }
                 $newAssetIds = array_diff($assetIds, $this->documentMediaIds($existingContent));
                 if ($newAssetIds !== [] && MediaAsset::query()->whereIn('id', $newAssetIds)->where('uploaded_by', $user->id)->count() !== count($newAssetIds)) {
                     throw ValidationException::withMessages(['content' => 'Du kannst keine fremden Medien aus diesem Workspace hinzufügen.']);

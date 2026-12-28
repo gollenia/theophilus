@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { replaceSong, songState } from './music-history';
 import { MusicImportView } from './music-import-view';
 import { musicKeys } from './music-keys';
 import { SourceSelect } from './SourceSelect';
@@ -42,6 +43,7 @@ export default function MusicEditorActions({ element, view, update }: SourceActi
                             <DialogDescription>{t('chordConversionHint')}</DialogDescription>
                         </DialogHeader>
                         <MusicImportView
+                            hasArrangement={!!view.current?.state.field(songState).arrangement}
                             hasExistingSource={!!view.current?.state.doc.toString().trim()}
                             onCancel={() => setImporting(false)}
                             onImport={(value, append) => {
@@ -50,6 +52,7 @@ export default function MusicEditorActions({ element, view, update }: SourceActi
                                 const text = cm.state.doc.toString();
                                 const separator = text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
                                 cm.dispatch({
+                                    ...(!append ? replaceSong() : {}),
                                     changes: {
                                         from: append ? text.length : 0,
                                         to: text.length,

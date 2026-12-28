@@ -9,6 +9,11 @@
             "!!resources/js/components/ui/charts"
         ]
     },
+    "linter": {
+        "rules": {
+            "suspicious": { "noAlert": "error" }
+        }
+    },
     "formatter": {
         "indentStyle": "space",
         "indentWidth": 4,

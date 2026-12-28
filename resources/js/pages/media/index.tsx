@@ -7,6 +7,7 @@ import { type MediaAsset, MediaAssetCard } from '@/components/media/MediaAssetCa
 import { MediaLightbox } from '@/components/media/MediaLightbox';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -23,6 +24,7 @@ interface Props {
 
 export default function MediaIndex({ workspace, workspaces, articles, assets, folders }: Props) {
     const { t: tLib } = useTranslation('library');
+    const ask = useConfirmation();
 
     const [search, setSearch] = useState('');
     const [view, setView] = useState<'grid' | 'table'>(() => {
@@ -33,7 +35,6 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
         }
     });
     const selectedFolder = folderFromUrl(usePage().url);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: a new folder selection clears the global search.
     useEffect(() => setSearch(''), [selectedFolder]);
     const [deleteError, setDeleteError] = useState('');
     const [selectedAssetId, setSelectedAssetId] = useState<number | null>(null);
@@ -76,8 +77,8 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                 setUsageSearch('');
                 setSelectedAssetId(asset.id);
             }}
-            onDelete={() => {
-                if (!window.confirm(tLib('deleteAsset', { name: asset.name }))) return;
+            onDelete={async () => {
+                if (!(await ask(tLib('deleteAsset', { name: asset.name })))) return;
                 setDeleteError('');
                 router.delete(destroy.url({ workspace, mediaAsset: asset.id }), {
                     preserveScroll: true,

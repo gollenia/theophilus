@@ -2,6 +2,23 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.7](https://github.com/gollenia/theophilus/tree/v1.9.7) – 2026-12-28
+
+### Neu
+
+- Musikblöcke unterstützen einen eigenen Liedablauf. Markierte Abschnitte lassen sich farblich unterscheiden, verschieben und mehrfach verwenden. Der ChordPro-Quelltext bleibt dabei erhalten.
+- Beim Teilen eines Sammlungseintrags kannst du die Properties für die Empfänger schreibgeschützt einblenden. Bei bestehenden und neuen Freigaben bleiben sie standardmäßig verborgen.
+- Lucide-Icons von Dokumenten und Sammlungen können einen farbigen Hintergrund erhalten. Die Farbe lässt sich auch über das Kontextmenü in der Sidebar ändern oder entfernen.
+
+### Verbesserungen und Fehlerbehebungen
+
+- Auf Smartphones stehen die Inhalte von Spaltenblöcken untereinander. Die Blockmenüs innerhalb der Spalten sind wieder erreichbar.
+- Medien- und Dateiordner verwenden die gemeinsamen Dialoge der Anwendung. Auch Löschbestätigungen und Rückfragen beim internen Seitenwechsel erscheinen im vertrauten Design.
+
+### Update
+
+- Für die Sichtbarkeit von Properties in Freigaben und die Iconfarben sind zwei Datenbankmigrationen enthalten.
+
 ## [v1.9.6](https://github.com/gollenia/theophilus/tree/v1.9.6) – 2026-12-27
 
 ### Neu

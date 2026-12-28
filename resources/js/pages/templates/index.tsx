@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { destroy as destroyArticle, show as showArticle } from '@/routes/articles';
 import { store } from '@/routes/templates';
@@ -19,6 +20,7 @@ export default function TemplatesIndex({
     templates: Template[];
 }) {
     const { t: tLib } = useTranslation('library');
+    const ask = useConfirmation();
 
     return (
         <>
@@ -44,8 +46,8 @@ export default function TemplatesIndex({
                                 {workspace.role === 'owner' && (
                                     <Button
                                         variant="ghost"
-                                        onClick={() => {
-                                            if (window.confirm(tLib('deleteTemplate', { name: template.title })))
+                                        onClick={async () => {
+                                            if (await ask(tLib('deleteTemplate', { name: template.title })))
                                                 router.delete(destroyArticle.url({ workspace, article: template }), {
                                                     preserveScroll: true,
                                                 });

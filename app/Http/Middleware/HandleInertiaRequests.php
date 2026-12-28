@@ -70,12 +70,13 @@ class HandleInertiaRequests extends Middleware
 
                 return $user->receivedArticleShares()->whereNotNull('accepted_at')
                     ->whereHas('article', fn (Builder $query) => $query->where('is_template', false))
-                    ->with(['article:id,workspace_id,title,icon,icon_type', 'article.workspace:id,name,slug', 'inviter:id,name'])
+                    ->with(['article:id,workspace_id,title,icon,icon_type,icon_color', 'article.workspace:id,name,slug', 'inviter:id,name'])
                     ->orderByDesc('updated_at')->get()->map(fn ($share) => [
                         'id' => $share->article->id,
                         'title' => $share->article->title,
                         'icon' => $share->article->icon,
                         'icon_type' => $share->article->icon_type,
+                        'icon_color' => $share->article->icon_color,
                         'workspace' => $share->article->workspace->only(['name', 'slug']),
                         'inviter' => $share->inviter?->name,
                         'permission' => $share->permission,
@@ -96,7 +97,7 @@ class HandleInertiaRequests extends Middleware
                     ->when(! $isMember, fn (Builder $query) => $query->whereHas('shares', fn (Builder $shares) => $shares
                         ->where('recipient_user_id', $user->id)->whereNotNull('accepted_at')))
                     ->orderBy('title')->orderBy('id')
-                    ->get(['id', 'title', 'icon', 'icon_type']);
+                    ->get(['id', 'title', 'icon', 'icon_type', 'icon_color']);
             },
             'catalogNavigation' => fn () => $request->user() ? app(CatalogRegistry::class)->navigation($request->user()) : [],
             'templates' => function () use ($request) {
@@ -105,7 +106,7 @@ class HandleInertiaRequests extends Middleware
                     return [];
                 }
 
-                return $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id', 'template_collection_id']);
+                return $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'icon_color', 'template_parent_id', 'template_collection_id']);
             },
         ];
     }

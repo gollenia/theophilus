@@ -8,6 +8,7 @@ import { PanelResizeHandle } from './PanelResizeHandle';
 
 export function WorkspaceBottomPanel({
     title,
+    titleSlot,
     icon,
     children,
     actions,
@@ -15,6 +16,7 @@ export function WorkspaceBottomPanel({
     onClose,
 }: {
     title: string;
+    titleSlot?: ReactNode;
     icon: ReactNode;
     children: ReactNode;
     actions?: ReactNode;
@@ -70,12 +72,18 @@ export function WorkspaceBottomPanel({
                 }}
                 className="absolute inset-x-0 -top-2 z-10 h-4 cursor-row-resize touch-none border-0 outline-none after:absolute after:top-1.5 after:left-1/2 after:h-1 after:w-12 after:-translate-x-1/2 after:rounded-full after:bg-neutral-300 hover:after:bg-primary focus-visible:after:bg-primary dark:after:bg-neutral-600"
             />
-            <div className="flex h-11 shrink-0 items-center gap-1 border-b border-neutral-300 bg-muted/40 px-3 dark:border-neutral-700">
-                <h2 className="mr-auto flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:size-4">
-                    {icon}
-                    <span className="truncate">{title}</span>
-                </h2>
-                {actions}
+            <div
+                className={`flex min-h-11 shrink-0 items-center gap-1 border-b border-neutral-300 bg-muted/40 px-3 dark:border-neutral-700 ${titleSlot ? 'flex-wrap justify-end py-1' : ''}`}
+            >
+                {titleSlot ? (
+                    <div className="mr-auto shrink-0">{titleSlot}</div>
+                ) : (
+                    <h2 className="mr-auto flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:size-4">
+                        {icon}
+                        <span className="truncate">{title}</span>
+                    </h2>
+                )}
+                {titleSlot ? <div className="flex items-center gap-1">{actions}</div> : actions}
                 {toolbar && (
                     <ControlTooltip label={toolbarLabel} side="top">
                         <Button

@@ -20,11 +20,12 @@ import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { ControlTooltip } from '@/components/ui/tooltip';
 import { index as mediaIndex, options as mediaOptions, move as moveMedia } from '@/routes/media';
-import { store as createFolder, destroy as deleteFolder, update as updateFolder } from '@/routes/media/folders';
+import { update as updateFolder } from '@/routes/media/folders';
 import { store as createTemplate, index as templatesIndex } from '@/routes/templates';
 import { CatalogSidebar } from './CatalogSidebar';
 import { FavoriteList } from './FavoriteList';
 import { FileSidebar } from './FileSidebar';
+import { useFolderDialog } from './FolderDialog';
 import { SharedArticleList } from './SharedArticleList';
 import { SidebarAccount } from './SidebarAccount';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
@@ -124,7 +125,6 @@ export function WorkspaceSidebar({
             : sidebarData && sidebarData.slug === workspaceSlug
               ? sidebarData.folders
               : [];
-    // biome-ignore lint/correctness/useExhaustiveDependencies: refresh after folder mutations on other pages.
     useEffect(() => {
         if (!mediaExpanded || !workspaceSlug || !isMember || activeMedia) return;
         const controller = new AbortController();
@@ -164,51 +164,17 @@ export function WorkspaceSidebar({
         else router.patch(updateFolder.url({ workspace, mediaFolder: id }), { parent_id: folderId }, callbacks);
     }
 
-    function folderAction(action: 'create' | 'rename' | 'delete', folder: MediaFolder) {
-        if (!workspace) return;
-        setFolderError('');
-        const callbacks = {
-            preserveScroll: true,
-            onSuccess: () => setFolderRefresh((value: number) => value + 1),
-            onError: () => setFolderError(action === 'delete' ? t('folders.notEmpty') : t('folders.saveFailed')),
-        };
-        if (action === 'create') {
-            const name = window.prompt(t('folders.newChild'));
-            if (name?.trim())
-                router.post(createFolder.url({ workspace }), { name: name.trim(), parent_id: folder.id }, callbacks);
-        } else if (action === 'rename') {
-            const name = window.prompt(t('folders.rename'), folder.name);
-            if (name?.trim())
-                router.patch(updateFolder.url({ workspace, mediaFolder: folder.id }), { name: name.trim() }, callbacks);
-        } else if (window.confirm(t('folders.confirm', { name: folder.name }))) {
-            router.delete(deleteFolder.url({ workspace, mediaFolder: folder.id }), {
-                ...callbacks,
-                onSuccess: () => {
-                    setFolderRefresh((value) => value + 1);
-                    if (activeMedia && folderFromUrl(page.url) === folder.id) selectFolder('all');
-                },
-            });
-        }
-    }
+    const foldersDialog = useFolderDialog(
+        'media',
+        workspaceSlug,
+        ({ action, folder }) => {
+            if (action === 'create' && !folder) setMediaExpanded(true);
+            setFolderRefresh((value) => value + 1);
+            if (action === 'delete' && activeMedia && folderFromUrl(page.url) === folder.id) selectFolder('all');
+        },
+        () => setFolderError(''),
+    );
 
-    function createRootFolder() {
-        if (!workspace) return;
-        const name = window.prompt(t('folders.new'));
-        if (!name?.trim()) return;
-        setFolderError('');
-        router.post(
-            createFolder.url({ workspace }),
-            { name: name.trim(), parent_id: null },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setMediaExpanded(true);
-                    setFolderRefresh((value) => value + 1);
-                },
-                onError: () => setFolderError(t('folders.createFailed')),
-            },
-        );
-    }
     const toggleLabel = t(isMobile ? 'sidebar.close' : isCollapsed ? 'sidebar.expand' : 'sidebar.collapse');
     const tools = (
         <SidebarTools
@@ -381,12 +347,13 @@ export function WorkspaceSidebar({
                                 </ContextMenuTrigger>
                                 {workspace.role !== 'viewer' && (
                                     <ContextMenuContent>
-                                        <ContextMenuItem onClick={createRootFolder}>
+                                        <ContextMenuItem onClick={foldersDialog.createRoot}>
                                             <FolderPlus /> {t('folders.create')}
                                         </ContextMenuItem>
                                     </ContextMenuContent>
                                 )}
                             </ContextMenu>
+                            {foldersDialog.dialog}
                             {mediaExpanded && (
                                 <div>
                                     <FolderTree
@@ -396,7 +363,7 @@ export function WorkspaceSidebar({
                                         onSelect={selectFolder}
                                         editable={workspace.role !== 'viewer'}
                                         onDropItem={moveItem}
-                                        onFolderAction={folderAction}
+                                        onFolderAction={foldersDialog.folderAction}
                                     />
                                     {folderError && (
                                         <p role="alert" className="px-2 text-xs text-destructive">

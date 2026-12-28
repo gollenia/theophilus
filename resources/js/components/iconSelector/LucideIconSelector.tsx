@@ -10,14 +10,16 @@ import { type RecentLucideIcon, readRecentLucideIcons, rememberLucideIcon } from
 
 interface LucideIconSelectorProps {
     onSelect: (name: string, color: string | null) => void;
+    currentIcon?: string | null;
     color?: string | null;
     onColorChange?: (color: string | null) => void;
 }
 
 const lucideIcons = Object.entries(icons);
 
-export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIconSelectorProps) {
+export function LucideIconSelector({ onSelect, currentIcon, color, onColorChange }: LucideIconSelectorProps) {
     const { t } = useTranslation('common');
+    const Current = currentIcon && Object.hasOwn(icons, currentIcon) ? icons[currentIcon as keyof typeof icons] : null;
     const [query, setQuery] = useState('');
     const recentContainer = useRef<HTMLDivElement>(null);
     const [visibleRecentCount, setVisibleRecentCount] = useState(0);
@@ -28,6 +30,11 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
             return [];
         }
     });
+    // Documents and collections keep the chosen background when switching icons.
+    const recent =
+        currentIcon === undefined
+            ? recentIcons
+            : [...new Set(recentIcons.map(({ name }) => name))].map((name) => ({ name, color: color ?? null }));
     useEffect(() => {
         const container = recentContainer.current;
         if (!container) return;
@@ -59,22 +66,38 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
 
     return (
         <div className="grid gap-3">
-            <div className="flex items-center gap-3">
-                <Input
-                    aria-label={t('icon.search')}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={t('icon.placeholder')}
-                    value={query}
-                />
-                {onColorChange && (
-                    <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-                        <span>{t('icon.color')}</span>
-                        <ColorPicker label={t('icon.iconColor')} value={color ?? null} onChange={onColorChange} />
-                    </div>
-                )}
-            </div>
-            <div ref={recentContainer} className={recentIcons.length ? 'flex min-h-10 gap-2' : 'hidden'}>
-                {recentIcons
+            {onColorChange && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    {Current && (
+                        <span
+                            className={`flex size-9 items-center justify-center rounded-lg ${color ? colorStyle(color).icon : ''}`}
+                        >
+                            <Current aria-hidden="true" className="size-6" />
+                        </span>
+                    )}
+                    <span>{t('icon.background')}</span>
+                    <ColorPicker label={t('icon.background')} value={color ?? null} onChange={onColorChange} />
+                    {currentIcon && Current && (
+                        <Button
+                            type="button"
+                            className="ml-auto"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => selectIcon(currentIcon, color ?? null)}
+                        >
+                            {t('icon.apply')}
+                        </Button>
+                    )}
+                </div>
+            )}
+            <Input
+                aria-label={t('icon.search')}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('icon.placeholder')}
+                value={query}
+            />
+            <div ref={recentContainer} className={recent.length ? 'flex min-h-10 gap-2' : 'hidden'}>
+                {recent
                     .filter(({ name }) => Object.hasOwn(icons, name))
                     .slice(0, visibleRecentCount)
                     .map(({ name, color: recentColor }) => {
@@ -102,7 +125,7 @@ export function LucideIconSelector({ onSelect, color, onColorChange }: LucideIco
                         );
                     })}
             </div>
-            <div className="grid max-h-96 grid-cols-6 gap-2 overflow-y-auto pr-1 sm:grid-cols-8">
+            <div className="grid max-h-96 grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-2 overflow-y-auto pr-1">
                 {matchingIcons.map(([name, Icon]) => (
                     <Button
                         aria-label={t('icon.select', { name })}

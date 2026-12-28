@@ -86,15 +86,21 @@ export function adjacentBlockGroup(blocks: IndentedBlock[], index: number, direc
     }
     return null;
 }
-export function moveBlockGroup(editor: PlateEditor, start: number, direction: -1 | 1): boolean {
-    const adjacent = adjacentBlockGroup(editor.children, start, direction);
+export function moveBlockGroup(
+    editor: PlateEditor,
+    start: number,
+    direction: -1 | 1,
+    parent: number[] = [],
+    blocks: IndentedBlock[] = editor.children,
+): boolean {
+    const adjacent = adjacentBlockGroup(blocks, start, direction);
     if (adjacent === null) return false;
     const source = direction === -1 ? start : adjacent;
     const destination = direction === -1 ? adjacent : start;
-    const end = blockGroupEnd(editor.children, source);
+    const end = blockGroupEnd(blocks, source);
     editor.tf.withoutNormalizing(() => {
         for (let index = 0; index < end - source; index++) {
-            editor.tf.moveNodes({ at: [source + index], to: [destination + index] });
+            editor.tf.moveNodes({ at: [...parent, source + index], to: [...parent, destination + index] });
         }
     });
     return true;

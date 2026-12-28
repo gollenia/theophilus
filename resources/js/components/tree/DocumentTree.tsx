@@ -164,7 +164,6 @@ export function DocumentTree({
         setItems(treeNodes);
     }, [treeNodes]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reopen the active path when navigating between sibling items.
     useEffect(() => {
         if (!activePathKey) return;
         setExpandedIds((current) => {

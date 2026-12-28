@@ -295,10 +295,43 @@ class PdfBlockRenderer
     }
 
     /** @param array<array-key, mixed> $node */
+    private function musicSource(array $node): string
+    {
+        $source = is_string($node['chordpro'] ?? null) ? $node['chordpro'] : '';
+        $plan = $node['arrangement'] ?? null;
+        if (! is_array($plan['parts'] ?? null) || ! is_array($plan['order'] ?? null) || ! is_array($plan['metadata'] ?? null)) {
+            return $source;
+        }
+
+        // The editor stores zero-based ranges, so the PDF uses the same
+        // section boundaries without interpreting ChordPro a second time.
+        $lines = explode("\n", str_replace("\r\n", "\n", $source));
+        $parts = array_column($plan['parts'], null, 'id');
+        $output = implode("\n", array_intersect_key($lines, array_flip($plan['metadata'])));
+        $cache = [];
+        foreach ($plan['order'] as $item) {
+            $id = $item['part'] ?? null;
+            $part = is_string($id) ? ($parts[$id] ?? null) : null;
+            $start = $part['start'] ?? null;
+            $end = $part['end'] ?? null;
+            if (! is_int($start) || ! is_int($end) || $start < 0 || $end <= $start || $end >= count($lines)) {
+                continue;
+            }
+            $section = $cache[$id] ??= implode("\n", array_slice($lines, $start, $end - $start + 1));
+            if (strlen($output) + strlen($section) + 2 > 2_000_000) {
+                throw new \LengthException('arrangement_too_large');
+            }
+            $output .= ($output === '' ? '' : "\n\n").$section;
+        }
+
+        return $output;
+    }
+
+    /** @param array<array-key, mixed> $node */
     private function music(array $node): string
     {
         try {
-            $song = (new Parser)->parse(is_string($node['chordpro'] ?? null) ? $node['chordpro'] : '');
+            $song = (new Parser)->parse($this->musicSource($node));
 
             return '<pre class="song">'.$this->escape((new MonospaceFormatter)->format($song)).'</pre>';
         } catch (Throwable) {

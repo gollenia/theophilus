@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FilesTable, type WorkspaceFile } from '@/components/files/FilesTable';
 import { folderFromUrl, folderPath, type MediaFolder } from '@/components/media/FolderTree';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -22,6 +23,7 @@ type Props = {
 
 export default function FilesIndex({ workspace, workspaces, articles, files, folders, acceptedExtensions }: Props) {
     const { t: tLib } = useTranslation('library');
+    const ask = useConfirmation();
 
     const selectedFolder = folderFromUrl(usePage().url);
     const [search, setSearch] = useState('');
@@ -29,7 +31,6 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
     const [selectedFile, setSelectedFile] = useState<WorkspaceFile | null>(null);
     const input = useRef<HTMLInputElement>(null);
     const form = useForm<{ file: File | null; folder_id: number | null }>({ file: null, folder_id: null });
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Changing the folder resets the global search.
     useEffect(() => setSearch(''), [selectedFolder]);
     const query = search.trim().toLocaleLowerCase();
     const filtered = files.filter((file) =>
@@ -46,8 +47,8 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
             { preserveScroll: true, onError: () => setError(tLib('moveFileError')) },
         );
     }
-    function deleteFile(file: WorkspaceFile) {
-        if (!window.confirm(tLib('deleteAsset', { name: file.original_name }))) return;
+    async function deleteFile(file: WorkspaceFile) {
+        if (!(await ask(tLib('deleteAsset', { name: file.original_name })))) return;
         setError('');
         router.delete(destroy.url({ workspace, workspaceFile: file.id }), {
             preserveScroll: true,

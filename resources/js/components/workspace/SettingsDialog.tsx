@@ -38,7 +38,6 @@ export function SettingsDialog({ page, onClose }: { page: SettingsPage | null; o
         if (page) setCurrent(page);
     }, [page]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: A new revision explicitly reloads the current settings page.
     useEffect(() => {
         if (!page) return;
         const id = ++requestId.current;

@@ -764,7 +764,6 @@ export function useCascaderLoader<T = unknown>({
 
     // THE load trigger: one declarative effect on the levels on screen, not a
     // call from `pushLevel`/`navigate`, which a controlled `path` never touches.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Serialized levels and store versions intentionally control reloads.
     React.useEffect(() => {
         if (!enabled || !hasLoader) return;
         for (const key of levels) ensureLevel(key, 'level');
@@ -797,7 +796,6 @@ export function useCascaderLoader<T = unknown>({
     // NOT gated on `enabled`: the trigger shows the selection with the popup
     // closed, so a saved value is pathed on load, not on the first open.
     // `loadKey` re-runs it, because the reset dropped every resolved chain.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Serialized values and loader versions intentionally control resolution.
     React.useEffect(() => {
         if (!hasResolve) return;
         for (const value of values) {

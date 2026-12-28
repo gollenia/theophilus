@@ -72,6 +72,7 @@ interface Collection {
     description?: string | null;
     icon?: string | null;
     icon_type?: string | null;
+    icon_color?: string | null;
     updated_at?: string | null;
     default_template_id: number | null;
 }

@@ -41,7 +41,6 @@ function UpcomingEventsSidebar() {
         };
     }, [connected]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: The cache key tracks calendar contents; revision and refresh trigger revalidation.
     useEffect(() => {
         if (!connected || userId === null || calendars.length === 0) {
             setEventsLoading(false);

@@ -12,7 +12,7 @@ class CopyTemplateDocument
     public function copy(Article $source, Article $target): void
     {
         $source->loadMissing('document');
-        foreach (['icon', 'icon_type', 'cover_media_id', 'cover_focus_x', 'cover_focus_y'] as $field) {
+        foreach (['icon', 'icon_type', 'icon_color', 'cover_media_id', 'cover_focus_x', 'cover_focus_y'] as $field) {
             $target->setAttribute($field, $source->getAttribute($field));
         }
         $target->icon_path = $this->copyFile($source->icon_path);

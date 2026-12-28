@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DocumentDraft } from '@/components/editor/document-drafts';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { useFormatters } from '@/i18n';
 
 function draftText(value: unknown): string {
@@ -35,6 +36,7 @@ export function DocumentDraftRecovery({
     discard: (draft: DocumentDraft) => Promise<void>;
 }) {
     const { t: tEditor } = useTranslation('editor');
+    const ask = useConfirmation();
     const { dateTime } = useFormatters();
 
     const [message, setMessage] = useState('');
@@ -80,8 +82,8 @@ export function DocumentDraftRecovery({
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {
-                                        if (window.confirm(tEditor('permanentlyDiscardThisLocalDraft')))
+                                    onClick={async () => {
+                                        if (await ask(tEditor('permanentlyDiscardThisLocalDraft'), tEditor('discard')))
                                             void discard(draft);
                                     }}
                                 >

@@ -10,7 +10,6 @@ export function useDashboardWidth(initialWidth: boolean, url: string) {
     const activeUrl = useRef(url);
     activeUrl.current = url;
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset pending state when switching dashboard targets.
     useEffect(() => {
         setFullWidth(initialWidth);
         setSaving(false);

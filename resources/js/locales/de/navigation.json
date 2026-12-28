@@ -138,9 +138,7 @@
         "moveFailed": "Verschieben nicht möglich. Prüfe den Zielordner.",
         "notEmpty": "Nur leere Ordner können gelöscht werden.",
         "saveFailed": "Der Ordner konnte nicht gespeichert werden.",
-        "newChild": "Name des neuen Unterordners:",
-        "rename": "Neuer Ordnername:",
-        "new": "Name des neuen Ordners:",
+        "name": "Ordnername",
         "createFailed": "Der Ordner konnte nicht erstellt werden."
     }
 }

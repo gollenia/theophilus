@@ -5,6 +5,7 @@ import { completionLocked } from '@/components/tasks/projectTasks';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { ColorPicker } from '@/components/ui/color-picker';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { LabeledSlider } from '@/components/ui/labeled-slider';
@@ -29,6 +30,7 @@ export function SubtaskDetails({
 }) {
     const { percent, dateTime } = useFormatters();
     const { t: tPlan } = useTranslation('planning');
+    const ask = useConfirmation();
 
     const [progress, setProgress] = useState<number>();
     const locked = completionLocked(item);
@@ -186,7 +188,7 @@ export function SubtaskDetails({
                 variant="destructive"
                 onClick={async () => {
                     if (
-                        window.confirm(tPlan('confirmSubtaskDelete')) &&
+                        (await ask(tPlan('confirmSubtaskDelete'))) &&
                         (await store.edit(task.id, { subtask: { action: 'delete', id: item.id } }))
                     )
                         close();

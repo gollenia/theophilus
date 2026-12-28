@@ -35,11 +35,11 @@ export function IconSelector({
     const articleIconRoute = updateArticleIcon({ workspace, article });
     const articleIconUrl = showArticleIcon.url({ workspace, article });
 
-    function selectIcon(iconType: 'emoji' | 'lucide', icon: string): void {
+    function selectIcon(iconType: 'emoji' | 'lucide', icon: string, color?: string | null): void {
         setError('');
         router.put(
             articleIconRoute,
-            { icon_type: iconType, icon },
+            { icon_type: iconType, icon, icon_color: color ?? null },
             {
                 onSuccess: () => setIsOpen(false),
                 onError: (errors) => setError(errors.icon ?? t('icon.saveError')),
@@ -69,6 +69,9 @@ export function IconSelector({
             onOpenChange={setIsOpen}
             onSelectIcon={selectIcon}
             onUploadIcon={uploadIcon}
+            enableColor
+            currentIcon={article.icon_type === 'lucide' ? article.icon : null}
+            initialColor={article.icon_color}
             open={isOpen}
             title={t('icon.title')}
             trigger={

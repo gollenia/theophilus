@@ -1,5 +1,5 @@
 import { createPlatePlugin } from 'platejs/react';
-import { performBlockAction } from '@/components/editor/blockActions';
+import { performBlockAction, shortcutBlockPath } from '@/components/editor/blockActions';
 import { blockShortcut } from '@/components/editor/blockShortcuts';
 
 export const BlockShortcutKit = createPlatePlugin({
@@ -19,7 +19,7 @@ export const BlockShortcutKit = createPlatePlugin({
             )
                 return false;
             event.preventDefault();
-            performBlockAction(editor, selection.anchor.path[0], action);
+            performBlockAction(editor, shortcutBlockPath(editor, selection.anchor.path), action);
             return true;
         },
     },

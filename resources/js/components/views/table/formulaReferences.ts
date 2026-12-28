@@ -37,7 +37,7 @@ export function formulaReferences(text: string, sources: FormulaSources): Refere
                 result.push({
                     from: match.index,
                     to: match.index + call.length,
-                    label: property.name + ' › ' + column.label,
+                    label: `${property.name} › ${column.label}`,
                 });
             continue;
         }

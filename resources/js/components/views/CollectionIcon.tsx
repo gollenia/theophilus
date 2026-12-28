@@ -1,13 +1,16 @@
-import { Database, icons } from 'lucide-react';
+import { Database } from 'lucide-react';
+import ArticleIcon from '@/components/tree/ArticleIcon';
 
 export function CollectionIcon({
     icon,
     iconType,
+    iconColor,
     uploadUrl,
     className = 'size-4 shrink-0 text-stone-500',
 }: {
     icon?: string | null;
     iconType?: string | null;
+    iconColor?: string | null;
     uploadUrl?: string;
     className?: string;
 }) {
@@ -19,6 +22,11 @@ export function CollectionIcon({
         );
     if (iconType === 'upload' && uploadUrl)
         return <img alt="" className={`${className} object-contain`} src={uploadUrl} />;
-    const Icon = iconType === 'lucide' && icon && icon in icons ? icons[icon as keyof typeof icons] : Database;
-    return <Icon aria-hidden="true" className={className} />;
+    return (
+        <ArticleIcon
+            article={{ icon, icon_type: iconType, icon_color: iconColor }}
+            fallbackIcon={Database}
+            className={className}
+        />
+    );
 }

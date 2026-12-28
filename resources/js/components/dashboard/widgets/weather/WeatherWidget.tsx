@@ -38,7 +38,6 @@ export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
     const latitude = location?.latitude;
     const longitude = location?.longitude;
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Retry intentionally reloads the same location.
     useEffect(() => {
         if (latitude === undefined || longitude === undefined) return;
         let current: AbortController | undefined;

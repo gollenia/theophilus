@@ -24,7 +24,7 @@ class ArticleSearchPreview
         }
         $ids = $results->pluck('article_id')->all();
         $articles = Article::query()->whereIn('id', $ids)->with('workspace:id,slug')->get([
-            'id', 'workspace_id', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at',
+            'id', 'workspace_id', 'icon', 'icon_type', 'icon_color', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at',
         ])->keyBy('id');
         $length = DB::connection()->getDriverName() === 'sqlite' ? 'LENGTH' : 'CHAR_LENGTH';
         $segments = DB::table('article_search_segments')->whereIn('article_id', $ids)
@@ -47,6 +47,7 @@ class ArticleSearchPreview
             return [...$result,
                 'icon' => $article->icon,
                 'icon_type' => $article->icon_type,
+                'icon_color' => $article->icon_color,
                 'icon_url' => $article->icon_type === 'upload' ? route('articles.icon.show', $params, false).'?v='.$article->updated_at?->getTimestamp() : null,
                 'cover_url' => $article->cover_image_path ? route('articles.cover-image.show', [...$params, 'size' => 'thumb'], false) : null,
                 'cover_focus_x' => $article->cover_focus_x ?? 50,

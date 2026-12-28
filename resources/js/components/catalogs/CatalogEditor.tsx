@@ -236,7 +236,7 @@ export default function CatalogEditor({ mode, item, catalog, workspace, close }:
                                         open={selectIcon}
                                         onOpenChange={setSelectIcon}
                                         onSelectIcon={(type, value) => {
-                                            setIcon(type === 'lucide' ? 'lucide:' + value : value);
+                                            setIcon(type === 'lucide' ? `lucide:${value}` : value);
                                             setSelectIcon(false);
                                         }}
                                         trigger={
@@ -256,11 +256,11 @@ export default function CatalogEditor({ mode, item, catalog, workspace, close }:
                             <h3 className="font-medium">{t('name')}</h3>
                             {languages.map((l) => (
                                 <div key={l} className="flex items-center gap-2">
-                                    <Label className="w-24" htmlFor={'name-' + l}>
+                                    <Label className="w-24" htmlFor={`name-${l}`}>
                                         {t(l)}
                                     </Label>
                                     <Input
-                                        id={'name-' + l}
+                                        id={`name-${l}`}
                                         autoFocus={mode === 'duplicate' && l === language}
                                         onFocus={mode === 'duplicate' ? (event) => event.target.select() : undefined}
                                         value={names[l] ?? ''}
@@ -275,7 +275,7 @@ export default function CatalogEditor({ mode, item, catalog, workspace, close }:
                                     setValues({ ...values, [f.key]: v });
                                 return (
                                     <div className="grid gap-1" key={f.key}>
-                                        <Label htmlFor={'field-' + f.key}>{f.label}</Label>
+                                        <Label htmlFor={`field-${f.key}`}>{f.label}</Label>
                                         {f.locked ? (
                                             <span>{String(catalogDisplayValue(f, value, catalog.items) ?? '—')}</span>
                                         ) : f.type === 'select' || f.type === 'boolean' ? (
@@ -285,7 +285,7 @@ export default function CatalogEditor({ mode, item, catalog, workspace, close }:
                                                     change(v ? (f.type === 'boolean' ? v === 'true' : v) : null)
                                                 }
                                             >
-                                                <SelectTrigger id={'field-' + f.key} className="w-full">
+                                                <SelectTrigger id={`field-${f.key}`} className="w-full">
                                                     <SelectValue>
                                                         {value == null
                                                             ? t('optional')
@@ -312,7 +312,7 @@ export default function CatalogEditor({ mode, item, catalog, workspace, close }:
                                             </Select>
                                         ) : (
                                             <Input
-                                                id={'field-' + f.key}
+                                                id={`field-${f.key}`}
                                                 type={f.type}
                                                 step={f.type === 'number' ? 'any' : undefined}
                                                 value={String(value ?? '')}

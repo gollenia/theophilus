@@ -96,7 +96,7 @@ final class RepeaterExpression
     }
 
     /** @param array<string,mixed> $row */
-    private function calculate(array $row): int|float|null
+    public function calculate(array $row): int|float|null
     {
         foreach ($this->keys as $key => $_) {
             if (isset($this->computed[$key])) {

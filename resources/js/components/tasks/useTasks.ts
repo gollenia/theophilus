@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import * as tagsApi from '@/routes/task-tags';
 import * as api from '@/routes/tasks';
 import * as archiveApi from '@/routes/tasks/archive';
@@ -40,6 +41,7 @@ export function useTasks({
     projectId?: number;
 } = {}) {
     const { t: tPlan } = useTranslation('planning');
+    const ask = useConfirmation();
 
     const [sorting, setSorting] = useState<Sorting>({ list: 'due', kanban: 'due' });
     const [savingSort, setSavingSort] = useState(false);
@@ -220,8 +222,8 @@ export function useTasks({
             onCreated(data.id);
         });
     }
-    function remove(id: number, done: () => void) {
-        if (!window.confirm(tPlan('confirmDelete'))) return;
+    async function remove(id: number, done: () => void) {
+        if (!(await ask(tPlan('confirmDelete')))) return;
         return enqueue(async () => {
             await request(api.destroy(id));
             confirmed.current.delete(id);

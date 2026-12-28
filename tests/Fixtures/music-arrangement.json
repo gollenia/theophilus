@@ -1,0 +1,18 @@
+{
+    "type": "music",
+    "chordpro": "{title: Test}\n{start_of_verse}\nAlpha\n{end_of_verse}\n{soc}\nBeta\n{eoc}\nGamma\n{chorus}",
+    "arrangement": {
+        "metadata": [0],
+        "parts": [
+            {"id":"v","kind":"verse","label":"","start":1,"end":3},
+            {"id":"c","kind":"chorus","label":"","start":4,"end":6},
+            {"id":"b","kind":"bridge","label":"","start":-1,"end":-1}
+        ],
+        "order": [
+            {"id":"1","part":"c"},
+            {"id":"2","part":"b"},
+            {"id":"3","part":"v"},
+            {"id":"4","part":"c"}
+        ]
+    }
+}

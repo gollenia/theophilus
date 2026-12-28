@@ -6,7 +6,8 @@ import { type FolderSelection, FolderTree, folderFromUrl, type MediaFolder } fro
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { index, move, options } from '@/routes/files';
-import { destroy, store, update } from '@/routes/files/folders';
+import { update } from '@/routes/files/folders';
+import { useFolderDialog } from './FolderDialog';
 import { useSidebarSection } from './useSidebarSection';
 
 export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
@@ -23,7 +24,6 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
             : loaded?.slug === workspace.slug
               ? loaded.folders
               : [];
-    // biome-ignore lint/correctness/useExhaustiveDependencies: refresh changes after mutations from other pages.
     useEffect(() => {
         if (!expanded || active) return;
         const controller = new AbortController();
@@ -59,48 +59,17 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
             router.patch(move.url({ workspace, workspaceFile: id }), { folder_id: folderId }, callbacks);
         else router.patch(update.url({ workspace, fileFolder: id }), { parent_id: folderId }, callbacks);
     }
-    function folderAction(action: 'create' | 'rename' | 'delete', folder: MediaFolder) {
-        setError('');
-        const callbacks = {
-            preserveScroll: true,
-            onSuccess: () => setRefresh((value: number) => value + 1),
-            onError: () => setError(action === 'delete' ? t('folders.notEmpty') : t('folders.saveFailed')),
-        };
-        if (action === 'create') {
-            const name = window.prompt(t('folders.newChild'));
-            if (name?.trim())
-                router.post(store.url({ workspace }), { name: name.trim(), parent_id: folder.id }, callbacks);
-        } else if (action === 'rename') {
-            const name = window.prompt(t('folders.rename'), folder.name);
-            if (name?.trim())
-                router.patch(update.url({ workspace, fileFolder: folder.id }), { name: name.trim() }, callbacks);
-        } else if (window.confirm(t('folders.confirm', { name: folder.name }))) {
-            router.delete(destroy.url({ workspace, fileFolder: folder.id }), {
-                ...callbacks,
-                onSuccess: () => {
-                    setRefresh((value) => value + 1);
-                    if (active && folderFromUrl(page.url) === folder.id) select('all');
-                },
-            });
-        }
-    }
-    function createFolder() {
-        const name = window.prompt(t('folders.new'));
-        if (!name?.trim()) return;
-        setError('');
-        router.post(
-            store.url({ workspace }),
-            { name: name.trim(), parent_id: null },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setExpanded(true);
-                    setRefresh((value) => value + 1);
-                },
-                onError: () => setError(t('folders.createFailed')),
-            },
-        );
-    }
+    const foldersDialog = useFolderDialog(
+        'files',
+        workspace.slug,
+        ({ action, folder }) => {
+            if (action === 'create' && !folder) setExpanded(true);
+            setRefresh((value) => value + 1);
+            if (action === 'delete' && active && folderFromUrl(page.url) === folder.id) select('all');
+        },
+        () => setError(''),
+    );
+
     return (
         <>
             <ContextMenu>
@@ -127,12 +96,13 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                 </ContextMenuTrigger>
                 {workspace.role !== 'viewer' && (
                     <ContextMenuContent>
-                        <ContextMenuItem onClick={createFolder}>
+                        <ContextMenuItem onClick={foldersDialog.createRoot}>
                             <FolderPlus /> {t('folders.create')}
                         </ContextMenuItem>
                     </ContextMenuContent>
                 )}
             </ContextMenu>
+            {foldersDialog.dialog}
             {expanded && (
                 <div>
                     <FolderTree
@@ -142,7 +112,7 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                         onSelect={select}
                         editable={workspace.role !== 'viewer'}
                         onDropItem={moveItem}
-                        onFolderAction={folderAction}
+                        onFolderAction={foldersDialog.folderAction}
                         allLabel={t('folders.allFiles')}
                         ariaLabel={t('folders.files')}
                         dragType="application/x-workspace-file"

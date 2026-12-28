@@ -30,7 +30,7 @@ class TemplateController extends Controller
             'workspace' => $summaries->firstWhere('id', $workspace->id),
             'workspaces' => $summaries,
             'articles' => $workspace->navigationTree(),
-            'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'template_parent_id', 'template_collection_id']),
+            'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'icon_color', 'template_parent_id', 'template_collection_id']),
         ]);
     }
 

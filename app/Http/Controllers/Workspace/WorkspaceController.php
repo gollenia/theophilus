@@ -41,9 +41,9 @@ class WorkspaceController extends Controller
             ->where('article_visits.user_id', $user->id)
             ->with('workspace:id,name,slug')
             ->orderByDesc('article_visits.visited_at')->orderByDesc('articles.id')->limit(6)
-            ->get(['articles.id', 'articles.workspace_id', 'articles.public_uuid', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.updated_at', 'article_visits.visited_at'])
+            ->get(['articles.id', 'articles.workspace_id', 'articles.public_uuid', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.icon_color', 'articles.updated_at', 'article_visits.visited_at'])
             ->map(fn (Article $article): array => [
-                ...$article->only(['id', 'public_id', 'title', 'icon', 'icon_type', 'updated_at']),
+                ...$article->only(['id', 'public_id', 'title', 'icon', 'icon_type', 'icon_color', 'updated_at']),
                 'visited_at' => Carbon::parse($article->visited_at)->toISOString(),
                 'workspace' => $article->workspace->only(['id', 'name', 'slug']),
             ]);
@@ -52,7 +52,7 @@ class WorkspaceController extends Controller
             ['id' => '00000000-0000-4000-8000-000000000001', 'type' => 'workspaces', 'x' => 0, 'y' => 0, 'w' => 12, 'h' => 28, 'grid_version' => 2],
             ['id' => '00000000-0000-4000-8000-000000000002', 'type' => 'recent', 'x' => 0, 'y' => 28, 'w' => 12, 'h' => 20, 'grid_version' => 2],
         ];
-        $fields = ['id', 'workspace_id', 'public_uuid', 'title', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at', 'created_at'];
+        $fields = ['id', 'workspace_id', 'public_uuid', 'title', 'icon', 'icon_type', 'icon_color', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at', 'created_at'];
 
         return Inertia::render('workspaces/index', [
             'workspaces' => $this->workspaces(),
@@ -66,7 +66,7 @@ class WorkspaceController extends Controller
                 ->join('article_visits', 'article_visits.article_id', '=', 'articles.id')
                 ->where('article_visits.user_id', $user->id)->with('workspace:id,name,slug')
                 ->orderByDesc('article_visits.visited_at')->orderByDesc('articles.id')->limit(50)
-                ->get(['articles.id', 'articles.workspace_id', 'articles.public_uuid', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.updated_at', 'article_visits.visited_at']),
+                ->get(['articles.id', 'articles.workspace_id', 'articles.public_uuid', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.icon_color', 'articles.updated_at', 'article_visits.visited_at']),
             'dashboardCollections' => fn () => $dashboardData->collections($user)->with(['properties', 'workspace:id,name,slug'])->orderBy('name')->get(['id', 'workspace_id', 'name']),
             'dashboardTables' => fn () => $dashboardData->tables($user, $dashboard, request()->integer('dashboard_preview') ?: null),
         ]);

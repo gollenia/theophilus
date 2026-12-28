@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -55,5 +55,68 @@ export function ConfirmDialog({ title, description, confirmLabel, onCancel, onCo
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+    );
+}
+
+type Confirmation = {
+    description: string;
+    label?: string;
+    resolve: (accepted: boolean) => void;
+};
+const ConfirmationContext = createContext<((request: Confirmation) => () => void) | null>(null);
+
+export function ConfirmationProvider({ children }: { children: ReactNode }) {
+    const { t } = useTranslation('common');
+    const [request, setRequest] = useState<Confirmation | null>(null);
+    const active = useRef<Confirmation | null>(null);
+    const finish = useCallback((current: Confirmation, accepted: boolean) => {
+        if (active.current !== current) return;
+        active.current = null;
+        setRequest(null);
+        current.resolve(accepted);
+    }, []);
+    const show = useCallback(
+        (next: Confirmation) => {
+            if (active.current) {
+                next.resolve(false);
+                return () => {};
+            }
+            active.current = next;
+            setRequest(next);
+            return () => finish(next, false);
+        },
+        [finish],
+    );
+    return (
+        <ConfirmationContext.Provider value={show}>
+            {children}
+            {request && (
+                <ConfirmDialog
+                    title={request.label ?? t('delete')}
+                    description={request.description}
+                    confirmLabel={request.label ?? t('delete')}
+                    onCancel={() => finish(request, false)}
+                    onConfirm={() => finish(request, true)}
+                />
+            )}
+        </ConfirmationContext.Provider>
+    );
+}
+
+export function useConfirmation() {
+    const show = useContext(ConfirmationContext);
+    const cancel = useRef<(() => void) | null>(null);
+    useEffect(() => () => cancel.current?.(), []);
+    return useCallback(
+        (description: string, label?: string) => {
+            if (!show) throw new Error('Missing ConfirmationProvider');
+            if (cancel.current) return Promise.resolve(false);
+            return new Promise<boolean>((resolve) => {
+                cancel.current = show({ description, label, resolve });
+            }).finally(() => {
+                cancel.current = null;
+            });
+        },
+        [show],
     );
 }

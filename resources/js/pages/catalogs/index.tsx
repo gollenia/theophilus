@@ -95,7 +95,7 @@ function Manager({ catalogs, workspace, active, items }: Props) {
         if (value == null || value === '') return '—';
         if (typeof value === 'boolean') return tc(value ? 'yes' : 'no');
         if (typeof value === 'number') return format.number(value);
-        if (field.type === 'date') return format.numericDate(new Date(value + 'T12:00:00'));
+        if (field.type === 'date') return format.numericDate(new Date(`${value}T12:00:00`));
         return value;
     }
     const columns = {

@@ -138,9 +138,7 @@
         "moveFailed": "Could not move the item. Check the destination folder.",
         "notEmpty": "Only empty folders can be deleted.",
         "saveFailed": "Could not save the folder.",
-        "newChild": "New subfolder name:",
-        "rename": "New folder name:",
-        "new": "Name of the new folder:",
+        "name": "Folder name",
         "createFailed": "Could not create the folder."
     }
 }

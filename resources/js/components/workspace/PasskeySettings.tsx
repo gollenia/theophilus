@@ -3,6 +3,7 @@ import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSettingsDialog } from '@/components/workspace/settings-dialog-context';
@@ -12,6 +13,7 @@ import { update as updatePasskeyName } from '@/routes/profile/passkeys/name';
 
 export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: string }[] }) {
     const { t } = useTranslation(['settings', 'navigation', 'common']);
+    const ask = useConfirmation();
     const dialog = useSettingsDialog();
     const [name, setName] = useState('');
     const [error, setError] = useState<'passkeys.renameFailed' | 'passkeys.removeFailed' | null>(null);
@@ -27,8 +29,8 @@ export function PasskeySettings({ passkeys }: { passkeys: { id: number; name: st
         },
     });
 
-    function removePasskey(id: number, passkeyName: string) {
-        if (!window.confirm(t('passkeys.confirm', { name: passkeyName }))) return;
+    async function removePasskey(id: number, passkeyName: string) {
+        if (!(await ask(t('passkeys.confirm', { name: passkeyName }), t('navigation:actions.remove')))) return;
         setError(null);
         if (dialog) {
             void settingsRequest(destroy.url(id), 'DELETE')

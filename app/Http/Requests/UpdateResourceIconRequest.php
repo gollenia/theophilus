@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateArticleIconRequest extends FormRequest
+class UpdateResourceIconRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -24,6 +24,7 @@ class UpdateArticleIconRequest extends FormRequest
     {
         return [
             'icon_type' => ['required', 'in:emoji,lucide,upload'],
+            'icon_color' => ['exclude_unless:icon_type,lucide', 'nullable', 'string', 'in:red,orange,amber,yellow,lime,green,emerald,teal,cyan,sky,blue,indigo,violet,purple,fuchsia,pink,rose'],
             'icon' => ['nullable', 'string', 'max:255', 'required_unless:icon_type,upload'],
             'icon_file' => ['nullable', 'file', 'mimetypes:image/png,image/svg+xml', 'max:2048', 'required_if:icon_type,upload'],
         ];

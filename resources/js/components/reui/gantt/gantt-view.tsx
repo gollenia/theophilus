@@ -1222,7 +1222,6 @@ function GanttView({ className, render, interval: intervalProp, ...props }: Gant
     // Cancel-and-revert is the safe contract; all of this is a no-op in normal
     // flows (none of these values can change during an ordinary pointer drag).
     useGanttGestureTeardown();
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Each geometry change invalidates pointer coordinates captured by an active drag.
     useEffect(() => {
         cancelActiveGanttGestures();
     }, [zoom, scale, rangeKey, clampedTreeWidth, rows.length]);
@@ -1315,7 +1314,6 @@ function GanttView({ className, render, interval: intervalProp, ...props }: Gant
     };
 
     // Both panes scroll vertically; whichever moves drives the other.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Changing the scroll implementation or scale replaces the linked viewport elements.
     useEffect(() => {
         const treeViewport = getPaneViewport(treePaneRef.current);
         const timelineViewport = getPaneViewport(timelinePaneRef.current);
@@ -1568,7 +1566,6 @@ function GanttView({ className, render, interval: intervalProp, ...props }: Gant
         };
     }, []);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Rebind edge listeners to replacement viewports after scale or scrollbar changes.
     useEffect(() => {
         if (!viewConfig.infiniteScroll) return;
         const viewport = getPaneViewport(timelinePaneRef.current);
@@ -1631,7 +1628,6 @@ function GanttView({ className, render, interval: intervalProp, ...props }: Gant
     // Report the visible-center instant so the nav title names what you are
     // looking at. Throttled to period boundaries (a coarse key) so scrolling
     // within a period never re-renders the grid.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Recalculate the viewport center after range changes and scrollbar replacement.
     useEffect(() => {
         const viewport = getPaneViewport(timelinePaneRef.current);
         if (!viewport) return;
@@ -1678,7 +1674,6 @@ function GanttView({ className, render, interval: intervalProp, ...props }: Gant
     // Re-seat the viewport on its anchored instant before paint. Runs for range
     // growth, window slides, and zoom changes; a slide moves the anchor date,
     // so pre-mark auto-centering as done for the new key.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Restore a pending scroll position after range, viewport or engine changes.
     useLayoutEffect(() => {
         // Consumer-driven (controlled) zoom changes carry no anchorZoomCenter
         // call; anchor them to the last known viewport center so the view does
@@ -1785,7 +1780,6 @@ function GanttView({ className, render, interval: intervalProp, ...props }: Gant
             setZoomValue(+next.toFixed(4));
         };
     });
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Wheel listeners must follow the actual viewport when the scrollbar implementation changes.
     useEffect(() => {
         const viewport = getPaneViewport(timelinePaneRef.current);
         if (!viewport) return;
@@ -3938,7 +3932,6 @@ function GanttOffscreenChips({
     const settings = useGanttSettings();
     const [chips, setChips] = useState<OffscreenChip[]>([]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Remeasure rendered offscreen bars when their data or layout changes.
     useEffect(() => {
         const pane = paneRef.current;
         const viewport = getPaneViewport(pane);

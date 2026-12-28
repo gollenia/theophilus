@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Article;
 
+use App\Actions\SharedArticleProperties;
 use App\Http\Controllers\Controller;
 use App\Models\ArticlePublicShare;
 use App\Models\MediaAsset;
@@ -43,8 +44,9 @@ class SharedPageController extends Controller
 
         return Inertia::render('shared-pages/show', [
             'token' => $token,
-            'article' => ['title' => $article->title, 'icon' => $article->icon, 'icon_type' => $article->icon_type, 'cover_media_id' => $article->cover_media_id, 'cover_focus_x' => $article->cover_focus_x, 'cover_focus_y' => $article->cover_focus_y],
+            'article' => ['title' => $article->title, 'icon' => $article->icon, 'icon_type' => $article->icon_type, 'icon_color' => $article->icon_color, 'cover_media_id' => $article->cover_media_id, 'cover_focus_x' => $article->cover_focus_x, 'cover_focus_y' => $article->cover_focus_y],
             'content' => $document->content ?? [],
+            'sharedProperties' => app(SharedArticleProperties::class)->handle($article, $document->content ?? [], $share->show_properties),
             'annotations' => $article->comments()->whereNotNull('annotation_color')->whereIn('block_id', $blockIds)->orderBy('id')->get(['id', 'block_id', 'body', 'annotation_color']),
             'fontFamily' => $document->font_family ?? 'normal',
         ]);

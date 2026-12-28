@@ -1,4 +1,5 @@
-import type { EditorView } from '@codemirror/view';
+import type { Extension } from '@codemirror/state';
+import type { EditorView, ViewUpdate } from '@codemirror/view';
 import type { TFunction } from 'i18next';
 import { type LucideIcon, Music, Sigma, Workflow } from 'lucide-react';
 import type { TElement } from 'platejs';
@@ -6,6 +7,7 @@ import type { PlateEditor } from 'platejs/react';
 import { type ComponentType, lazy, type RefObject } from 'react';
 import type { CodeSyntax } from './code-editor';
 import { equationMode, equationModes } from './equation-mode.ts';
+import { musicHistory, songState } from './music-history.ts';
 import { chemistryTools, chordTools, mathTools, mermaidTools, type SourceTools, unitTools } from './source-snippets.ts';
 
 export type SourceBlock = { editor: PlateEditor; element: TElement };
@@ -27,6 +29,13 @@ export type SourceDefinition = {
     label: (t: TFunction<'editor'>) => string;
     toolbar?: (element: TElement) => SourceTools;
     actions?: ComponentType<SourceActionsProps>;
+    secondary?: {
+        label: (t: TFunction<'editor'>) => string;
+        sourceLabel: string;
+        panel: ComponentType<{ view: EditorView }>;
+        extensions: (element: TElement) => Extension;
+        changes: (update: ViewUpdate) => Partial<TElement> | undefined;
+    };
     inspector?: ComponentType<SourceInspectorProps>;
 };
 
@@ -61,6 +70,16 @@ const sourceEditors = new Map<string, SourceDefinition>([
             icon: Music,
             toolbar: () => chordTools,
             field: 'chordpro',
+            secondary: {
+                sourceLabel: 'ChordPro',
+                label: (t) => t('songOrder'),
+                panel: lazy(() => import('./MusicArrangementEditor')),
+                extensions: (element) => musicHistory(element.arrangement),
+                changes: ({ state, startState }) => {
+                    const next = state.field(songState).arrangement;
+                    return next !== startState.field(songState).arrangement ? { arrangement: next } : undefined;
+                },
+            },
             syntax: (_, t) => ({ language: 'chordpro', placeholder: t('cLyricsWithGChords') }),
             label: (t) => t('chordproText'),
             actions: lazy(() => import('./MusicEditorActions')),

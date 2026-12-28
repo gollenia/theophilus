@@ -88,7 +88,6 @@ export function useTextSmoothing(
         start();
         return unlisten;
     }, [article.id, canEdit, smooth, workspace.slug]);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Cancel requests when the active document changes as well as on unmount.
     useEffect(
         () => () => {
             smoothingRequest.current?.abort();

@@ -113,7 +113,6 @@ function EventCalendarTimeGrid({
 
     // Initial scroll to scrollToHour + api.scrollToTime registration (contained)
     const scrollRef = useRef<HTMLDivElement | null>(null);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Changing the scrollbar replaces the viewport and requires reattaching observers.
     useEffect(() => {
         if (!contained) return;
         const el = scrollRef.current;

@@ -58,7 +58,6 @@ function TableStatic(props: SlateElementProps<TTableElement>) {
                     >
                         <colgroup>
                             {widths.map((width, index) => (
-                                // biome-ignore lint/suspicious/noArrayIndexKey: Columns are positional and have no state.
                                 <col key={index} style={{ width }} />
                             ))}
                         </colgroup>

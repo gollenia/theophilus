@@ -196,7 +196,7 @@ class ArticleController extends Controller
         return back();
     }
 
-    /** @return array<int, array{id: int, title: string, icon: ?string, icon_type: ?string, summary: ?string, has_cover: bool, cover_focus_x: int, cover_focus_y: int, updated_at: ?string}> */
+    /** @return array<int, array{id: int, title: string, icon: ?string, icon_type: ?string, icon_color: ?string, summary: ?string, has_cover: bool, cover_focus_x: int, cover_focus_y: int, updated_at: ?string}> */
     private function childArticles(Workspace $workspace, Article $article): array
     {
         $parent = $article->navigationNode()->first();
@@ -223,6 +223,7 @@ class ArticleController extends Controller
                     'title' => $navigable->title,
                     'icon' => $navigable->icon,
                     'icon_type' => $navigable->icon_type,
+                    'icon_color' => $navigable->icon_color,
                     'summary' => $navigable->summary,
                     'has_cover' => (bool) $navigable->cover_image_path,
                     'cover_focus_x' => $navigable->cover_focus_x,

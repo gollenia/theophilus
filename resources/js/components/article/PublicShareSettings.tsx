@@ -4,24 +4,28 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { shareRequest } from '@/lib/share-request';
 import { destroy, show, store } from '@/routes/articles/public-share';
 
-type PublicShare = { url: string; hasPassword: boolean };
+type PublicShare = { url: string; showProperties: boolean; hasPassword: boolean };
 
 export function PublicShareSettings({
     workspace,
     article,
+    isEntry,
     onShareChange,
 }: {
     workspace: string;
     article: number;
+    isEntry: boolean;
     onShareChange: (enabled: boolean) => void;
 }) {
     const { t: tEditor } = useTranslation('editor');
 
     const [share, setShare] = useState<PublicShare | null>(null);
+    const [showProperties, setShowProperties] = useState(false);
     const [password, setPassword] = useState('');
     const [creating, setCreating] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
@@ -49,12 +53,13 @@ export function PublicShareSettings({
         void load();
     }, [load]);
 
-    async function save() {
+    async function save(visibility?: boolean) {
         setBusy(true);
         setError('');
         try {
             const result = await shareRequest<{ share: PublicShare }>(store.url({ workspace, article }), 'POST', {
-                password: password || null,
+                ...(visibility === undefined ? { password: password || null } : {}),
+                ...(creating || visibility !== undefined ? { show_properties: visibility ?? showProperties } : {}),
             });
             setShare(result.share);
             onShareChange(true);
@@ -93,6 +98,7 @@ export function PublicShareSettings({
     }
     function changeEnabled(checked: boolean) {
         if (checked) {
+            setShowProperties(false);
             setCreating(true);
         } else if (share) {
             void revoke();
@@ -127,6 +133,16 @@ export function PublicShareSettings({
                     onCheckedChange={changeEnabled}
                 />
             </div>
+            {isEntry && (creating || share) && (
+                <Label className="flex items-center justify-between gap-2 text-sm sm:pl-8">
+                    {tEditor('showAllProperties')}
+                    <Switch
+                        checked={share?.showProperties ?? showProperties}
+                        disabled={busy || changingPassword}
+                        onCheckedChange={(checked) => (share ? void save(checked) : setShowProperties(checked))}
+                    />
+                </Label>
+            )}
             {share && (
                 <div className="space-y-3 pl-0 sm:pl-8">
                     <div className="flex gap-2">

@@ -9,6 +9,7 @@ import { InboxNotificationPermission } from '@/components/inbox/InboxNotificatio
 import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { IllustratedEmptyState } from '@/components/ui/illustrated-empty-state';
 import { useMobileSidebar } from '@/components/workspace/useMobileSidebar';
 import { useFormatters } from '@/i18n';
@@ -53,6 +54,7 @@ function previewValue(value: Value | null | undefined): Value {
 
 export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: InboxItem | null }) {
     const { t: tLib } = useTranslation('library');
+    const ask = useConfirmation();
 
     const mobile = useMobileSidebar();
     const { shortDate, time, dateTime } = useFormatters();
@@ -70,8 +72,12 @@ export function InboxPanel({ items, selected }: { items: InboxItem[]; selected: 
             },
         );
     }
-    function removeItem(item: InboxItem) {
-        if ((item.type === 'mcp_create' || item.type === 'mcp_edit') && !window.confirm(tLib('rejectConfirm'))) return;
+    async function removeItem(item: InboxItem) {
+        if (
+            (item.type === 'mcp_create' || item.type === 'mcp_edit') &&
+            !(await ask(tLib('rejectConfirm'), tLib('reject')))
+        )
+            return;
         router.delete(destroy.url({ inboxItem: item.id }), { replace: mobile, preserveScroll: mobile });
     }
     const header = (

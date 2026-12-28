@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** @property bool $show_properties */
 class ArticlePublicShare extends Model
 {
     /** @use HasFactory<ArticlePublicShareFactory> */
@@ -18,7 +19,7 @@ class ArticlePublicShare extends Model
 
     protected function casts(): array
     {
-        return ['token' => 'encrypted'];
+        return ['show_properties' => 'boolean', 'token' => 'encrypted'];
     }
 
     /** @return BelongsTo<Article, $this> */

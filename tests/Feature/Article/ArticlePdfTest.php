@@ -184,3 +184,11 @@ test('prints embedded bible verses before a right aligned reference with optiona
         }
     }
 });
+
+test('PDF follows the music arrangement and skips missing and unmarked sections', function () {
+    [, $user, $article] = pdfArticle();
+    $block = json_decode(file_get_contents(base_path('tests/Fixtures/music-arrangement.json')), true, flags: JSON_THROW_ON_ERROR);
+    $html = app(PdfBlockRenderer::class)->render([$block], $article, $user);
+    expect($html)->toMatch('/Beta.*Alpha.*Beta/s')->not->toContain('Gamma');
+    expect(substr_count($html, 'Beta'))->toBe(2);
+});

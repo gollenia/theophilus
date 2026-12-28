@@ -4,7 +4,7 @@ import { createPlatePlugin, type PlateEditor, PlateElement, type PlateElementPro
 import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BlockEditToolbar } from '@/components/editor/block-edit-toolbar';
-import { PropertyBlockContent } from '@/components/editor/property-block';
+import { PropertyBlockContent, PropertyBlockDataContext } from '@/components/editor/property-block';
 import { Button } from '@/components/ui/button';
 
 export const PropertyBlockContext = createContext<(editor: PlateEditor, element: TElement) => void>(() => {});
@@ -12,7 +12,8 @@ export const PropertyBlockContext = createContext<(editor: PlateEditor, element:
 function PropertyBlock(props: PlateElementProps) {
     const { t: tEditor } = useTranslation('editor');
 
-    const readOnly = useReadOnly();
+    const data = useContext(PropertyBlockDataContext);
+    const readOnly = useReadOnly() || (data && 'shared' in data && data.shared);
     const selectProperty = useContext(PropertyBlockContext);
     return (
         <PlateElement {...props} className="my-3">

@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WorkspaceBottomPanel } from '@/components/workspace/WorkspaceBottomPanel';
 import { createCodeEditor } from './code-editor';
 import { SourceToolbar } from './SourceToolbar';
@@ -15,7 +16,7 @@ export function SourceEditor({
     const { t } = useTranslation('editor');
     const input = useRef<HTMLDivElement>(null);
     const { editor, element } = source;
-    const { field: property, icon: Icon, actions: Actions, toolbar } = source.definition;
+    const { field: property, icon: Icon, actions: Actions, toolbar, secondary } = source.definition;
     const [tools, setTools] = useState(() => toolbar?.(element));
     const label = source.definition.label(t);
     const { language, placeholder: hint } = source.definition.syntax(element, t);
@@ -25,6 +26,9 @@ export function SourceEditor({
     );
     const view = useRef<ReturnType<typeof createCodeEditor> | null>(null);
 
+    const [active, setActive] = useState<string | null>(null);
+    const Panel = secondary?.panel;
+    const showPanel = !!Panel && active === actionKey;
     const target = useRef<ReturnType<typeof editor.api.pathRef> | null>(null);
 
     const current = useCallback(() => {
@@ -52,8 +56,19 @@ export function SourceEditor({
         if (!field || !path) return;
         const ref = editor.api.pathRef(path);
         target.current = ref;
-        const cm = createCodeEditor(field, language, label, hint, String(element[property] ?? ''), (value) =>
-            update({ [property]: value }),
+        const node = current() ?? element;
+        const cm = createCodeEditor(
+            field,
+            language,
+            label,
+            hint,
+            String(node[property] ?? ''),
+            (change) => {
+                const extra = secondary?.changes(change);
+                if (change.docChanged || extra)
+                    update({ ...extra, ...(change.docChanged ? { [property]: change.state.doc.toString() } : {}) });
+            },
+            secondary?.extensions(node),
         );
         view.current = cm;
         cm.focus();
@@ -80,17 +95,43 @@ export function SourceEditor({
             ref.unref();
             target.current = null;
         };
-    }, [editor, element, property, language, label, hint, update, toolbar]);
+    }, [editor, element, property, language, label, hint, update, toolbar, secondary, current]);
 
     return (
         <WorkspaceBottomPanel
             title={label}
             icon={<Icon />}
-            toolbar={tools && <SourceToolbar key={actionKey} tools={tools} view={view} />}
+            titleSlot={
+                secondary && (
+                    <Tabs
+                        value={showPanel ? 'panel' : 'source'}
+                        onValueChange={(v) => {
+                            setActive(v === 'panel' ? actionKey : null);
+                            if (v === 'source')
+                                requestAnimationFrame(() => {
+                                    view.current?.requestMeasure();
+                                    view.current?.focus();
+                                });
+                        }}
+                    >
+                        <TabsList className="h-8">
+                            <TabsTrigger className="px-2 text-xs" value="source">
+                                {secondary.sourceLabel}
+                            </TabsTrigger>
+                            <TabsTrigger className="px-2 text-xs" value="panel">
+                                {secondary.label(t)}
+                            </TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                )
+            }
+            toolbar={!showPanel && tools && <SourceToolbar key={actionKey} tools={tools} view={view} />}
             actions={
                 Actions && (
                     <Suspense fallback={null}>
-                        <Actions key={actionKey} element={element} view={view} update={update} />
+                        <div className={showPanel ? 'hidden' : 'contents'}>
+                            <Actions key={actionKey} element={element} view={view} update={update} />
+                        </div>
                     </Suspense>
                 )
             }
@@ -104,7 +145,12 @@ export function SourceEditor({
                 onClose();
             }}
         >
-            <div ref={input} className="min-h-0 flex-1 overflow-hidden" />
+            <div hidden={showPanel} ref={input} className="min-h-0 flex-1 overflow-hidden" />
+            {showPanel && Panel && view.current && (
+                <Suspense fallback={null}>
+                    <Panel key={actionKey} view={view.current} />
+                </Suspense>
+            )}
         </WorkspaceBottomPanel>
     );
 }

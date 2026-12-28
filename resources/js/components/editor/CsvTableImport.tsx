@@ -150,13 +150,11 @@ export function CsvTableImport({
                                 <tbody>
                                     {parsed.rows.slice(0, 5).map((row, rowIndex) => (
                                         <tr
-                                            // biome-ignore lint/suspicious/noArrayIndexKey: Preview rows are positional and have no state.
                                             key={rowIndex}
                                             className={header && rowIndex === 0 ? 'bg-muted font-medium' : ''}
                                         >
                                             {row.slice(0, 6).map((value, colIndex) => (
                                                 <td
-                                                    // biome-ignore lint/suspicious/noArrayIndexKey: Preview cells are positional and have no state.
                                                     key={colIndex}
                                                     className="max-w-40 truncate border-b border-r border-neutral-300 px-2 py-1 last:border-r-0 dark:border-neutral-700"
                                                 >

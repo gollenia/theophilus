@@ -48,7 +48,6 @@ export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
         };
     }, [daily]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Retry explicitly reloads the same passage.
     useEffect(() => {
         if (!translation) return;
         let active = true;

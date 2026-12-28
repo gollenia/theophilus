@@ -74,7 +74,7 @@ export function inputs(fields: RepeaterField[], catalogs?: Catalogs): RepeaterFi
             .map((col) => ({
                 type: 'number' as const,
                 key: inputKey(f.key, col.key),
-                label: f.label + ' › ' + col.label,
+                label: `${f.label} › ${col.label}`,
             }));
     });
 }

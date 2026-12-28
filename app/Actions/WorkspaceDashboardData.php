@@ -20,13 +20,13 @@ class WorkspaceDashboardData
     {
         return [
             'dashboardCollections' => $workspace->collections()->with('properties')->orderBy('name')->get(['id', 'name']),
-            'dashboardArticles' => $workspace->articles()->where('is_template', false)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at']),
-            'newestArticles' => $workspace->articles()->where('is_template', false)->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get(['id', 'title', 'icon', 'icon_type', 'updated_at', 'created_at']),
+            'dashboardArticles' => $workspace->articles()->where('is_template', false)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'icon_color', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'updated_at']),
+            'newestArticles' => $workspace->articles()->where('is_template', false)->orderByDesc('created_at')->orderByDesc('id')->limit(50)->get(['id', 'title', 'icon', 'icon_type', 'icon_color', 'updated_at', 'created_at']),
             'recentArticles' => $workspace->articles()->where('is_template', false)
                 ->join('article_visits', 'article_visits.article_id', '=', 'articles.id')
                 ->where('article_visits.user_id', request()->user()->id)
                 ->orderByDesc('article_visits.visited_at')->orderByDesc('articles.id')
-                ->limit(50)->get(['articles.id', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.updated_at', 'article_visits.visited_at'])
+                ->limit(50)->get(['articles.id', 'articles.title', 'articles.icon', 'articles.icon_type', 'articles.icon_color', 'articles.updated_at', 'article_visits.visited_at'])
                 ->each(fn ($article) => $article->visited_at = Carbon::parse($article->visited_at)->toISOString()),
         ];
     }

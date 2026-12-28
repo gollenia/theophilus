@@ -22,6 +22,9 @@ import { blockFields, propertyMode, repeaterActions } from './property-display';
 import { PropertyRepeaterActions } from './property-repeater-actions';
 
 export type PropertyBlockData = {
+    shared?: boolean;
+    showProperties?: boolean;
+    sharedTags?: string[];
     entry: CollectionEntry;
     properties: CollectionProperty[];
     catalogs?: Catalogs;
@@ -33,6 +36,27 @@ export type TemplateProperty = Pick<CollectionProperty, 'id' | 'name' | 'type' |
 export const PropertyBlockDataContext = createContext<
     PropertyBlockData | { template: true; properties: TemplateProperty[] }
 >(null);
+
+export function SharedPropertyList() {
+    const data = useContext(PropertyBlockDataContext);
+    if (!data || 'template' in data || !data.showProperties) return null;
+    return (
+        <div className="grid min-w-0 gap-4 text-sm [overflow-wrap:anywhere]">
+            {data.properties.map((property) => (
+                <PropertyBlockContent
+                    key={property.id}
+                    element={{
+                        type: 'property_block',
+                        children: [{ text: '' }],
+                        propertyId: property.id,
+                        showHeading: true,
+                        display: property.type === 'repeater' ? 'list' : property.type === 'catalog' ? 'icon' : 'label',
+                    }}
+                />
+            ))}
+        </div>
+    );
+}
 
 export function PropertyBlockContent({ element, editing = false }: { element: TElement; editing?: boolean }) {
     const { t: tEditor } = useTranslation('editor');
@@ -79,7 +103,17 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                 ) : mode === 'list' ? (
                     heading
                 ) : null}
-                <AssignedTags articleId={data.entry.id} readOnly vertical={mode === 'list'} />
+                {data.shared ? (
+                    <div className={mode === 'list' ? 'grid justify-items-start gap-1' : 'flex flex-wrap gap-1'}>
+                        {data.sharedTags?.map((tag) => (
+                            <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-sm">
+                                {tag}
+                            </span>
+                        ))}
+                    </div>
+                ) : (
+                    <AssignedTags articleId={data.entry.id} readOnly vertical={mode === 'list'} />
+                )}
             </div>
         );
     if (property.type === 'catalog' && (mode === 'icon' || mode === 'details' || mode === 'list')) {
@@ -330,7 +364,6 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                                         </span>
                                     );
                                     return wrap(
-                                        // biome-ignore lint/suspicious/noArrayIndexKey: Repeater rows have no persistent ID.
                                         <li key={index}>
                                             {title?.item ? (
                                                 <CatalogLabel item={title.item} listRow>
@@ -370,7 +403,6 @@ export function PropertyBlockContent({ element, editing = false }: { element: TE
                                     <tbody className="divide-y divide-neutral-300 dark:divide-neutral-700">
                                         {content.map((cells, index) =>
                                             wrap(
-                                                // biome-ignore lint/suspicious/noArrayIndexKey: Repeater rows have no persistent ID.
                                                 <tr key={index}>
                                                     {cells.map(({ field, value }) => (
                                                         <td

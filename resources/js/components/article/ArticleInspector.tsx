@@ -7,6 +7,7 @@ import { BlockReferenceInspector } from '@/components/editor/block-reference-ins
 import { ChildPagesInspector } from '@/components/editor/child-pages-inspector';
 import { MarginaliaInspector } from '@/components/editor/marginalia-inspector';
 import { ProjectBlockInspector } from '@/components/editor/project-block-inspector';
+import { SharedPropertyList } from '@/components/editor/property-block';
 import type { AnnotationsState } from '@/components/editor/use-annotations';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PropertyInspector } from '@/components/views/table/PropertyInspector';
@@ -20,7 +21,7 @@ type Props = {
     document: ComponentProps<typeof DocumentInspector>;
     block: ComponentProps<typeof BlockInspector>;
     onBlockChange: (block: NonNullable<ComponentProps<typeof BlockInspector>['block']>) => void;
-    properties: ComponentProps<typeof PropertyInspector>['data'] | null;
+    properties: (ComponentProps<typeof PropertyInspector>['data'] & { shared?: boolean }) | null;
 };
 
 export function ArticleInspector({
@@ -101,7 +102,11 @@ export function ArticleInspector({
             </TabsContent>
             {properties && (
                 <TabsContent value="properties">
-                    <PropertyInspector key={document.article.id} workspace={document.workspace} data={properties} />
+                    {properties.shared ? (
+                        <SharedPropertyList />
+                    ) : (
+                        <PropertyInspector key={document.article.id} workspace={document.workspace} data={properties} />
+                    )}
                 </TabsContent>
             )}
         </Tabs>

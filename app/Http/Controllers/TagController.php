@@ -59,7 +59,7 @@ class TagController extends Controller
             };
             $hits[] = [
                 'title' => $article->title, 'workspace' => $article->workspace?->name, 'workspace_id' => $article->workspace_id,
-                'icon' => $article->icon, 'icon_type' => $article->icon_type,
+                'icon' => $article->icon, 'icon_type' => $article->icon_type, 'icon_color' => $article->icon_color,
                 'icon_url' => $article->icon_type === 'upload' && $article->workspace
                     ? route('articles.icon.show', ['workspace' => $article->workspace->slug, 'article' => $article->id, 'v' => $article->updated_at?->getTimestamp()], false)
                     : null,

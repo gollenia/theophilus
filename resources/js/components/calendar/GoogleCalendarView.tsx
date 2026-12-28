@@ -74,7 +74,6 @@ export function GoogleCalendarView({
     const preferred =
         calendars.find((item) => item.primary && item.writable) ?? calendars.find((item) => item.writable);
     const calendarKey = JSON.stringify(calendars);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: The serialized calendars track changes without refetching for new array instances.
     useEffect(() => {
         const controller = new AbortController();
         if (cache.current.scope !== scope) cache.current = { scope, data: new Map() };

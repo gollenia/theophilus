@@ -4,6 +4,7 @@ import { type Ref, useImperativeHandle, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAudioRecorder } from '@/components/editor/audio-recorder-provider';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import type { WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { request } from '@/lib/json-request';
 import { convert, destroy } from '@/routes/ideas';
@@ -29,6 +30,7 @@ export function IdeaDetail({
     ref: Ref<{ flush: () => Promise<number> }>;
 }) {
     const { t: tLib } = useTranslation('library');
+    const ask = useConfirmation();
 
     const draft = useIdeaDraft(idea, userId, onSaved);
     const [dialog, setDialog] = useState(false);
@@ -37,7 +39,7 @@ export function IdeaDetail({
     const { busy } = useAudioRecorder();
     useImperativeHandle(ref, () => ({ flush: draft.flush }), [draft.flush]);
     async function remove() {
-        if (!window.confirm(tLib('deleteIdeaConfirm'))) return;
+        if (!(await ask(tLib('deleteIdeaConfirm')))) return;
         setDeleting(true);
         try {
             const version = await draft.flush();
@@ -107,8 +109,8 @@ export function IdeaDetail({
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => {
-                                    if (window.confirm(tLib('discardIdea'))) {
+                                onClick={async () => {
+                                    if (await ask(tLib('discardIdea'), tLib('reload'))) {
                                         draft.discard();
                                         window.location.reload();
                                     }

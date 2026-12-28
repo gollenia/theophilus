@@ -2028,7 +2028,6 @@ function Cascader<T>({
     // A fresh array identity each time windowing turns on, and once more after:
     // that identity is the ONLY thing that re-runs Base UI's `listRef` sizing
     // effect. See `virtualSyncs`.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: The version forces Base UI to remeasure its virtualized list.
     const comboboxItems = React.useMemo(
         () => (virtualized ? renderedItems.slice() : renderedItems),
         // eslint-disable-next-line react-hooks/exhaustive-deps

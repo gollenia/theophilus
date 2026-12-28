@@ -38,7 +38,6 @@ export function LinkFloatingToolbar({ state }: { state?: LinkFloatingToolbarStat
     const actions = React.useContext(SlashActions);
     const [error, setError] = React.useState(false);
     const mode = usePluginOption(LinkPlugin, 'mode');
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Clear the error when the link toolbar changes mode.
     React.useEffect(() => setError(false), [mode]);
     const activeCommentId = usePluginOption({ key: KEYS.comment }, 'activeId');
     const activeSuggestionId = usePluginOption({ key: KEYS.suggestion }, 'activeId');
@@ -185,7 +184,6 @@ function LinkOpenButton() {
     const editor = useEditorRef();
     const selection = useEditorSelection();
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Editor selection changes which link is active.
     const attributes = React.useMemo(
         () => {
             const entry = editor.api.node<TLinkElement>({

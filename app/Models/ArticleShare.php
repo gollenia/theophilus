@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['recipient_email', 'permission', 'token_hash', 'expires_at'])]
+/** @property bool $show_properties */
+#[Fillable(['show_properties', 'recipient_email', 'permission', 'token_hash', 'expires_at'])]
 class ArticleShare extends Model
 {
     /** @use HasFactory<ArticleShareFactory> */
@@ -16,7 +17,7 @@ class ArticleShare extends Model
 
     protected function casts(): array
     {
-        return ['accepted_at' => 'datetime', 'expires_at' => 'datetime'];
+        return ['show_properties' => 'boolean', 'accepted_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Article, $this> */

@@ -3,6 +3,7 @@ import { Copy, ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ArticleIcon from '@/components/tree/ArticleIcon';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import {
     ContextMenu,
     ContextMenuContent,
@@ -32,6 +33,7 @@ type SharedArticle = {
 
 export function SharedArticleList({ activeArticleId }: { activeArticleId?: number }) {
     const { t } = useTranslation('navigation');
+    const ask = useConfirmation();
     const {
         sharedArticles = [],
         sharedWorkspaces = [],
@@ -120,8 +122,8 @@ export function SharedArticleList({ activeArticleId }: { activeArticleId?: numbe
                             </ContextMenuSub>
                             <ContextMenuItem
                                 variant="destructive"
-                                onClick={() => {
-                                    if (window.confirm(t('sidebar.removeShare')))
+                                onClick={async () => {
+                                    if (await ask(t('sidebar.removeShare'), t('actions.remove')))
                                         router.delete(leave.url({ article: article.id }), {
                                             onError: () => setError(t('sidebar.removeFailed')),
                                         });

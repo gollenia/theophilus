@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'shared_property_readonly' => 'Shared properties are read-only.',
     'future_date' => 'Choose a future date.',
     'reminder_lead' => 'With this reminder offset, the reminder would already be due. Choose a later date.',
     'tag_unavailable' => 'An inserted tag is unavailable in this workspace.',

@@ -12,6 +12,7 @@ export type TemplateTreeItem = {
     title: string;
     icon?: string | null;
     icon_type?: string | null;
+    icon_color?: string | null;
     template_parent_id: number | null;
 };
 
@@ -37,6 +38,7 @@ export function TemplateTree({
                     title: item.title || t('navigation:unnamed'),
                     icon: item.icon,
                     icon_type: item.icon_type,
+                    icon_color: item.icon_color,
                     children: children(item.id),
                 }));
         }

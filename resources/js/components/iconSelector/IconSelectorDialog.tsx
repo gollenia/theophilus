@@ -26,6 +26,7 @@ interface IconSelectorDialogProps {
     title: string;
     trigger?: ReactElement;
     enableColor?: boolean;
+    currentIcon?: string | null;
     initialColor?: string | null;
 }
 
@@ -39,6 +40,7 @@ export function IconSelectorDialog({
     preview,
     title,
     trigger,
+    currentIcon,
     enableColor = false,
     initialColor = null,
 }: IconSelectorDialogProps) {
@@ -50,7 +52,7 @@ export function IconSelectorDialog({
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
             {trigger && <DialogTrigger render={trigger} />}
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
@@ -61,7 +63,7 @@ export function IconSelectorDialog({
                     </p>
                 )}
                 {preview}
-                <Tabs defaultValue="emoji">
+                <Tabs defaultValue={currentIcon ? 'lucide' : 'emoji'}>
                     <TabsList className="w-full">
                         <TabsTrigger value="emoji">{t('icon.emoji')}</TabsTrigger>
                         <TabsTrigger value="lucide">Lucide</TabsTrigger>
@@ -75,6 +77,7 @@ export function IconSelectorDialog({
                             onSelect={(icon, selectedColor) =>
                                 onSelectIcon('lucide', icon, enableColor ? selectedColor : undefined)
                             }
+                            currentIcon={currentIcon}
                             color={enableColor ? color : undefined}
                             onColorChange={enableColor ? setColor : undefined}
                         />

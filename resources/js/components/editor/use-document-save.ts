@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import i18n from 'i18next';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
@@ -10,8 +10,9 @@ import {
     sameDocumentContent,
     sameStoredDocument,
 } from '@/components/editor/document-drafts';
-import { isSafeDocumentRefresh } from '@/components/editor/document-navigation';
+import { guardDocumentNavigation } from '@/components/editor/guard-document-navigation';
 import { useDocumentDrafts } from '@/components/editor/use-document-drafts';
+import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { realtime } from '@/lib/realtime';
@@ -27,6 +28,7 @@ export function useDocumentSave(
     onRemoteValue: (value: Value) => void,
     onSavedAt: (updatedAt: string | null) => void,
 ) {
+    const ask = useConfirmation();
     const version = useRef(initialVersion);
     const latest = useRef<Value | null>(null);
     const saving = useRef(false);
@@ -147,17 +149,16 @@ export function useDocumentSave(
             if (latest.current || saving.current) event.preventDefault();
         };
         window.addEventListener('beforeunload', beforeUnload);
-        const removeListener = router.on('before', (event) => {
-            if (isSafeDocumentRefresh(event.detail.visit, window.location.href)) return;
-            if ((latest.current || saving.current) && !window.confirm(i18n.t('editor:confirmLeaveUnsaved')))
-                event.preventDefault();
-        });
+        const removeListener = guardDocumentNavigation(
+            () => Boolean(latest.current || saving.current),
+            () => ask(i18n.t('editor:confirmLeaveUnsaved'), i18n.t('common:leavePage')),
+        );
         return () => {
             removeListener();
             window.removeEventListener('beforeunload', beforeUnload);
             if (timer.current) clearTimeout(timer.current);
         };
-    }, []);
+    }, [ask]);
 
     async function save(): Promise<void> {
         if (saving.current || stopped.current || !latest.current) return;

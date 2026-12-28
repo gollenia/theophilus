@@ -46,7 +46,6 @@ export default function CollectionMapView({
     const [creating, setCreating] = useState(false);
     const creatingRef = useRef(false);
     const skipNextFit = useRef(false);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Cancel placement when the selected location property changes.
     useEffect(() => {
         setPlacing(false);
     }, [property?.id]);

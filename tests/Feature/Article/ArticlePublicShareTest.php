@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\SaveArticleDocument;
 use App\Models\Article;
 use App\Models\ArticlePublicShare;
 use App\Models\MediaAsset;
@@ -8,6 +9,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function publicShareFixture(): array
@@ -122,4 +124,77 @@ test('shared pages include only their visible block notes after the password is 
         ->has('annotations', 1)->where('annotations.0.id', $note->id)->where('annotations.0.block_id', 'block-1')
         ->where('annotations.0.body', 'Eine Randnotiz')->where('annotations.0.annotation_color', 'blue')
         ->missing('annotations.0.author_id'));
+});
+
+test('shared entries resolve nested blocks and only send visible rows, operands and formula results', function () {
+    [$workspace, $owner, $article] = publicShareFixture();
+    $collection = $workspace->collections()->create(['name' => 'Recipes']);
+    $article->forceFill(['collection_id' => $collection->id])->save();
+    $number = $collection->properties()->create(['name' => 'Servings', 'key' => 'servings', 'type' => 'number']);
+    $secret = $collection->properties()->create(['name' => 'Internal notes', 'key' => 'notes', 'type' => 'text']);
+    $formula = $collection->properties()->create(['name' => 'Double', 'key' => 'double', 'type' => 'formula']);
+    $formula->formula()->forceCreate(['expression' => "prop($number->id) * 2", 'result_type' => 'auto']);
+    $list = $collection->properties()->create(['name' => 'List', 'key' => 'list', 'type' => 'repeater', 'configuration' => ['fields' => [
+        ['key' => 'amount', 'type' => 'number', 'label' => 'Amount', 'variable_unit' => true],
+        ['key' => 'cost', 'type' => 'number', 'label' => 'Private cost'],
+        ['key' => 'total', 'type' => 'formula', 'label' => 'Total', 'expression' => 'amount * cost'],
+    ]]]);
+    $article->propertyValues()->forceCreate(['property_id' => $number->id, 'value_number' => 4]);
+    $article->propertyValues()->forceCreate(['property_id' => $secret->id, 'value_text' => 'private note']);
+    $article->propertyValues()->forceCreate(['property_id' => $list->id, 'value_text' => '[{"amount":3,"_unit_amount":"g","cost":9}]']);
+    $article->document()->update(['content' => [['type' => 'column_group', 'children' => [['type' => 'column', 'children' => [
+        ['type' => 'property_block', 'propertyId' => $list->id, 'display' => 'list', 'hiddenFields' => ['cost'], 'calculation' => true, 'calculationField' => 'amount', 'operation' => 'scale', 'operandPropertyId' => $number->id],
+        ['type' => 'property_block', 'propertyId' => $formula->id],
+    ]]]]]]);
+    $store = route('articles.public-share.store', [$workspace, $article]);
+    $link = $this->actingAs($owner)->postJson($store)->assertOk()->assertJsonPath('share.showProperties', false)->json('share.url');
+    auth()->logout();
+    $response = $this->get($link)->assertOk()->assertDontSee('private note')->assertDontSee('Private cost')->assertDontSee('amount * cost');
+    $response->assertInertia(fn (Assert $page) => $page->has('sharedProperties.properties', 3)->where("sharedProperties.entry.formula_results.$formula->id.value", 8)
+        ->where('sharedProperties.entry.property_values', function ($values) use ($list) {
+            $row = json_decode(collect($values)->firstWhere('property_id', $list->id)['value_text'], true)[0];
+
+            return $row === ['amount' => 3, '_unit_amount' => 'g', 'total' => 27];
+        }));
+    $this->actingAs($owner)->postJson($store, ['show_properties' => true])->assertOk();
+    auth()->logout();
+    $this->get($link)->assertOk()->assertSee('private note')->assertInertia(fn (Assert $page) => $page->where('sharedProperties.canEdit', false)->has('sharedProperties.properties', 4));
+});
+
+test('direct shares have independent property visibility and cannot expose more by editing a block', function () {
+    [$workspace,$owner,$article] = publicShareFixture();
+    $collection = $workspace->collections()->create(['name' => 'Recipes']);
+    $article->forceFill(['collection_id' => $collection->id])->save();
+    $private = $collection->properties()->create(['name' => 'Notes', 'key' => 'notes', 'type' => 'text']);
+    $article->propertyValues()->forceCreate(['property_id' => $private->id, 'value_text' => 'private note']);
+    foreach ([false, true] as $all) {
+        $recipient = User::factory()->create();
+        $this->actingAs($owner)->postJson(route('articles.shares.store', [$workspace, $article]), ['user_id' => $recipient->id, 'permission' => 'edit', 'show_properties' => $all])->assertOk();
+        $response = $this->actingAs($recipient)->get(route('articles.show', [$workspace, $article]))->assertOk();
+        if ($all) {
+            $response->assertInertia(fn (Assert $page) => $page->where('propertyInspector.canEdit', false)->where('propertyInspector.entry.property_values.0.value_text', 'private note'));
+        } else {
+            $response->assertDontSee('private note');
+            expect(fn () => app(SaveArticleDocument::class)->handle($article, $recipient, ['content_version' => 1, 'content' => [['type' => 'property_block', 'propertyId' => $private->id]]]))->toThrow(ValidationException::class);
+        }
+    }
+});
+
+test('changing visibility preserves the password and resolves only current selected catalog items', function () {
+    [$workspace,$owner,$article] = publicShareFixture();
+    $collection = $workspace->collections()->create(['name' => 'Trips']);
+    $article->forceFill(['collection_id' => $collection->id])->save();
+    $country = $collection->properties()->create(['name' => 'Country', 'key' => 'country', 'type' => 'catalog', 'configuration' => ['catalog_id' => 'countries']]);
+    $value = $article->propertyValues()->forceCreate(['property_id' => $country->id, 'value_text' => 'AT']);
+    $store = route('articles.public-share.store', [$workspace, $article]);
+    $link = $this->actingAs($owner)->postJson($store, ['password' => 'private'])->json('share.url');
+    $this->postJson($store, ['show_properties' => true])->assertJsonPath('share.hasPassword', true);
+    auth()->logout();
+    $this->get($link)->assertInertia(fn (Assert $page) => $page->component('shared-pages/unlock')->missing('sharedProperties'));
+    $this->post($link, ['password' => 'private'])->assertRedirect();
+    $this->get($link)->assertInertia(fn (Assert $page) => $page->has('sharedProperties.catalogs.countries.items', 1)->where('sharedProperties.catalogs.countries.items.AT.image', '/build/countries/AT.svg')->missing('sharedProperties.catalogs.countries.items.AT.search'));
+    $value->update(['value_text' => 'DE']);
+    $this->get($link)->assertInertia(fn (Assert $page) => $page->has('sharedProperties.catalogs.countries.items.DE')->missing('sharedProperties.catalogs.countries.items.AT'));
+    $this->actingAs($owner)->postJson($store, ['show_properties' => false])->assertJsonPath('share.hasPassword', true);
+    $this->get($link)->assertInertia(fn (Assert $page) => $page->where('sharedProperties', null));
 });

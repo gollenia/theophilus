@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Article;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\UpdateArticleIconRequest;
+use App\Http\Requests\UpdateResourceIconRequest;
 use App\Models\Article;
 use App\Models\Workspace;
 use App\Services\IconResponse;
@@ -17,7 +17,7 @@ use Throwable;
 
 class ArticleIconController extends Controller
 {
-    public function update(UpdateArticleIconRequest $request, Workspace $workspace, Article $article): RedirectResponse
+    public function update(UpdateResourceIconRequest $request, Workspace $workspace, Article $article): RedirectResponse
     {
         Gate::authorize('update', $article);
 
@@ -42,6 +42,7 @@ class ArticleIconController extends Controller
             try {
                 $saved = $article->forceFill([
                     'icon_type' => 'upload',
+                    'icon_color' => null,
                     'icon' => null,
                     'icon_path' => $path,
                 ])->save();
@@ -53,6 +54,7 @@ class ArticleIconController extends Controller
         } else {
             $saved = $article->forceFill([
                 'icon_type' => $data['icon_type'],
+                'icon_color' => $data['icon_color'] ?? null,
                 'icon' => $data['icon'],
                 'icon_path' => null,
             ])->save();

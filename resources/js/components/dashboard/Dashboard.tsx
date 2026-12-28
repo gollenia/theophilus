@@ -154,7 +154,6 @@ export function Dashboard({
         });
     }, [editing, selectedCollectionId, dashboardTables, previewTables, dataUrl, previewErrors, previewFailed]);
     const tables = { ...previewTables, ...dashboardTables };
-    // biome-ignore lint/correctness/useExhaustiveDependencies: Reset the draft only when switching workspaces.
     useEffect(() => {
         version.current = dashboardVersion;
         setWidgets(normalizeDashboardLayout(dashboard));

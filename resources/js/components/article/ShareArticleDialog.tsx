@@ -7,7 +7,9 @@ import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WriteAccessSwitch } from '@/components/workspace/WriteAccessSwitch';
 import { shareRequest } from '@/lib/share-request';
@@ -16,7 +18,7 @@ import { destroy, index, store, update } from '@/routes/articles/shares';
 
 type Permission = 'view' | 'edit';
 type User = { id: number; name: string; email: string };
-type Share = { id: number; permission: Permission; recipient: User | null };
+type Share = { showProperties: boolean; id: number; permission: Permission; recipient: User | null };
 
 export function ShareArticleDialog({
     workspace,
@@ -31,6 +33,8 @@ export function ShareArticleDialog({
 }) {
     const { t: tEditor } = useTranslation('editor');
 
+    const [isEntry, setIsEntry] = useState(false);
+    const [showProperties, setShowProperties] = useState(false);
     const [users, setUsers] = useState<User[]>([]);
     const [shares, setShares] = useState<Share[]>([]);
     const [userId, setUserId] = useState('');
@@ -40,9 +44,10 @@ export function ShareArticleDialog({
     const [publicLinkEnabled, setPublicLinkEnabled] = useState(false);
     const params = { workspace: workspace.slug, article: article.id };
     const load = useCallback(async () => {
-        const data = await shareRequest<{ users: User[]; shares: Share[] }>(
+        const data = await shareRequest<{ isEntry: boolean; users: User[]; shares: Share[] }>(
             index.url({ workspace: workspace.slug, article: article.id }),
         );
+        setIsEntry(data.isEntry);
         setUsers(data.users);
         setShares(data.shares);
     }, [workspace.slug, article.id]);
@@ -50,6 +55,7 @@ export function ShareArticleDialog({
         if (open) {
             setError('');
             setUserId('');
+            setShowProperties(false);
             void load().catch(() => setError('couldNotLoadSharingPermissions'));
         }
     }, [open, load]);
@@ -59,6 +65,7 @@ export function ShareArticleDialog({
         try {
             await shareRequest(url, method, data);
             await load();
+            setShowProperties(false);
             setUserId('');
         } catch {
             setError('shareSaveFailed');
@@ -106,7 +113,11 @@ export function ShareArticleDialog({
                         <Button
                             disabled={!userId || busy}
                             onClick={() =>
-                                void mutate(store.url(params), 'POST', { user_id: Number(userId), permission })
+                                void mutate(store.url(params), 'POST', {
+                                    user_id: Number(userId),
+                                    permission,
+                                    show_properties: showProperties,
+                                })
                             }
                         >
                             {tEditor('share')}
@@ -119,6 +130,15 @@ export function ShareArticleDialog({
                             />
                         </div>
                     </div>
+                    {isEntry && (
+                        <>
+                            <Label className="flex items-center justify-between gap-2 text-sm">
+                                {tEditor('showAllProperties')}
+                                <Switch checked={showProperties} disabled={busy} onCheckedChange={setShowProperties} />
+                            </Label>
+                            <p className="text-xs text-muted-foreground">{tEditor('sharedPropertiesHint')}</p>
+                        </>
+                    )}
                     <div className="flex items-center gap-3">
                         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                             <Users aria-hidden="true" className="size-5" />
@@ -162,6 +182,21 @@ export function ShareArticleDialog({
                             >
                                 <Trash2 />
                             </Button>
+                            {isEntry && (
+                                <Label className="flex w-full items-center justify-between gap-2 pl-12 text-sm">
+                                    {tEditor('showAllProperties')}
+                                    <Switch
+                                        checked={share.showProperties}
+                                        disabled={busy}
+                                        onCheckedChange={(checked) =>
+                                            void mutate(update.url({ ...params, articleShare: share.id }), 'PATCH', {
+                                                permission: share.permission,
+                                                show_properties: checked,
+                                            })
+                                        }
+                                    />
+                                </Label>
+                            )}
                         </div>
                     ))}
                     {error && (
@@ -171,6 +206,7 @@ export function ShareArticleDialog({
                     )}
                 </section>
                 <PublicShareSettings
+                    isEntry={isEntry}
                     key={`${workspace.slug}:${article.id}`}
                     workspace={workspace.slug}
                     article={article.id}

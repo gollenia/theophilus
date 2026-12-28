@@ -29,7 +29,7 @@ import { articleNavigationProps } from './navigationPath';
 import type { ArticleTreeItem, WorkspaceSummary } from './types';
 import { WorkspaceIconBadge } from './WorkspaceIcon';
 
-type Resource = Pick<ArticleTreeItem, 'icon' | 'icon_type'> & { id: number };
+type Resource = Pick<ArticleTreeItem, 'icon' | 'icon_type' | 'icon_color'> & { id: number };
 type Crumb = { title: string; icon: ReactNode; href?: string; only?: string[] };
 type Props = {
     workspace: WorkspaceSummary;
@@ -64,13 +64,14 @@ export function WorkspaceBreadcrumbs({ workspace, navigationPath, isCollectionPa
     function iconFor(
         type: ArticleTreeItem['type'],
         id: number | undefined,
-        model: Pick<Resource, 'icon' | 'icon_type'>,
+        model: Pick<Resource, 'icon' | 'icon_type' | 'icon_color'>,
         folder = false,
     ) {
         return type === 'collection' ? (
             <CollectionIcon
                 icon={model.icon}
                 iconType={model.icon_type}
+                iconColor={model.icon_color}
                 uploadUrl={id ? showCollectionIcon.url({ workspace, collection: id }) : undefined}
                 className={iconStyle}
             />

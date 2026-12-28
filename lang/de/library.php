@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'shared_property_readonly' => 'Geteilte Eigenschaften können nur gelesen werden.',
     'future_date' => 'Bitte wähle ein zukünftiges Datum.',
     'reminder_lead' => 'Mit diesem Vorlauf wäre die Erinnerung bereits fällig. Bitte wähle ein späteres Datum.',
     'tag_unavailable' => 'Ein eingefügter Tag ist für diesen Workspace nicht verfügbar.',

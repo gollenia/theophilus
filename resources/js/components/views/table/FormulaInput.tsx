@@ -87,7 +87,7 @@ export default function FormulaInput({
                 if (p.type === 'catalog' && !p.configuration?.multiple)
                     for (const f of p.catalog?.fields ?? [])
                         options.push({
-                            label: p.name + ' › ' + f.label,
+                            label: `${p.name} › ${f.label}`,
                             apply: `catalog(${p.id}, "${f.key}")`,
                             type: 'variable',
                         });

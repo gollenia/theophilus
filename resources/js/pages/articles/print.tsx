@@ -125,7 +125,7 @@ export default function PrintArticle({
                             propertyInspector
                                 ? {
                                       ...propertyInspector,
-                                      workspace: workspace.slug,
+                                      workspace: propertyInspector.shared ? undefined : workspace.slug,
                                       entry: {
                                           ...propertyInspector.entry,
                                           document: {
@@ -138,7 +138,10 @@ export default function PrintArticle({
                         }
                     >
                         <TagProvider
-                            active={!!propertyInspector?.properties.some((p) => p.type === 'tags')}
+                            active={
+                                !propertyInspector?.shared &&
+                                !!propertyInspector?.properties.some((p) => p.type === 'tags')
+                            }
                             workspaceId={workspace.id}
                         >
                             <StaticContent value={content} />
