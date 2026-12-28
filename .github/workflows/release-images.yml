@@ -2,8 +2,6 @@ name: Publish container images and GitHub release
 
 on:
   push:
-    branches: [main]
-    paths: ['.github/workflows/release-images.yml']
     tags:
       - '*'
   workflow_dispatch:
@@ -23,7 +21,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    if: github.event_name == 'push' && !github.event.deleted
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -190,14 +188,13 @@ jobs:
     if: >-
       !cancelled() && (
         (github.event_name == 'push' && needs.release.result == 'success' && startsWith(github.ref_name, 'v')) ||
-        (github.event_name == 'workflow_dispatch' && needs.release.result == 'skipped') ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '399b7bebeb9826164244ab168284d6d487d19364')
+        (github.event_name == 'workflow_dispatch' && needs.release.result == 'skipped')
       )
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'branch' && 'v1.9.7') || github.ref_name }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Validate version tag
         run: |
@@ -208,7 +205,7 @@ jobs:
       - name: Check out tagged changelog
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'branch') && format('refs/tags/{0}', env.RELEASE_TAG) || github.sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
           persist-credentials: false
       - name: Extract release notes
         shell: python
