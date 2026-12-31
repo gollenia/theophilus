@@ -16,6 +16,7 @@ use App\Services\Catalogs\Countries;
 use App\Services\Catalogs\Ingredients;
 use App\Services\LocalizationContext;
 use App\Services\OpenAiTranscription;
+use App\Services\SidebarChanges;
 use App\Services\SmtpConfiguration;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
@@ -51,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        SidebarChanges::register();
         // Keep Laravel's built-in English messages available during migration.
         app('translator')->determineLocalesUsing(fn (array $locales) => [$locales[0], config('localization.default_language'), 'en']);
         Model::preventLazyLoading($this->app->environment('local', 'testing'));
@@ -59,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::useAccessTokenEntity(ResourceAccessToken::class);
         Passport::tokensCan([
             'documents:read' => 'Dokumente und Workspaces lesen, auf die du Zugriff hast',
-            'mcp:use' => 'Workspaces und Dokumente lesen sowie im Rahmen deiner Rechte erstellen und bearbeiten',
+            'mcp:use' => __('planning.mcp_scope'),
         ]);
 
         Event::listen([JobProcessing::class, JobAttempted::class], function ($event): void {

@@ -6,6 +6,8 @@ interface CatalogProvider
 {
     public function code(): string;
 
+    public function revision(): string;
+
     public function name(): string;
 
     /** @return array<int, array<string, mixed>> */

@@ -128,7 +128,7 @@ export function WorkspaceSidebar({
     useEffect(() => {
         if (!mediaExpanded || !workspaceSlug || !isMember || activeMedia) return;
         const controller = new AbortController();
-        fetch(mediaOptions.url({ workspace: workspaceSlug }), {
+        fetch(mediaOptions.url({ workspace: workspaceSlug }, { query: { folders_only: 1 } }), {
             headers: { Accept: 'application/json' },
             signal: controller.signal,
         })
@@ -289,16 +289,20 @@ export function WorkspaceSidebar({
                                             onClick={() => setTemplatesExpanded((open) => !open)}
                                         >
                                             {templatesExpanded ? (
-                                                <ChevronDown className="size-4" />
+                                                <ChevronDown className="size-3.5 text-muted-foreground" />
                                             ) : (
-                                                <ChevronRight className="size-4" />
+                                                <ChevronRight className="size-3.5 text-muted-foreground" />
                                             )}
                                         </button>
                                         <Link
                                             href={templatesIndex.url({ workspace })}
                                             className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50"
                                         >
-                                            <FileStack className="size-4" aria-hidden="true" /> {t('sidebar.templates')}
+                                            <FileStack
+                                                className="size-4 shrink-0 text-muted-foreground"
+                                                aria-hidden="true"
+                                            />{' '}
+                                            {t('sidebar.templates')}
                                         </Link>
                                     </div>
                                 </ContextMenuTrigger>
@@ -330,9 +334,9 @@ export function WorkspaceSidebar({
                                             onClick={() => setMediaExpanded(!mediaExpanded)}
                                         >
                                             {mediaExpanded ? (
-                                                <ChevronDown className="size-4" />
+                                                <ChevronDown className="size-3.5 text-muted-foreground" />
                                             ) : (
-                                                <ChevronRight className="size-4" />
+                                                <ChevronRight className="size-3.5 text-muted-foreground" />
                                             )}
                                         </button>
                                         <Link
@@ -340,7 +344,10 @@ export function WorkspaceSidebar({
                                             aria-current={activeMedia ? 'page' : undefined}
                                             className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm"
                                         >
-                                            <Image aria-hidden="true" className="size-4" />
+                                            <Image
+                                                aria-hidden="true"
+                                                className="size-4 shrink-0 text-muted-foreground"
+                                            />
                                             {t('sidebar.media')}
                                         </Link>
                                     </div>

@@ -1,11 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
 import i18n from 'i18next';
 import { useEffect } from 'react';
-import { backgroundRefresh } from '@/lib/background-refresh';
 import { realtime } from '@/lib/realtime';
 import { index as inboxIndex } from '@/routes/inbox';
 import { showInboxBrowserNotification } from './inboxBrowserNotification';
-import { inboxPageRefreshProps, inboxSidebarRefreshProps } from './inboxRefreshProps';
 import { createInboxSoundTracker } from './inboxSoundTracker';
 
 const hasNewMessage = createInboxSoundTracker();
@@ -62,14 +60,10 @@ export function useInboxSound() {
         const onMessage = ({ itemId }: { itemId: number }) => {
             if (typeof itemId !== 'number') return;
             notify(userId, itemId);
-            router.reload({
-                ...backgroundRefresh(),
-                only: page.component === 'inbox/index' ? inboxPageRefreshProps : inboxSidebarRefreshProps,
-            });
         };
         channel.listen('InboxItemCreated', onMessage);
         return () => {
             channel.stopListening('InboxItemCreated', onMessage);
         };
-    }, [userId, page.component]);
+    }, [userId]);
 }

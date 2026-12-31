@@ -11,6 +11,11 @@ final class Countries implements CatalogProvider
         return 'countries';
     }
 
+    public function revision(): string
+    {
+        return File::get(public_path('build/countries/revision.txt'));
+    }
+
     public function name(): string
     {
         return __('catalog.countries');

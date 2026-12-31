@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\SidebarData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class UserAdministrationController extends Controller
                     'avatar_url' => $account->avatar_path ? route('administration.users.avatar', $account, false) : null,
                 ]),
             'currentUserId' => $user->id,
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 

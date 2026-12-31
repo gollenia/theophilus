@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\ArticleReminders;
 use App\Services\AudioBlockReferences;
+use App\Services\SidebarData;
 use App\Services\TaskService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -121,11 +122,7 @@ class InboxController extends Controller
         return Inertia::render('inbox/index', [
             'items' => $items,
             'selected' => $itemData,
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
-                ->map(fn (Workspace $workspace): array => [
-                    ...$workspace->only(['id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']),
-                    'role' => $workspace->getRelationValue('pivot')->role,
-                ]),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 

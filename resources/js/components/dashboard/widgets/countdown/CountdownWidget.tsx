@@ -6,6 +6,7 @@ import { localCalendarDate } from '@/components/calendar/calendarDate';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import { useFormatters } from '@/i18n';
+import { createRequestCache } from '@/lib/requestCache';
 import { show } from '@/routes/google-calendar/countdown';
 import type { DashboardTable } from '../../DashboardWidgetContent';
 import type { Widget } from '../../dashboardTypes';
@@ -21,6 +22,8 @@ type GoogleResult =
     | { state: 'available'; title: string; start: string; all_day_date: string | null; recurring: boolean }
     | { state: 'no_next' };
 
+// Only share concurrent requests. Focus and recurring-event changes require fresh data.
+const events = createRequestCache<GoogleResult>(0);
 export function CountdownWidget({
     widget,
     dashboardTables,
@@ -43,22 +46,24 @@ export function CountdownWidget({
         if (!reference || !connected || userId === null) return;
         const controller = new AbortController();
         setRemote(null);
-        fetch(show.url(), {
-            method: 'POST',
-            headers: csrfHeaders(),
-            body: JSON.stringify({ reference }),
-            signal: controller.signal,
-        })
-            .then(async (response) => {
+        events
+            .load(JSON.stringify([userId, reference, revision]), async () => {
+                const response = await fetch(show.url(), {
+                    method: 'POST',
+                    headers: csrfHeaders(),
+                    body: JSON.stringify({ reference }),
+                });
                 if (!response.ok) throw new Error();
                 return (await response.json()) as GoogleResult;
             })
-            .then((result) => setRemote({ key: remoteKey, result, error: false }))
+            .then((result) => {
+                if (!controller.signal.aborted) setRemote({ key: remoteKey, result, error: false });
+            })
             .catch(() => {
                 if (!controller.signal.aborted) setRemote({ key: remoteKey, result: null, error: true });
             });
         return () => controller.abort();
-    }, [reference, connected, userId, remoteKey]);
+    }, [reference, connected, userId, remoteKey, revision]);
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 1000);
         return () => window.clearInterval(timer);

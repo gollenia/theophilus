@@ -27,33 +27,41 @@ export function TemplateTree({
 }) {
     const { t } = useTranslation(['workspace', 'navigation']);
     const [expanded, setExpanded] = useState<string[]>([]);
-    const items = useMemo(() => {
-        function children(parent: number | null): ArticleTreeItem[] {
-            return templates
-                .filter((item) => item.template_parent_id === parent)
-                .map((item) => ({
-                    id: item.id,
-                    resource_id: item.id,
-                    type: 'article',
-                    title: item.title || t('navigation:unnamed'),
-                    icon: item.icon,
-                    icon_type: item.icon_type,
-                    icon_color: item.icon_color,
-                    children: children(item.id),
-                }));
+    const { items, parents } = useMemo(() => {
+        const groups = new Map<number | null, TemplateTreeItem[]>();
+        const parents = new Map<number, number | null>();
+        for (const template of templates) {
+            const parent = template.template_parent_id;
+            parents.set(template.id, parent);
+            const siblings = groups.get(parent);
+            if (siblings) siblings.push(template);
+            else groups.set(parent, [template]);
         }
-        return toArticleTreeNodes(children(null));
+        function children(parent: number | null): ArticleTreeItem[] {
+            return (groups.get(parent) ?? []).map((item) => ({
+                id: item.id,
+                resource_id: item.id,
+                type: 'article',
+                title: item.title || t('navigation:unnamed'),
+                icon: item.icon,
+                icon_type: item.icon_type,
+                icon_color: item.icon_color,
+                children: children(item.id),
+            }));
+        }
+        return { items: toArticleTreeNodes(children(null)), parents };
     }, [templates, t]);
 
     useEffect(() => {
-        const path: string[] = [];
-        let current = activeId;
-        while (current && !path.includes(String(current))) {
-            path.push(String(current));
-            current = templates.find((item) => item.id === current)?.template_parent_id ?? undefined;
+        if (!activeId || !parents.has(activeId)) return;
+        const path = new Set<string>();
+        let current: number | undefined = activeId;
+        while (current && !path.has(String(current))) {
+            path.add(String(current));
+            current = parents.get(current) ?? undefined;
         }
         setExpanded((previous) => [...new Set([...previous, ...path])]);
-    }, [activeId, templates]);
+    }, [activeId, parents]);
 
     return (
         <TreeView

@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Copy, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CatalogEditor, { type CatalogEdit } from '@/components/catalogs/CatalogEditor';
 import { CatalogLabel } from '@/components/catalogs/CatalogPicker';
@@ -12,12 +12,14 @@ import {
     matchesCatalogValue,
     toggleCatalogFilter,
 } from '@/components/catalogs/catalogFilters';
+import { cacheKey, load } from '@/components/catalogs/catalogIndex';
 import { searchCatalogItems } from '@/components/catalogs/catalogSearch';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/sonner';
+import { Spinner } from '@/components/ui/spinner';
 import { CollectionFilterPopover } from '@/components/views/CollectionFilterPopover';
 import { emptyCollectionFilters } from '@/components/views/collectionFilters';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
@@ -30,19 +32,37 @@ type Props = {
     articles: ArticleTreeItem[];
     catalogs: Catalogs;
     active: string;
-    items: ManagedItem[];
 };
 export default function CatalogPage(props: Props) {
     const { workspace, workspaces, articles } = props;
     return (
         <WorkspaceShell workspace={workspace} workspaces={workspaces} articles={articles}>
             <Head title={props.catalogs[props.active].name} />
-            <Manager key={props.active} {...props} />
+            <Manager key={`${props.workspace.id}/${props.active}`} {...props} />
         </WorkspaceShell>
     );
 }
 
-function Manager({ catalogs, workspace, active, items }: Props) {
+const emptyItems: ManagedItem[] = [];
+
+function Manager({ catalogs, workspace, active }: Props) {
+    const source = catalogs[active];
+    const key = cacheKey(source);
+    const [result, setResult] = useState<{ key: string; items?: ManagedItem[] }>();
+    useEffect(() => {
+        let cancelled = false;
+        void load(source, true).then((index) => {
+            if (cancelled) return;
+            // Do not mix entry versions with an older schema or import token.
+            setResult({ key, items: index?.revision === source.revision ? index?.managed : undefined });
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [source, key]);
+    const ready = result?.key === key;
+    const items = (ready && result.items) || emptyItems;
+    const { t: common } = useTranslation('common');
     const { t, i18n } = useTranslation('catalog');
     const format = useFormatters();
     const catalog = useMemo(
@@ -111,6 +131,26 @@ function Manager({ catalogs, workspace, active, items }: Props) {
             ),
         [search, items, catalog.fields, filters, disabledOnly, language, properties],
     );
+    if (!ready || !result.items)
+        return (
+            <section className="mx-auto max-w-6xl px-5 py-8 sm:px-10">
+                <h1 className="mb-4 text-2xl font-semibold">{source.name}</h1>
+                {!ready ? (
+                    <Spinner />
+                ) : (
+                    <div className="flex items-center gap-3" role="alert">
+                        {t('loadError')}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => router.reload({ only: ['catalogs', 'active'] })}
+                        >
+                            {common('retry')}
+                        </Button>
+                    </div>
+                )}
+            </section>
+        );
     return (
         <section className="@container mx-auto max-w-6xl px-5 py-8 sm:px-10">
             <div className="min-w-0 space-y-4">

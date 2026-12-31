@@ -1,13 +1,12 @@
-import { backgroundRefresh } from '@/lib/background-refresh';
 import '../css/app.css';
 
 import { createInertiaApp, type ResolvedComponent, router } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
+import { setCatalogUser } from '@/components/catalogs/catalogIndex';
 import { AudioRecorderProvider } from '@/components/editor/audio-recorder-provider';
 import { ConfirmationProvider } from '@/components/ui/confirm-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { updateInboxAppBadge } from '@/components/workspace/inboxAppBadge';
-import { inboxPageRefreshProps } from '@/components/workspace/inboxRefreshProps';
 import { applyLocalization, type Localization } from '@/i18n';
 import { registerServiceWorker } from '@/lib/service-worker';
 import { initializeTheme } from '@/lib/theme';
@@ -36,18 +35,14 @@ void createInertiaApp({
             const values = detail.page.props.localization as Localization | undefined;
             if (values) applyLocalization(values);
         });
-        const updateBadge = (pageProps: Record<string, unknown>) => {
+        const updateSession = (pageProps: Record<string, unknown>) => {
+            const auth = pageProps.auth as { user: { id: number } | null } | undefined;
+            if (auth) setCatalogUser(auth.user?.id ?? null);
             void updateInboxAppBadge(pageProps.inboxUnreadCount, navigator);
         };
-        updateBadge(props.initialPage.props);
-        router.on('success', (event) => updateBadge(event.detail.page.props));
-        router.on('navigate', ({ detail: { page, type } }) => {
-            updateBadge(page.props);
-            // The history snapshot predates marking a message as read or deleting it.
-            if (type === 'history' && page.component === 'inbox/index' && !page.props.selected) {
-                router.reload({ ...backgroundRefresh(), only: inboxPageRefreshProps });
-            }
-        });
+        updateSession(props.initialPage.props);
+        router.on('success', (event) => updateSession(event.detail.page.props));
+        router.on('navigate', ({ detail: { page } }) => updateSession(page.props));
         createRoot(el).render(
             <AudioRecorderProvider>
                 <ConfirmationProvider>

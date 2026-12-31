@@ -84,6 +84,11 @@
         "connect": "Mit Google verbinden"
     },
     "mcp": {
+        "personal": "Persönliche Inhalte",
+        "personalHint": "Diese Freigaben gelten für alle deine MCP-Verbindungen. Neue Aufgaben, Projekte und Ideen werden sofort gespeichert, ohne Bestätigung im Posteingang.",
+        "tasks": "Aufgaben und Projekte",
+        "ideas": "Ideen",
+        "create": "Anlegen",
         "page": "Einstellungen – MCP",
         "title": "MCP",
         "access": "MCP-Zugriff",

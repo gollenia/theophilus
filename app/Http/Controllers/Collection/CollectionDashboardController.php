@@ -21,19 +21,17 @@ class CollectionDashboardController extends Controller
         abort_unless($collection->workspace_id === $workspace->id, 404);
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
         $view = $collection->views()->where('presentation_type', 'dashboard')->whereNull('archived_at')->firstOrFail();
-        $preview = $request->integer('dashboard_preview');
-        if ($preview > 0) {
-            return response()->json(['dashboardTables' => $data->tables($workspace, [], $preview)]);
+        if ($options = $data->options($workspace)) {
+            return $options;
         }
 
         $widgets = $view->settings['widgets'] ?? [];
 
         return response()->json([
-            ...$data->props($workspace),
+            ...array_map(fn ($resolve) => $resolve(), $data->lazyProps($workspace, $widgets)),
             'dashboard' => $widgets,
             'dashboardVersion' => EditVersion::of($widgets),
             'dashboardFullWidth' => $view->settings['full_width'] ?? true,
-            'dashboardTables' => $data->tables($workspace, $widgets),
         ]);
     }
 

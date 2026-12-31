@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Workspace;
 use App\Services\CopyTemplateDocument;
+use App\Services\SidebarData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,18 +20,13 @@ class TemplateController extends Controller
 {
     public function index(Request $request, Workspace $workspace): Response
     {
-        $memberships = $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']);
-        abort_unless($memberships->contains('id', $workspace->id), 403);
-        $summaries = $memberships->map(fn (Workspace $item): array => [
-            'id' => $item->id, 'name' => $item->name, 'description' => $item->description, 'slug' => $item->slug,
-            'icon' => $item->icon, 'icon_type' => $item->icon_type, 'color' => $item->color, 'role' => $item->getRelationValue('pivot')->role,
-        ]);
+        $summaries = collect(app(SidebarData::class)->summaries());
+        abort_unless($summaries->contains('id', $workspace->id), 403);
 
         return Inertia::render('templates/index', [
             'workspace' => $summaries->firstWhere('id', $workspace->id),
             'workspaces' => $summaries,
-            'articles' => $workspace->navigationTree(),
-            'templates' => $workspace->articles()->where('is_template', true)->orderBy('title')->get(['id', 'title', 'icon', 'icon_type', 'icon_color', 'template_parent_id', 'template_collection_id']),
+            ...app(SidebarData::class)->navigation($workspace),
         ]);
     }
 

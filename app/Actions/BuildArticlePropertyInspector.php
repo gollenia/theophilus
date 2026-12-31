@@ -29,8 +29,11 @@ class BuildArticlePropertyInspector
                     $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
                     $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
                 }
+                if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
+                    $article->loadMissing('document');
+                }
                 $article->load(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
-                $catalogs = app(CatalogRegistry::class)->page($workspace->id, $collection->properties);
+                $catalogs = app(CatalogRegistry::class)->forEntries($workspace, $collection->properties, [$article]);
                 $previews = $this->formulaService->populateResults($collection, [$article], includePreviews: true);
                 foreach ($collection->properties as $property) {
                     if (isset($previews[$property->id])) {

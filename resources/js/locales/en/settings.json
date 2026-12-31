@@ -84,6 +84,11 @@
         "connect": "Connect with Google"
     },
     "mcp": {
+        "personal": "Personal content",
+        "personalHint": "These permissions apply to all your MCP connections. New tasks, projects and ideas are saved immediately without inbox approval.",
+        "tasks": "Tasks and projects",
+        "ideas": "Ideas",
+        "create": "Create",
         "page": "Settings – MCP",
         "title": "MCP",
         "access": "MCP access",

@@ -1,13 +1,18 @@
-import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, ChevronRight, Download, Library, Plus, Settings2, Upload } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { ChevronDown, ChevronRight, Download, Library, Plus, Settings2, Smile, Upload } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { index as catalogIndex, exportMethod } from '@/routes/catalogs';
+import { index as catalogIndex, exportMethod, updateIcon } from '@/routes/catalogs';
+import { CatalogIcon } from './CatalogIcon';
 import type { CatalogLink } from './catalogNavigation';
 import type { WorkspaceSummary } from './types';
 import { useSidebarSection } from './useSidebarSection';
 
+const IconSelectorDialog = lazy(() =>
+    import('@/components/iconSelector/IconSelectorDialog').then((m) => ({ default: m.IconSelectorDialog })),
+);
 const CatalogEditor = lazy(() => import('@/components/catalogs/CatalogEditor'));
 
 export function CatalogSidebar({ workspace }: { workspace: WorkspaceSummary }) {
@@ -17,6 +22,23 @@ export function CatalogSidebar({ workspace }: { workspace: WorkspaceSummary }) {
     const [creatingCatalog, setCreatingCatalog] = useState(false);
     const [catalogsExpanded, setCatalogsExpanded] = useSidebarSection('catalogs');
     const catalogLinks = page.props.catalogNavigation?.filter((link) => link.workspace_id === workspace.id);
+    const [editingCode, setEditingCode] = useState<string | null>(null);
+    const [iconError, setIconError] = useState('');
+    const editing = editable && catalogLinks?.find((link) => link.custom && link.code === editingCode);
+    function saveIcon(icon_type: 'emoji' | 'lucide' | null, icon: string | null, icon_color?: string | null) {
+        if (!editing) return;
+        router.patch(
+            updateIcon.url({ workspace, code: editing.code }),
+            { icon_type, icon, icon_color: icon_color ?? null },
+            {
+                only: ['catalogNavigation', 'errors'],
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setEditingCode(null),
+                onError: (errors) => setIconError(Object.values(errors).join(' ')),
+            },
+        );
+    }
     const currentCatalog = page.component === 'catalogs/index' ? page.props.active : undefined;
     return (
         <>
@@ -31,12 +53,12 @@ export function CatalogSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                         >
                             <span className="flex w-6 justify-center" aria-hidden="true">
                                 {catalogsExpanded ? (
-                                    <ChevronDown className="size-4" />
+                                    <ChevronDown className="size-3.5 text-muted-foreground" />
                                 ) : (
-                                    <ChevronRight className="size-4" />
+                                    <ChevronRight className="size-3.5 text-muted-foreground" />
                                 )}
                             </span>
-                            <Library className="size-4" aria-hidden="true" />
+                            <Library className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                             {t('title')}
                         </button>
                     }
@@ -54,9 +76,34 @@ export function CatalogSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                     <CatalogEditor mode="new" workspace={workspace} close={() => setCreatingCatalog(false)} />
                 </Suspense>
             )}
+            {editing && (
+                <Suspense fallback={null}>
+                    <IconSelectorDialog
+                        open
+                        onOpenChange={(open) => {
+                            if (!open) setEditingCode(null);
+                        }}
+                        title={t('icon')}
+                        description={editing.name}
+                        error={iconError}
+                        enableColor
+                        currentIcon={editing.icon_type === 'lucide' ? editing.icon : null}
+                        initialColor={editing.icon_color}
+                        onSelectIcon={saveIcon}
+                        preview={
+                            editing.icon && (
+                                <Button variant="ghost" size="sm" onClick={() => saveIcon(null, null)}>
+                                    {t('resetIcon')}
+                                </Button>
+                            )
+                        }
+                    />
+                </Suspense>
+            )}
             {catalogsExpanded && (
-                <nav aria-label={t('title')} className="ml-6 grid min-w-0 gap-0.5">
-                    {catalogLinks?.map(({ code, name }) => {
+                <nav aria-label={t('title')} className="ml-5 grid min-w-0 gap-0.5">
+                    {catalogLinks?.map((link) => {
+                        const { code, name } = link;
                         const current = currentCatalog === code;
                         const url = (action?: 'settings' | 'import') =>
                             catalogIndex.url({ workspace }, { query: { catalog: code, action } });
@@ -66,17 +113,31 @@ export function CatalogSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                                     render={
                                         <Link
                                             href={url()}
-                                            className="truncate rounded-md px-2 py-1 text-sm hover:bg-accent/50 aria-[current=page]:bg-accent"
+                                            className="flex min-w-0 items-center gap-1.5 rounded-md py-1 pr-2 pl-[30px] text-sm hover:bg-accent/50 aria-[current=page]:bg-accent"
                                             aria-current={current ? 'page' : undefined}
                                             title={name}
                                         >
-                                            {name}
+                                            <CatalogIcon
+                                                link={link}
+                                                className="size-4 shrink-0 text-muted-foreground"
+                                            />
+                                            <span className="truncate">{name}</span>
                                         </Link>
                                     }
                                 />
                                 <ContextMenuContent>
                                     {editable && (
                                         <>
+                                            {link.custom && (
+                                                <ContextMenuItem
+                                                    onClick={() => {
+                                                        setIconError('');
+                                                        setEditingCode(code);
+                                                    }}
+                                                >
+                                                    <Smile /> {t('icon')}
+                                                </ContextMenuItem>
+                                            )}
                                             <ContextMenuItem
                                                 render={
                                                     <Link

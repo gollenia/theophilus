@@ -13,6 +13,7 @@ use App\Models\Workspace;
 use App\Services\Catalogs\CatalogRegistry;
 use App\Services\DuplicateTreeItem;
 use App\Services\FormulaService;
+use App\Services\SidebarData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,87 +27,106 @@ class CollectionController extends Controller
     public function show(Workspace $workspace, Collection $collection, FormulaService $formulaService): Response
     {
         abort_unless($collection->workspace_id === $workspace->id, 404);
-        abort_unless(request()->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
+        abort_unless(app(SidebarData::class)->member($workspace), 403);
 
-        $entriesOnly = request()->header('X-Inertia-Partial-Component') === 'collections/show'
-            && request()->header('X-Inertia-Partial-Data') === 'entries'
-            && request()->header('X-Inertia');
-        $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
-        $collection->load($entriesOnly ? ['properties.formula'] : ['properties.options', 'properties.formula']);
-        $catalogs = $entriesOnly ? [] : app(CatalogRegistry::class)->page($workspace->id, $collection->properties);
-        $sorts = $view->query_definition['sorts'] ?? [];
-        $entries = $collection->articles()->with(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle']);
-        if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
-            $entries->with('document:id,article_id,content,updated_at');
-        }
-
-        if ($entriesOnly) {
-            $ids = $this->changedRows($sorts);
-            if ($ids) {
-                $rows = (clone $entries)->whereKey($ids)->get();
-                if ($rows->count() === count($ids)) {
-                    $formulaService->populateResults($collection, $rows);
-
-                    return Inertia::render('collections/show', ['entries' => Inertia::merge($rows)->matchOn('id')]);
-                }
+        $partial = request()->header('X-Inertia-Partial-Component') === 'collections/show' && request()->header('X-Inertia');
+        $only = $partial ? array_values(array_filter(explode(',', request()->header('X-Inertia-Partial-Data', '')))) : [];
+        $except = $partial ? explode(',', request()->header('X-Inertia-Partial-Except', '')) : [];
+        $requested = array_map(fn ($key) => explode('.', $key)[0], $only);
+        $needsRows = (! $only || in_array('entries', $requested, true)) && ! in_array('entries', $except, true);
+        $entriesOnly = $needsRows && $only === ['entries'];
+        $meta = [];
+        if (! $entriesOnly) {
+            $views = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list', 'dashboard', 'matching'])->whereNull('archived_at')->get(['id', 'presentation_type', 'name', 'settings']);
+            $availableViews = $views->pluck('presentation_type')->unique()->values();
+            $viewNames = $views->pluck('name', 'presentation_type');
+            $viewIcons = $views->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
+            $meta = [
+                'workspace' => fn () => app(SidebarData::class)->summary($workspace),
+                'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type', 'icon_color', 'updated_at', 'default_template_id']),
+                'boardView' => $views->firstWhere('presentation_type', 'board')?->only(['id', 'settings']),
+                'timelineView' => $views->firstWhere('presentation_type', 'timeline')?->only(['id', 'settings']),
+                'mapView' => $views->firstWhere('presentation_type', 'map')?->only(['id', 'settings']),
+                'calendarView' => $views->firstWhere('presentation_type', 'calendar')?->only(['id', 'settings']),
+                'matchingView' => fn () => $availableViews->contains('matching') ? [
+                    'view' => $views->firstWhere('presentation_type', 'matching')?->only(['id', 'settings']),
+                    'user' => request()->user()->id,
+                    'sources' => $this->matchingSources($workspace, $collection, app(CatalogRegistry::class)),
+                ] : null,
+                'ganttView' => $views->firstWhere('presentation_type', 'gantt')?->only(['id', 'settings']),
+                'availableViews' => $availableViews,
+                'viewNames' => $viewNames,
+                'viewIcons' => $viewIcons,
+                ...app(SidebarData::class)->navigation($workspace),
+                'workspaces' => fn () => app(SidebarData::class)->summaries(),
+            ];
+            if ($only && ! $needsRows && ! array_intersect($requested, ['view', 'properties', 'cardProperties', 'formulaProperties', 'catalogs'])) {
+                return Inertia::render('collections/show', $meta);
             }
         }
+        $view = $collection->views()->where('presentation_type', 'table')->firstOrFail();
+        $collection->load($entriesOnly ? ['properties.formula'] : ['properties.options', 'properties.formula']);
+        $rows = collect();
+        if ($needsRows) {
+            $sorts = $view->query_definition['sorts'] ?? [];
+            $entries = $collection->articles();
+            $entries->select(['articles.id', 'workspace_id', 'collection_id', 'public_uuid', 'title', 'icon', 'icon_type', 'icon_color', 'cover_image_path', 'cover_focus_x', 'cover_focus_y', 'created_at', 'updated_at'])
+                ->with(['propertyValues.options', 'propertyValues.person:id,name', 'outgoingRelations.targetArticle:id,title']);
+            if ($collection->properties->whereIn('type', ['last_edited_time', 'word_count', 'reading_time'])->isNotEmpty()) {
+                $entries->with('document:id,article_id,content,updated_at');
+            }
 
-        app(SortCollectionEntries::class)->apply($entries, $collection, $sorts);
-        $rows = $entries->get();
-        $previews = $formulaService->populateResults($collection, $rows, includePreviews: ! $entriesOnly);
+            if ($entriesOnly) {
+                $ids = $this->changedRows($sorts);
+                if ($ids) {
+                    $rows = (clone $entries)->whereKey($ids)->get();
+                    if ($rows->count() === count($ids)) {
+                        $formulaService->populateResults($collection, $rows);
 
-        if ($entriesOnly) {
-            return Inertia::render('collections/show', ['entries' => $rows]);
+                        return Inertia::render('collections/show', ['entries' => Inertia::merge($rows)->matchOn('id')]);
+                    }
+                }
+            }
+
+            app(SortCollectionEntries::class)->apply($entries, $collection, $sorts);
+            $rows = $entries->get();
+
+            if ($entriesOnly) {
+                $formulaService->populateResults($collection, $rows);
+
+                return Inertia::render('collections/show', ['entries' => $rows]);
+            }
         }
-
-        $view->load(['columns.property.options', 'columns.property.formula']);
+        $previews = $formulaService->populateResults($collection, $rows, includePreviews: true);
+        $catalogs = fn () => app(CatalogRegistry::class)->forEntries($workspace, $collection->properties, $rows);
+        $view->load('columns');
+        $byId = $collection->properties->keyBy('id');
         foreach ($view->columns as $column) {
+            $column->setRelation('property', $byId->get($column->property_id));
             if (isset($previews[$column->property_id])) {
                 $column->property->formula?->setAttribute('preview', $previews[$column->property_id]);
             }
         }
-        $availableViews = $collection->views()->whereIn('presentation_type', ['table', 'cards', 'board', 'timeline', 'map', 'calendar', 'gantt', 'list', 'dashboard', 'matching'])->whereNull('archived_at')->pluck('presentation_type')->unique()->values();
-        $viewNames = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->pluck('name', 'presentation_type');
-        $viewIcons = $collection->views()->whereIn('presentation_type', $availableViews)->whereNull('archived_at')->get(['presentation_type', 'settings'])->mapWithKeys(fn ($item): array => [$item->presentation_type => ['icon' => $item->settings['icon'] ?? null, 'icon_type' => $item->settings['icon_type'] ?? null]]);
         if ($collection->properties->contains('type', 'person')) {
             $people = $workspace->members()->orderBy('name')->get(['users.id', 'users.name']);
             $collection->properties->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
-            $view->columns->pluck('property')->filter()->where('type', 'person')->each(fn ($property) => $property->setAttribute('people', $people));
         }
 
         return Inertia::render('collections/show', [
-            'workspace' => $this->workspaceSummary($workspace),
-            'collection' => $collection->only(['id', 'name', 'description', 'icon', 'icon_type', 'icon_color', 'updated_at', 'default_template_id']),
+            ...$meta,
             'view' => $view,
-            'boardView' => $collection->views()->where('presentation_type', 'board')->whereNull('archived_at')->first(['id', 'settings']),
-            'timelineView' => $collection->views()->where('presentation_type', 'timeline')->whereNull('archived_at')->first(['id', 'settings']),
-            'mapView' => $collection->views()->where('presentation_type', 'map')->whereNull('archived_at')->first(['id', 'settings']),
-            'calendarView' => $collection->views()->where('presentation_type', 'calendar')->whereNull('archived_at')->first(['id', 'settings']),
-            'matchingView' => fn () => $availableViews->contains('matching') ? [
-                'view' => $collection->views()->where('presentation_type', 'matching')->whereNull('archived_at')->first(['id', 'settings']),
-                'user' => request()->user()->id,
-                'sources' => $this->matchingSources($workspace, $collection, app(CatalogRegistry::class)),
-            ] : null,
-            'ganttView' => $collection->views()->where('presentation_type', 'gantt')->whereNull('archived_at')->first(['id', 'settings']),
-            'availableViews' => $availableViews,
-            'viewNames' => $viewNames,
-            'viewIcons' => $viewIcons,
             'catalogs' => $catalogs,
             'properties' => $view->columns->sortBy('position')->pluck('property')->filter()->values(),
             'cardProperties' => $collection->properties->sortBy('position')->values(),
             'formulaProperties' => $collection->properties->whereNotIn('type', ['formula', 'rollup', 'created_time', 'last_edited_time', 'word_count', 'reading_time'])->values(),
             'entries' => $rows,
-            'articles' => $workspace->navigationTree(),
-            'workspaces' => request()->user()->workspaces()->orderBy('name')
-                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
-                ->map(fn (Workspace $item): array => $this->workspaceSummary($item)),
         ]);
     }
 
     /** @return list<array{id: int, name: string, catalogs: list<string>}> */
     private function matchingSources(Workspace $workspace, Collection $collection, CatalogRegistry $registry): array
     {
+        $collection->loadMissing('properties');
         $targets = $registry->referencedCodes($collection->properties);
         if (! $targets) {
             return [];
@@ -224,21 +244,5 @@ class CollectionController extends Controller
         });
 
         return redirect()->route('workspaces.show', $workspace, 303);
-    }
-
-    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, color: string|null, role: string} */
-    private function workspaceSummary(Workspace $workspace): array
-    {
-        return [
-            'id' => $workspace->id,
-            'name' => $workspace->name,
-            'description' => $workspace->description,
-            'slug' => $workspace->slug,
-            'icon' => $workspace->icon,
-            'icon_type' => $workspace->icon_type,
-            'color' => $workspace->color,
-            // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
-            'role' => $workspace->pivot?->role ?? request()->user()->workspaces()->whereKey($workspace->id)->value('workspace_user.role'),
-        ];
     }
 }

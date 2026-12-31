@@ -11,6 +11,7 @@ Route::get('settings/openai', [OpenAiSettingsController::class, 'index'])->name(
 Route::put('settings/openai', [OpenAiSettingsController::class, 'update'])->name('settings.openai.update');
 Route::delete('settings/openai', [OpenAiSettingsController::class, 'destroy'])->name('settings.openai.destroy');
 Route::get('settings/mcp', [McpSettingsController::class, 'index'])->name('settings.mcp.index');
+Route::patch('settings/mcp', [McpSettingsController::class, 'personal'])->name('settings.mcp.personal');
 Route::put('settings/mcp/{workspace:slug}', [McpSettingsController::class, 'update'])->name('settings.mcp.update');
 Route::get('settings/smtp', [SmtpSettingsController::class, 'index'])->name('settings.smtp.index');
 Route::put('settings/smtp', [SmtpSettingsController::class, 'update'])->name('settings.smtp.update');

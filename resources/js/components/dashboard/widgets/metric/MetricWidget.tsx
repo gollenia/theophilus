@@ -9,10 +9,12 @@ export function MetricWidget({ table, settings }: { table?: DashboardTable; sett
     const { region } = useFormatters();
     const { t: tDash } = useTranslation('dashboard');
 
-    const value = useMemo(
-        () => (table && settings ? metricValue(table.entries, table.properties, settings) : null),
-        [table, settings],
-    );
+    const value = useMemo(() => {
+        if (!table || !settings) return null;
+        if (settings.aggregation === 'count' && !settings.filters?.length && table.count !== undefined)
+            return table.count;
+        return metricValue(table.entries, table.properties, settings);
+    }, [table, settings]);
     if (!table || !settings) return <p className="text-sm text-muted-foreground">{tDash('collectionMissing')}</p>;
     const property = table.properties.find((item) => item.id === settings.property_id);
     if (

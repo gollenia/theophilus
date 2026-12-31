@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\CopyTemplateDocument;
 use App\Services\DuplicateTreeItem;
+use App\Services\SidebarData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class ArticleController extends Controller
         abort_unless($user instanceof User || $user instanceof OAuthUser, 403);
 
         return Inertia::render('articles/print', [
-            'workspace' => $this->workspaceSummary($workspace),
+            'workspace' => fn () => app(SidebarData::class)->summary($workspace),
             'article' => $article->only(['id', 'title']),
             'propertyInspector' => $inspector->handle($workspace, $article, $user),
             'childArticles' => fn () => $this->childArticles($workspace, $article),
@@ -54,7 +55,7 @@ class ArticleController extends Controller
         $user = request()->user();
         abort_unless($user instanceof User || $user instanceof OAuthUser, 403);
 
-        if (! $article->is_template) {
+        if (! $article->is_template && (! request()->hasHeader('X-Inertia-Partial-Data') || in_array('article', explode(',', request()->header('X-Inertia-Partial-Data', '')), true))) {
             DB::table('article_visits')->upsert(
                 [['user_id' => request()->user()->id, 'article_id' => $article->id, 'visited_at' => now()]],
                 ['user_id', 'article_id'],
@@ -62,13 +63,10 @@ class ArticleController extends Controller
             );
         }
 
-        $propertyInspector = $inspector->handle($workspace, $article, $user);
-
-        $articleDocument = $article->document;
-        $document = $articleDocument?->toArray();
-        if ($articleDocument !== null) {
-            $document['content'] = $normalizeText->handle($articleDocument->content ?? []);
-        }
+        $canEdit = null;
+        $permission = function () use (&$canEdit, $article) {
+            return $canEdit ??= Gate::allows('update', $article);
+        };
 
         $publicId = $article->public_id;
         if ($publicId !== null && request()->header('X-Inertia')) {
@@ -77,10 +75,10 @@ class ArticleController extends Controller
         }
 
         $response = Inertia::render('articles/show', [
-            'workspace' => $this->workspaceSummary($workspace),
+            'workspace' => fn () => app(SidebarData::class)->summary($workspace),
             'article' => $article,
-            'templateBinding' => function () use ($article, $workspace, $user) {
-                if (! $article->is_template || ! $user->workspaces()->whereKey($workspace->id)->exists()) {
+            'templateBinding' => function () use ($article, $workspace) {
+                if (! $article->is_template || ! app(SidebarData::class)->member($workspace)) {
                     return null;
                 }
                 $collections = $workspace->collections()->whereNull('archived_at')->orderBy('name')->get(['id', 'name']);
@@ -92,15 +90,19 @@ class ArticleController extends Controller
                 ];
             },
             'childArticles' => fn () => $this->childArticles($workspace, $article),
-            'propertyInspector' => $propertyInspector,
-            'document' => $document,
-            'canEditDocument' => Gate::allows('update', $article),
-            'canEditCoverImage' => Gate::allows('update', $article),
-            'articles' => fn () => request()->user()->workspaces()->whereKey($workspace->id)->exists() ? $workspace->navigationTree() : [],
-            'workspaces' => request()->user()->workspaces()
-                ->orderBy('name')
-                ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
-                ->map(fn (Workspace $workspace): array => $this->workspaceSummary($workspace)),
+            'propertyInspector' => fn () => $inspector->handle($workspace, $article, $user),
+            'document' => function () use ($article, $normalizeText) {
+                $document = $article->document;
+                if (! $document) {
+                    return null;
+                }
+
+                return [...$document->toArray(), 'content' => $normalizeText->handle($document->content ?? [])];
+            },
+            'canEditDocument' => $permission,
+            'canEditCoverImage' => $permission,
+            ...app(SidebarData::class)->navigation($workspace),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
 
         Inertia::resolveUrlUsing(null);
@@ -206,7 +208,7 @@ class ArticleController extends Controller
 
         $user = request()->user();
         $visibleArticles = Article::query()->where('workspace_id', $workspace->id)->where('is_template', false);
-        if (! $user->workspaces()->whereKey($workspace->id)->exists()) {
+        if (! app(SidebarData::class)->member($workspace)) {
             $visibleArticles->whereHas('shares', fn ($query) => $query->where('recipient_user_id', $user->id)->whereNotNull('accepted_at'));
         }
 
@@ -271,24 +273,5 @@ class ArticleController extends Controller
         });
 
         return redirect()->route($isTemplate ? 'templates.index' : 'workspaces.show', $workspace, 303);
-    }
-
-    /** @return array{id: int, name: string, description: string|null, slug: string, icon: string|null, icon_type: string|null, color: string|null, role: string|null} */
-    private function workspaceSummary(Workspace $workspace): array
-    {
-        // @phpstan-ignore nullsafe.neverNull (Keep explicit nullsafe access alongside the fallback.)
-        $role = $workspace->pivot?->role
-            ?? request()->user()->workspaces()->whereKey($workspace->id)->value('workspace_user.role');
-
-        return [
-            'id' => $workspace->id,
-            'name' => $workspace->name,
-            'description' => $role ? $workspace->description : null,
-            'slug' => $workspace->slug,
-            'icon' => $workspace->icon,
-            'icon_type' => $workspace->icon_type,
-            'color' => $workspace->color,
-            'role' => $role,
-        ];
     }
 }

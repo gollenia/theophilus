@@ -3,6 +3,7 @@ import { ImageOff, LayoutGrid, List, Search, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { folderFromUrl, folderPath, type MediaFolder } from '@/components/media/FolderTree';
+import { LibraryRenameDialog } from '@/components/media/LibraryRenameDialog';
 import { type MediaAsset, MediaAssetCard } from '@/components/media/MediaAssetCard';
 import { MediaLightbox } from '@/components/media/MediaLightbox';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as showArticle } from '@/routes/articles';
-import { destroy, move, upload } from '@/routes/media';
+import { destroy, move, rename, upload } from '@/routes/media';
 
 interface Props {
     workspace: WorkspaceSummary;
@@ -25,6 +26,7 @@ interface Props {
 export default function MediaIndex({ workspace, workspaces, articles, assets, folders }: Props) {
     const { t: tLib } = useTranslation('library');
     const ask = useConfirmation();
+    const [renaming, setRenaming] = useState<MediaAsset | null>(null);
 
     const [search, setSearch] = useState('');
     const [view, setView] = useState<'grid' | 'table'>(() => {
@@ -72,6 +74,7 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
             showFolder={!!query}
             view={view}
             onOpen={() => setLightboxAssetId(asset.id)}
+            onRename={() => setRenaming(asset)}
             onMove={(folderId) => moveItem('asset', asset.id, folderId)}
             onUsage={() => {
                 setUsageSearch('');
@@ -287,6 +290,13 @@ export default function MediaIndex({ workspace, workspaces, articles, assets, fo
                     </DialogContent>
                 </Dialog>
             </WorkspaceShell>
+            {renaming && (
+                <LibraryRenameDialog
+                    name={renaming.name}
+                    url={rename.url([workspace, renaming.id])}
+                    onClose={() => setRenaming(null)}
+                />
+            )}
         </>
     );
 }

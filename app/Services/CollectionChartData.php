@@ -10,12 +10,14 @@ class CollectionChartData
     public function __construct(private FormulaService $formulaService) {}
 
     /** @return array{properties: mixed, entries: mixed} */
-    public function forCollection(Collection $collection): array
+    public function forCollection(Collection $collection, bool $calculate = true): array
     {
         $collection->loadMissing(['properties.options', 'properties.formula', 'articles.propertyValues.options', 'articles.propertyValues.person:id,name', 'articles.outgoingRelations.targetArticle']);
         $registry = app(CatalogRegistry::class);
         $registry->preload($collection->workspace_id, $collection->properties);
-        $this->formulaService->populateResults($collection, $collection->articles);
+        if ($calculate) {
+            $this->formulaService->populateResults($collection, $collection->articles);
+        }
 
         // Chart payloads are read-only. Resolve only referenced rows, leaving the stored JSON untouched.
         $properties = $collection->properties->keyBy('id');

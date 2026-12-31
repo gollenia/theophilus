@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { CoverFocalImage } from '@/components/article/CoverFocalImage';
 import { CatalogLabel, CatalogPicker } from '@/components/catalogs/CatalogPicker';
 import { bindCatalogs, type Catalog, catalogIds } from '@/components/catalogs/catalog';
+import { useCatalogIndex } from '@/components/catalogs/useCatalogIndex';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -16,7 +17,7 @@ import { available, inventory, type Matching, type Personal, preferences, rankMa
 import type { CollectionEntry } from './table/types';
 export function MatchingResults({
     url,
-    catalog,
+    catalog: sourceCatalog,
     config,
     entries,
     workspace,
@@ -73,6 +74,8 @@ export function MatchingResults({
         }
     }
     const ids = useMemo(() => available(stock, personal), [stock, personal]);
+    const needsIndex = [...ids].some((id) => !sourceCatalog.items?.[id]);
+    const catalog = useCatalogIndex(sourceCatalog, needsIndex).catalog ?? sourceCatalog;
     function select(selected: Set<string>) {
         update({
             ...personal,

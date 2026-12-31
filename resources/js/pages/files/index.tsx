@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilesTable, type WorkspaceFile } from '@/components/files/FilesTable';
 import { folderFromUrl, folderPath, type MediaFolder } from '@/components/media/FolderTree';
+import { LibraryRenameDialog } from '@/components/media/LibraryRenameDialog';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
 import { show as showArticle } from '@/routes/articles';
-import { destroy, move, store } from '@/routes/files';
+import { destroy, move, rename, store } from '@/routes/files';
 
 type Props = {
     workspace: WorkspaceSummary;
@@ -24,6 +25,7 @@ type Props = {
 export default function FilesIndex({ workspace, workspaces, articles, files, folders, acceptedExtensions }: Props) {
     const { t: tLib } = useTranslation('library');
     const ask = useConfirmation();
+    const [renaming, setRenaming] = useState<WorkspaceFile | null>(null);
 
     const selectedFolder = folderFromUrl(usePage().url);
     const [search, setSearch] = useState('');
@@ -142,6 +144,7 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                             folders={folders}
                             workspace={workspace}
                             canEdit={canEdit}
+                            onRename={setRenaming}
                             onMove={moveFile}
                             onDelete={deleteFile}
                             onShowUsage={setSelectedFile}
@@ -181,6 +184,13 @@ export default function FilesIndex({ workspace, workspaces, articles, files, fol
                     </DialogContent>
                 </Dialog>
             </WorkspaceShell>
+            {renaming && (
+                <LibraryRenameDialog
+                    name={renaming.original_name}
+                    url={rename.url([workspace, renaming.id])}
+                    onClose={() => setRenaming(null)}
+                />
+            )}
         </>
     );
 }

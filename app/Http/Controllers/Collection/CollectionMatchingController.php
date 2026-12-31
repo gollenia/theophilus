@@ -182,7 +182,7 @@ final class CollectionMatchingController extends Controller
                 }
             }
 
-            return response()->json(['properties' => $source->properties, 'catalogs' => $catalogs->page($workspace->id, $source->properties)]);
+            return response()->json(['properties' => $source->properties, 'catalogs' => $catalogs->forEntries($workspace, $source->properties, [])]);
         }
 
         $data = $view->settings['matching'] ?? null;
@@ -220,7 +220,7 @@ final class CollectionMatchingController extends Controller
         return response()->json([
             'matching' => $data,
             'properties' => $properties,
-            'catalogs' => $catalogs->page($workspace->id, $properties->whereIn('id', array_column($rules, 'property_id'))),
+            'catalogs' => $catalogs->forEntries($workspace, $properties->whereIn('id', array_column($rules, 'property_id')), $entries),
             'entries' => $entries->map(fn ($entry) => [
                 ...$entry->only(['id', 'title', 'created_at']),
                 'updated_at' => $types->contains('last_edited_time') ? max($entry->updated_at, $entry->propertyValues->max('updated_at')) : $entry->updated_at,

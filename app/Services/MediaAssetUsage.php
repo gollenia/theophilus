@@ -9,30 +9,6 @@ use Illuminate\Support\Collection;
 class MediaAssetUsage
 {
     /**
-     * @param  iterable<Article>  $articles
-     * @return array<int, list<array{id: int, title: string, deleted: bool}>>
-     */
-    public function byArticle(iterable $articles): array
-    {
-        $usages = [];
-
-        foreach ($articles as $article) {
-            $ids = [];
-            if ($article->cover_media_id !== null) {
-                $ids[$article->cover_media_id] = true;
-            }
-            $document = $article->getRelationValue('document');
-            $this->collectIds($document === null ? [] : ($document->content ?? []), $ids);
-
-            foreach (array_keys($ids) as $id) {
-                $usages[$id][] = ['id' => $article->id, 'title' => $article->title, 'deleted' => $article->trashed()];
-            }
-        }
-
-        return $usages;
-    }
-
-    /**
      * @param  array<mixed>  $nodes
      * @return list<int>
      */

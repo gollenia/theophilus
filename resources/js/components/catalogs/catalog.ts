@@ -34,6 +34,8 @@ export function duplicateEntry(item: ManagedItem, language: string, name: string
 }
 
 export type Catalog = {
+    lookup?: string;
+    revision?: string;
     version?: string;
     importVersion?: string;
     code: string;

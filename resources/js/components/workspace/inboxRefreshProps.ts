@@ -5,5 +5,3 @@ export const inboxSidebarRefreshProps = [
     'sharedWorkspaces',
     'ownedWorkspaces',
 ];
-
-export const inboxPageRefreshProps = [...inboxSidebarRefreshProps, 'items', 'selected'];

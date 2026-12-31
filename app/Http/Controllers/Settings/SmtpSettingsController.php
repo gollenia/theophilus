@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendSmtpTestMail;
 use App\Models\SmtpSettings;
 use App\Models\User;
+use App\Services\SidebarData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class SmtpSettingsController extends Controller
             'settings' => $settings?->only(['host', 'port', 'encryption', 'username', 'from_address', 'from_name', 'test_status', 'test_error']),
             'hasPassword' => filled($settings?->password),
             'testRecipient' => $user->email,
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 

@@ -55,10 +55,13 @@ export function DocumentTree({
     const { t } = useTranslation(['workspace', 'navigation', 'common']);
     const treeNodes = useMemo(() => toArticleTreeNodes(articles), [articles]);
     const storageKey = `document-tree-expanded:${workspace.id}`;
-    const path =
-        (activeArticleId && findNavigationPath(articles, 'article', activeArticleId)) ||
-        (activeCollectionId && findNavigationPath(articles, 'collection', activeCollectionId)) ||
-        [];
+    const path = useMemo(
+        () =>
+            (activeArticleId && findNavigationPath(articles, 'article', activeArticleId)) ||
+            (activeCollectionId && findNavigationPath(articles, 'collection', activeCollectionId)) ||
+            [],
+        [articles, activeArticleId, activeCollectionId],
+    );
     const activePathIds = path.filter((node) => node.children.length > 0).map((node) => String(node.id));
     const activePathKey = activePathIds.join(',');
     const selectedId = path.at(-1)?.id;
@@ -85,7 +88,8 @@ export function DocumentTree({
 
     itemsRef.current = items;
 
-    const flatItems = flattenTree(items);
+    const flatItems = useMemo(() => flattenTree(items), [items]);
+    const nodesById = useMemo(() => new Map(flatItems.map((item) => [item.id, item])), [flatItems]);
     useEffect(() => {
         if (moveArticleRequest === null) return;
         const selected = flattenTree(itemsRef.current).find(
@@ -97,12 +101,12 @@ export function DocumentTree({
         }
         onMoveArticleRequestHandled();
     }, [moveArticleRequest, onMoveArticleRequestHandled]);
-    const movingNode = movingItem ? flatItems.find((item) => item.id === String(movingItem.id)) : undefined;
-    const excludedIds = movingNode
-        ? new Set([movingNode.id, ...getDescendantIds(flatItems, movingNode.id)])
-        : new Set<string>();
-    const destinations = flatItems.filter((item) => item.data.type === 'article' && !excludedIds.has(item.id));
-    const nodesById = new Map(flatItems.map((item) => [item.id, item]));
+    const movingNode = movingItem ? nodesById.get(String(movingItem.id)) : undefined;
+    const destinations = useMemo(() => {
+        if (!movingNode) return [];
+        const excludedIds = new Set([movingNode.id, ...getDescendantIds(flatItems, movingNode.id)]);
+        return flatItems.filter((item) => item.data.type === 'article' && !excludedIds.has(item.id));
+    }, [flatItems, movingNode]);
     async function copyPath(item: ArticleTreeItem) {
         const path = documentTreePath(
             itemsRef.current,
@@ -217,7 +221,7 @@ export function DocumentTree({
                         }
                         onCreateChild={onCreateChild}
                         onCreateSibling={(article) => {
-                            const selected = flatItems.find((item) => item.id === String(article.id));
+                            const selected = nodesById.get(String(article.id));
                             if (!selected) return;
                             if (selected.parentId === null) {
                                 onCreateArticle();
@@ -232,7 +236,7 @@ export function DocumentTree({
                         onMove={
                             canEdit
                                 ? (item) => {
-                                      const selected = flatItems.find((node) => node.id === String(item.id));
+                                      const selected = nodesById.get(String(item.id));
                                       setMoveParentId(selected?.parentId ?? 'root');
                                       setMovingItem(item);
                                   }

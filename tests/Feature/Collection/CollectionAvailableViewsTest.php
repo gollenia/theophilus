@@ -340,7 +340,8 @@ test('collection dashboards keep their own widgets, layout and icon across archi
     $this->postJson(route('collections.view.store', $args), $view)->assertOk()->assertJsonPath('settings.icon', '🏋️');
     $this->getJson($url)->assertOk()->assertJsonPath('dashboard.0.collection_id', $other->id)
         ->assertJsonPath('dashboardFullWidth', false)->assertJsonCount(1, 'dashboardTables')
-        ->assertJsonPath("dashboardTables.{$other->id}.entries.0.title", 'Gewicht');
+        ->assertJsonPath("dashboardTables.{$other->id}.count", 1)
+        ->assertJsonCount(0, "dashboardTables.{$other->id}.entries");
     $this->getJson($url.'?dashboard_preview='.$collection->id)->assertJsonCount(1, 'dashboardTables')
         ->assertJsonPath("dashboardTables.{$collection->id}.entries.0.title", $collection->name);
     expect($workspace->fresh()->dashboard ?? [])->toBe([]);
@@ -358,6 +359,8 @@ test('collection dashboards enforce workspace permissions and keep recent visits
     $this->getJson($url.'?dashboard_preview='.$outside->id)->assertJsonCount(0, 'dashboardTables');
     $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Visit']);
     DB::table('article_visits')->insert(['user_id' => $editor->id, 'article_id' => $article->id, 'visited_at' => now()]);
+    $this->getJson($url)->assertJsonCount(0, 'recentArticles');
+    $this->putJson($url, ['widgets' => [['type' => 'recent', 'id' => fake()->uuid(), 'x' => 0, 'y' => 0, 'w' => 4, 'h' => 16]]])->assertOk();
     $this->getJson($url)->assertJsonCount(1, 'recentArticles');
     $viewer = User::factory()->create();
     $workspace->members()->attach($viewer, ['role' => 'viewer']);

@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Task;
 use App\Models\TaskTag;
 use App\Models\User;
+use App\Services\SidebarData;
 use App\Services\TaskArchive;
 use App\Services\TaskFiles;
 use App\Services\TaskOrdering;
@@ -30,7 +31,7 @@ class TaskController extends Controller
     public function page(Request $request): Response
     {
         return Inertia::render('tasks/index', [
-            'workspaces' => $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 
@@ -40,7 +41,7 @@ class TaskController extends Controller
 
         return Inertia::render('tasks/project', [
             'projectId' => $task->id,
-            'workspaces' => $this->owner($request)->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 

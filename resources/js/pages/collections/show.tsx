@@ -18,6 +18,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAvailableTemplates } from '@/components/article/useAvailableTemplates';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
+import { usePageCatalogs } from '@/components/catalogs/useCatalogIndex';
 import { TagProvider } from '@/components/tags/tags';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -102,7 +103,8 @@ interface CollectionShowProps {
 }
 
 export default function CollectionShow(props: CollectionShowProps) {
-    const { catalogs, properties, cardProperties, formulaProperties } = props;
+    const { properties, cardProperties, formulaProperties } = props;
+    const catalogs = usePageCatalogs(props.catalogs, cardProperties, props.entries);
     const bound = useMemo(
         () => ({
             properties: bindCatalogs(properties, catalogs),
@@ -113,7 +115,7 @@ export default function CollectionShow(props: CollectionShowProps) {
     );
     return (
         <TagProvider key={`${props.workspace.slug}:${props.collection.id}`} active workspaceId={props.workspace.id}>
-            <CollectionShowContent {...props} {...bound} />
+            <CollectionShowContent {...props} {...bound} catalogs={catalogs} />
         </TagProvider>
     );
 }

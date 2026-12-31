@@ -3,6 +3,7 @@
 use App\Http\Controllers\Article\TemplateController;
 use App\Http\Controllers\Collection\ChartDataController;
 use App\Http\Controllers\Media\FileFolderController;
+use App\Http\Controllers\Media\LibraryNameController;
 use App\Http\Controllers\Media\WorkspaceFileController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,7 @@ Route::post('files', [WorkspaceFileController::class, 'store'])->name('files.sto
 Route::post('files/folders', [FileFolderController::class, 'store'])->name('files.folders.store');
 Route::patch('files/folders/{fileFolder}', [FileFolderController::class, 'update'])->withoutScopedBindings()->name('files.folders.update');
 Route::delete('files/folders/{fileFolder}', [FileFolderController::class, 'destroy'])->withoutScopedBindings()->name('files.folders.destroy');
+Route::patch('files/{workspaceFile}/name', [LibraryNameController::class, 'file'])->withoutScopedBindings()->name('files.rename');
 Route::patch('files/{workspaceFile}/folder', [WorkspaceFileController::class, 'move'])->withoutScopedBindings()->name('files.move');
 Route::get('files/{workspaceFile}/download', [WorkspaceFileController::class, 'download'])->withoutScopedBindings()->name('files.download');
 Route::delete('files/{workspaceFile}', [WorkspaceFileController::class, 'destroy'])->withoutScopedBindings()->name('files.destroy');

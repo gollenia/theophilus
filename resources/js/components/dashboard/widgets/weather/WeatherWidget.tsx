@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useFormatters } from '@/i18n';
+import { createRequestCache } from '@/lib/requestCache';
 import type { Widget } from '../../dashboardTypes';
 import { locationLabel, validWeatherData, type WeatherData, weatherCondition, weatherDay } from './weather';
 
+const forecasts = createRequestCache<WeatherData>(15 * 60_000);
 function WeatherIcon({ code, isDay = true }: { code: number; isDay?: boolean }) {
     const type = weatherCondition(code).icon;
     const Icon =
@@ -53,13 +55,17 @@ export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
                 forecast_days: '5',
                 timezone: 'auto',
             });
-            fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: request.signal })
-                .then((response) => {
+            const url = `https://api.open-meteo.com/v1/forecast?${params}`;
+            forecasts
+                .load(url, async () => {
+                    const response = await fetch(url);
                     if (!response.ok) throw new Error();
-                    return response.json();
-                })
-                .then((data: WeatherData) => {
+                    const data: WeatherData = await response.json();
                     if (!validWeatherData(data)) throw new Error();
+                    return data;
+                })
+                .then((data) => {
+                    if (request.signal.aborted) return;
                     setWeather(data);
                     setError(false);
                 })

@@ -1,5 +1,5 @@
 import { Check, Plus, Search, SearchX } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +25,8 @@ export function AddWidget({
     hasArticles,
     hasCollections,
     hasLocations,
+    onChoice,
+    optionsStatus,
     onAdd,
 }: {
     personal: boolean;
@@ -33,6 +35,8 @@ export function AddWidget({
     hasArticles: boolean;
     hasCollections: boolean;
     hasLocations: boolean;
+    onChoice: (type: WidgetType | null) => void;
+    optionsStatus: 'loading' | 'failed' | null;
     onAdd: (type: WidgetType) => void;
 }) {
     const { t: tDash } = useTranslation('dashboard');
@@ -55,14 +59,22 @@ export function AddWidget({
     });
     const active = selected && matches.includes(selected) ? selected : matches[0];
     const choice = active && catalog[active];
+    useEffect(() => {
+        onChoice(open ? (active ?? null) : null);
+        return () => onChoice(null);
+    }, [active, open, onChoice]);
     const reason =
-        active === 'map' && !hasLocations
-            ? tDash('createLocation')
-            : active === 'article' && !hasArticles
-              ? tDash('noDocuments')
-              : (active === 'collection_table' || active === 'metric' || active === 'chart') && !hasCollections
-                ? tDash('noCollections')
-                : null;
+        optionsStatus === 'loading'
+            ? tDash('loadingData')
+            : optionsStatus === 'failed'
+              ? tDash('previewFailed')
+              : active === 'map' && !hasLocations
+                ? tDash('createLocation')
+                : active === 'article' && !hasArticles
+                  ? tDash('noDocuments')
+                  : (active === 'collection_table' || active === 'metric' || active === 'chart') && !hasCollections
+                    ? tDash('noCollections')
+                    : null;
 
     return (
         <Dialog
@@ -148,7 +160,17 @@ export function AddWidget({
                             <div className="space-y-1 border-t border-border bg-popover p-3 sm:p-5">
                                 <h3 className="font-semibold">{choice.label}</h3>
                                 <p className="text-sm text-muted-foreground">{choice.description}</p>
-                                {reason && <p className="text-sm text-destructive">{reason}</p>}
+                                {reason && (
+                                    <p
+                                        className={
+                                            optionsStatus === 'loading'
+                                                ? 'text-sm text-muted-foreground'
+                                                : 'text-sm text-destructive'
+                                        }
+                                    >
+                                        {reason}
+                                    </p>
+                                )}
                             </div>
                         </section>
                     </div>

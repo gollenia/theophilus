@@ -7,6 +7,8 @@ use App\Models\Article;
 use App\Models\FileFolder;
 use App\Models\Workspace;
 use App\Models\WorkspaceFile;
+use App\Services\LibraryUsage;
+use App\Services\SidebarData;
 use App\Services\StoredFileResponse;
 use App\Services\WorkspaceFileUsage;
 use Illuminate\Http\JsonResponse;
@@ -28,33 +30,29 @@ class WorkspaceFileController extends Controller
 {
     private const EXTENSIONS = 'pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,txt,md,csv,tsv,json,xml,gpx,kml,zip,7z,rar,tar,gz,epub,mp3,wav,ogg,webm,m4a,mp4,mov';
 
-    public function index(Request $request, Workspace $workspace, WorkspaceFileUsage $usage): Response
+    public function index(Request $request, Workspace $workspace, LibraryUsage $usage): Response
     {
-        $memberships = $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']);
-        abort_unless($memberships->contains('id', $workspace->id), 403);
-        $summaries = $memberships->map(fn (Workspace $item): array => [
-            'id' => $item->id, 'name' => $item->name, 'slug' => $item->slug, 'description' => $item->description,
-            'icon' => $item->icon, 'icon_type' => $item->icon_type, 'color' => $item->color, 'role' => $item->getRelationValue('pivot')->role,
-        ]);
-
-        $articles = Article::withTrashed()->where('workspace_id', $workspace->id)->with('document')->get();
-        $usages = [];
-        foreach ($articles as $article) {
-            $document = $article->getRelationValue('document');
-            foreach ($usage->ids($document === null ? [] : ($document->content ?? [])) as $fileId) {
-                $usages[$fileId][] = ['id' => $article->id, 'title' => $article->title, 'deleted' => $article->trashed()];
-            }
-        }
+        $summaries = collect(app(SidebarData::class)->summaries());
+        abort_unless($summaries->contains('id', $workspace->id), 403);
 
         return Inertia::render('files/index', [
             'workspace' => $summaries->firstWhere('id', $workspace->id),
             'workspaces' => $summaries,
-            'articles' => $workspace->navigationTree(),
-            'files' => WorkspaceFile::query()->where('workspace_id', $workspace->id)->latest()->get(['id', 'workspace_id', 'original_name', 'folder_id', 'mime_type', 'size', 'created_at'])->map(fn (WorkspaceFile $file): array => [
-                'id' => $file->id, 'original_name' => $file->original_name, 'folder_id' => $file->folder_id, 'mime_type' => $file->mime_type,
-                'size' => $file->size, 'created_at' => $file->created_at, 'usages' => $usages[$file->id] ?? [],
-            ]),
-            'folders' => FileFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']),
+            ...app(SidebarData::class)->navigation($workspace),
+            'files' => function () use ($workspace, $usage) {
+                $items = WorkspaceFile::query()->where('workspace_id', $workspace->id)
+                    ->latest()->get(['id', 'original_name', 'folder_id', 'mime_type', 'size', 'created_at']);
+                if ($items->isEmpty()) {
+                    return [];
+                }
+                $usages = $usage->byItem($workspace, media: false);
+
+                return $items->map(fn (WorkspaceFile $file): array => [
+                    'id' => $file->id, 'original_name' => $file->original_name, 'folder_id' => $file->folder_id, 'mime_type' => $file->mime_type,
+                    'size' => $file->size, 'created_at' => $file->created_at, 'usages' => $usages[$file->id] ?? [],
+                ]);
+            },
+            'folders' => fn () => FileFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']),
             'acceptedExtensions' => explode(',', self::EXTENSIONS),
         ]);
     }

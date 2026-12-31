@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('catalogs', [CatalogController::class, 'index'])->name('catalogs.index');
 Route::post('catalogs', [CatalogController::class, 'save'])->name('catalogs.save');
+Route::patch('catalogs/{code}/icon', [CatalogController::class, 'updateIcon'])->name('catalogs.updateIcon');
+Route::get('catalogs/{code}/lookup', [CatalogController::class, 'lookup'])->name('catalogs.lookup');
 Route::get('catalogs/{code}/export/{format}', [CatalogController::class, 'export'])->whereIn('format', ['csv', 'json'])->name('catalogs.export');
 
 Route::post('collections/{collection}/duplicate', [CollectionController::class, 'duplicate'])->name('collections.duplicate');

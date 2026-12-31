@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { SettingsPageLayout } from '@/components/workspace/SettingsPageLayout';
 import type { WorkspaceSummary } from '@/components/workspace/types';
 import { WorkspaceIconBadge } from '@/components/workspace/WorkspaceIcon';
-import { update } from '@/routes/settings/mcp';
+import { update, personal as updatePersonal } from '@/routes/settings/mcp';
 
 type McpWorkspace = WorkspaceSummary & { mcp_read_enabled: boolean; mcp_write_enabled: boolean };
 
@@ -49,7 +49,7 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
         }
     }
     return (
-        <tr className="border-t border-border">
+        <tr className="border-t border-neutral-300 dark:border-neutral-700">
             <th scope="row" className="py-2 pr-2 text-left font-medium">
                 <div className="flex items-center gap-2">
                     <WorkspaceIconBadge workspace={workspace} size="lg" />
@@ -84,13 +84,70 @@ function WorkspacePermissions({ workspace }: { workspace: McpWorkspace }) {
     );
 }
 
-export default function McpSettings({ workspaces }: { workspaces: McpWorkspace[] }) {
+type PersonalPermissions = Record<`mcp_${'tasks' | 'ideas'}_${'read' | 'create'}`, boolean>;
+
+function PersonalAccess({ permissions }: { permissions: PersonalPermissions }) {
+    const { t } = useTranslation('settings');
+    const form = useForm({});
+    function change(permission: keyof PersonalPermissions, enabled: boolean) {
+        form.transform(() => ({ permission, enabled }));
+        form.patch(updatePersonal.url(), { preserveScroll: true });
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h2 className="text-base font-semibold">{t('mcp.personal')}</h2>
+                </CardTitle>
+                <CardDescription>{t('mcp.personalHint')}</CardDescription>
+            </CardHeader>
+            <CardContent className="divide-y divide-neutral-300 dark:divide-neutral-700">
+                {(['tasks', 'ideas'] as const).map((area) => (
+                    <div key={area} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <span className="font-medium">{t(`mcp.${area}`)}</span>
+                        <div className="flex flex-wrap gap-4">
+                            {(['read', 'create'] as const).map((action) => {
+                                const field = `mcp_${area}_${action}` as const;
+                                return (
+                                    <label key={field} htmlFor={field} className="flex items-center gap-2 text-sm">
+                                        {t(`mcp.${action}`)}
+                                        <Switch
+                                            id={field}
+                                            aria-label={`${t(`mcp.${area}`)} – ${t(`mcp.${action}`)}`}
+                                            checked={permissions[field]}
+                                            disabled={form.processing}
+                                            onCheckedChange={(enabled) => change(field, enabled)}
+                                        />
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ))}
+                {form.hasErrors && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {t('mcp.failed')}
+                    </p>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function McpSettings({
+    workspaces,
+    personal,
+}: {
+    workspaces: McpWorkspace[];
+    personal: PersonalPermissions;
+}) {
     const { t } = useTranslation('settings');
     const { auth } = usePage<{ auth: { user: { is_admin: boolean } } }>().props;
     return (
         <SettingsPageLayout workspaces={workspaces} current="mcp" isAdmin={auth.user.is_admin}>
             <Head title={t('mcp.page')} />
-            <main className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
+            <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 px-4 py-8 sm:px-8 sm:py-12">
                 <Card>
                     <CardHeader className="gap-4">
                         <CardTitle>
@@ -132,6 +189,7 @@ export default function McpSettings({ workspaces }: { workspaces: McpWorkspace[]
                         <p>{t('mcp.scope')}</p>
                     </CardFooter>
                 </Card>
+                <PersonalAccess permissions={personal} />
             </main>
         </SettingsPageLayout>
     );

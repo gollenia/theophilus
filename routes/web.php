@@ -14,6 +14,7 @@ use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\LocationSearchController;
 use App\Http\Controllers\Settings\AboutController;
+use App\Http\Controllers\SidebarController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagLinkController;
 use App\Http\Controllers\TaskArchiveController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\TaskSubtaskController;
 use App\Http\Controllers\TaskTagController;
 use App\Http\Middleware\SharedPageHeaders;
 use App\Models\User;
+use App\Services\SidebarData;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -89,6 +91,7 @@ Route::middleware('auth')->group(function () {
     Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])->name('tasks.attachments.store');
     Route::get('tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'show'])->name('tasks.attachments.show');
     Route::delete('tasks/{task}/attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->name('tasks.attachments.destroy');
+    Route::get('sidebar', SidebarController::class)->name('sidebar');
     Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
     Route::get('inbox/preview', [InboxController::class, 'preview'])->name('inbox.preview');
     Route::patch('inbox/{inboxItem}', [InboxController::class, 'update'])->name('inbox.update');
@@ -106,8 +109,8 @@ Route::middleware('auth')->group(function () {
         abort_unless($user instanceof User, 403);
 
         return Inertia::render('profile/edit', [
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
-            'passkeys' => $user->passkeys()->latest()->get(['id', 'name', 'created_at', 'last_used_at']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
+            'passkeys' => fn () => $user->passkeys()->latest()->get(['id', 'name', 'created_at', 'last_used_at']),
         ]);
     })->name('profile.edit');
 

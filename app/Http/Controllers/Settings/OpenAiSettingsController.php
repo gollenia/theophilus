@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\SidebarData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -19,7 +20,7 @@ class OpenAiSettingsController extends Controller
 
         return Inertia::render('profile/openai', [
             'configured' => filled($user->openai_api_key),
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 

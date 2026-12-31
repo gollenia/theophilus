@@ -5,14 +5,13 @@ namespace App\Http\Controllers\Calendar;
 use App\Http\Controllers\Controller;
 use App\Models\GoogleCalendarConnection;
 use App\Models\User;
-use App\Models\Workspace;
 use App\Services\GoogleCalendar;
+use App\Services\SidebarData;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +26,7 @@ class GoogleCalendarController extends Controller
             'configured' => $google->configured(),
             'redirectUri' => $google->redirectUri(),
             'connected' => GoogleCalendarConnection::query()->where('user_id', $request->user()->id)->exists(),
-            'workspaces' => $this->workspaces($request),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 
@@ -96,7 +95,7 @@ class GoogleCalendarController extends Controller
 
     public function index(Request $request): Response
     {
-        return Inertia::render('calendar/index', ['workspaces' => $this->workspaces($request)]);
+        return Inertia::render('calendar/index', ['workspaces' => fn () => app(SidebarData::class)->summaries()]);
     }
 
     public function calendars(Request $request, GoogleCalendar $google): JsonResponse
@@ -153,12 +152,5 @@ class GoogleCalendarController extends Controller
         ]);
 
         return response()->json(['id' => $event['id']], 201);
-    }
-
-    /** @return Collection<int, array{id: int, name: string, slug: string, icon: string|null, icon_type: string|null, description: string|null, color: string|null, role: mixed}> */
-    private function workspaces(Request $request): Collection
-    {
-        return $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color'])
-            ->map(fn (Workspace $workspace): array => [...$workspace->only(['id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']), 'role' => $workspace->getRelationValue('pivot')->role]);
     }
 }

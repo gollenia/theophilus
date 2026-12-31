@@ -152,3 +152,27 @@ test('exports checked preview instructions only for supported table formulas', f
             ])
             ->missing('properties.2.formula.preview'));
 });
+
+test('view settings and schema reloads skip all collection rows', function (string $only) {
+    [$user, $workspace, $collection] = formulaIntegrationFixture();
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Calendar', 'presentation_type' => 'calendar']);
+    Article::forceCreate(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Expensive']);
+    $this->actingAs($user);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    try {
+        $response = $this->get(route('collections.show', [$workspace, $collection]), [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()) ?? '',
+            'X-Inertia-Partial-Component' => 'collections/show',
+            'X-Inertia-Partial-Data' => $only,
+        ]);
+        $queries = DB::getQueryLog();
+    } finally {
+        DB::disableQueryLog();
+    }
+    $response->assertOk()->assertJsonMissingPath('props.entries')->assertJsonStructure(['props' => explode(',', $only)]);
+    foreach ($queries as $query) {
+        expect($query['query'])->not->toMatch('/from ["`]?((property_values)|(articles))["`]?\s/i');
+    }
+})->with(['calendarView', 'mapView,ganttView,boardView', 'properties,view,cardProperties,formulaProperties,catalogs']);

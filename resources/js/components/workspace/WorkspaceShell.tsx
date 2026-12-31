@@ -1,6 +1,6 @@
 import { Drawer } from '@base-ui/react/drawer';
-import { router, usePage, usePoll } from '@inertiajs/react';
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GoogleCalendarProvider } from '@/components/calendar/GoogleCalendarContext';
 import { GoogleCalendarEventDialog } from '@/components/calendar/GoogleCalendarEventDialog';
@@ -8,7 +8,6 @@ import { AssignedTagSelector } from '@/components/tags/TagSelector';
 import { TagProvider } from '@/components/tags/tags';
 import { CollectionNavigator } from '@/components/workspace/CollectionNavigator';
 import { ImportDocumentDialog } from '@/components/workspace/ImportDocumentDialog';
-import { inboxPageRefreshProps, inboxSidebarRefreshProps } from '@/components/workspace/inboxRefreshProps';
 import {
     findChildCreationTarget,
     findNavigationPath,
@@ -27,13 +26,13 @@ import {
 } from '@/components/workspace/WorkspaceDialogs';
 import { WorkspaceSidebar } from '@/components/workspace/WorkspaceSidebar';
 import { WorkspaceTopbar } from '@/components/workspace/WorkspaceTopbar';
-import { backgroundRefresh } from '@/lib/background-refresh';
 import { store as storeArticle } from '@/routes/articles';
 import { store as storeCollectionEntry } from '@/routes/collections/entries';
 import { CommandPalette } from './CommandPalette';
 import { isCommandShortcut } from './commands';
 import { InspectorPanel } from './InspectorPanel';
 import { SettingsDialog } from './SettingsDialog';
+import { useSidebarRefresh } from './useSidebarRefresh';
 
 export type { ArticleTreeItem, WorkspaceSummary } from '@/components/workspace/types';
 
@@ -88,10 +87,7 @@ export function WorkspaceShell({
     const page = usePage();
     useInboxSound();
     useInboxTitle(typeof page.props.inboxUnreadCount === 'number' ? page.props.inboxUnreadCount : 0);
-    usePoll(30000, () => ({
-        ...backgroundRefresh(),
-        only: page.component === 'inbox/index' ? inboxPageRefreshProps : inboxSidebarRefreshProps,
-    }));
+    useSidebarRefresh();
     const [inspectorOpen, setInspectorOpen] = useState(false);
     const [collectionNavigationOpen, setCollectionNavigationOpen] = useState(() => {
         try {
@@ -137,11 +133,15 @@ export function WorkspaceShell({
     const [isDeleteWorkspaceOpen, setIsDeleteWorkspaceOpen] = useState(false);
     const [workspaceToManage, setWorkspaceToManage] = useState<WorkspaceSummary>();
     const workspaceDialogOpenedAt = useRef(0);
-    const navigationPath = activeCollectionId
-        ? findNavigationPath(articles, 'collection', activeCollectionId)
-        : activeArticleId
-          ? findNavigationPath(articles, 'article', activeArticleId)
-          : null;
+    const navigationPath = useMemo(
+        () =>
+            activeCollectionId
+                ? findNavigationPath(articles, 'collection', activeCollectionId)
+                : activeArticleId
+                  ? findNavigationPath(articles, 'article', activeArticleId)
+                  : null,
+        [articles, activeArticleId, activeCollectionId],
+    );
     const activeWorkspace = workspace ? (workspaces.find((item) => item.id === workspace.id) ?? workspace) : undefined;
 
     const createShortcutCollectionEntry = useCallback(

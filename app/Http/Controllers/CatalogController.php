@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\SidebarChanged;
+use App\Http\Requests\UpdateResourceIconRequest;
 use App\Models\Workspace;
 use App\Services\Catalogs\CatalogRegistry;
 use App\Services\Catalogs\CatalogTransfer;
 use App\Services\EditVersion;
 use App\Services\Repeater;
+use App\Services\SidebarData;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,14 +33,32 @@ class CatalogController extends Controller
         abort_unless($membership->exists(), 403);
     }
 
+    public function lookup(Request $request, Workspace $workspace, string $code): JsonResponse
+    {
+        $this->authorizeCatalog($request, $workspace);
+        abort_unless(isset($this->registry->all($workspace->id)[$code]), 404);
+
+        $revision = $this->registry->revision($workspace->id, $code);
+        if ($request->boolean('manage')) {
+            $detailsOnly = $request->query('base') === $revision;
+            $items = [];
+            foreach ($this->registry->items($workspace->id, $code) as $item) {
+                $items[] = ($detailsOnly ? array_intersect_key($item, array_flip(['code', 'names', 'local'])) : $item)
+                    + ['version' => $this->entryVersion($item)];
+            }
+            $data = [$detailsOnly ? 'details' : 'managed' => $items];
+        } else {
+            $data = ['items' => $this->registry->lookup($workspace->id, $code)];
+        }
+
+        return response()->json(['revision' => $revision, 'userId' => $request->user()->id] + $data)
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function index(Request $request, Workspace $workspace): Response
     {
-        $memberships = $request->user()->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']);
-        abort_unless($memberships->contains('id', $workspace->id), 403);
-        $summaries = $memberships->map(fn (Workspace $item): array => [
-            'id' => $item->id, 'name' => $item->name, 'description' => $item->description, 'slug' => $item->slug,
-            'icon' => $item->icon, 'icon_type' => $item->icon_type, 'color' => $item->color, 'role' => $item->getRelationValue('pivot')->role,
-        ]);
+        $summaries = collect(app(SidebarData::class)->summaries());
+        abort_unless($summaries->contains('id', $workspace->id), 403);
 
         $list = $this->registry->all($workspace->id);
         $code = $request->string('catalog')->toString();
@@ -44,18 +66,19 @@ class CatalogController extends Controller
             $code = array_key_first($list) ?? abort(404);
         }
 
-        $items = $this->registry->items($workspace->id, $code);
-        $list[$code]['version'] = $this->schemaVersion($list[$code]);
-        $list[$code]['importVersion'] = $this->importVersion($list[$code], $items);
-        foreach ($items as &$item) {
-            $item['version'] = $this->entryVersion($item);
-        }
-        unset($item);
-
         return Inertia::render('catalogs/index', [
             'workspace' => $summaries->firstWhere('id', $workspace->id),
-            'workspaces' => $summaries, 'articles' => $workspace->navigationTree(),
-            'catalogs' => $list, 'active' => $code, 'items' => array_values($items),
+            'workspaces' => $summaries, ...app(SidebarData::class)->navigation($workspace),
+            'catalogs' => function () use ($workspace, $list, $code) {
+                $revision = $this->registry->revision($workspace->id, $code);
+                $list[$code]['version'] = $this->schemaVersion($list[$code]);
+                $list[$code]['importVersion'] = $this->importVersion($list[$code], $revision);
+                $list[$code]['revision'] = $revision;
+                $list[$code]['lookup'] = route('catalogs.lookup', [$workspace, $code], false);
+
+                return $list;
+            },
+            'active' => $code,
         ]);
     }
 
@@ -73,11 +96,10 @@ class CatalogController extends Controller
 
     /**
      * @param  array<string, mixed>  $catalog
-     * @param  array<array-key, array<string, mixed>>  $items
      */
-    private function importVersion(array $catalog, array $items): string
+    private function importVersion(array $catalog, string $revision): string
     {
-        return EditVersion::of([$this->schemaVersion($catalog), array_map($this->entryVersion(...), $items)]);
+        return EditVersion::of([$this->schemaVersion($catalog), $revision]);
     }
 
     private function checkVersion(mixed $expected, ?string $current): void
@@ -85,6 +107,27 @@ class CatalogController extends Controller
         if ($expected !== $current) {
             throw ValidationException::withMessages(['version' => __('catalog.conflict')]);
         }
+    }
+
+    public function updateIcon(Request $request, Workspace $workspace, string $code): RedirectResponse
+    {
+        $this->authorizeCatalog($request, $workspace, true);
+        $data = $request->validate([
+            'icon_type' => ['present', 'nullable', 'in:emoji,lucide'],
+            'icon' => ['nullable', 'required_with:icon_type', 'string', 'max:255'],
+            'icon_color' => UpdateResourceIconRequest::COLOR_RULES,
+        ]);
+        $catalog = DB::table('catalogs')->where('workspace_id', $workspace->id)
+            ->where('code', $code)->whereNotNull('name')->firstOrFail(['id']);
+        DB::table('catalogs')->where('id', $catalog->id)->update([
+            'icon_type' => $data['icon_type'],
+            'icon' => $data['icon_type'] ? $data['icon'] : null,
+            'icon_color' => $data['icon_color'] ?? null,
+        ]);
+
+        SidebarChanged::dispatch(workspaceId: $workspace->id);
+
+        return back();
     }
 
     public function save(Request $request, Workspace $workspace): RedirectResponse
@@ -99,7 +142,7 @@ class CatalogController extends Controller
             $provided = $current['provided'] ?? false;
             $items = $current ? $this->registry->items($workspace->id, $code) : [];
             if ($current && isset($data['file'])) {
-                $this->checkVersion($data['version'] ?? null, $this->importVersion($current, $items));
+                $this->checkVersion($data['version'] ?? null, $this->importVersion($current, $this->registry->revision($workspace->id, $code)));
             } elseif ($current && (isset($data['fields']) || isset($data['name']))) {
                 $this->checkVersion($data['version'] ?? null, $this->schemaVersion($current));
             }
@@ -135,7 +178,7 @@ class CatalogController extends Controller
                 }
             }
             $where = ['workspace_id' => $workspace->id, 'code' => $code];
-            DB::table('catalogs')->updateOrInsert($where, ['name' => $name, 'fields' => json_encode($fields, JSON_THROW_ON_ERROR)]);
+            DB::table('catalogs')->updateOrInsert($where, ['revision' => (string) Str::uuid(), 'name' => $name, 'fields' => json_encode($fields, JSON_THROW_ON_ERROR)]);
             $id = DB::table('catalogs')->where($where)->value('id');
             if (isset($data['toggle'])) {
                 $key = $data['toggle'];
@@ -201,6 +244,8 @@ class CatalogController extends Controller
             }
         });
         $this->registry->reset();
+
+        SidebarChanged::dispatch(workspaceId: $workspace->id);
 
         return to_route('catalogs.index', ['workspace' => $workspace->slug, 'catalog' => $code]);
     }

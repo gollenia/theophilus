@@ -11,6 +11,11 @@ final class Ingredients implements CatalogProvider
         return 'ingredients';
     }
 
+    public function revision(): string
+    {
+        return File::get(public_path('build/ingredients/revision.txt'));
+    }
+
     public function name(): string
     {
         return __('catalog.ingredients');

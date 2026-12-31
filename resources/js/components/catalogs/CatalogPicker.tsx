@@ -11,6 +11,7 @@ import { CollectionIcon } from '@/components/views/CollectionIcon';
 import type { Catalog, CatalogItem, Catalogs } from './catalog';
 import { catalogIds } from './catalog';
 import { searchCatalogItems } from './catalogSearch';
+import { useCatalogIndex } from './useCatalogIndex';
 
 export function CatalogSelect({ value, change }: { value?: string; change: (id: string) => void }) {
     const { t } = useTranslation('catalog');
@@ -118,7 +119,7 @@ export function CatalogPicker({
     multiple = false,
     addLabel,
     immediate = false,
-    catalog,
+    catalog: source,
     value,
     onSave,
     onClose,
@@ -133,6 +134,8 @@ export function CatalogPicker({
 }) {
     const { t, i18n } = useTranslation('catalog');
     const [open, setOpen] = useState(!!onClose);
+    const missingSelection = !!source?.lookup && catalogIds(value).some((id) => !source?.items?.[id]);
+    const { catalog, waiting, failed } = useCatalogIndex(source, open, missingSelection);
     const [search, query] = useState('');
     const [limit, setLimit] = useState(50);
     const [ids, setIds] = useState(() => catalogIds(value));
@@ -151,13 +154,14 @@ export function CatalogPicker({
         changeSelection(ids.includes(id) ? ids.filter((code) => code !== id) : [...ids, id]);
     }
     const selected = catalog?.items?.[value ?? ''];
-    const matches = open
-        ? searchCatalogItems(
-              Object.values(catalog?.items ?? {}).filter((item) => !item.deleted && !item.disabled),
-              search,
-              i18n.language,
-          )
-        : [];
+    const matches =
+        open && !waiting
+            ? searchCatalogItems(
+                  Object.values(catalog?.items ?? {}).filter((item) => !item.deleted && !item.disabled),
+                  search,
+                  i18n.language,
+              )
+            : [];
     function choose(id: string | null) {
         onSave(id);
         setOpen(false);
@@ -241,7 +245,13 @@ export function CatalogPicker({
                             if (el.scrollTop + el.clientHeight >= el.scrollHeight - 60) setLimit((l) => l + 50);
                         }}
                     >
-                        <CommandEmpty>{t('empty')}</CommandEmpty>
+                        {waiting ? (
+                            <p role="status" className="p-3 text-sm text-muted-foreground">
+                                {t(failed ? 'lookupFailed' : 'loading')}
+                            </p>
+                        ) : (
+                            <CommandEmpty>{t('empty')}</CommandEmpty>
+                        )}
                         {!multiple && value && !search && (
                             <CommandItem value=":clear" onSelect={() => choose(null)}>
                                 {t('clear')}

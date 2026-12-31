@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'mcp_scope' => 'Gemäß den MCP-Freigaben Workspaces und Dokumente lesen, Dokumentänderungen vorschlagen sowie persönliche Aufgaben, Projekte und Ideen lesen und direkt anlegen.',
     'archive_completed_only' => 'Nur erledigte Aufgaben können archiviert werden.',
     'page_missing' => 'Eine Seite ist nicht verfügbar.',
     'subtask_limit' => 'Maximal 100 Unteraufgaben möglich.',

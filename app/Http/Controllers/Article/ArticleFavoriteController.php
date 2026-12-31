@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Article;
 
+use App\Events\SidebarChanged;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Workspace;
@@ -19,6 +20,8 @@ class ArticleFavoriteController extends Controller
 
         DB::table('article_favorites')->insertOrIgnore(['user_id' => $request->user()->id, 'article_id' => $article->id]);
 
+        SidebarChanged::dispatch($request->user()->id);
+
         return back();
     }
 
@@ -28,6 +31,8 @@ class ArticleFavoriteController extends Controller
         Gate::authorize('view', $article);
 
         DB::table('article_favorites')->where('user_id', $request->user()->id)->where('article_id', $article->id)->delete();
+
+        SidebarChanged::dispatch($request->user()->id);
 
         return back();
     }

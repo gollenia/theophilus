@@ -2,6 +2,25 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.9](https://github.com/gollenia/theophilus/tree/v1.9.9) – 2026-12-31
+
+### Neu
+
+- Über MCP kannst du persönliche Aufgaben und Ideen suchen, lesen und direkt anlegen. Unter „Einstellungen → MCP“ kannst du die Lese- und Erstellrechte einzeln freigeben. Sie sind standardmäßig deaktiviert.
+- Medien und Dateien lassen sich umbenennen. Bestehende Verknüpfungen bleiben erhalten.
+- Eigene Kataloge erhalten über das Kontextmenü ein Emoji oder ein Lucide-Icon mit optionaler Hintergrundfarbe. Das Symbol erscheint in der Seitenleiste und in der Suche.
+
+### Verbesserungen
+
+- Der Dokumentbaum wird bei Seitenwechseln wiederverwendet. Änderungen in der Seitenleiste werden über Reverb und regelmäßige Abgleiche aktualisiert.
+- Sammlungen laden bei Teilanfragen weniger Daten. Dashboards rufen Daten und externe Inhalte gezielt für die verwendeten Widgets ab.
+- Die Katalogverwaltung und die durchsuchbare Auswahl teilen sich einen lokalen IndexedDB-Cache. Unveränderte Kataloge müssen nach einem Neuladen nicht erneut vollständig übertragen werden.
+- Die Seitenleiste zeigt Icons und Aufklapppfeile unter „Extras“ im selben Stil wie im Dokumentbaum.
+
+### Betrieb
+
+- Die Docker-Compose-Konfiguration verwendet einen dynamischen PHP-FPM-Pool und aktiviert die Laravel-Optimierung beim Start des Webcontainers. Datenbankmigrationen laufen weiterhin im separaten Dienst „migrate“.
+
 ## [v1.9.8](https://github.com/gollenia/theophilus/tree/v1.9.8) – 2026-12-28
 
 ### Neu

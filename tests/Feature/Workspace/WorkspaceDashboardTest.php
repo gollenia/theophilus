@@ -100,6 +100,7 @@ test('rejects foreign documents and invalid positions', function () {
 
 test('recent pages are personal and newest pages are ordered by creation date', function () {
     $workspace = Workspace::factory()->create(['name' => 'Workspace', 'slug' => 'workspace']);
+    $workspace->forceFill(['dashboard' => [['type' => 'recent'], ['type' => 'newest']]])->save();
     $firstUser = User::factory()->create();
     $secondUser = User::factory()->create();
     $workspace->members()->attach($firstUser, ['role' => 'viewer']);
@@ -477,7 +478,7 @@ test('dashboard metrics validate the aggregation and filters against their own c
     $url = route('workspaces.dashboard.update', $workspace);
     $this->actingAs($user)->putJson($url, ['widgets' => [$widget]])->assertOk();
     $this->get(route('workspaces.show', $workspace))->assertInertia(fn ($page) => $page
-        ->where('dashboard.0.metric.aggregation', 'avg')->has('dashboardTables.'.$collection->id.'.properties', 2));
+        ->where('dashboard.0.metric.aggregation', 'avg')->has('dashboardTables.'.$collection->id.'.properties', 1));
     foreach ([$foreign->id, $name->id, null] as $id) {
         $invalid = $widget;
         $invalid['metric']['property_id'] = $id;

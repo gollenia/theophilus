@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Workspace;
 
+use App\Events\SidebarChanged;
 use App\Http\Controllers\Controller;
 use App\Models\InboxItem;
 use App\Models\User;
@@ -62,6 +63,8 @@ class WorkspaceMemberController extends Controller
         abort_if($member->role === 'owner', 403);
         $workspace->members()->updateExistingPivot($user->id, ['role' => $data['role']]);
 
+        SidebarChanged::dispatch($user->id);
+
         return response()->json(['message' => 'Berechtigung aktualisiert.']);
     }
 
@@ -71,6 +74,8 @@ class WorkspaceMemberController extends Controller
         $member = $workspace->memberships()->where('user_id', $user->id)->firstOrFail();
         abort_if($member->role === 'owner', 403);
         $workspace->members()->detach($user->id);
+
+        SidebarChanged::dispatch($user->id);
 
         return response()->json(['message' => 'Zugriff entfernt.']);
     }

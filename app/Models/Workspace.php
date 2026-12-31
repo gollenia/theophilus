@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\ArticlePublicId;
 use Database\Factories\WorkspaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection as SupportCollection;
 
 /**
@@ -36,36 +37,50 @@ class Workspace extends Model
     public function navigationTree(): SupportCollection
     {
         $nodes = $this->navigationNodes()
-            ->with('navigable')
-            ->orderBy('position')
+            ->leftJoin('articles as a', fn (JoinClause $join) => $join
+                ->on('a.id', '=', 'navigation_nodes.navigable_id')
+                ->on('a.workspace_id', '=', 'navigation_nodes.workspace_id')
+                ->where('navigation_nodes.navigable_type', Article::class)
+                ->whereNull('a.deleted_at'))
+            ->leftJoin('collections as c', fn (JoinClause $join) => $join
+                ->on('c.id', '=', 'navigation_nodes.navigable_id')
+                ->on('c.workspace_id', '=', 'navigation_nodes.workspace_id')
+                ->where('navigation_nodes.navigable_type', Collection::class))
+            ->where(fn ($query) => $query->whereNotNull('a.id')->orWhereNotNull('c.id'))
+            ->orderBy('navigation_nodes.position')->orderBy('navigation_nodes.id')
+            ->toBase()
+            ->select(['navigation_nodes.id', 'navigation_nodes.parent_id', 'navigation_nodes.navigable_id as resource_id',
+                'a.id as article_id', 'a.public_uuid', 'c.default_template_id'])
+            ->selectRaw('coalesce(a.title, c.name) as title, coalesce(a.icon, c.icon) as icon,
+                coalesce(a.icon_type, c.icon_type) as icon_type, coalesce(a.icon_color, c.icon_color) as icon_color')
             ->get();
 
-        return collect($this->buildNavigationTree($nodes, null));
+        return collect($this->buildNavigationTree($nodes->groupBy('parent_id'), null));
     }
 
     /**
-     * @param  EloquentCollection<int, NavigationNode>  $nodes
+     * @param  SupportCollection<int|string, SupportCollection<int, \stdClass>>  $nodes
      * @return list<array{id: int, type: string, resource_id: int, title: string, icon: ?string, icon_type: ?string, icon_color: ?string, default_template_id: ?int, children: list<array<string, mixed>>}>
      */
-    private function buildNavigationTree(EloquentCollection $nodes, ?int $parentId): array
+    private function buildNavigationTree(SupportCollection $nodes, ?int $parentId): array
     {
-        return array_values($nodes->where('parent_id', $parentId)->map(function (NavigationNode $node) use ($nodes): array {
-            /** @var Article|Collection $navigable */
-            $navigable = $node->navigable;
-
-            return [
+        $children = [];
+        foreach ($nodes->get($parentId ?? '', []) as $node) {
+            $children[] = [
                 'id' => $node->id,
-                'type' => $navigable instanceof Article ? 'article' : 'collection',
-                'resource_id' => $navigable->id,
-                'public_id' => $navigable instanceof Article ? $navigable->public_id : null,
-                'title' => $navigable instanceof Article ? $navigable->title : $navigable->name,
-                'icon' => $navigable->icon,
-                'icon_type' => $navigable->icon_type,
-                'icon_color' => $navigable->icon_color,
-                'default_template_id' => $navigable instanceof Collection ? $navigable->default_template_id : null,
+                'type' => $node->article_id !== null ? 'article' : 'collection',
+                'resource_id' => $node->resource_id,
+                'public_id' => $node->public_uuid !== null ? ArticlePublicId::encode($node->public_uuid) : null,
+                'title' => $node->title,
+                'icon' => $node->icon,
+                'icon_type' => $node->icon_type,
+                'icon_color' => $node->icon_color,
+                'default_template_id' => $node->default_template_id,
                 'children' => $this->buildNavigationTree($nodes, $node->id),
             ];
-        })->all());
+        }
+
+        return $children;
     }
 
     /** @return HasMany<Collection, $this> */

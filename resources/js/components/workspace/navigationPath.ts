@@ -56,6 +56,6 @@ export function articleNavigationProps(
         'canEditDocument',
         'canEditCoverImage',
         'workspace',
-        'workspaces',
+        'templateBinding',
     ];
 }

@@ -1,4 +1,4 @@
-import { Ellipsis, FileText, FolderInput, Maximize2, Trash2 } from 'lucide-react';
+import { Ellipsis, FileText, FolderInput, Maximize2, Pencil, Trash2 } from 'lucide-react';
 import { type DragEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { folderPath, type MediaFolder } from '@/components/media/FolderTree';
@@ -41,6 +41,7 @@ function MenuItems({
     onOpen,
     onMove,
     onUsage,
+    onRename,
     onDelete,
 }: {
     type: 'context' | 'dropdown';
@@ -49,9 +50,10 @@ function MenuItems({
     onOpen: () => void;
     onMove: () => void;
     onUsage: () => void;
+    onRename: () => void;
     onDelete: () => void;
 }) {
-    const { t: tLib } = useTranslation('library');
+    const { t: tLib } = useTranslation(['library', 'navigation']);
 
     const Item = type === 'context' ? ContextMenuItem : DropdownMenuItem;
     const Separator = type === 'context' ? ContextMenuSeparator : DropdownMenuSeparator;
@@ -60,6 +62,11 @@ function MenuItems({
             <Item onClick={onOpen}>
                 <Maximize2 /> {tLib('open')}
             </Item>
+            {canEdit && (
+                <Item onClick={onRename}>
+                    <Pencil /> {tLib('navigation:actions.rename')}
+                </Item>
+            )}
             {canEdit && (
                 <Item onClick={onMove}>
                     <FolderInput /> {tLib('move')}
@@ -89,6 +96,7 @@ export function MediaAssetCard({
     onOpen,
     onMove,
     onUsage,
+    onRename,
     onDelete,
 }: {
     asset: MediaAsset;
@@ -99,6 +107,7 @@ export function MediaAssetCard({
     onOpen: () => void;
     onMove: (folderId: number | null) => void;
     onUsage: () => void;
+    onRename: () => void;
     onDelete: () => void;
 }) {
     const { t: tLib } = useTranslation('library');
@@ -112,6 +121,7 @@ export function MediaAssetCard({
         onOpen: () => window.setTimeout(onOpen, 0),
         onMove: () => window.setTimeout(() => setMoveOpen(true), 0),
         onUsage: () => window.setTimeout(onUsage, 0),
+        onRename: () => window.setTimeout(onRename, 0),
         onDelete: () => window.setTimeout(onDelete, 0),
     };
     const onDragStart = (event: DragEvent<HTMLElement>) => {

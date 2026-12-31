@@ -212,7 +212,7 @@ export function FolderTree({
                     }}
                     onClick={(event) => select(event)}
                 >
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{node.data.name}</span>
                 </button>
             </fieldset>

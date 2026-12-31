@@ -14,7 +14,10 @@ function catalogSnapshot($test, string $code): array
 {
     $props = $test->get(route('catalogs.index', [$test->workspace, 'catalog' => $code]))->assertOk()->viewData('page')['props'];
 
-    return [$props['catalogs'][$code], collect($props['items'])->keyBy('code')];
+    $catalog = $props['catalogs'][$code];
+    $response = $test->getJson($catalog['lookup'].'?manage=1')->assertOk()->assertJsonPath('revision', $catalog['revision']);
+
+    return [$catalog, collect($response->json('managed'))->keyBy('code')];
 }
 
 beforeEach(function () {
@@ -51,10 +54,11 @@ it('provides local country flags, localized names and stable ISO references', fu
 it('loads only the referenced country catalog for the English picker', function () {
     $this->user->update(['locale' => 'en']);
     $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Country', 'catalog_id' => 'countries'])->assertRedirect();
+    $this->article->propertyValues()->forceCreate(['property_id' => $this->collection->properties()->sole()->id, 'value_text' => 'AT']);
     $this->get(route('collections.show', [$this->workspace, $this->collection]))->assertOk()->assertInertia(fn ($page) => $page
         ->where('catalogs.countries.items.AT.name', 'Austria')
         ->where('catalogs.countries.items.AT.image', '/build/countries/AT.svg')
-        ->missing('catalogs.ingredients.items'));
+        ->missing('catalogs.countries.items.DE')->missing('catalogs.ingredients.items'));
 });
 
 it('shares localized ingredient synonyms across the manager and picker after renaming', function () {
@@ -71,9 +75,13 @@ it('shares localized ingredient synonyms across the manager and picker after ren
 
     $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Ingredient', 'catalog_id' => 'ingredients'])->assertRedirect();
     $this->get(route('collections.show', [$this->workspace, $this->collection]))
-        ->assertOk()->assertInertia(fn ($page) => $page
-        ->where('catalogs.ingredients.items.egg.search', $egg['search'])
-        ->where('catalogs.ingredients.items.egg.otherNames', $egg['otherNames']));
+        ->assertOk()->assertInertia(fn ($page) => $page->has('catalogs.ingredients.items', 0)->has('catalogs.ingredients.lookup'));
+    $url = route('catalogs.lookup', [$this->workspace, 'ingredients']);
+    $this->getJson($url)->assertOk()
+        ->assertJsonPath('items.egg.search', $egg['search'])
+        ->assertJsonPath('items.egg.otherNames', $egg['otherNames'])
+        ->assertJsonMissingPath('items.egg.local');
+    $this->actingAs(User::factory()->create())->getJson($url)->assertForbidden();
 });
 
 it('keeps package overrides scoped and restores names', function () {
@@ -135,8 +143,9 @@ it('resolves current and retired references in formulas and repeated rows', func
 });
 
 it('serves the workspace catalog and a shared compact index on collection pages', function () {
-    $this->get(route('catalogs.index', [$this->workspace]))->assertOk()->assertInertia(fn ($page) => $page->component('catalogs/index')->has('items')->where('active', 'ingredients'));
+    $this->get(route('catalogs.index', [$this->workspace]))->assertOk()->assertInertia(fn ($page) => $page->component('catalogs/index')->missing('items')->has('catalogs.ingredients.lookup')->where('active', 'ingredients'));
     $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Ingredient', 'catalog_id' => 'ingredients'])->assertRedirect();
+    $this->article->propertyValues()->forceCreate(['property_id' => $this->collection->properties()->sole()->id, 'value_text' => 'apple']);
     $this->get(route('collections.show', [$this->workspace, $this->collection]))->assertOk()->assertInertia(fn ($page) => $page->has('catalogs.ingredients.items.apple.name')->missing('catalogs.ingredients.items.apple.local'));
 });
 
@@ -267,4 +276,73 @@ it('enforces case insensitive catalog uniqueness in the database', function () {
     expect(fn () => DB::table('catalog_entries')->insert([
         'catalog_id' => DB::table('catalogs')->sole()->id, 'code' => 'APPLE', 'names' => '{}', 'attributes' => '{}',
     ]))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('includes only selected direct and repeated items and refreshes the lookup revision', function () {
+    $this->postJson($this->store, ['type' => 'catalog', 'name' => 'Countries', 'catalog_id' => 'countries', 'multiple' => true])->assertRedirect();
+    $this->postJson($this->store, ['type' => 'repeater', 'name' => 'Places', 'fields' => [
+        ['key' => 'country', 'label' => 'Country', 'type' => 'catalog', 'catalog_id' => 'countries'],
+    ]])->assertRedirect()->assertSessionHasNoErrors();
+    $fields = $this->collection->properties()->get()->keyBy('type');
+    $this->article->propertyValues()->forceCreate(['property_id' => $fields['catalog']->id, 'value_text' => '["AT","IT"]']);
+    $this->article->propertyValues()->forceCreate(['property_id' => $fields['repeater']->id, 'value_text' => '[{"country":"DE"},{"country":"AT"}]']);
+    $url = route('articles.show', [$this->workspace, $this->article]);
+    $page = $this->get($url)->assertOk()->viewData('page')['props']['propertyInspector']['catalogs']['countries'];
+    expect($page['items'])->toHaveCount(3)->toHaveKeys(['AT', 'DE', 'IT']);
+    expect($page['items']['AT'])->not->toHaveKeys(['search', 'otherNames', 'local', 'names']);
+    $this->getJson($page['lookup'])->assertOk()->assertJsonCount(249, 'items')->assertJsonPath('revision', $page['revision']);
+    $this->postJson($this->url, ['code' => 'countries', 'entries' => [['id' => 'AT', 'version' => catalogSnapshot($this, 'countries')[1]['AT']['version'], 'names' => ['de' => 'Austria']]]])->assertRedirect()->assertSessionHasNoErrors();
+    $this->getJson($page['lookup'])->assertOk()->assertJsonPath('items.AT.name', 'Austria')->assertJsonMissing(['revision' => $page['revision']]);
+});
+
+it('loads only catalog metadata and supplements matching picker snapshots', function () {
+    $this->postJson($this->url, ['name' => 'Food', 'fields' => [$this->field], 'entries' => [$this->entry]])->assertRedirect();
+    $code = DB::table('catalogs')->sole()->code;
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $props = $this->get(route('catalogs.index', [$this->workspace, 'catalog' => $code]))->assertOk()->viewData('page')['props'];
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+    expect(implode(' ', array_column($queries, 'query')))->not->toContain('catalog_entries');
+    $catalog = $props['catalogs'][$code];
+    expect($props)->not->toHaveKey('items');
+    expect($catalog)->not->toHaveKey('items');
+    $url = $catalog['lookup'].'?manage=1&base='.$catalog['revision'];
+    $item = $this->getJson($url)->assertOk()->assertJsonPath('userId', $this->user->id)
+        ->assertJsonMissingPath('managed')->assertJsonMissingPath('details.0.values')
+        ->assertJsonPath('details.0.code', 'apple')->json('details.0');
+    $this->postJson($this->url, ['code' => $code, 'remove' => 'apple', 'version' => $item['version']])->assertRedirect()->assertSessionHasNoErrors();
+    $this->getJson($url)->assertOk()->assertJsonMissingPath('details')->assertJsonStructure(['managed'])
+        ->assertJsonMissing(['revision' => $catalog['revision']]);
+});
+
+it('customizes and resets workspace catalog icons without invalidating the entries', function () {
+    $this->postJson($this->url, ['name' => 'Food'])->assertRedirect();
+    $catalog = DB::table('catalogs')->sole();
+    $url = route('catalogs.updateIcon', [$this->workspace, $catalog->code]);
+    $link = fn () => collect($this->get(route('catalogs.index', [$this->workspace]))->assertOk()->viewData('page')['props']['catalogNavigation'])->firstWhere('code', $catalog->code);
+    $this->patchJson($url, ['icon_type' => 'lucide', 'icon' => 'Apple', 'icon_color' => 'red'])->assertRedirect();
+    expect($link())->toMatchArray(['custom' => true, 'icon' => 'Apple', 'icon_type' => 'lucide', 'icon_color' => 'red']);
+    $this->patchJson($url, ['icon_type' => 'emoji', 'icon' => '🍎'])->assertRedirect();
+    expect($link())->toMatchArray(['icon' => '🍎', 'icon_type' => 'emoji', 'icon_color' => null]);
+    $this->patchJson($url, ['icon_type' => null, 'icon' => null])->assertRedirect();
+    expect($link())->toMatchArray(['icon' => null, 'icon_type' => null, 'icon_color' => null]);
+    expect(DB::table('catalogs')->sole()->revision)->toBe($catalog->revision);
+});
+
+it('limits icon changes to editable custom catalogs in this workspace', function () {
+    $this->postJson($this->url, ['name' => 'Food'])->assertRedirect();
+    $code = DB::table('catalogs')->sole()->code;
+    $url = route('catalogs.updateIcon', [$this->workspace, $code]);
+    $icon = ['icon_type' => 'lucide', 'icon' => 'Apple'];
+    $this->patchJson($url, $icon + ['icon_color' => 'invalid'])->assertUnprocessable();
+    $this->patchJson($url, ['icon_type' => 'lucide'])->assertUnprocessable();
+    $this->postJson($this->url, ['code' => 'ingredients', 'toggle' => 'apple'])->assertRedirect();
+    $this->patchJson(route('catalogs.updateIcon', [$this->workspace, 'ingredients']), $icon)->assertNotFound();
+    $other = Workspace::factory()->create(['name' => 'Second', 'slug' => 'second']);
+    $other->members()->attach($this->user, ['role' => 'editor']);
+    $this->patchJson(route('catalogs.updateIcon', [$other, $code]), $icon)->assertNotFound();
+    $this->workspace->members()->updateExistingPivot($this->user, ['role' => 'viewer']);
+    $this->patchJson($url, $icon)->assertForbidden();
+    expect(DB::table('catalogs')->where('code', $code)->sole()->icon)->toBeNull();
 });

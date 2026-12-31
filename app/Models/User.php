@@ -39,13 +39,17 @@ use Laravel\Sanctum\HasApiTokens;
  * @property bool $dashboard_full_width
  */
 #[Fillable(['name', 'first_name', 'last_name', 'email', 'password', 'locale', 'regional_format', 'avatar_path', 'color_scheme'])]
-#[Hidden(['password', 'remember_token', 'openai_api_key', 'dashboard'])]
+#[Hidden(['password', 'remember_token', 'openai_api_key', 'dashboard', 'mcp_tasks_read', 'mcp_tasks_create', 'mcp_ideas_read', 'mcp_ideas_create'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, PasskeyAuthenticatable;
 
     protected $attributes = [
+        'mcp_tasks_read' => false,
+        'mcp_tasks_create' => false,
+        'mcp_ideas_read' => false,
+        'mcp_ideas_create' => false,
         'task_archive_days' => 30,
         'is_admin' => false,
         'is_active' => true,
@@ -83,6 +87,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
             'dashboard' => 'array',
+            'mcp_tasks_read' => 'boolean',
+            'mcp_tasks_create' => 'boolean',
+            'mcp_ideas_read' => 'boolean',
+            'mcp_ideas_create' => 'boolean',
             'dashboard_full_width' => 'boolean',
         ];
     }

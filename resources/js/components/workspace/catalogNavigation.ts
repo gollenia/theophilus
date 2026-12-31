@@ -5,6 +5,10 @@ export type CatalogLink = {
     workspace: string;
     slug: string;
     code: string;
+    custom?: boolean;
+    icon?: string | null;
+    icon_type?: 'lucide' | 'emoji' | null;
+    icon_color?: string | null;
     name: string;
 };
 

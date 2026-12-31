@@ -6,6 +6,8 @@ const backgroundProperties = new Set([
     'auth',
     'googleCalendarConnected',
     'propertyInspector',
+    'canEditDocument',
+    'canEditCoverImage',
 ]);
 
 export async function navigateAfterDocumentSave(

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -23,3 +24,9 @@ for (const country of countries) {
 }
 copyFileSync(join(source, 'LICENSE'), join(dest, 'LICENSE'));
 writeFileSync(join(dest, 'catalog.json'), JSON.stringify(entries));
+
+const revision = createHash('sha256')
+    .update(String(JSON.parse(readFileSync(join(source, 'package.json'), 'utf8')).version))
+    .update(readFileSync(join(dest, 'catalog.json')))
+    .digest('hex');
+writeFileSync(join(dest, 'revision.txt'), revision);

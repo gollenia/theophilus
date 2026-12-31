@@ -10,6 +10,7 @@ import { ArticleTitleEditor } from '@/components/article/ArticleTitleEditor';
 import { type DocumentFont, documentFontClasses } from '@/components/article/documentFont';
 import { useArticleLayout } from '@/components/article/useArticleLayout';
 import { useDocumentFavicon } from '@/components/article/useDocumentFavicon';
+import { useCachedCatalogs } from '@/components/catalogs/useCatalogIndex';
 import type { BibleInsertion } from '@/components/editor/bible-inspector';
 import type { SelectedBlock } from '@/components/editor/block-inspector';
 import { DocumentSaveIndicator, type DocumentSaveIndicatorProps } from '@/components/editor/DocumentSaveIndicator';
@@ -103,6 +104,7 @@ function ArticleContent({
     propertyInspector,
     templateBinding,
 }: ArticleShowProps) {
+    const catalogs = useCachedCatalogs(propertyInspector?.catalogs);
     const { t: tEditor } = useTranslation('editor');
 
     useDocumentFavicon(article, showArticleIcon.url({ workspace, article }));
@@ -279,7 +281,7 @@ function ArticleContent({
                                     ? articleRepeaterSave({ workspace, collection: propertyInspector.collection })
                                     : undefined,
                             properties: propertyInspector.properties,
-                            catalogs: propertyInspector.catalogs,
+                            catalogs,
                             shared: propertyInspector.shared,
                             showProperties: propertyInspector.showProperties,
                             sharedTags: propertyInspector.sharedTags,
@@ -390,6 +392,7 @@ function ArticleContent({
                             propertyInspector && (!propertyInspector.shared || propertyInspector.showProperties)
                                 ? {
                                       ...propertyInspector,
+                                      catalogs,
                                       entry: {
                                           ...propertyInspector.entry,
                                           document_statistics:

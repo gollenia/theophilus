@@ -53,9 +53,10 @@ function loadTranslations(): Promise<BibleTranslation[]> {
     return pendingTranslations;
 }
 
-export function useBibleTranslations(): BibleTranslation[] {
+export function useBibleTranslations(enabled = true): BibleTranslation[] {
     const [translations, setTranslations] = useState(cachedTranslations ?? fallbackTranslations);
     useEffect(() => {
+        if (!enabled) return;
         let active = true;
         void loadTranslations()
             .then((items) => {
@@ -65,6 +66,6 @@ export function useBibleTranslations(): BibleTranslation[] {
         return () => {
             active = false;
         };
-    }, []);
+    }, [enabled]);
     return translations;
 }

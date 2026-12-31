@@ -24,7 +24,7 @@ test('stale catalog edits and deletion cannot erase later changes to the same en
     $this->postJson($url, ['name' => 'Food', 'entries' => [$apple, $pear], 'fields' => [['key' => 'kcal', 'type' => 'number', 'label' => 'kcal']]])->assertRedirect();
     $code = DB::table('catalogs')->sole()->code;
     $snapshot = $this->get(route('catalogs.index', [$this->workspace, 'catalog' => $code]))->viewData('page')['props'];
-    $items = collect($snapshot['items'])->keyBy('code');
+    $items = collect($this->getJson($snapshot['catalogs'][$code]['lookup'].'?manage=1')->assertOk()->json('managed'))->keyBy('code');
     $apple['version'] = $items['apple']['version'];
     $pear['version'] = $items['pear']['version'];
     $first = $apple;

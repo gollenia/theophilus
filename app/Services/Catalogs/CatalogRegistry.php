@@ -2,10 +2,10 @@
 
 namespace App\Services\Catalogs;
 
-use App\Models\OAuthUser;
+use App\Models\Article;
 use App\Models\Property;
-use App\Models\User;
-use Illuminate\Database\Query\JoinClause;
+use App\Models\Workspace;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +20,9 @@ final class CatalogRegistry
     /** @var array<int, array<string, array<array-key, array<string, mixed>>>> */
     private array $entries = [];
 
+    /** @var array<int, array<string, string|null>> */
+    private array $revisions = [];
+
     /** @param iterable<CatalogProvider> $providers */
     public function __construct(iterable $providers)
     {
@@ -30,29 +33,31 @@ final class CatalogRegistry
 
     public function reset(): void
     {
-        $this->definitions = $this->entries = [];
+        $this->definitions = $this->entries = $this->revisions = [];
     }
 
     // Only names and navigation targets, without loading schemas or provider entries.
-    /** @return list<array<string, mixed>> */
-    public function navigation(User|OAuthUser $user): array
+    /**
+     * @param  Collection<int,Workspace>  $memberships
+     * @return list<array<string, mixed>>
+     */
+    public function navigation(Collection $memberships): array
     {
-        $rows = $user->workspaces()
-            ->leftJoin('catalogs', fn (JoinClause $join) => $join
-                ->on('catalogs.workspace_id', '=', 'workspaces.id')->whereNotNull('catalogs.name'))
-            ->orderBy('workspaces.name')->orderBy('catalogs.name')
-            ->toBase()->get(['workspaces.id', 'workspaces.slug', 'workspaces.name as workspace', 'catalogs.code', 'catalogs.name']);
+        if ($memberships->isEmpty()) {
+            return [];
+        }
+        $catalogs = DB::table('catalogs')->whereIn('workspace_id', $memberships->pluck('id'))
+            ->whereNotNull('name')->orderBy('name')
+            ->get(['workspace_id', 'code', 'name', 'icon_type', 'icon', 'icon_color'])->groupBy('workspace_id');
 
         $links = [];
-        foreach ($rows->groupBy('id') as $id => $group) {
-            $target = ['workspace_id' => $id, 'slug' => $group->first()->slug, 'workspace' => $group->first()->workspace];
+        foreach ($memberships as $workspace) {
+            $target = ['workspace_id' => $workspace->id, 'slug' => $workspace->slug, 'workspace' => $workspace->name];
             foreach ($this->providers as $provider) {
                 $links[] = $target + ['code' => $provider->code(), 'name' => $provider->name()];
             }
-            foreach ($group as $row) {
-                if ($row->code !== null) {
-                    $links[] = $target + ['code' => $row->code, 'name' => $row->name];
-                }
+            foreach ($catalogs->get($workspace->id, []) as $row) {
+                $links[] = $target + ['code' => $row->code, 'name' => $row->name, 'custom' => true, 'icon' => $row->icon, 'icon_type' => $row->icon_type, 'icon_color' => $row->icon_color];
             }
         }
 
@@ -77,6 +82,7 @@ final class CatalogRegistry
             $list[$code] ??= ['code' => $code, 'name' => $row->name, 'provided' => false, 'fields' => []];
             $list[$code]['fields'] = array_merge($list[$code]['fields'], json_decode($row->fields, true, flags: JSON_THROW_ON_ERROR));
             $list[$code]['id'] = $row->id;
+            $this->revisions[$workspace][$code] = $row->revision;
         }
 
         return $this->definitions[$workspace] = $list;
@@ -215,24 +221,93 @@ final class CatalogRegistry
         }
     }
 
-    // Only attach referenced catalogs once per page. Formula previews and selectors share the same index.
     /**
+     * Only send labels and formula inputs for references on this page.
+     * The searchable index is fetched separately when a picker opens.
+     *
      * @param  iterable<Property>  $properties
+     * @param  iterable<Article>  $articles
      * @return array<string, array<string, mixed>>
      */
-    public function page(int $workspace, iterable $properties): array
+    public function forEntries(Workspace $workspace, iterable $properties, iterable $articles): array
     {
-        $result = $this->all($workspace);
+        $result = $this->all($workspace->id);
         $codes = $this->referencedCodes($properties);
-        $this->loadCodes($workspace, $codes);
+        if (! $codes) {
+            return $result;
+        }
+        $direct = $nested = $selected = [];
+        foreach ($properties as $property) {
+            $config = $property->configuration ?? [];
+            if (isset($config['catalog_id'])) {
+                $direct[$property->id] = $config['catalog_id'];
+            }
+            foreach ($config['fields'] ?? [] as $field) {
+                if (isset($field['catalog_id'])) {
+                    $nested[$property->id][$field['key']] = $field['catalog_id'];
+                }
+            }
+        }
+        foreach ($articles as $article) {
+            foreach ($article->propertyValues as $value) {
+                $id = $value->property_id;
+                if (isset($direct[$id])) {
+                    foreach (self::selection($value->value_text) as $key) {
+                        $selected[$direct[$id]][$key] = true;
+                    }
+                } elseif (isset($nested[$id])) {
+                    foreach (json_decode($value->value_text ?? '[]', true) ?: [] as $row) {
+                        foreach ($nested[$id] as $field => $code) {
+                            if (isset($row[$field])) {
+                                $selected[$code][$row[$field]] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $this->loadCodes($workspace->id, array_keys($selected));
         foreach ($codes as $code) {
             if (! isset($result[$code])) {
                 continue;
             }
-            $result[$code]['items'] = array_map(fn ($item) => array_diff_key($item, ['names' => 1, 'local' => 1]), $this->items($workspace, $code));
+            $items = isset($selected[$code]) ? $this->items($workspace->id, $code) : [];
+            $result[$code]['lookup'] = route('catalogs.lookup', [$workspace, $code], false);
+            $result[$code]['revision'] = $this->revision($workspace->id, $code);
+            $keys = $selected[$code] ?? [];
+            // Detail fields can reference a second item (e.g. the parent ingredient).
+            foreach ($result[$code]['fields'] as $field) {
+                if (($field['reference'] ?? null) === 'self') {
+                    foreach ($selected[$code] ?? [] as $key => $_) {
+                        $parent = $items[$key]['values'][$field['key']] ?? null;
+                        if (is_string($parent)) {
+                            $keys[$parent] = true;
+                        }
+                    }
+                }
+            }
+            $result[$code]['items'] = array_map(fn ($item) => array_diff_key($item, ['names' => 1, 'local' => 1, 'search' => 1, 'otherNames' => 1]), array_intersect_key($items, $keys));
         }
 
         return $result;
+    }
+
+    public function revision(int $workspace, string $code): string
+    {
+        $this->definition($workspace, $code);
+
+        return hash('xxh128', json_encode([
+            1, $workspace, $code, app()->getLocale(),
+            isset($this->providers[$code]) ? $this->providers[$code]->revision() : null,
+            $this->revisions[$workspace][$code] ?? null,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /** @return array<array-key, array<string, mixed>> */
+    public function lookup(int $workspace, string $code): array
+    {
+        return array_map(fn ($item) => array_diff_key($item, ['names' => 1, 'local' => 1]), $this->items($workspace, $code));
     }
 
     /**

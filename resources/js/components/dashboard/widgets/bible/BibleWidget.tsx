@@ -4,9 +4,12 @@ import { type BibleVerse, type DailyPassage, fetchBibleVerses, fetchDailyVerse }
 import { bibleTextSizeClass, bibleTextStyle } from '@/components/editor/bible-text-style';
 import { useBibleTranslations } from '@/components/editor/bible-translations';
 import { Button } from '@/components/ui/button';
+import { createRequestCache } from '@/lib/requestCache';
 import type { Widget } from '../../dashboardTypes';
 import { dailyPassageLabel, localDate } from './dailyVerse';
 
+const dailyPassages = createRequestCache<Awaited<ReturnType<typeof fetchDailyVerse>>>(5 * 60_000);
+const passagesByReference = createRequestCache<BibleVerse[]>(5 * 60_000);
 type Passage = { kind: 'main' | 'original'; translation: string; label: string; verses: BibleVerse[] };
 
 function dailyPassage(passage: DailyPassage, kind: Passage['kind'], locale: string): Passage {
@@ -21,7 +24,6 @@ function dailyPassage(passage: DailyPassage, kind: Passage['kind'], locale: stri
 export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
     const { t: tDash, i18n } = useTranslation('dashboard');
 
-    const translations = useBibleTranslations();
     const [passages, setPassages] = useState<Passage[] | null>(null);
     const [error, setError] = useState('');
     const [retry, setRetry] = useState(0);
@@ -29,6 +31,7 @@ export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
     const daily = settings?.mode === 'daily';
     const fixed = daily ? undefined : settings?.reference;
     const translation = daily ? settings.translation : fixed?.translation;
+    const translations = useBibleTranslations(!!translation);
     const showOriginal = daily && (settings?.show_original ?? false);
     useEffect(() => {
         if (!daily) return;
@@ -55,14 +58,19 @@ export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
         setError('');
         async function load(id: string) {
             if (daily) {
-                const result = await fetchDailyVerse(id, day, showOriginal);
+                const result = await dailyPassages.load(JSON.stringify([id, day, showOriginal]), () =>
+                    fetchDailyVerse(id, day, showOriginal),
+                );
                 if (active)
                     setPassages([
                         dailyPassage(result.passage, 'main', i18n.language),
                         ...(result.original ? [dailyPassage(result.original, 'original', i18n.language)] : []),
                     ]);
             } else if (fixed) {
-                const verses = await fetchBibleVerses(fixed);
+                const verses = await passagesByReference.load(
+                    JSON.stringify([id, fixed.book, fixed.chapter, fixed.start, fixed.end]),
+                    () => fetchBibleVerses(fixed),
+                );
                 if (active) setPassages([{ kind: 'main', translation: id, label: fixed.label, verses }]);
             }
         }

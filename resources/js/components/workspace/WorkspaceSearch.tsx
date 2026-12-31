@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Library, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { bibleTranslationName } from '@/components/editor/bible-translations';
@@ -18,6 +18,7 @@ import { search as articleSearch } from '@/routes/articles';
 import { index as catalogIndex } from '@/routes/catalogs';
 import { index as globalSearch } from '@/routes/global-search';
 import { show as showPublicArticle } from '@/routes/public-articles';
+import { CatalogIcon } from './CatalogIcon';
 import { type CatalogLink, searchCatalogs } from './catalogNavigation';
 import { useShortcutModifier } from './useShortcutModifier';
 
@@ -189,7 +190,7 @@ export function WorkspaceSearch({
                         ...Array.from(catalogResults, ([value, link]) => ({
                             value,
                             label: link.name,
-                            icon: <Library className="size-5 shrink-0" aria-hidden="true" />,
+                            icon: <CatalogIcon link={link} className="size-5 shrink-0" />,
                             detail: [link.workspace, t('catalog:catalog')].join(' · '),
                         })),
                         ...results.map((result, index) => ({
@@ -220,7 +221,7 @@ export function WorkspaceSearch({
                                   return (
                                       <div className="space-y-3 p-5">
                                           <h3 className="flex items-center gap-2 font-semibold">
-                                              <Library className="size-6 shrink-0" aria-hidden="true" />
+                                              <CatalogIcon link={link} className="size-6 shrink-0" />
                                               {link.name}
                                           </h3>
                                           <p className="text-xs text-muted-foreground">

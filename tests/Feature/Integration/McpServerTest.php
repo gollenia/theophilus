@@ -4,19 +4,27 @@ use App\Mcp\Servers\TheophilusServer;
 use App\Mcp\Support\InteractiveSpecValidator;
 use App\Mcp\Support\ResourceAccessToken;
 use App\Mcp\Tools\CreateDocument;
+use App\Mcp\Tools\CreateIdea;
+use App\Mcp\Tools\CreateTask;
 use App\Mcp\Tools\EditDocument;
 use App\Mcp\Tools\GetInteractiveCatalog;
 use App\Mcp\Tools\ListCollections;
 use App\Mcp\Tools\ListDocuments;
+use App\Mcp\Tools\ListIdeas;
+use App\Mcp\Tools\ListTasks;
 use App\Mcp\Tools\ListWorkspaces;
 use App\Mcp\Tools\ReadCollection;
 use App\Mcp\Tools\ReadDocument;
+use App\Mcp\Tools\ReadIdea;
+use App\Mcp\Tools\ReadTask;
 use App\Mcp\Tools\SearchDocuments;
 use App\Models\Article;
 use App\Models\Comment;
+use App\Models\Idea;
 use App\Models\InboxItem;
 use App\Models\MediaAsset;
 use App\Models\OAuthUser;
+use App\Models\Task;
 use App\Models\User;
 use Laravel\Passport\Bridge\AccessToken;
 use Laravel\Passport\Passport;
@@ -179,6 +187,7 @@ test('an MCP edit does not mark a manually created document as MCP-created', fun
 
 test('approved MCP documents appear among the newest workspace pages', function () {
     [$user, $workspace, $oauthUser] = mcpUser();
+    $workspace->forceFill(['dashboard' => [['type' => 'newest']]])->save();
     $older = Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Ältere Seite', 'created_at' => now()->subDay()]);
 
     TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
@@ -640,7 +649,7 @@ test('a registered OAuth client can authorize and call the MCP server over HTTP'
 
     $tools = $this->withToken($token)->postJson('/mcp', [
         'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list',
-    ])->assertOk()->assertJsonCount(9, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
+    ])->assertOk()->assertJsonCount(15, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
     $readTool = collect($tools->json('result.tools'))->firstWhere('name', 'read_document');
     $listTool = collect($tools->json('result.tools'))->firstWhere('name', 'list_documents');
     $writeTool = collect($tools->json('result.tools'))->firstWhere('name', 'edit_document');
@@ -962,4 +971,66 @@ test('MCP creates math and chemistry as editable LaTeX blocks', function () {
     TheophilusServer::actingAs($oauthUser)->tool(CreateDocument::class, [
         'workspace_id' => $workspace->id, 'title' => 'Leer', 'format' => 'latex', 'text' => ' ',
     ])->assertHasErrors();
+});
+
+test('personal MCP permissions are opt-in and limited to the current account', function () {
+    [$user, , $oauth] = mcpUser();
+    [$other] = mcpUser();
+    $server = TheophilusServer::actingAs($oauth);
+    foreach ([ListIdeas::class, ListTasks::class, ReadIdea::class, ReadTask::class, CreateIdea::class, CreateTask::class] as $tool) {
+        $server->tool($tool, ['title' => 'Test', 'text' => 'Test'])->assertHasErrors();
+    }
+    $url = route('settings.mcp.personal');
+    $this->actingAs($user)->patchJson($url, ['permission' => 'is_admin', 'enabled' => true])->assertUnprocessable();
+    $this->patch($url, ['permission' => 'mcp_tasks_read', 'enabled' => true, 'user_id' => $other->id])->assertRedirect();
+    expect($other->refresh()->mcp_tasks_read)->toBeFalse();
+    $this->get(route('settings.mcp.index'))->assertInertia(fn ($page) => $page->where('personal.mcp_tasks_read', true)->where('personal.mcp_tasks_create', false));
+    TheophilusServer::actingAs($oauth)->tool(ListTasks::class)->assertOk();
+    TheophilusServer::actingAs($oauth)->tool(ListIdeas::class)->assertHasErrors();
+    TheophilusServer::actingAs($oauth)->tool(CreateTask::class, ['title' => 'Denied'])->assertHasErrors();
+    $user->forceFill(['mcp_tasks_read' => false])->save();
+    TheophilusServer::actingAs($oauth)->tool(ListTasks::class)->assertHasErrors();
+});
+
+test('personal MCP creates tasks and projects directly and isolates their search and checklist', function () {
+    [$user, , $oauth] = mcpUser();
+    [$other, , $foreign] = mcpUser();
+    $user->forceFill(['mcp_tasks_create' => true])->save();
+    TheophilusServer::actingAs($oauth)->tool(CreateTask::class, ['title' => 'Plain'])->assertOk();
+    TheophilusServer::actingAs($oauth)->tool(CreateTask::class, ['title' => 'Trip', 'due_date' => '2027-01-03', 'due_time' => '11:30', 'timezone' => 'Europe/Vienna', 'subtasks' => ['Book train', 'Pack'], 'user_id' => $other->id])->assertOk()->assertSee('created');
+    $task = Task::query()->where('user_id', $user->id)->where('title', 'Trip')->sole();
+    expect($task->subtasks->pluck('title')->all())->toBe(['Book train', 'Pack']);
+    expect(InboxItem::query()->count())->toBe(0);
+    TheophilusServer::actingAs($oauth)->tool(ListTasks::class)->assertHasErrors();
+    foreach ([$user, $other] as $owner) {
+        $owner->forceFill(['mcp_tasks_read' => true])->save();
+    }
+    TheophilusServer::actingAs($oauth)->tool(ListTasks::class, ['query' => 'train', 'filter' => 'projects', 'due_until' => '2027-01-03'])->assertOk()->assertSee('Trip')->assertDontSee('Plain');
+    TheophilusServer::actingAs($oauth)->tool(ReadTask::class, ['task_id' => $task->id])->assertOk()->assertSee('Pack')->assertSee('2027-01-03');
+    TheophilusServer::actingAs($foreign)->tool(ListTasks::class, ['query' => 'train'])->assertOk()->assertDontSee('Trip');
+    TheophilusServer::actingAs($foreign)->tool(ReadTask::class, ['task_id' => $task->id])->assertHasErrors();
+    TheophilusServer::actingAs($oauth)->tool(CreateTask::class, ['title' => 'Bad', 'due_time' => '11:00'])->assertHasErrors();
+    TheophilusServer::actingAs($oauth)->tool(CreateTask::class, ['title' => 'Bad', 'subtasks' => ['']])->assertHasErrors();
+    expect(Task::query()->count())->toBe(2);
+});
+
+test('MCP saves ideas as native paragraphs and limits search and read to the owner', function () {
+    [$user, , $oauth] = mcpUser();
+    [$other, , $foreign] = mcpUser();
+    $user->forceFill(['mcp_ideas_create' => true])->save();
+    TheophilusServer::actingAs($oauth)->tool(CreateIdea::class, ['text' => "Opening\nSecond line", 'user_id' => $other->id])->assertOk()->assertSee('created');
+    $idea = Idea::query()->where('user_id', $user->id)->sole();
+    expect($idea->title)->toBe('Opening')->and($idea->content[1]['children'][0]['text'])->toBe('Second line');
+    expect(InboxItem::query()->count())->toBe(0);
+    TheophilusServer::actingAs($oauth)->tool(ReadIdea::class, ['idea_id' => $idea->id])->assertHasErrors();
+    foreach ([$user, $other] as $owner) {
+        $owner->forceFill(['mcp_ideas_read' => true])->save();
+    }
+    TheophilusServer::actingAs($oauth)->tool(ListIdeas::class, ['query' => 'Second'])->assertOk()->assertSee('Opening');
+    TheophilusServer::actingAs($oauth)->tool(ReadIdea::class, ['idea_id' => $idea->id])->assertOk()->assertSee('Second line');
+    TheophilusServer::actingAs($foreign)->tool(ListIdeas::class, ['query' => 'Second'])->assertOk()->assertDontSee('Opening');
+    TheophilusServer::actingAs($foreign)->tool(ReadIdea::class, ['idea_id' => $idea->id])->assertHasErrors();
+    TheophilusServer::actingAs($foreign)->tool(CreateIdea::class, ['text' => 'Denied'])->assertHasErrors();
+    TheophilusServer::actingAs($oauth)->tool(CreateIdea::class, ['text' => '  '])->assertHasErrors();
+    expect(Idea::query()->count())->toBe(1);
 });

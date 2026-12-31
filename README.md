@@ -80,6 +80,10 @@ Set the following variables in your Compose environment. Use a separate deployme
 
 The stack pulls published images by default. Override `APP_IMAGE`, `LANDING_IMAGE`, `SEARCH_IMAGE`, or `BIBLE_IMAGE` to select specific images.
 
+After the `migrate` service succeeds, the `web` container runs `php artisan optimize` at startup using its runtime environment. This caches configuration, events, routes and views. Only the `migrate` service runs database migrations, controlled by `MIGRATE_ON_START`.
+
+The `web` service uses a dynamic PHP-FPM pool. It starts with 3 workers, keeps 3–6 idle, allows up to 20 concurrent requests and recycles each worker after 500 requests. To tune the pool, override the `PHP_FPM_PM_*` variables listed under `web` in [compose.yaml](compose.yaml) and recreate the web container. No image rebuild is required.
+
 ```bash
 docker compose config --quiet
 docker compose pull
@@ -105,6 +109,8 @@ Open `/setup` on the app domain and use `SETUP_TOKEN` to create the first admini
 ## MCP
 
 Connect an MCP client to `/mcp` on your app domain and authorize it with OAuth through Laravel Passport. In MCP settings, choose which workspaces the client can read or write and which actions it can perform. The signed-in user's workspace permissions still apply.
+
+Personal tasks and ideas have independent read and create permissions under **Settings → MCP**. Each permission is off by default and applies to all MCP connections for that account. Search with `list_tasks` or `list_ideas` using `query`, then open a result with `read_task` or `read_idea`. Use `create_task` with a list of subtask titles to create a project. With `create_idea`, the first line of `text` becomes the title. These tools save directly. Document changes still require inbox approval.
 
 ## Development commands
 

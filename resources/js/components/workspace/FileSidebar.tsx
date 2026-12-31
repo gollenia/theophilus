@@ -82,14 +82,18 @@ export function FileSidebar({ workspace }: { workspace: WorkspaceSummary }) {
                             aria-expanded={expanded}
                             onClick={() => setExpanded(!expanded)}
                         >
-                            {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                            {expanded ? (
+                                <ChevronDown className="size-3.5 text-muted-foreground" />
+                            ) : (
+                                <ChevronRight className="size-3.5 text-muted-foreground" />
+                            )}
                         </button>
                         <Link
                             href={index.url({ workspace })}
                             aria-current={active ? 'page' : undefined}
                             className="flex flex-1 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm hover:bg-accent/50"
                         >
-                            <Files aria-hidden="true" className="size-4" />
+                            <Files aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                             {t('sidebar.files')}
                         </Link>
                     </div>

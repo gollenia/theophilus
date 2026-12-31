@@ -1,5 +1,16 @@
 import { type SortingState, useTable } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, Folder, FolderInput, Link2, Trash2 } from 'lucide-react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    Download,
+    FileText,
+    Folder,
+    FolderInput,
+    Link2,
+    Pencil,
+    Trash2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WorkspaceFileIcon } from '@/components/files/WorkspaceFileIcon';
@@ -59,6 +70,7 @@ export function FilesTable({
     workspace,
     canEdit,
     onMove,
+    onRename,
     onDelete,
     onShowUsage,
     onError,
@@ -68,11 +80,12 @@ export function FilesTable({
     workspace: { slug: string };
     canEdit: boolean;
     onMove: (file: WorkspaceFile, folderId: number | null) => void;
+    onRename: (file: WorkspaceFile) => void;
     onDelete: (file: WorkspaceFile) => void;
     onShowUsage: (file: WorkspaceFile) => void;
     onError: (message: string) => void;
 }) {
-    const { t: tLib } = useTranslation('library');
+    const { t: tLib } = useTranslation(['library', 'navigation']);
 
     const { region, fileSize } = useFormatters();
     const [sorting, setSorting] = useState<SortingState>([{ id: 'created_at', desc: true }]);
@@ -242,6 +255,9 @@ export function FilesTable({
                     )}
                     {canEdit && (
                         <>
+                            <ContextMenuItem onClick={() => window.setTimeout(() => onRename(contextFile), 0)}>
+                                <Pencil /> {tLib('navigation:actions.rename')}
+                            </ContextMenuItem>
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger>
                                     <FolderInput className="mr-2" /> {tLib('moveTo')}

@@ -7,7 +7,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
-test('workspace overview shows six recent accessible documents across workspaces including collection entries', function () {
+test('workspace overview shows recent accessible documents across workspaces including collection entries', function () {
     $user = User::factory()->create();
     $other = User::factory()->create();
     $first = Workspace::query()->create(['name' => 'Erster', 'slug' => 'erster']);
@@ -38,7 +38,7 @@ test('workspace overview shows six recent accessible documents across workspaces
     DB::table('article_visits')->insert(['user_id' => $other->id, 'article_id' => $articles[0]->id, 'visited_at' => now()]);
 
     $this->actingAs($user)->get(route('workspaces.index'))->assertOk()->assertInertia(fn ($page) => $page
-        ->has('recentArticles', 6)
+        ->has('recentArticles', 8)
         ->where('recentArticles.0.id', $shared->id)
         ->where('recentArticles.1.id', $articles[6]->id)
         ->where('recentArticles.1.workspace.name', 'Zweiter')
@@ -54,7 +54,7 @@ test('workspace overview shows six recent accessible documents across workspaces
     $this->actingAs($other)->getJson(route('public-articles.last-visited'))->assertExactJson(['public_id' => null]);
     $this->actingAs($user);
     $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page
-        ->has('recentArticles', 6)->where('recentArticles.0.id', $articles[6]->id));
+        ->has('recentArticles', 7)->where('recentArticles.0.id', $articles[6]->id));
 });
 
 test('allows an owner to rename a workspace and change its icon', function () {

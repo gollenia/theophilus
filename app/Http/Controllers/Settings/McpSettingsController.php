@@ -7,11 +7,14 @@ use App\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class McpSettingsController extends Controller
 {
+    private const PERSONAL = ['mcp_tasks_read', 'mcp_tasks_create', 'mcp_ideas_read', 'mcp_ideas_create'];
+
     public function index(Request $request): Response
     {
         $workspaces = $request->user()->workspaces()->orderBy('name')
@@ -21,7 +24,18 @@ class McpSettingsController extends Controller
                 'role' => $workspace->getRelationValue('pivot')->getAttribute('role'),
             ]);
 
-        return Inertia::render('profile/mcp', ['workspaces' => $workspaces]);
+        return Inertia::render('profile/mcp', ['workspaces' => $workspaces, 'personal' => $request->user()->only(self::PERSONAL)]);
+    }
+
+    public function personal(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'permission' => ['required', 'string', Rule::in(self::PERSONAL)],
+            'enabled' => ['required', 'boolean'],
+        ]);
+        $request->user()->forceFill([$data['permission'] => $data['enabled']])->save();
+
+        return back();
     }
 
     public function update(Request $request, Workspace $workspace): RedirectResponse

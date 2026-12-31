@@ -6,6 +6,7 @@ use App\Models\Idea;
 use App\Models\Workspace;
 use App\Services\ConvertIdea;
 use App\Services\IdeaContent;
+use App\Services\SidebarData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class IdeaController extends Controller
 
         return Inertia::render('ideas/index', [
             'userId' => $user->id,
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color', 'workspace_user.role']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
         ]);
     }
 

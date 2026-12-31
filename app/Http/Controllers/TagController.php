@@ -8,6 +8,7 @@ use App\Models\TagLink;
 use App\Models\Task;
 use App\Models\User;
 use App\Policies\ArticlePolicy;
+use App\Services\SidebarData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,9 +34,9 @@ class TagController extends Controller
         }
 
         return Inertia::render('tags/index', [
-            'workspaces' => $user->workspaces()->orderBy('name')->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'color', 'workspace_user.role']),
+            'workspaces' => fn () => app(SidebarData::class)->summaries(),
             'selectedId' => $tag?->id,
-            'hits' => $tag ? $this->hits($user, $tag) : [],
+            'hits' => fn () => $tag ? $this->hits($user, $tag) : [],
         ]);
     }
 

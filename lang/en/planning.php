@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'mcp_scope' => 'Subject to MCP permissions, read workspaces and documents, propose document changes, and read and directly create personal tasks, projects and ideas.',
     'archive_completed_only' => 'Only completed tasks can be archived.',
     'page_missing' => 'A page is unavailable.',
     'subtask_limit' => 'A task can have up to 100 subtasks.',

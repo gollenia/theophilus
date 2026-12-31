@@ -1,6 +1,5 @@
-import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AddWidget } from '@/components/dashboard/DashboardAddWidget';
@@ -18,6 +17,8 @@ import { Button } from '@/components/ui/button';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
 import { type ArticleTreeItem, WorkspaceShell, type WorkspaceSummary } from '@/components/workspace/WorkspaceShell';
+import { index, show } from '@/routes/workspaces';
+import { collectionSource, dashboardRequest, previewFields } from './dashboardSources';
 import { prepareChart } from './widgets/chart/chartDraft';
 import { locationFields } from './widgets/map/MapSettings';
 import { DashboardTasks } from './widgets/tasks/DashboardTasks';
@@ -27,10 +28,10 @@ export function Dashboard({
     articles,
     dashboard,
     dashboardVersion,
-    dashboardArticles,
-    recentArticles,
-    newestArticles,
-    dashboardCollections,
+    dashboardArticles: initialDashboardArticles,
+    recentArticles: initialRecentArticles,
+    newestArticles: initialNewestArticles,
+    dashboardCollections: initialDashboardCollections,
     dashboardTables,
     saveUrl,
     title,
@@ -89,83 +90,106 @@ export function Dashboard({
     const [inspectorTab, setInspectorTab] = useState('dashboard');
     const [inspectorOpenRequest, setInspectorOpenRequest] = useState(0);
     const [previewTables, setPreviewTables] = useState<typeof dashboardTables>({});
+    const savedPreviews = useRef<typeof dashboardTables>({});
     const [previewErrors, setPreviewErrors] = useState<Set<number>>(() => new Set());
-    const previewFailed = useCallback((id: number) => {
-        setPreviewErrors((ids) => new Set(ids).add(id));
-    }, []);
-    const requestedPreviews = useRef(new Set<number>());
+    const dataUrl = embedded?.dataUrl ?? (workspace ? show.url(workspace) : index.url());
     const selectedWidget = widgets.find((widget) => widget.id === selectedId);
-    const dataUrl = embedded?.dataUrl;
-    const selectedCollectionId = selectedWidget?.collection_id;
-    // Keep requests alive when the user selects another widget or saves before a preview arrives.
+    const selectedCollectionId = collectionSource(selectedWidget);
+    const signature = selectedCollectionId ? previewFields(widgets, selectedCollectionId) : '';
+    const [attempt, retry] = useState(0);
+    const [choice, setChoice] = useState<Widget['type'] | null>(null);
+    const activeType =
+        choice ??
+        (selectedWidget?.type === 'countdown' &&
+        selectedWidget.countdown?.source !== 'collection' &&
+        selectedWidget.countdown?.source
+            ? undefined
+            : selectedWidget?.type);
+    const needsCollections =
+        !!activeType && ['chart', 'collection_table', 'map', 'metric', 'countdown'].includes(activeType);
+    const articleOptions = useDashboardSource<Article[]>(
+        dataUrl,
+        'articles',
+        'dashboardArticles',
+        editing && activeType === 'article',
+    );
+    const collectionOptions = useDashboardSource<typeof initialDashboardCollections>(
+        dataUrl,
+        'collections',
+        'dashboardCollections',
+        editing && needsCollections,
+    );
+    const newest = useDashboardSource<Article[]>(
+        dataUrl,
+        'newest',
+        'newestArticles',
+        widgets.some((w) => w.type === 'newest') && !dashboard.some((w) => w.type === 'newest'),
+    );
+    const recent = useDashboardSource<Article[]>(
+        dataUrl,
+        'recent',
+        'recentArticles',
+        widgets.some((w) => w.type === 'recent') && !dashboard.some((w) => w.type === 'recent'),
+    );
+    const dashboardArticles = articleOptions.data ?? initialDashboardArticles;
+    const dashboardCollections = useMemo(() => {
+        if (!collectionOptions.data) return initialDashboardCollections;
+        const id = embedded?.collectionId;
+        if (!id) return collectionOptions.data;
+        return [...collectionOptions.data].sort((a, b) => Number(b.id === id) - Number(a.id === id));
+    }, [collectionOptions.data, initialDashboardCollections, embedded?.collectionId]);
+    const newestArticles = newest.data ?? initialNewestArticles;
+    const recentArticles = recent.data ?? initialRecentArticles;
+    const optionsStatus = articleOptions.status ?? collectionOptions.status;
+    const sourceFailed = optionsStatus === 'failed' || newest.status === 'failed' || recent.status === 'failed';
+    const requestedPreviews = useRef(new Map<number, { fields: string; request: AbortController }>());
     useEffect(() => {
-        if (!dataUrl) return;
-        for (const widget of widgets) {
-            const id = widget.collection_id;
-            if (
-                !id ||
-                previewErrors.has(id) ||
-                dashboardTables[id] ||
-                previewTables[id] ||
-                requestedPreviews.current.has(id)
-            )
-                continue;
-            requestedPreviews.current.add(id);
-            const url = new URL(dataUrl, window.location.href);
-            url.searchParams.set('dashboard_preview', String(id));
-            fetch(url, { headers: { Accept: 'application/json' } })
-                .then(async (response) => {
-                    if (!response.ok) throw new Error();
-                    const result = await response.json();
-                    if (!result.dashboardTables?.[id]) throw new Error();
-                    setPreviewTables((tables) => ({ ...tables, ...result.dashboardTables }));
-                })
-                .catch(() => {
-                    previewFailed(id);
-                });
-        }
-    }, [dataUrl, widgets, dashboardTables, previewTables, previewErrors, previewFailed]);
-    useEffect(() => {
-        if (
-            dataUrl ||
-            !editing ||
-            !selectedCollectionId ||
-            previewErrors.has(selectedCollectionId) ||
-            dashboardTables[String(selectedCollectionId)] ||
-            previewTables[String(selectedCollectionId)] ||
-            requestedPreviews.current.has(selectedCollectionId)
+        const id = selectedCollectionId;
+        if (!editing || !id) return;
+        const previous = requestedPreviews.current.get(id);
+        if (previous?.fields === signature) return;
+        previous?.request.abort();
+        const request = new AbortController();
+        requestedPreviews.current.set(id, { fields: signature, request });
+        dashboardRequest<{ dashboardTables: typeof dashboardTables }>(
+            dataUrl,
+            { dashboard_preview: String(id), dashboard_fields: signature },
+            request.signal,
         )
-            return;
-        requestedPreviews.current.add(selectedCollectionId);
-        router.reload({
-            only: ['dashboardTables'],
-            data: { dashboard_preview: selectedCollectionId },
-            preserveUrl: true,
-            onSuccess: (page) => {
-                const loaded = page.props.dashboardTables as typeof dashboardTables | undefined;
-                if (!loaded?.[selectedCollectionId]) return previewFailed(selectedCollectionId);
-                setPreviewTables((tables) => ({ ...tables, ...loaded }));
-            },
-            onError: () => previewFailed(selectedCollectionId),
-            onNetworkError: () => {
-                previewFailed(selectedCollectionId);
-                return false;
-            },
-        });
-    }, [editing, selectedCollectionId, dashboardTables, previewTables, dataUrl, previewErrors, previewFailed]);
-    const tables = { ...previewTables, ...dashboardTables };
+            .then((result) => {
+                if (request.signal.aborted) return;
+                const table = result.dashboardTables[id];
+                if (!table) throw new Error();
+                setPreviewTables((old) => ({ ...old, [id]: table }));
+                setPreviewErrors((old) => {
+                    const next = new Set(old);
+                    next.delete(id);
+                    return next;
+                });
+            })
+            .catch(() => {
+                if (!request.signal.aborted) setPreviewErrors((old) => new Set(old).add(id));
+            });
+    }, [selectedCollectionId, signature, editing, dataUrl, attempt]);
+    const tables = { ...dashboardTables, ...previewTables };
     useEffect(() => {
         version.current = dashboardVersion;
         setWidgets(normalizeDashboardLayout(dashboard));
         setSavedWidgets(normalizeDashboardLayout(dashboard));
         setEditing(false);
         setSelectedId(null);
+        savedPreviews.current = {};
         setPreviewTables({});
         setPreviewErrors(new Set());
-        requestedPreviews.current.clear();
         setInspectorTab('dashboard');
         setError('');
-    }, [workspace?.id]);
+        setChoice(null);
+        const requests = requestedPreviews.current;
+        return () => {
+            for (const item of requests.values()) item.request.abort();
+            requests.clear();
+        };
+    }, [workspace?.id, dataUrl]);
     const canEdit = !workspace || workspace.role === 'owner' || workspace.role === 'editor';
 
     function selectWidget(id: string) {
@@ -277,7 +301,7 @@ export function Dashboard({
             setSavedWidgets(prepared);
             setEditing(false);
             setSelectedId(null);
-            if (!embedded) router.reload({ only: ['dashboardTables'] });
+            savedPreviews.current = previewTables;
         } catch {
             setError(tDash('saveError'));
         } finally {
@@ -317,12 +341,18 @@ export function Dashboard({
                             hasArticles={dashboardArticles.length > 0}
                             hasLocations={!!mapCollection}
                             hasCollections={dashboardCollections.length > 0}
+                            onChoice={setChoice}
+                            optionsStatus={optionsStatus}
                             onAdd={add}
                         />
                         <Button
                             variant="outline"
                             disabled={saving}
                             onClick={() => {
+                                for (const item of requestedPreviews.current.values()) item.request.abort();
+                                requestedPreviews.current.clear();
+                                setPreviewTables(savedPreviews.current);
+                                setPreviewErrors(new Set());
                                 setWidgets(savedWidgets);
                                 setEditing(false);
                                 setSelectedId(null);
@@ -353,6 +383,7 @@ export function Dashboard({
                         variant="outline"
                         onClick={() => {
                             requestedPreviews.current.delete(selectedCollectionId);
+                            retry((value) => value + 1);
                             setPreviewErrors((errors) => {
                                 const next = new Set(errors);
                                 next.delete(selectedCollectionId);
@@ -363,6 +394,11 @@ export function Dashboard({
                         {tDash('retry')}
                     </Button>
                 </div>
+            )}
+            {sourceFailed && (
+                <p role="alert" className="text-sm text-destructive">
+                    {tDash('previewFailed')}
+                </p>
             )}
             {error && (
                 <p role="alert" className="text-sm text-destructive">
@@ -473,4 +509,25 @@ export function Dashboard({
             {content}
         </WorkspaceShell>
     );
+}
+
+function useDashboardSource<T>(url: string, option: string, key: string, active: boolean) {
+    const [result, setResult] = useState<{ scope: string; data?: T; failed?: boolean }>();
+    const scope = url;
+    const data = result?.scope === scope ? result.data : undefined;
+    useEffect(() => {
+        if (!active || data) return;
+        const request = new AbortController();
+        setResult({ scope });
+        dashboardRequest<Record<string, T>>(url, { dashboard_options: option }, request.signal)
+            .then((payload) => {
+                if (!request.signal.aborted) setResult({ scope, data: payload[key] });
+            })
+            .catch(() => {
+                if (!request.signal.aborted) setResult({ scope, failed: true });
+            });
+        return () => request.abort();
+    }, [active, data, key, option, scope, url]);
+    const status = !active || data ? null : result?.failed ? ('failed' as const) : ('loading' as const);
+    return { data, status };
 }

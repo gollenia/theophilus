@@ -9,7 +9,9 @@ use App\Models\MediaAsset;
 use App\Models\MediaFolder;
 use App\Models\Workspace;
 use App\Services\ImageVariants;
+use App\Services\LibraryUsage;
 use App\Services\MediaAssetUsage;
+use App\Services\SidebarData;
 use App\Services\StoredFileResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +31,12 @@ class MediaAssetController extends Controller
     {
         abort_unless($request->user()->workspaces()->whereKey($workspace->id)->exists(), 403);
 
-        return response()->json(['folders' => MediaFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']), 'assets' => MediaAsset::query()->where('workspace_id', $workspace->id)
+        $folders = MediaFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']);
+        if ($request->boolean('folders_only')) {
+            return response()->json(['folders' => $folders]);
+        }
+
+        return response()->json(['folders' => $folders, 'assets' => MediaAsset::query()->where('workspace_id', $workspace->id)
             ->latest()->get(['id', 'original_name', 'folder_id'])->map(fn (MediaAsset $asset): array => [
                 'id' => $asset->id,
                 'name' => $asset->original_name,
@@ -37,49 +44,36 @@ class MediaAssetController extends Controller
             ])]);
     }
 
-    public function index(Request $request, Workspace $workspace, MediaAssetUsage $usage): Response
+    public function index(Request $request, Workspace $workspace, LibraryUsage $usage): Response
     {
-        $memberships = $request->user()->workspaces()
-            ->orderBy('name')
-            ->get(['workspaces.id', 'name', 'slug', 'icon', 'icon_type', 'description', 'color']);
-        $activeWorkspace = $memberships->firstWhere('id', $workspace->id);
-        abort_unless($activeWorkspace !== null, 403);
-
-        $summaries = $memberships->map(fn (Workspace $item): array => [
-            'id' => $item->id,
-            'name' => $item->name,
-            'description' => $item->description,
-            'slug' => $item->slug,
-            'icon' => $item->icon,
-            'icon_type' => $item->icon_type, 'color' => $item->color,
-            'role' => $item->getRelationValue('pivot')->role,
-        ]);
-
-        $articles = Article::withTrashed()->where('workspace_id', $workspace->id)
-            ->select(['id', 'title', 'cover_media_id', 'deleted_at'])
-            ->with('document:id,article_id,content')->lazyById(100);
-        $usages = $usage->byArticle($articles);
-        $assets = MediaAsset::query()->where('workspace_id', $workspace->id)
-            ->latest()->get()
-            ->map(fn (MediaAsset $asset): array => [
-                'kind' => 'asset',
-                'id' => $asset->id,
-                'name' => $asset->original_name,
-                'folder_id' => $asset->folder_id,
-                'mime_type' => $asset->mime_type,
-                'size' => $asset->size,
-                'created_at' => $asset->created_at,
-                'usages' => $usages[$asset->id] ?? [],
-            ]);
-
-        $assets = $assets->values();
+        $summaries = collect(app(SidebarData::class)->summaries());
+        abort_unless($summaries->contains('id', $workspace->id), 403);
 
         return Inertia::render('media/index', [
             'workspace' => $summaries->firstWhere('id', $workspace->id),
             'workspaces' => $summaries,
-            'articles' => $workspace->navigationTree(),
-            'assets' => $assets,
-            'folders' => MediaFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']),
+            ...app(SidebarData::class)->navigation($workspace),
+            'assets' => function () use ($workspace, $usage) {
+                $items = MediaAsset::query()->where('workspace_id', $workspace->id)
+                    ->latest()->get(['id', 'original_name', 'folder_id', 'mime_type', 'size', 'created_at']);
+                if ($items->isEmpty()) {
+                    return [];
+                }
+                $usages = $usage->byItem($workspace, media: true);
+
+                return $items->map(fn (MediaAsset $asset): array => [
+                    'kind' => 'asset',
+                    'id' => $asset->id,
+                    'name' => $asset->original_name,
+                    'folder_id' => $asset->folder_id,
+                    'mime_type' => $asset->mime_type,
+                    'size' => $asset->size,
+                    'created_at' => $asset->created_at,
+                    'usages' => $usages[$asset->id] ?? [],
+                ]);
+
+            },
+            'folders' => fn () => MediaFolder::query()->where('workspace_id', $workspace->id)->orderBy('name')->get(['id', 'name', 'parent_id']),
         ]);
     }
 

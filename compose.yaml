@@ -92,7 +92,19 @@ services:
   web:
     image: *app-image
     pull_policy: always
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      # The migrate service owns schema changes. The image already links public storage.
+      AUTORUN_ENABLED: "true"
+      AUTORUN_LARAVEL_OPTIMIZE: "true"
+      AUTORUN_LARAVEL_MIGRATION: "false"
+      AUTORUN_LARAVEL_STORAGE_LINK: "false"
+      PHP_FPM_PM_CONTROL: ${PHP_FPM_PM_CONTROL:-dynamic}
+      PHP_FPM_PM_MAX_CHILDREN: ${PHP_FPM_PM_MAX_CHILDREN:-20}
+      PHP_FPM_PM_START_SERVERS: ${PHP_FPM_PM_START_SERVERS:-3}
+      PHP_FPM_PM_MIN_SPARE_SERVERS: ${PHP_FPM_PM_MIN_SPARE_SERVERS:-3}
+      PHP_FPM_PM_MAX_SPARE_SERVERS: ${PHP_FPM_PM_MAX_SPARE_SERVERS:-6}
+      PHP_FPM_PM_MAX_REQUESTS: ${PHP_FPM_PM_MAX_REQUESTS:-500}
     volumes: *app-storage
     expose:
       - "8080"

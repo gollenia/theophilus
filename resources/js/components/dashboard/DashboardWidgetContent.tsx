@@ -35,7 +35,7 @@ export type DashboardCollection = {
     properties: CollectionProperty[];
     workspace?: WorkspaceSummary;
 };
-export type DashboardTable = { properties: CollectionProperty[]; entries: CollectionEntry[] };
+export type DashboardTable = { count?: number; properties: CollectionProperty[]; entries: CollectionEntry[] };
 
 export function DashboardWidgetContent({
     widget,

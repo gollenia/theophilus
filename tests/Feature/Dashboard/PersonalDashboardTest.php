@@ -109,10 +109,10 @@ test('recent and new pages respect sharing and removed access across workspaces'
     }
     $widget = personalWidget('article', ['article_id' => $shared->id]);
 
-    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertOk()->json('version');
-    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardRecentArticles', 2)->has('newestArticles', 2));
+    $version = $this->actingAs($user)->putJson(route('dashboard.update'), ['widgets' => [$widget, personalWidget('recent'), personalWidget('newest')]])->assertOk()->json('version');
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('recentArticles', 2)->has('newestArticles', 2));
     $shared->shares()->delete();
-    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('dashboardRecentArticles', 1)->has('newestArticles', 1)->has('dashboardArticles', 1));
+    $this->get(route('workspaces.index'))->assertInertia(fn ($page) => $page->has('recentArticles', 1)->has('newestArticles', 1)->has('dashboardArticles', 0));
     $widget['x'] = 1;
     $this->putJson(route('dashboard.update'), ['version' => $version, 'widgets' => [$widget]])->assertOk();
     $widget['article_id'] = $shared->id + 1000;
@@ -356,4 +356,72 @@ test('chart series select numeric and calculated repeater fields only within the
         $widget['chart']['series'][0] = ['property_id' => $id, 'repeater_field' => $key, 'aggregation' => 'max', 'label' => null];
         $this->putJson(route('dashboard.update'), ['widgets' => [$widget]])->assertUnprocessable();
     }
+});
+
+test('decoration and external widgets load no document lists, collection data or external services', function () {
+    Http::preventStrayRequests();
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Dashboard', 'slug' => 'dashboard']);
+    $workspace->members()->attach($user, ['role' => 'owner']);
+    $collection = $workspace->collections()->create(['name' => 'Recipes']);
+    Article::factory()->create(['workspace_id' => $workspace->id, 'title' => 'Not selected']);
+    $user->forceFill(['dashboard' => [
+        personalWidget('clock'),
+        personalWidget('weather'),
+        personalWidget('bible', ['bible' => ['mode' => 'daily']]),
+        personalWidget('countdown', ['collection_id' => $collection->id, 'countdown' => ['source' => 'google']]),
+    ]])->save();
+
+    $this->actingAs($user)->get(route('workspaces.index'))->assertInertia(fn ($page) => $page
+        ->has('dashboardArticles', 0)->has('recentArticles', 0)->has('newestArticles', 0)
+        ->has('dashboardCollections', 0)->has('dashboardTables', 0));
+
+    $this->getJson(route('workspaces.index', ['dashboard_options' => 'articles']))
+        ->assertJsonCount(1, 'dashboardArticles')->assertJsonMissingPath('dashboardCollections');
+    $this->getJson(route('workspaces.index', ['dashboard_options' => 'collections']))
+        ->assertJsonCount(1, 'dashboardCollections')->assertJsonMissingPath('dashboardArticles')
+        ->assertJsonMissingPath('dashboardTables')->assertJsonMissingPath('recentArticles');
+});
+
+test('dashboard tables share only requested fields and compute formulas without exposing their inputs', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['name' => 'Dashboard', 'slug' => 'dashboard']);
+    $workspace->members()->attach($user, ['role' => 'owner']);
+    $collection = $workspace->collections()->create(['name' => 'Recipes']);
+    $collection->views()->create(['workspace_id' => $workspace->id, 'name' => 'Table', 'presentation_type' => 'table']);
+    $amount = $collection->properties()->create(['name' => 'Amount', 'key' => 'amount', 'type' => 'number']);
+    $filter = $collection->properties()->create(['name' => 'Filter', 'key' => 'filter', 'type' => 'number']);
+    $ingredients = $collection->properties()->create(['name' => 'Ingredients', 'key' => 'ingredients', 'type' => 'repeater', 'configuration' => [
+        'fields' => [['type' => 'catalog', 'key' => 'item', 'catalog_id' => 'ingredients']],
+    ]]);
+    $this->actingAs($user)->postJson(route('collections.properties.store', [$workspace, $collection]),
+        ['name' => 'Double', 'type' => 'formula', 'expression' => "prop($amount->id) * 2"])->assertRedirect();
+    $formula = $collection->properties()->where('type', 'formula')->sole();
+    $article = Article::factory()->create(['workspace_id' => $workspace->id, 'collection_id' => $collection->id, 'title' => 'Recipe']);
+    $article->propertyValues()->forceCreate(['property_id' => $amount->id, 'value_number' => 7]);
+    $article->propertyValues()->forceCreate(['property_id' => $filter->id, 'value_number' => 1]);
+    $article->propertyValues()->forceCreate(['property_id' => $ingredients->id, 'value_text' => '[{"item":"egg"}]']);
+    $widgets = [
+        personalWidget('metric', ['collection_id' => $collection->id, 'metric' => ['aggregation' => 'sum', 'property_id' => $formula->id, 'filters' => [['field' => (string) $filter->id, 'value' => '1', 'operator' => '=']]]]),
+        personalWidget('metric', ['collection_id' => $collection->id, 'metric' => ['aggregation' => 'count']]),
+    ];
+    $user->forceFill(['dashboard' => $widgets])->save();
+    $path = "dashboardTables.$collection->id";
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    try {
+        $response = $this->get(route('workspaces.index'))->assertOk();
+        $queries = collect(DB::getQueryLog())->map(fn ($query) => [$query['query'], $query['bindings']]);
+    } finally {
+        DB::disableQueryLog();
+    }
+    expect($queries->duplicatesStrict())->toBeEmpty();
+    $response->assertInertia(fn ($page) => $page->has('dashboardTables', 1)
+        ->has("$path.properties", 2)->has("$path.entries.0.property_values", 1)
+        ->where("$path.entries.0.property_values.0.property_id", $filter->id)
+        ->where("$path.entries.0.formula_results.$formula->id.value", 14));
+
+    $this->getJson(route('workspaces.index', ['dashboard_preview' => $collection->id, 'dashboard_fields' => $filter->id]))
+        ->assertJsonCount(1, "$path.entries.0.property_values")
+        ->assertJsonPath("$path.entries.0.property_values.0.property_id", $filter->id);
 });
