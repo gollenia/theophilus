@@ -2,6 +2,7 @@ import type { TElement } from 'platejs';
 import { useEffect, useState } from 'react';
 import { articleReferenceBlockUrl } from '@/components/editor/article-reference-routes';
 import { parseBlockLink } from '@/components/editor/block-link';
+import { backgroundSignal } from '@/lib/backgroundSignal';
 
 export type BlockReferenceResult = { block: TElement; title: string; workspace: string; article: number };
 
@@ -16,7 +17,7 @@ export function useBlockReference(url: string, enabled = true) {
         const controller = new AbortController();
         fetch(articleReferenceBlockUrl(reference), {
             headers: { Accept: 'application/json' },
-            signal: controller.signal,
+            signal: backgroundSignal(controller.signal),
         })
             .then((response) => {
                 if (!response.ok) throw new Error();

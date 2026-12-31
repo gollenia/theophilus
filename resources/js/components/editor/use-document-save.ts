@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react';
 import i18n from 'i18next';
 import { KEYS, type Value } from 'platejs';
 import type { PlateEditor } from 'platejs/react';
@@ -15,9 +14,10 @@ import { useDocumentDrafts } from '@/components/editor/use-document-drafts';
 import { useConfirmation } from '@/components/ui/confirm-dialog';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import type { WorkspaceSummary } from '@/components/workspace/types';
-import { realtime } from '@/lib/realtime';
+import { backgroundSignal } from '@/lib/backgroundSignal';
+import { acquireChannel, realtime } from '@/lib/realtime';
 import { registerUpdateGuard } from '@/lib/update-guards';
-import { show as showArticle, update as updateArticle } from '@/routes/articles';
+import { changes, update as updateArticle } from '@/routes/articles';
 
 export function useDocumentSave(
     editor: PlateEditor,
@@ -41,7 +41,6 @@ export function useDocumentSave(
     const [serverRequestFailed, setServerRequestFailed] = useState(false);
     const [disconnected, setDisconnected] = useState(false);
     const [refreshFailed, setRefreshFailed] = useState(false);
-    const pageVersion = usePage().version;
     // Plate may emit several changes as it normalizes a server value.
     const [initialContent] = useState(() => structuredClone(editor.children));
     const applyingRemote = useRef(false);
@@ -61,29 +60,34 @@ export function useDocumentSave(
         if (!realtime) return;
         let cancelled = false;
         let requestId = 0;
+        let controller: AbortController | undefined;
         const channelName = `documents.${article.id}`;
-        const channel = realtime.private(channelName);
+        const { channel, release } = acquireChannel(channelName);
 
         async function synchronize(remoteChange = false) {
             const currentRequest = ++requestId;
+            controller?.abort();
             if (latest.current || saving.current || stopped.current) {
                 if (remoteChange || conflict.current) setSaveIssue('remote-change');
                 return;
             }
             try {
-                const response = await fetch(showArticle.url({ workspace: workspace.slug, article: article.id }), {
-                    headers: {
-                        Accept: 'text/html, application/xhtml+xml',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-Inertia': 'true',
-                        'X-Inertia-Version': pageVersion ?? '',
+                controller = new AbortController();
+                const response = await fetch(
+                    changes.url(
+                        { workspace: workspace.slug, article: article.id },
+                        { query: { version: version.current } },
+                    ),
+                    {
+                        headers: { Accept: 'application/json' },
+                        signal: backgroundSignal(controller.signal),
                     },
-                });
+                );
                 if (!response.ok) throw new Error();
                 const page = await response.json();
                 if (cancelled || currentRequest !== requestId) return;
                 setRefreshFailed(false);
-                const document = page.props.document as {
+                const document = page.document as {
                     content: Value;
                     content_version: number;
                     updated_at: string | null;
@@ -109,7 +113,8 @@ export function useDocumentSave(
             }
         }
 
-        channel.listen('DocumentUpdated', () => void synchronize(true));
+        const onUpdated = () => void synchronize(true);
+        channel?.listen('DocumentUpdated', onUpdated);
         const connection = realtime.connector.pusher.connection;
         const onConnected = () => {
             setDisconnected(false);
@@ -129,12 +134,14 @@ export function useDocumentSave(
         if (connection.state === 'connected') void synchronize();
         return () => {
             cancelled = true;
-            realtime?.leave(channelName);
+            controller?.abort();
+            channel?.stopListening('DocumentUpdated', onUpdated);
+            release();
             connection.unbind('connected', onConnected);
             connection.unbind('unavailable', onDisconnected);
             connection.unbind('disconnected', onDisconnected);
         };
-    }, [article.id, editor, onRemoteValue, onSavedAt, pageVersion, workspace.slug, rememberConfirmed]);
+    }, [article.id, editor, onRemoteValue, onSavedAt, workspace.slug, rememberConfirmed]);
 
     useEffect(() => {
         const onOnline = () => {

@@ -1,5 +1,6 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
+import { channelPool } from './channelPool';
 
 const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content || '';
 const key = meta('reverb-key');
@@ -22,6 +23,11 @@ export const realtime = key
           }),
       })
     : null;
+
+export const acquireChannel = channelPool(
+    (name) => realtime?.private(name),
+    (name) => realtime?.leaveChannel(`private-${name}`),
+);
 
 export function socketHeaders(): Record<string, string> {
     const socketId = realtime?.socketId();

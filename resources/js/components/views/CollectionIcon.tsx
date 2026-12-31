@@ -21,7 +21,7 @@ export function CollectionIcon({
             </span>
         );
     if (iconType === 'upload' && uploadUrl)
-        return <img alt="" className={`${className} object-contain`} src={uploadUrl} />;
+        return <img loading="lazy" alt="" className={`${className} object-contain`} src={uploadUrl} />;
     return (
         <ArticleIcon
             article={{ icon, icon_type: iconType, icon_color: iconColor }}

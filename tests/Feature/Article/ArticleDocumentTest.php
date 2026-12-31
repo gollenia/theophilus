@@ -378,3 +378,18 @@ test('saves the document font for editors and exposes it in document and print v
         ->and($article->document->fresh()->content)->toBe($content)
         ->and($article->document->fresh()->content_version)->toBe(3);
 });
+
+test('document synchronization returns only newer content and never registers a visit', function () {
+    $workspace = Workspace::factory()->create(['name' => 'Team', 'slug' => 'team']);
+    $reader = User::factory()->create();
+    $workspace->members()->attach($reader, ['role' => 'viewer']);
+    $article = Article::query()->forceCreate(['workspace_id' => $workspace->id, 'title' => 'Test']);
+    $article->document()->create(['content_version' => 3, 'content' => [['type' => 'p', 'children' => [['text' => 'Text']]]]]);
+    $url = route('articles.changes', [$workspace, $article]);
+    $this->actingAs($reader)->getJson($url.'?version=3')->assertOk()->assertExactJson(['document' => null]);
+    $this->getJson($url.'?version=2')->assertOk()->assertJsonCount(1)->assertJsonCount(3, 'document')
+        ->assertJsonPath('document.content_version', 3)->assertJsonPath('document.content.0.children.0.text', 'Text');
+    $this->getJson($url.'?version=-1')->assertUnprocessable();
+    $this->assertDatabaseCount('article_visits', 0);
+    $this->actingAs(User::factory()->create())->getJson($url.'?version=2')->assertForbidden();
+});

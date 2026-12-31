@@ -1,7 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { backgroundRefresh } from '@/lib/background-refresh';
-import { realtime } from '@/lib/realtime';
+import { backgroundSignal } from '@/lib/backgroundSignal';
+import { acquireChannel, realtime } from '@/lib/realtime';
 import { sidebarAccessChanged, sidebarScheduler } from './sidebarRefresh';
 import type { WorkspaceSummary } from './types';
 
@@ -33,7 +34,7 @@ export function useSidebarRefresh() {
     useEffect(() => {
         if (!userId) return;
         const controller = new AbortController();
-        const channel = realtime?.private(`App.Models.User.${userId}`);
+        const { channel, release } = acquireChannel(`App.Models.User.${userId}`);
         const connection = realtime?.connector.pusher.connection;
         let subscribed = false;
         let validated: { page: typeof page; tag: string } | undefined;
@@ -45,7 +46,7 @@ export function useSidebarRefresh() {
             if (before.props.treeRevision) query.set('revision', before.props.treeRevision);
             try {
                 const response = await fetch(`/sidebar?${query}`, {
-                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+                    signal: backgroundSignal(controller.signal),
                     headers: {
                         Accept: 'application/json',
                         ...(validated?.page === before && before.component !== 'inbox/index'
@@ -147,6 +148,7 @@ export function useSidebarRefresh() {
             channel?.stopListening('InboxItemCreated', change);
             subscription?.unbind('pusher:subscription_succeeded', subscribedHandler);
             subscription?.unbind('pusher:subscription_error', disconnected);
+            release();
             connection?.unbind('connected', change);
             connection?.unbind('disconnected', disconnected);
             connection?.unbind('unavailable', disconnected);

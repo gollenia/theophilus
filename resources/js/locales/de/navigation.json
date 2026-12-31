@@ -115,6 +115,7 @@
         "calendarsLoading": "Kalender werden geladen …",
         "all": "Alle Kalender",
         "none": "Keine Kalender gefunden.",
+        "partial": "Einige Kalender konnten nicht geladen werden.",
         "calendarsFailed": "Kalender konnten nicht geladen werden."
     },
     "folders": {

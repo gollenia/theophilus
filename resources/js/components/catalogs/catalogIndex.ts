@@ -1,3 +1,4 @@
+import { backgroundSignal } from '../../lib/backgroundSignal.ts';
 import type { Catalog, ManagedItem } from './catalog';
 import { type CatalogIndex, catalogStorage, maxIndexes } from './catalogStorage.ts';
 
@@ -54,7 +55,11 @@ async function fetchIndex(url: string, manage: boolean, base?: CatalogIndex): Pr
         if (base) params.set('base', base.revision);
         url += `?${params}`;
     }
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const response = await fetch(url, {
+        signal: backgroundSignal(),
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+    });
     if (!response.ok) throw new Error(String(response.status));
     const { userId: owner, revision, items, managed, details }: Payload = await response.json();
     if (!revision || owner !== userId) throw new Error('Invalid catalog response');

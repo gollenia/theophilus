@@ -10,6 +10,7 @@ import { SidebarSection } from '@/components/workspace/SidebarSection';
 import { useLocalization } from '@/i18n';
 import { index as calendarIndex, upcoming } from '@/routes/google-calendar';
 import { index as calendarSettings } from '@/routes/settings/google-calendar';
+import { calendarRefresh, calendarRequest } from './calendarRequests';
 
 export function GoogleCalendarSidebar() {
     const { component } = usePage();
@@ -21,9 +22,9 @@ function UpcomingEventsSidebar() {
     const { regional_format: region } = useLocalization();
     const { connected, userId, calendars, loading, error, revision } = useGoogleCalendar();
     const cacheKey = JSON.stringify([userId, calendars]);
-    const [eventState, setEventState] = useState<{ key: string; data: UpcomingEvent[] }>(() => ({
+    const [eventState, setEventState] = useState<{ key: string; data: UpcomingEvent[]; partial?: boolean }>(() => ({
         key: cacheKey,
-        data: connected && userId !== null ? (upcomingEventsCache.read(cacheKey) ?? []) : [],
+        ...((connected && userId !== null ? upcomingEventsCache.read(cacheKey) : undefined) ?? { data: [] }),
     }));
     const events = connected && eventState.key === cacheKey ? eventState.data : [];
     const [eventsLoading, setEventsLoading] = useState(false);
@@ -33,12 +34,7 @@ function UpcomingEventsSidebar() {
     useEffect(() => {
         if (!connected) return;
         const update = () => setRefresh((value) => value + 1);
-        const timer = window.setInterval(update, 5 * 60 * 1000);
-        window.addEventListener('focus', update);
-        return () => {
-            window.clearInterval(timer);
-            window.removeEventListener('focus', update);
-        };
+        return calendarRefresh(update, 750);
     }, [connected]);
 
     useEffect(() => {
@@ -47,41 +43,59 @@ function UpcomingEventsSidebar() {
             setEventsError(false);
             return;
         }
-        let active = true;
+        const controller = new AbortController();
         const cached = upcomingEventsCache.read(cacheKey);
-        setEventState({ key: cacheKey, data: cached ?? [] });
+        setEventState({ key: cacheKey, ...(cached ?? { data: [] }) });
         setEventsLoading(!cached);
         setEventsError(false);
         upcomingEventsCache
-            .load(cacheKey, async () => {
-                const results = await Promise.all(
-                    calendars.map(async (calendar) => {
-                        const response = await fetch(upcoming.url({ query: { calendar_id: calendar.id } }), {
-                            headers: { Accept: 'application/json' },
-                        });
-                        if (!response.ok) throw new Error();
-                        const data: { events: GoogleEvent[] } = await response.json();
-                        return data.events.map((event) => ({ event, calendar }));
-                    }),
-                );
-                return nextEvents(results.flat());
-            })
+            .load(
+                cacheKey,
+                async (signal) => {
+                    const results = await Promise.allSettled(
+                        calendars.map((calendar) =>
+                            calendarRequest(signal, async (requestSignal) => {
+                                const response = await fetch(upcoming.url({ query: { calendar_id: calendar.id } }), {
+                                    signal: requestSignal,
+                                    headers: { Accept: 'application/json' },
+                                });
+                                if (!response.ok) throw new Error();
+                                const data: { events: GoogleEvent[] } = await response.json();
+                                return data.events.map((event) => ({ event, calendar }));
+                            }),
+                        ),
+                    );
+                    signal.throwIfAborted();
+                    const successes = results.filter((result) => result.status === 'fulfilled');
+                    if (!successes.length) throw new Error();
+                    return {
+                        data: nextEvents(successes.flatMap((result) => result.value)),
+                        partial: successes.length < results.length,
+                    };
+                },
+                controller.signal,
+            )
             .then((events) => {
-                if (active) setEventState({ key: cacheKey, data: events });
+                if (!controller.signal.aborted) setEventState({ key: cacheKey, ...events });
             })
             .catch(() => {
-                if (active) setEventsError(true);
+                if (!controller.signal.aborted) setEventsError(true);
             })
             .finally(() => {
-                if (active) setEventsLoading(false);
+                if (!controller.signal.aborted) setEventsLoading(false);
             });
         return () => {
-            active = false;
+            controller.abort();
         };
     }, [connected, userId, cacheKey, revision, refresh]);
 
     return (
         <SidebarSection title={t('events.title')} sectionKey="appointments">
+            {connected && !error && !eventsError && eventState.key === cacheKey && eventState.partial && (
+                <p role="status" className="px-2.5 py-1 text-xs text-muted-foreground">
+                    {t('events.partial')}
+                </p>
+            )}
             {!connected ? (
                 <Link
                     href={calendarSettings()}

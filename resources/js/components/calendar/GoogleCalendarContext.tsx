@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useTranslation } from 'react-i18next';
 import { calendarListCache, clearCalendarData } from '@/components/calendar/calendarDataCache';
 import { calendars as calendarsRoute } from '@/routes/google-calendar';
+import { calendarRefresh, calendarRequest } from './calendarRequests';
 
 import { useCalendarSelection } from './useCalendarSelection';
 
@@ -64,12 +65,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!connected) return;
         const update = () => setRevalidation((value) => value + 1);
-        const timer = window.setInterval(update, 5 * 60 * 1000);
-        window.addEventListener('focus', update);
-        return () => {
-            window.clearInterval(timer);
-            window.removeEventListener('focus', update);
-        };
+        return calendarRefresh(update, 250);
     }, [connected]);
     useEffect(() => {
         if (!connected || userId === null) {
@@ -79,30 +75,38 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
             setLoading(false);
             return;
         }
-        let active = true;
+        const controller = new AbortController();
         const key = String(userId);
         const cached = calendarListCache.read(key);
         setCalendarState({ userId, data: cached ?? [] });
         setLoading(!cached);
         setFailed(false);
         calendarListCache
-            .load(key, async () => {
-                const response = await fetch(calendarsRoute.url(), { headers: { Accept: 'application/json' } });
-                if (!response.ok) throw new Error();
-                const data: { calendars: GoogleCalendarInfo[] } = await response.json();
-                return data.calendars;
-            })
+            .load(
+                key,
+                (parent) =>
+                    calendarRequest(parent, async (signal) => {
+                        const response = await fetch(calendarsRoute.url(), {
+                            signal,
+                            headers: { Accept: 'application/json' },
+                        });
+                        if (!response.ok) throw new Error();
+                        const data: { calendars: GoogleCalendarInfo[] } = await response.json();
+                        return data.calendars;
+                    }),
+                controller.signal,
+            )
             .then((data) => {
-                if (active) setCalendarState({ userId, data });
+                if (!controller.signal.aborted) setCalendarState({ userId, data });
             })
             .catch(() => {
-                if (active) setFailed(true);
+                if (!controller.signal.aborted) setFailed(true);
             })
             .finally(() => {
-                if (active) setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             });
         return () => {
-            active = false;
+            controller.abort();
         };
     }, [connected, userId, revision, revalidation]);
     const value = useMemo(

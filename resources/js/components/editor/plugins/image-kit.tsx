@@ -41,6 +41,8 @@ const ImageElement = withHOC(ResizableProvider, function ImageElement(props: Pla
     const link = imageLinkUrl(props.element.linkUrl);
     const image = context && Number.isInteger(assetId) && (
         <img
+            loading="lazy"
+            decoding="async"
             className={`block w-full max-w-full ${readOnly && link ? '' : 'cursor-pointer'} ${selected ? 'ring-4 ring-ring/25' : ''}`}
             style={{
                 borderWidth,

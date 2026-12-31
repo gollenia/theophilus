@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { useEffect, useState } from 'react';
+import { backgroundSignal } from '@/lib/backgroundSignal';
 import { show } from '@/routes/bible';
 
 export type BibleTranslation = {
@@ -29,6 +30,7 @@ function loadTranslations(): Promise<BibleTranslation[]> {
     if (cachedTranslations) return Promise.resolve(cachedTranslations);
     if (!pendingTranslations) {
         pendingTranslations = fetch(show.url({ query: { kind: 'translations' } }), {
+            signal: backgroundSignal(),
             headers: { Accept: 'application/json' },
         })
             .then((response) => {

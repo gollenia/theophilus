@@ -3,6 +3,7 @@ import { Hourglass } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localCalendarDate } from '@/components/calendar/calendarDate';
+import { calendarRefresh, calendarRequest } from '@/components/calendar/calendarRequests';
 import { useGoogleCalendar } from '@/components/calendar/GoogleCalendarContext';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
 import { useFormatters } from '@/i18n';
@@ -47,15 +48,21 @@ export function CountdownWidget({
         const controller = new AbortController();
         setRemote(null);
         events
-            .load(JSON.stringify([userId, reference, revision]), async () => {
-                const response = await fetch(show.url(), {
-                    method: 'POST',
-                    headers: csrfHeaders(),
-                    body: JSON.stringify({ reference }),
-                });
-                if (!response.ok) throw new Error();
-                return (await response.json()) as GoogleResult;
-            })
+            .load(
+                JSON.stringify([userId, reference, revision]),
+                (parent) =>
+                    calendarRequest(parent, async (signal) => {
+                        const response = await fetch(show.url(), {
+                            signal,
+                            method: 'POST',
+                            headers: csrfHeaders(),
+                            body: JSON.stringify({ reference }),
+                        });
+                        if (!response.ok) throw new Error();
+                        return (await response.json()) as GoogleResult;
+                    }),
+                controller.signal,
+            )
             .then((result) => {
                 if (!controller.signal.aborted) setRemote({ key: remoteKey, result, error: false });
             })
@@ -70,13 +77,7 @@ export function CountdownWidget({
     }, []);
     useEffect(() => {
         if (!reference || !connected) return;
-        const timer = window.setInterval(() => setRefresh((value) => value + 1), 300000);
-        const focus = () => setRefresh((value) => value + 1);
-        window.addEventListener('focus', focus);
-        return () => {
-            window.clearInterval(timer);
-            window.removeEventListener('focus', focus);
-        };
+        return calendarRefresh(() => setRefresh((value) => value + 1), 1250);
     }, [reference, connected]);
     const event = current?.result?.state === 'available' ? current.result : null;
     useEffect(() => {

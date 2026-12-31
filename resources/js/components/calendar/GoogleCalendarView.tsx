@@ -13,6 +13,7 @@ import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
 import { EventCalendarContent } from '@/components/reui/event-calendar/event-calendar-content';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { events as eventsRoute } from '@/routes/google-calendar';
+import { calendarRequest } from './calendarRequests';
 import { useCalendarEntries } from './useCalendarEntries';
 import type { LocalSource } from './useCalendarSelection';
 
@@ -80,16 +81,18 @@ export function GoogleCalendarView({
         const current = cache.current;
         setError(false);
         Promise.allSettled(
-            calendars.map(async (calendar) => {
-                if (current.data.has(calendar.id)) return;
-                const response = await fetch(
-                    eventsRoute.url({ query: { calendar_id: calendar.id, start: range.start, end: range.end } }),
-                    { headers: { Accept: 'application/json' }, signal: controller.signal },
-                );
-                if (!response.ok) throw new Error();
-                const data: { events: GoogleEvent[] } = await response.json();
-                if (!controller.signal.aborted) current.data.set(calendar.id, data.events);
-            }),
+            calendars.map((calendar) =>
+                calendarRequest(controller.signal, async (signal) => {
+                    if (current.data.has(calendar.id)) return;
+                    const response = await fetch(
+                        eventsRoute.url({ query: { calendar_id: calendar.id, start: range.start, end: range.end } }),
+                        { headers: { Accept: 'application/json' }, signal },
+                    );
+                    if (!response.ok) throw new Error();
+                    const data: { events: GoogleEvent[] } = await response.json();
+                    if (!controller.signal.aborted) current.data.set(calendar.id, data.events);
+                }),
+            ),
         ).then((results) => {
             if (controller.signal.aborted) return;
             setLoaded({ scope, data: new Map(current.data) });

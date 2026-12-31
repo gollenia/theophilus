@@ -13,6 +13,7 @@ import ArticleIcon from '@/components/tree/ArticleIcon';
 import { Button } from '@/components/ui/button';
 import { articleNavigationProps } from '@/components/workspace/navigationPath';
 import type { WorkspaceSummary } from '@/components/workspace/types';
+import { backgroundSignal } from '@/lib/backgroundSignal';
 import { show as showArticle } from '@/routes/articles';
 import { index as listChildPages } from '@/routes/articles/child-pages';
 import { show as showCover } from '@/routes/articles/cover-image';
@@ -62,7 +63,7 @@ function ChildPageCards({ element }: { element: Record<string, unknown> }) {
         const controller = new AbortController();
         void fetch(listChildPages.url({ workspace: workspaceSlug, article: source }), {
             headers: { Accept: 'application/json' },
-            signal: controller.signal,
+            signal: backgroundSignal(controller.signal),
         })
             .then((response) => {
                 if (!response.ok) throw new Error(i18n.t('editor:childrenFailed'));

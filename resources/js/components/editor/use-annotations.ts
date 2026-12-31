@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Annotation } from '@/components/editor/annotations';
 import { csrfHeaders } from '@/components/views/table/propertyValueApi';
+import { backgroundSignal } from '@/lib/backgroundSignal';
 import { destroy, index, store, update } from '@/routes/articles/annotations';
 
 export function useAnnotations(workspace: { slug: string }, article: { id: number }) {
@@ -33,7 +34,7 @@ export function useAnnotations(workspace: { slug: string }, article: { id: numbe
         setLoadError(false);
         fetch(index.url({ workspace: workspace.slug, article: article.id }), {
             headers: { Accept: 'application/json' },
-            signal: controller.signal,
+            signal: backgroundSignal(controller.signal),
         })
             .then((response) => {
                 if (!response.ok) throw new Error();

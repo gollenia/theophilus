@@ -15,25 +15,37 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+    if (event.data?.type === 'CLIENT_ENTRY' && event.source?.id) {
+        clientEntries.set(event.source.id, event.data.entry);
+        event.waitUntil(cleanupAssets());
+    }
     if (event.data?.type === 'GET_RELEASE') event.ports[0]?.postMessage(self.THEOPHILUS_ASSETS.release);
     if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
 });
 
+// Unknown or older tabs can still request chunks from a previous build.
+const clientEntries = new Map();
+async function cleanupAssets() {
+    const names = await caches.keys();
+    const current = names.indexOf(cacheName);
+    // A newer worker may already be installing. Only consider earlier caches.
+    if (current < 0) return;
+    const older = names.slice(0, current)
+        .filter((name) => name.startsWith('theophilus-assets-'));
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const ids = new Set(clients.map((client) => client.id));
+    for (const id of clientEntries.keys()) if (!ids.has(id)) clientEntries.delete(id);
+    if (!older.length) return;
+    for (const client of clients) {
+        if (!clientEntries.has(client.id)) client.postMessage?.({ type: 'REPORT_ENTRY' });
+    }
+    if (clients.some((client) => !clientEntries.has(client.id) ||
+        clientEntries.get(client.id) !== self.THEOPHILUS_ASSETS.entry)) return;
+    await Promise.all(older.map((name) => caches.delete(name)));
+}
+
 self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        (async () => {
-            // Existing tabs may still need files from their original build.
-            const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-            if (clients.length === 0) {
-                const names = await caches.keys();
-                await Promise.all(
-                    names.filter((name) => name.startsWith('theophilus-assets-') && name !== cacheName)
-                        .map((name) => caches.delete(name)),
-                );
-            }
-            await self.clients.claim();
-        })(),
-    );
+    event.waitUntil(self.clients.claim().then(cleanupAssets));
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -70,7 +82,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
         (async () => {
             try {
-                for (const name of await caches.keys()) {
+                const current = await (await caches.open(cacheName)).match(request);
+                if (current) return current;
+                for (const name of (await caches.keys()).reverse()) {
+                    if (name === cacheName) continue;
                     if (!name.startsWith('theophilus-assets-')) continue;
                     const cached = await (await caches.open(name)).match(request);
                     if (cached) return cached;

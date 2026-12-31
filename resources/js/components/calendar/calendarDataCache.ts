@@ -4,7 +4,7 @@ import type { UpcomingEvent } from './upcomingEvents';
 
 const cacheDuration = 5 * 60 * 1000;
 export const calendarListCache = createCalendarCache<GoogleCalendarInfo[]>(cacheDuration);
-export const upcomingEventsCache = createCalendarCache<UpcomingEvent[]>(cacheDuration);
+export const upcomingEventsCache = createCalendarCache<{ data: UpcomingEvent[]; partial: boolean }>(cacheDuration);
 
 export function clearCalendarData(): void {
     calendarListCache.clear();

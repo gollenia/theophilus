@@ -33,7 +33,7 @@ function serviceWorkerVersion(): Plugin {
             this.emitFile({
                 type: 'asset',
                 fileName: 'service-worker-version.js',
-                source: `self.THEOPHILUS_ASSETS = ${JSON.stringify({ version: hash.digest('hex'), release, files: files.map((file) => `/build/${file}`) })};`,
+                source: `self.THEOPHILUS_ASSETS = ${JSON.stringify({ version: hash.digest('hex'), entry: `/build/${entry.fileName}`, release, files: files.map((file) => `/build/${file}`) })};`,
             });
         },
     };

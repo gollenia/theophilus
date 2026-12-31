@@ -10,7 +10,13 @@ interface ArticleIconProps {
     fallbackIcon?: LucideIcon;
 }
 
-const ArticleIcon = ({ article, className, uploadUrl, loading, fallbackIcon = FileText }: ArticleIconProps) => {
+const ArticleIcon = ({
+    article,
+    className,
+    uploadUrl,
+    loading = 'lazy',
+    fallbackIcon = FileText,
+}: ArticleIconProps) => {
     if (article.icon_type === 'emoji' && article.icon) {
         return (
             <span

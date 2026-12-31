@@ -17,7 +17,7 @@ const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx
 
 initializeTranslations(resources);
 initializeTheme();
-registerServiceWorker();
+registerServiceWorker(import.meta.url);
 
 void createInertiaApp({
     resolve: (name) => {

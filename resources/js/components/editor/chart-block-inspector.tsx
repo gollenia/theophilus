@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { InspectorSection } from '@/components/ui/inspector-section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { backgroundSignal } from '@/lib/backgroundSignal';
 import { index } from '@/routes/chart-data';
 
 export function ChartBlockInspector({
@@ -53,7 +54,7 @@ export function ChartBlockInspector({
         const controller = new AbortController();
         fetch(index.url({ workspace: workspace.slug }), {
             headers: { Accept: 'application/json' },
-            signal: controller.signal,
+            signal: backgroundSignal(controller.signal),
         })
             .then((response) => {
                 if (!response.ok) throw new Error();

@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { backgroundRefresh } from '@/lib/background-refresh';
-import { hasPendingRealtimeWrites, onRealtimeWrite, realtime, socketHeaders } from '@/lib/realtime';
+import { acquireChannel, hasPendingRealtimeWrites, onRealtimeWrite, realtime, socketHeaders } from '@/lib/realtime';
 
 function editing() {
     const active = document.activeElement;
@@ -20,11 +20,12 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
     useEffect(() => {
         if (!realtime) return;
         const name = `collections.${collectionId}`;
-        const channel = realtime.private(name);
+        const { channel, release } = acquireChannel(name);
         const connection = realtime.connector.pusher.connection;
         let visits = 0;
         let disposed = false;
         let timer: number | undefined;
+        let deadline: number | undefined;
         let cancel: (() => void) | undefined;
 
         // Both socket events and reconnects request a refresh. Neither proves a conflict.
@@ -58,8 +59,10 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
                     showProgress: false,
                     onCancelToken: (token) => {
                         cancel = token.cancel;
+                        deadline = window.setTimeout(() => token.cancel(), 15000);
                     },
                     onFinish: () => {
+                        window.clearTimeout(deadline);
                         cancel = undefined;
                     },
                 });
@@ -95,12 +98,13 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
         setDisconnected(connection.state === 'disconnected' || connection.state === 'unavailable');
         document.addEventListener('focusin', onFocus);
         const onUpdated = () => schedule();
-        channel.listen('CollectionUpdated', onUpdated);
+        channel?.listen('CollectionUpdated', onUpdated);
         connection.bind('connected', onConnected);
         connection.bind('disconnected', onDisconnected);
         connection.bind('unavailable', onDisconnected);
         return () => {
             disposed = true;
+            window.clearTimeout(deadline);
             window.clearTimeout(timer);
             cancel?.();
             stopWrites();
@@ -108,7 +112,8 @@ export function useCollectionRealtime(collectionId: number, conflict: boolean) {
             stopStart();
             stopFinish();
             document.removeEventListener('focusin', onFocus);
-            realtime?.leave(name);
+            channel?.stopListening('CollectionUpdated', onUpdated);
+            release();
             connection.unbind('connected', onConnected);
             connection.unbind('disconnected', onDisconnected);
             connection.unbind('unavailable', onDisconnected);

@@ -74,7 +74,7 @@ async function applyUpdate() {
     }
 }
 
-export function registerServiceWorker() {
+export function registerServiceWorker(entryUrl: string) {
     if (!import.meta.env.PROD) return;
 
     router.on('location', (event) => {
@@ -90,6 +90,13 @@ export function registerServiceWorker() {
     });
 
     if (!('serviceWorker' in navigator)) return;
+    const reportBuild = () =>
+        navigator.serviceWorker.controller?.postMessage({ type: 'CLIENT_ENTRY', entry: new URL(entryUrl).pathname });
+    navigator.serviceWorker.addEventListener('controllerchange', reportBuild);
+    navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'REPORT_ENTRY') reportBuild();
+    });
+    reportBuild();
     registration = navigator.serviceWorker
         .register('/service-worker.js', { updateViaCache: 'none' })
         .then((currentRegistration) => {

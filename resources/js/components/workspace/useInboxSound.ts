@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import i18n from 'i18next';
 import { useEffect } from 'react';
-import { realtime } from '@/lib/realtime';
+import { acquireChannel, realtime } from '@/lib/realtime';
 import { index as inboxIndex } from '@/routes/inbox';
 import { showInboxBrowserNotification } from './inboxBrowserNotification';
 import { createInboxSoundTracker } from './inboxSoundTracker';
@@ -56,14 +56,15 @@ export function useInboxSound() {
 
     useEffect(() => {
         if (userId === undefined || !realtime) return;
-        const channel = realtime.private(`App.Models.User.${userId}`);
+        const { channel, release } = acquireChannel(`App.Models.User.${userId}`);
         const onMessage = ({ itemId }: { itemId: number }) => {
             if (typeof itemId !== 'number') return;
             notify(userId, itemId);
         };
-        channel.listen('InboxItemCreated', onMessage);
+        channel?.listen('InboxItemCreated', onMessage);
         return () => {
-            channel.stopListening('InboxItemCreated', onMessage);
+            channel?.stopListening('InboxItemCreated', onMessage);
+            release();
         };
     }, [userId]);
 }

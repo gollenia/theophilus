@@ -20,6 +20,7 @@ use App\Http\Controllers\Media\MediaAssetController;
 use App\Http\Controllers\Media\WorkspaceFileController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('articles/{article}/changes', [ArticleController::class, 'changes'])->name('articles.changes');
 Route::get('articles/{article}/reminder', [ArticleReminderController::class, 'show'])->name('articles.reminder.show');
 Route::put('articles/{article}/reminder', [ArticleReminderController::class, 'update'])->name('articles.reminder.update');
 Route::post('articles/{article}/transcript-blocks', [TranscriptBlocksController::class, 'store'])->name('articles.transcript-blocks.store');

@@ -2,6 +2,16 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.11](https://github.com/gollenia/theophilus/tree/v1.9.11) – 2026-12-31
+
+### Verbesserungen
+
+- Beim Wechsel zwischen Seiten gibt Theophilus nicht mehr benötigte Echtzeitkanäle frei. Beim Abgleich lädt die App den Dokumentinhalt nur dann erneut, wenn eine neuere Version vorliegt.
+- Diagramme derselben Sammlung teilen sich ihre Daten. Hintergrundanfragen haben ein Zeitlimit und werden bei einem Seitenwechsel abgebrochen, wenn sie nicht mehr benötigt werden.
+- Nach der Rückkehr zur App aktualisieren sich die Kalender zeitversetzt. Es laufen höchstens drei Kalenderabrufe gleichzeitig. Fällt ein Kalender aus, zeigt die Seitenleiste weiterhin die Termine der übrigen Kalender an.
+- Die PWA sucht zuerst im Cache der aktuellen Version. Ältere Dateien bleiben verfügbar, solange offene Fenster sie noch benötigen könnten.
+- Dokumentbilder und hochgeladene Icons laden erst in der Nähe des sichtbaren Bereichs. Die Druckansicht lädt weiterhin alle Originalbilder.
+
 ## [v1.9.10](https://github.com/gollenia/theophilus/tree/v1.9.10) – 2026-12-31
 
 ### Neu

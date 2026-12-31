@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useFormatters } from '@/i18n';
+import { backgroundSignal } from '@/lib/backgroundSignal';
 import { createRequestCache } from '@/lib/requestCache';
 import type { Widget } from '../../dashboardTypes';
 import { locationLabel, validWeatherData, type WeatherData, weatherCondition, weatherDay } from './weather';
@@ -57,13 +58,17 @@ export function WeatherWidget({ settings }: { settings: Widget['weather'] }) {
             });
             const url = `https://api.open-meteo.com/v1/forecast?${params}`;
             forecasts
-                .load(url, async () => {
-                    const response = await fetch(url);
-                    if (!response.ok) throw new Error();
-                    const data: WeatherData = await response.json();
-                    if (!validWeatherData(data)) throw new Error();
-                    return data;
-                })
+                .load(
+                    url,
+                    async (signal) => {
+                        const response = await fetch(url, { signal: backgroundSignal(signal) });
+                        if (!response.ok) throw new Error();
+                        const data: WeatherData = await response.json();
+                        if (!validWeatherData(data)) throw new Error();
+                        return data;
+                    },
+                    request.signal,
+                )
                 .then((data) => {
                     if (request.signal.aborted) return;
                     setWeather(data);

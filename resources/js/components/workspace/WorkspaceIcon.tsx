@@ -20,7 +20,7 @@ export function WorkspaceIcon({ workspace, className = 'size-4 shrink-0 text-mut
     }
 
     if (workspace.icon_type === 'upload') {
-        return <img alt="" className={className} src={showWorkspaceIcon.url(workspace)} />;
+        return <img loading="lazy" alt="" className={className} src={showWorkspaceIcon.url(workspace)} />;
     }
 
     const Icon =

@@ -54,12 +54,15 @@ export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
     useEffect(() => {
         if (!translation) return;
         let active = true;
+        const controller = new AbortController();
         setPassages(null);
         setError('');
         async function load(id: string) {
             if (daily) {
-                const result = await dailyPassages.load(JSON.stringify([id, day, showOriginal]), () =>
-                    fetchDailyVerse(id, day, showOriginal),
+                const result = await dailyPassages.load(
+                    JSON.stringify([id, day, showOriginal]),
+                    (signal) => fetchDailyVerse(id, day, showOriginal, signal),
+                    controller.signal,
                 );
                 if (active)
                     setPassages([
@@ -69,7 +72,8 @@ export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
             } else if (fixed) {
                 const verses = await passagesByReference.load(
                     JSON.stringify([id, fixed.book, fixed.chapter, fixed.start, fixed.end]),
-                    () => fetchBibleVerses(fixed),
+                    (signal) => fetchBibleVerses(fixed, signal),
+                    controller.signal,
                 );
                 if (active) setPassages([{ kind: 'main', translation: id, label: fixed.label, verses }]);
             }
@@ -79,6 +83,7 @@ export function BibleWidget({ settings }: { settings: Widget['bible'] }) {
         });
         return () => {
             active = false;
+            controller.abort();
         };
     }, [translation, fixed, daily, showOriginal, day, retry, i18n.language, tDash]);
     if (!translation) return <p className="text-sm text-muted-foreground">{tDash('configureBible')}</p>;

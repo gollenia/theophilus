@@ -48,6 +48,21 @@ class ArticleController extends Controller
         ]);
     }
 
+    public function changes(Request $request, Workspace $workspace, Article $article, NormalizeDocumentText $normalizeText): JsonResponse
+    {
+        abort_unless($article->workspace_id === $workspace->id, 404);
+        Gate::authorize('view', $article);
+        $data = $request->validate(['version' => ['required', 'integer', 'min:0']]);
+        $document = $article->document()->where('content_version', '>', $data['version'])
+            ->first(['content_version', 'content', 'updated_at']);
+
+        return response()->json(['document' => $document ? [
+            'content_version' => (int) $document->content_version,
+            'content' => $normalizeText->handle($document->content ?? []),
+            'updated_at' => $document->updated_at,
+        ] : null])->header('Cache-Control', 'private, no-store');
+    }
+
     public function show(Workspace $workspace, Article $article, BuildArticlePropertyInspector $inspector, NormalizeDocumentText $normalizeText): Response
     {
         abort_unless($article->workspace_id === $workspace->id, 404);

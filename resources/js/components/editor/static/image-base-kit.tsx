@@ -32,6 +32,8 @@ function ImageElementStatic(props: SlateElementProps) {
     const caption = Array.isArray(element.caption) ? NodeApi.string({ children: element.caption } as TElement) : '';
     const image = context && Number.isInteger(assetId) && assetId > 0 && (
         <img
+            loading={context.original ? 'eager' : 'lazy'}
+            decoding={context.original ? 'auto' : 'async'}
             className="block w-full max-w-full"
             src={
                 context.publicToken

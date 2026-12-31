@@ -11,7 +11,7 @@ function worker({ failPrecache = false, failNetwork = false } = {}) {
     const calls = [];
     const self = {
         THEOPHILUS_ASSETS: {
-            version: 'new', files: ['/build/assets/app-new.js'],
+            version: 'new', entry: '/build/assets/app-new.js', files: ['/build/assets/app-new.js'],
         },
         location: { origin: 'https://app.example' },
         clients: { matchAll: async () => [], claim: async () => { calls.push(['claim']); } },
@@ -86,6 +86,7 @@ test('serves an old version from its cache after a new worker takes over', async
 test('keeps older caches while other tabs exist and removes them when no tabs remain', async () => {
     const instance = worker();
     instance.stores.set('theophilus-assets-old', new Map());
+    instance.stores.set('theophilus-assets-new', new Map());
     instance.stores.set('unrelated', new Map());
     instance.self.clients.matchAll = async () => [{}];
     let completion;
@@ -171,4 +172,35 @@ test('a waiting worker reports its own release without activating', () => {
     });
     assert.equal(reply, release);
     assert.deepEqual(instance.calls, []);
+});
+
+test('reads the active cache before older versions even when both contain a file', async () => {
+    const instance = worker();
+    const url = 'https://app.example/build/assets/common.js';
+    instance.stores.set('theophilus-assets-old', new Map([[url, 'old']]));
+    instance.stores.set('theophilus-assets-new', new Map([[url, 'new']]));
+    assert.equal(await dispatchFetch(instance, url), 'new');
+    assert.deepEqual(instance.calls, []);
+});
+
+test('only prunes earlier builds once every remaining client confirms the current entry', async () => {
+    const instance = worker();
+    for (const name of ['old', 'new', 'installing']) instance.stores.set('theophilus-assets-' + name, new Map());
+    const tabs = [{ id: 'one' }, { id: 'two' }];
+    instance.self.clients.matchAll = async () => tabs;
+    async function report(source, entry) {
+        let completion;
+        instance.listeners.get('message')({
+            data: { type: 'CLIENT_ENTRY', entry }, source,
+            waitUntil(promise) { completion = promise; },
+        });
+        await completion;
+    }
+    await report(tabs[0], '/build/assets/app-new.js');
+    assert.equal(instance.stores.size, 3);
+    await report(tabs[1], '/build/assets/app-old.js');
+    assert.equal(instance.stores.size, 3);
+    tabs.pop();
+    await report(tabs[0], '/build/assets/app-new.js');
+    assert.deepEqual([...instance.stores.keys()], ['theophilus-assets-new', 'theophilus-assets-installing']);
 });

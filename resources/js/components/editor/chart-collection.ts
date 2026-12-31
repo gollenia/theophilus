@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { CollectionEntry, CollectionProperty } from '@/components/views/table/types';
-import { realtime } from '@/lib/realtime';
+import { acquireChannel, realtime } from '@/lib/realtime';
 import { show } from '@/routes/chart-data';
+import { createChartSources } from './chartSource';
 
 export type ChartCollectionData = { properties: CollectionProperty[]; entries: CollectionEntry[] };
+
+const subscribe = createChartSources<ChartCollectionData>();
 
 export function useChartCollection(workspace: string | undefined, collectionId: number | null) {
     const [state, setState] = useState<{ key: string; data: ChartCollectionData | null; error: boolean }>({
@@ -14,31 +17,33 @@ export function useChartCollection(workspace: string | undefined, collectionId: 
     const key = `${workspace ?? ''}:${collectionId ?? ''}`;
     useEffect(() => {
         if (!workspace || !collectionId) return;
-        let disposed = false;
-        let requestId = 0;
-        const refresh = () => {
-            const current = ++requestId;
-            fetch(show.url({ workspace, collection: collectionId }), { headers: { Accept: 'application/json' } })
-                .then((response) => {
-                    if (!response.ok) throw new Error();
-                    return response.json();
-                })
-                .then((data: ChartCollectionData) => {
-                    if (!disposed && current === requestId) setState({ key, data, error: false });
-                })
-                .catch(() => {
-                    if (!disposed && current === requestId) setState({ key, data: null, error: true });
+        return subscribe(
+            key,
+            async (signal) => {
+                const response = await fetch(show.url({ workspace, collection: collectionId }), {
+                    signal,
+                    headers: { Accept: 'application/json' },
                 });
-        };
-        refresh();
-        const channel = realtime?.private(`collections.${collectionId}`);
-        channel?.listen('CollectionUpdated', refresh);
-        window.addEventListener('focus', refresh);
-        return () => {
-            disposed = true;
-            channel?.stopListening('CollectionUpdated', refresh);
-            window.removeEventListener('focus', refresh);
-        };
+                if (!response.ok) throw new Error();
+                return response.json();
+            },
+            (refresh) => {
+                const { channel, release } = acquireChannel(`collections.${collectionId}`);
+                const connection = realtime?.connector.pusher.connection;
+                const invalidate = () => refresh(true);
+                const focus = () => refresh(false);
+                channel?.listen('CollectionUpdated', invalidate);
+                connection?.bind('connected', invalidate);
+                window.addEventListener('focus', focus);
+                return () => {
+                    window.removeEventListener('focus', focus);
+                    connection?.unbind('connected', invalidate);
+                    channel?.stopListening('CollectionUpdated', invalidate);
+                    release();
+                };
+            },
+            setState,
+        );
     }, [workspace, collectionId, key]);
     return state.key === key ? state : { key, data: null, error: false };
 }
