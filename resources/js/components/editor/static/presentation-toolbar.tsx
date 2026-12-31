@@ -1,4 +1,15 @@
-import { ChevronsLeftRight, Columns2, Maximize, Minimize, Minus, Plus, SlidersHorizontal, X } from 'lucide-react';
+import {
+    ArrowDownFromLine,
+    ChevronsLeftRight,
+    Columns2,
+    Maximize,
+    Minimize,
+    Minus,
+    Pause,
+    Plus,
+    SlidersHorizontal,
+    X,
+} from 'lucide-react';
 import { type RefObject, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { readingProgress } from '@/components/editor/static/presentation-time';
@@ -6,6 +17,9 @@ import { PresentationTimer } from '@/components/editor/static/presentation-timer
 import { Button } from '@/components/ui/button';
 import { DialogClose } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { Slider } from '@/components/ui/slider';
+import { useFormatters } from '@/i18n';
+import { maxSpeed, minSpeed, savedSpeed, speedKey, startAutoscroll } from './presentation-autoscroll';
 
 type ViewControls = {
     textScale: number;
@@ -98,9 +112,11 @@ function ViewControls({
 }
 
 function ReadingProgress({
+    setCanScroll,
     scrollRef,
     contentRef,
 }: {
+    setCanScroll: (value: boolean) => void;
     scrollRef: RefObject<HTMLDivElement | null>;
     contentRef: RefObject<HTMLElement | null>;
 }) {
@@ -112,7 +128,10 @@ function ReadingProgress({
         const scroll = scrollRef.current;
         if (!scroll) return;
         let frame = 0;
-        const update = () => setProgress(readingProgress(scroll.scrollTop, scroll.scrollHeight, scroll.clientHeight));
+        const update = () => {
+            setProgress(readingProgress(scroll.scrollTop, scroll.scrollHeight, scroll.clientHeight));
+            setCanScroll(scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 0.5);
+        };
         const schedule = () => {
             window.cancelAnimationFrame(frame);
             frame = window.requestAnimationFrame(update);
@@ -127,7 +146,7 @@ function ReadingProgress({
             observer.disconnect();
             scroll.removeEventListener('scroll', schedule);
         };
-    }, [scrollRef, contentRef]);
+    }, [scrollRef, contentRef, setCanScroll]);
     return (
         <button
             type="button"
@@ -159,10 +178,55 @@ export function PresentationToolbar({
 }: ViewControls & { scrollRef: RefObject<HTMLDivElement | null>; contentRef: RefObject<HTMLElement | null> }) {
     const { t: tEditor } = useTranslation('editor');
 
+    const { number } = useFormatters();
+    const [canScroll, setCanScroll] = useState(false);
+    const [running, setRunning] = useState(false);
+    const [speed, setSpeed] = useState(savedSpeed);
+    useEffect(() => {
+        if (!running || !scrollRef.current) return;
+        return startAutoscroll(scrollRef.current, speed, () => setRunning(false));
+    }, [running, scrollRef, speed]);
+    const action = running ? tEditor('pauseAutoscroll') : tEditor('startAutoscroll');
+    const tempo = tEditor('scrollPixelsPerSecond', { value: number(speed) });
+    const slider = (
+        <Slider
+            min={minSpeed}
+            max={maxSpeed}
+            step={1}
+            value={speed}
+            aria-label={tEditor('scrollSpeed')}
+            aria-valuetext={tempo}
+            onValueChange={(value) => {
+                if (typeof value !== 'number') return;
+                setSpeed(value);
+                try {
+                    localStorage.setItem(speedKey, String(value));
+                } catch {
+                    // The speed still applies for this presentation.
+                }
+            }}
+        />
+    );
+
     return (
         <header className="sticky top-0 z-10 flex min-h-12 items-center justify-between gap-2 bg-background px-3 py-2 sm:px-4">
             <PresentationTimer />
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <Button
+                    type="button"
+                    size="icon-sm"
+                    variant={running ? 'secondary' : 'ghost'}
+                    aria-label={action}
+                    title={action}
+                    disabled={!canScroll && !running}
+                    onClick={() => setRunning(!running)}
+                >
+                    {running ? <Pause aria-hidden="true" /> : <ArrowDownFromLine aria-hidden="true" />}
+                </Button>
+                <div className="hidden items-center gap-2 pr-2 md:flex" title={tEditor('scrollSpeed')}>
+                    <div className="w-20">{slider}</div>
+                    <span className="text-xs tabular-nums text-muted-foreground">{tempo}</span>
+                </div>
                 <div className="hidden items-center gap-1 md:flex">
                     <ViewControls {...controls} />
                 </div>
@@ -185,6 +249,10 @@ export function PresentationToolbar({
                         <div className="flex flex-wrap items-center gap-1">
                             <ViewControls {...controls} />
                         </div>
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                            {tEditor('scrollSpeed')} <span className="text-muted-foreground tabular-nums">{tempo}</span>
+                        </div>
+                        {slider}
                     </PopoverContent>
                 </Popover>
                 <DialogClose
@@ -200,7 +268,7 @@ export function PresentationToolbar({
                     <X aria-hidden="true" />
                 </DialogClose>
             </div>
-            <ReadingProgress scrollRef={scrollRef} contentRef={contentRef} />
+            <ReadingProgress setCanScroll={setCanScroll} scrollRef={scrollRef} contentRef={contentRef} />
         </header>
     );
 }

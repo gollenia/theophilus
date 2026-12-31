@@ -2,6 +2,13 @@
 
 Dieses Changelog fasst die Änderungen anhand der Git-Tags und der jeweiligen Commits zusammen.
 
+## [v1.9.10](https://github.com/gollenia/theophilus/tree/v1.9.10) – 2026-12-31
+
+### Neu
+
+- Im Vortragsmodus kannst du das Dokument ab der aktuellen Leseposition automatisch scrollen lassen. Start und Pause findest du in der oberen Leiste. Das Tempo lässt sich am Desktop direkt in der Leiste und auf dem Smartphone in den Ansichtseinstellungen ändern. Der Browser merkt sich das zuletzt gewählte Tempo.
+- Beim manuellen Scrollen oder beim Wechsel in den Hintergrund pausiert der Autoscroll. Am Dokumentende stoppt er automatisch.
+
 ## [v1.9.9](https://github.com/gollenia/theophilus/tree/v1.9.9) – 2026-12-31
 
 ### Neu
